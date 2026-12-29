@@ -6,12 +6,8 @@
  * *fetched*, not merely what is rendered — `stripForCapabilities()` nulls
  * amounts before a row ever reaches a Client Component.
  *
- * Recording a payment never writes `departure_group_bookings` directly — it
- * calls the existing `recordBookingPayment()` from `lib/data/departure-groups/departure-groups.ts`
- * for deferred verification. Evidenced payments use the
- * `record_departure_booking_payment_atomic` RPC, which applies the same
- * projection rules inside the database transaction so Finance and the
- * Departure Group detail page cannot diverge on a committed write.
+ * Money that moves (record, verify, reverse, request refund, pay refund) goes through one database function per command, so the ledger,
+ * the booking totals and the instalment schedules commit or roll back together.
  */
 
 import "server-only";
@@ -19,9 +15,11 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { FinanceCapabilities } from "@/lib/access/finance-access";
-import { recordBookingPayment, reverseBookingPayment } from "@/lib/data/departure-groups/departure-groups";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
+import { syncGroupDerivedState } from "@/lib/data/departure-groups/departure-groups-documents";
 import { money } from "@/lib/data/departure-groups/departure-groups-money";
 import { getAgencySettings } from "@/lib/data/settings/settings-repository";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { defaultChannelForOffset, reminderOffsetsDueOn, scheduledForFromOffset } from "@/lib/finance/reminder-rules";
 import type {
   ChangeMilestoneDueDateInput,
@@ -248,12 +246,16 @@ async function getReferencePrefixes(db: Db): Promise<{ invoice: string; receipt:
 /* ── Reads ────────────────────────────────────────────────────────────────── */
 
 export async function loadFinanceReceivables(db: Db, can: FinanceCapabilities): Promise<FinanceReceivableRow[]> {
-  const { data, error } = await db
-    .from("finance_receivable_rows")
-    .select("*")
-    .order("next_milestone_due_at", { ascending: true, nullsFirst: false });
+  const { data, error } = await fetchAllRows((from, to) =>
+    db
+      .from("finance_receivable_rows")
+      .select("*")
+      .order("next_milestone_due_at", { ascending: true, nullsFirst: false })
+      .order("booking_id")
+      .range(from, to),
+  );
   if (error) throw new FinancePersistenceError("finance_receivable_rows", "select", error);
-  return ((data ?? []) as FinanceReceivableRow[]).map((row) => stripReceivable(row, can));
+  return (data as FinanceReceivableRow[]).map((row) => stripReceivable(row, can));
 }
 
 export async function loadFinancePayments(db: Db, limit?: number): Promise<FinancePaymentRow[]> {
@@ -265,6 +267,7 @@ export async function loadFinancePayments(db: Db, limit?: number): Promise<Finan
       .from("finance_payment_rows")
       .select("*")
       .order("paid_at", { ascending: false })
+      .order("id")
       .range(offset, end);
     if (error) throw new FinancePersistenceError("finance_payment_rows", "select", error);
     const page = (data ?? []) as FinancePaymentRow[];
@@ -275,12 +278,11 @@ export async function loadFinancePayments(db: Db, limit?: number): Promise<Finan
 }
 
 export async function loadFinanceInvoices(db: Db): Promise<FinanceInvoiceRow[]> {
-  const { data, error } = await db
-    .from("finance_invoice_rows")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const { data, error } = await fetchAllRows((from, to) =>
+    db.from("finance_invoice_rows").select("*").order("created_at", { ascending: false }).order("id").range(from, to),
+  );
   if (error) throw new FinancePersistenceError("finance_invoice_rows", "select", error);
-  return (data ?? []) as FinanceInvoiceRow[];
+  return data as FinanceInvoiceRow[];
 }
 
 export async function getFinanceInvoice(db: Db, invoiceId: string): Promise<FinanceInvoiceRow | null> {
@@ -372,22 +374,30 @@ export async function loadFinanceSupplierPayables(
   db: Db,
   can: FinanceCapabilities,
 ): Promise<FinanceSupplierPayableRow[]> {
-  const { data, error } = await db
-    .from("finance_supplier_payable_rows")
-    .select("*")
-    .order("payment_due_at", { ascending: true, nullsFirst: false });
+  const { data, error } = await fetchAllRows((from, to) =>
+    db
+      .from("finance_supplier_payable_rows")
+      .select("*")
+      .order("payment_due_at", { ascending: true, nullsFirst: false })
+      .order("commitment_id")
+      .range(from, to),
+  );
   if (error) throw new FinancePersistenceError("finance_supplier_payable_rows", "select", error);
-  return ((data ?? []) as FinanceSupplierPayableRow[]).map((row) => stripSupplierPayable(row, can));
+  return (data as FinanceSupplierPayableRow[]).map((row) => stripSupplierPayable(row, can));
 }
 
-export async function loadRefundsPendingSummary(db: Db): Promise<{ count: number; amount: number }> {
-  const { data, error } = await db
-    .from("refund_requests")
-    .select("amount")
-    .in("status", ["PENDING_APPROVAL", "APPROVED"]);
+export async function loadRefundsPendingSummary(db: Db): Promise<{ count: number; amount: number; amountByCurrency: Record<string, number> }> {
+  const { data, error } = await fetchAllRows((from, to) =>
+    db.from("refund_requests").select("amount, currency").in("status", ["PENDING_APPROVAL", "APPROVED"]).order("id").range(from, to),
+  );
   if (error) throw new FinancePersistenceError("refund_requests", "select", error);
-  const rows = (data ?? []) as { amount: number }[];
-  return { count: rows.length, amount: rows.reduce((sum, r) => sum + r.amount, 0) };
+  const rows = data as { amount: number; currency: string | null }[];
+  const amountByCurrency: Record<string, number> = {};
+  for (const r of rows) {
+    const currency = r.currency ?? "LKR";
+    amountByCurrency[currency] = money((amountByCurrency[currency] ?? 0) + Number(r.amount));
+  }
+  return { count: rows.length, amount: rows.reduce((sum, r) => sum + Number(r.amount), 0), amountByCurrency };
 }
 
 type RefundRequestJoinRow = RefundRequestRow & {
@@ -397,12 +407,16 @@ type RefundRequestJoinRow = RefundRequestRow & {
 
 /** The Refunds tab's own list — every request, newest first. */
 export async function loadRefundRequests(db: Db): Promise<FinanceRefundRequestRow[]> {
-  const { data, error } = await db
-    .from("refund_requests")
-    .select(
-      "*, departure_group_bookings:booking_id ( booking_reference, primary_contact_name ), departure_groups:departure_group_id ( group_name, group_code )",
-    )
-    .order("requested_at", { ascending: false });
+  const { data, error } = await fetchAllRows((from, to) =>
+    db
+      .from("refund_requests")
+      .select(
+        "*, departure_group_bookings:booking_id ( booking_reference, primary_contact_name ), departure_groups:departure_group_id ( group_name, group_code )",
+      )
+      .order("requested_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new FinancePersistenceError("refund_requests", "select", error);
 
   return ((data ?? []) as RefundRequestJoinRow[]).map((row) => {
@@ -440,7 +454,7 @@ export async function loadPaymentPlanMilestones(
   db: Db,
   can: FinanceCapabilities,
 ): Promise<FinanceMilestoneRow[]> {
-  const { data, error } = await db
+  const { data, error } = await fetchAllRows((from, to) => db
     .from("booking_payment_milestones")
     .select(
       `id, booking_id, departure_group_id, sequence, label, milestone_type,
@@ -452,7 +466,9 @@ export async function loadPaymentPlanMilestones(
          departure_group_package_snapshots ( pricing_snapshot )
        )`,
     )
-    .order("due_at", { ascending: true, nullsFirst: false });
+    .order("due_at", { ascending: true, nullsFirst: false })
+    .order("id")
+    .range(from, to));
   if (error) throw new FinancePersistenceError("booking_payment_milestones", "select", error);
 
   interface RawRow {
@@ -523,14 +539,18 @@ export async function loadPaymentPlanMilestones(
 export async function loadOwingBookingOptions(
   db: Db,
 ): Promise<{ id: string; booking_reference: string; primary_contact_name: string; outstanding_balance: number; departure_group_id: string }[]> {
-  const { data, error } = await db
-    .from("departure_group_bookings")
-    .select("id, booking_reference, primary_contact_name, outstanding_balance, departure_group_id")
-    .gt("outstanding_balance", 0)
-    .neq("booking_status", "CANCELLED")
-    .order("booking_reference", { ascending: true });
+  const { data, error } = await fetchAllRows((from, to) =>
+    db
+      .from("departure_group_bookings")
+      .select("id, booking_reference, primary_contact_name, outstanding_balance, departure_group_id")
+      .gt("outstanding_balance", 0)
+      .neq("booking_status", "CANCELLED")
+      .order("booking_reference", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new FinancePersistenceError("departure_group_bookings", "select", error);
-  return data ?? [];
+  return data;
 }
 
 /**
@@ -543,13 +563,17 @@ export async function loadOwingBookingOptions(
 export async function loadRefundableBookingOptions(
   db: Db,
 ): Promise<{ id: string; booking_reference: string; primary_contact_name: string; amount_paid: number; departure_group_id: string }[]> {
-  const { data, error } = await db
-    .from("departure_group_bookings")
-    .select("id, booking_reference, primary_contact_name, amount_paid, departure_group_id")
-    .gt("amount_paid", 0)
-    .order("booking_reference", { ascending: true });
+  const { data, error } = await fetchAllRows((from, to) =>
+    db
+      .from("departure_group_bookings")
+      .select("id, booking_reference, primary_contact_name, amount_paid, departure_group_id")
+      .gt("amount_paid", 0)
+      .order("booking_reference", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new FinancePersistenceError("departure_group_bookings", "select", error);
-  return data ?? [];
+  return data;
 }
 
 /* ── Activity logging ────────────────────────────────────────────────────── */
@@ -589,27 +613,9 @@ async function logFinanceEvent(
 
 export type RecordPaymentOutcome =
   | { ok: true; paymentId: string; paymentReference: string; outstandingBalance: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; duplicate?: boolean };
 
-/**
- * Maps the finance-side (superset) method vocabulary onto the Departure
- * Groups mutator's five-value one — that mutator only ever uses `method` to
- * compose an activity-log sentence, so `OTHER` is simply omitted there.
- */
-function toBookingPaymentMethod(
-  method: RecordPaymentInput["method"],
-): "CASH" | "BANK_TRANSFER" | "CARD" | "CHEQUE" | "ONLINE" | undefined {
-  return method === "OTHER" ? undefined : method;
-}
-
-/**
- * Allocates a payment across a booking's open milestones, oldest-due-first.
- * Mirrors `allocatePaymentToMilestonesInStore()` (lib/data/pilgrims/pilgrims.ts).
- * Used both for a completed payment with no milestone hand-picked, and for a
- * pending payment once `verifyPayment()` confirms it — a pending payment's
- * milestone choice, if any, is not preserved across verification, since
- * `verifyPaymentSchema` carries only the payment id.
- */
+/** Allocates an opening balance across a booking's open milestones, oldest-due-first. */
 async function allocateOldestUnsettledFirst(
   db: Db,
   paymentId: string,
@@ -641,69 +647,41 @@ async function allocateOldestUnsettledFirst(
   }
 }
 
-/**
- * Applies whichever milestone allocation a payment should actually get once
- * it is verified: the choice recorded at `recordPayment()` time
- * (`payments.pending_allocations`), if there was one, or the
- * oldest-unsettled-first fallback otherwise. Reproduces exactly what a
- * `COMPLETED` payment recorded with the same milestone choice would have
- * done immediately, instead of always discarding it — see the migration
- * comment on `pending_allocations`.
- *
- * Falls back to oldest-first if any stored milestone id no longer belongs
- * to this booking (a milestone cannot be deleted once created, so this
- * should not happen in practice) rather than partially applying a stale
- * choice.
- */
-async function allocatePendingChoiceOrOldestUnsettled(
-  db: Db,
-  paymentId: string,
-  bookingId: string,
-  amount: number,
-  pendingAllocations: { milestone_id: string; amount: number }[] | null,
-): Promise<void> {
-  if (!pendingAllocations || pendingAllocations.length === 0) {
-    await allocateOldestUnsettledFirst(db, paymentId, bookingId, amount);
-    return;
+function duplicateReference(reference: string, existingPaymentReference?: string): RecordPaymentOutcome {
+  const existing = existingPaymentReference ? ` (${existingPaymentReference})` : "";
+  return {
+    ok: false,
+    duplicate: true,
+    error: `Not saved: a payment with reference "${reference}" is already recorded for this booking${existing}. Check the ledger before recording it again.`,
+  };
+}
+
+function isDuplicateReferenceError(error: { message?: string } | null): boolean {
+  return Boolean(error?.message?.includes("PAYMENT_REFERENCE_DUPLICATE"));
+}
+
+/** Steps after the money has committed. They must not turn a saved payment into a reported failure, which would invite a second entry. */
+async function afterCommit(step: string, run: () => PromiseLike<unknown>): Promise<void> {
+  try {
+    const result = (await run()) as { error?: unknown; ok?: boolean } | undefined;
+    if (result?.error) throw result.error;
+  } catch (error) {
+    console.error(`[finance] ${step} failed after the payment was saved:`, error);
   }
+}
 
-  const { data: milestones, error: msError } = await db
-    .from("booking_payment_milestones")
-    .select("id")
-    .eq("booking_id", bookingId);
-  if (msError) throw new FinancePersistenceError("booking_payment_milestones", "select", msError);
-  const validIds = new Set(((milestones ?? []) as { id: string }[]).map((m) => m.id));
-
-  const allValid = pendingAllocations.every((a) => validIds.has(a.milestone_id));
-  if (!allValid) {
-    await allocateOldestUnsettledFirst(db, paymentId, bookingId, amount);
-    return;
-  }
-
-  const { error: allocError } = await db.from("payment_allocations").insert(
-    pendingAllocations.map((a) => ({
-      payment_id: paymentId,
-      milestone_id: a.milestone_id,
-      amount: money(a.amount),
-    })),
+/** Clears the traveller checklist items (deposit threshold) that money answers. */
+async function syncTravellerChecklists(departureGroupId: string): Promise<void> {
+  await afterCommit("traveller checklist refresh", () =>
+    mutate([departureGroupId], (data) => {
+      syncGroupDerivedState(data, departureGroupId);
+      return { ok: true };
+    }),
   );
-  if (allocError) throw new FinancePersistenceError("payment_allocations", "insert", allocError);
 }
 
 /**
- * Records a payment against a booking. Ordered per plan §3.4:
- *
- *   1. Insert the `payments` row (ledger first, so a downstream failure
- *      leaves a visible, reconcilable record rather than a silently
- *      increased balance with nothing behind it).
- *   2. Insert `payment_allocations` — the trigger updates each milestone's
- *      `paid_amount`.
- *   3. Call the existing `recordBookingPayment()`, which is the *only*
- *      writer of `amount_paid` / `outstanding_balance` and everything that
- *      follows from it (seat promotion, traveller payment status, group
- *      readiness, the group's own activity log).
- *   4. Issue the receipt number once the payment is `COMPLETED`.
- *   5. Append `finance_activity_events`.
+ * Records a payment against a booking.
  *
  * A payment with neither a reference number nor proof lands as
  * `PENDING_VERIFICATION` rather than being refused — the queue, not the
@@ -725,10 +703,16 @@ export async function recordPayment(
   if (!Number.isFinite(amount) || amount <= 0) {
     return { ok: false, error: "Enter a payment amount greater than zero." };
   }
+  if (new Set(input.allocations.map((a) => a.milestoneId)).size !== input.allocations.length) {
+    return { ok: false, error: "An instalment is listed twice." };
+  }
+  if (money(input.allocations.reduce((sum, a) => sum + money(a.amount), 0)) > amount) {
+    return { ok: false, error: "The amounts applied to instalments are more than the payment received." };
+  }
 
   const { data: bookingCurrency, error: currencyError } = await db
     .from("departure_group_bookings")
-    .select("currency, outstanding_balance")
+    .select("currency")
     .eq("id", input.bookingId)
     .maybeSingle();
   if (currencyError) throw new FinancePersistenceError("departure_group_bookings", "select", currencyError);
@@ -745,14 +729,7 @@ export async function recordPayment(
       .limit(1)
       .maybeSingle();
     if (duplicateError) throw new FinancePersistenceError("payments", "select", duplicateError);
-    if (duplicate) {
-      return {
-        ok: true,
-        paymentId: duplicate.id as string,
-        paymentReference: duplicate.payment_reference as string,
-        outstandingBalance: Number(bookingCurrency?.outstanding_balance ?? 0),
-      };
-    }
+    if (duplicate) return duplicateReference(normalizedReference, duplicate.payment_reference as string);
   }
 
   const prefixes = await getReferencePrefixes(db);
@@ -786,26 +763,38 @@ export async function recordPayment(
         p_actor_name: actor.name,
       },
     );
-    if (atomicError) throw new FinancePersistenceError("record_departure_booking_payment_atomic", "insert", atomicError);
+    if (atomicError) {
+      if (normalizedReference && isDuplicateReferenceError(atomicError)) return duplicateReference(normalizedReference);
+      // The function's own refusals (over the balance, cancelled booking, stale instalment) are readable and nothing was written.
+      if (atomicError.code === "23514" || atomicError.code === "22023") return { ok: false, error: atomicError.message };
+      throw new FinancePersistenceError("record_departure_booking_payment_atomic", "insert", atomicError);
+    }
     const result = atomic as { payment_id?: string; outstanding_balance?: number } | null;
     if (!result?.payment_id) throw new FinancePersistenceError("record_departure_booking_payment_atomic", "insert", { message: "RPC returned no payment id" });
 
-    const receiptNumber = await nextReferenceNumber(db, "payments", "receipt_number", prefixes.receipt);
-    const { error: receiptError } = await db
-      .from("payments")
-      .update({ receipt_number: receiptNumber, receipt_issued_at: new Date().toISOString() })
-      .eq("id", result.payment_id);
-    if (receiptError) throw new FinancePersistenceError("payments", "update", receiptError);
-
-    await logFinanceEvent(db, {
-      bookingId: input.bookingId,
-      departureGroupId: input.departureGroupId,
-      paymentId: result.payment_id,
-      actor,
-      action: "PAYMENT_RECORDED",
-      toValue: String(amount),
-      note: `Receipt ${receiptNumber} issued.`,
-      isHighImpact: true,
+    const paymentId = result.payment_id;
+    await afterCommit("pilgrim instalments", () =>
+      db.rpc("shift_pilgrim_payment_milestones", { p_booking_id: input.bookingId, p_amount: amount, p_actor_name: actor.name }),
+    );
+    await afterCommit("next due date", () => db.rpc("refresh_booking_payment_projection", { p_booking_id: input.bookingId }));
+    await syncTravellerChecklists(input.departureGroupId);
+    await afterCommit("receipt number", async () => {
+      const receiptNumber = await nextReferenceNumber(db, "payments", "receipt_number", prefixes.receipt);
+      const { error: receiptError } = await db
+        .from("payments")
+        .update({ receipt_number: receiptNumber, receipt_issued_at: new Date().toISOString() })
+        .eq("id", paymentId);
+      if (receiptError) throw new FinancePersistenceError("payments", "update", receiptError);
+      await logFinanceEvent(db, {
+        bookingId: input.bookingId,
+        departureGroupId: input.departureGroupId,
+        paymentId,
+        actor,
+        action: "PAYMENT_RECORDED",
+        toValue: String(amount),
+        note: `Receipt ${receiptNumber} issued.`,
+        isHighImpact: true,
+      });
     });
     return {
       ok: true,
@@ -843,7 +832,10 @@ export async function recordPayment(
     })
     .select("id")
     .single();
-  if (insertError) throw new FinancePersistenceError("payments", "insert", insertError);
+  if (insertError) {
+    if (normalizedReference && isDuplicateReferenceError(insertError)) return duplicateReference(normalizedReference);
+    throw new FinancePersistenceError("payments", "insert", insertError);
+  }
   const paymentId = paymentRow.id as string;
 
   // No evidence — only the ledger entry is recorded. Milestone allocation and
@@ -855,7 +847,6 @@ export async function recordPayment(
     .single();
   if (bookingError) throw new FinancePersistenceError("departure_group_bookings", "select", bookingError);
   const outstandingBalance = Number(booking.outstanding_balance ?? 0);
-  const receiptNumber: string | null = null;
 
   await logFinanceEvent(db, {
     bookingId: input.bookingId,
@@ -864,7 +855,7 @@ export async function recordPayment(
     actor,
     action: "PAYMENT_RECORDED",
     toValue: String(amount),
-    note: receiptNumber ? `Receipt ${receiptNumber} issued.` : "Pending verification.",
+    note: "Pending verification.",
     isHighImpact: true,
   });
 
@@ -875,81 +866,33 @@ export async function recordPayment(
 
 export type VerifyPaymentOutcome = { ok: true } | { ok: false; error: string };
 
+/** Every ledger function answers `{ ok: false, error }` for a refusal and writes nothing in that case. */
+async function ledgerCommand<T extends object>(db: Db, name: string, args: Record<string, unknown>): Promise<({ ok: true } & T) | { ok: false; error: string }> {
+  const { data, error } = await db.rpc(name, args);
+  if (error) throw new FinancePersistenceError(name, "update", error);
+  const result = data as (T & { ok?: boolean; error?: string }) | null;
+  if (result?.ok !== true) return { ok: false, error: result?.error ?? "Nothing was saved. Try again." };
+  return { ...result, ok: true };
+}
+
 /**
- * Confirms a `PENDING_VERIFICATION` payment's evidence, which is the point
- * this money actually applies to the booking (see `recordPayment()` above).
- * Allocates the milestones, moves the booking's `amount_paid` /
- * `outstanding_balance` through `recordBookingPayment()` — the seat
- * promotion, traveller payment status and group readiness that follow from
- * it all happen here, not at record time — and issues the receipt.
+ * Confirms a `PENDING_VERIFICATION` payment's evidence, which is when the money applies to the booking. The function locks the payment,
+ * claims its status, allocates instalments, updates the booking and issues the receipt as one unit.
  */
 export async function verifyPayment(db: Db, input: VerifyPaymentInput, actor: FinanceActor): Promise<VerifyPaymentOutcome> {
-  const { data: existing, error: fetchError } = await db
-    .from("payments")
-    .select("id, status, booking_id, departure_group_id, amount, method, internal_note, pending_allocations")
-    .eq("id", input.paymentId)
-    .maybeSingle();
-  if (fetchError) throw new FinancePersistenceError("payments", "select", fetchError);
-  if (!existing) return { ok: false, error: "That payment no longer exists." };
-  if (existing.status !== "PENDING_VERIFICATION") {
-    return { ok: false, error: "Only a payment pending verification can be marked verified." };
-  }
-
-  const bookingId = existing.booking_id as string;
-  const departureGroupId = existing.departure_group_id as string;
-  const amount = money(Number(existing.amount));
-
-  await allocatePendingChoiceOrOldestUnsettled(
-    db,
-    input.paymentId,
-    bookingId,
-    amount,
-    existing.pending_allocations as { milestone_id: string; amount: number }[] | null,
-  );
-  // Resolved one way or another — nothing left to carry forward.
-  const { error: clearError } = await db
-    .from("payments")
-    .update({ pending_allocations: null })
-    .eq("id", input.paymentId);
-  if (clearError) throw new FinancePersistenceError("payments", "update", clearError);
-
-  const outcome = await recordBookingPayment({
-    bookingId,
-    departureGroupId,
-    amount,
-    method: toBookingPaymentMethod(existing.method as RecordPaymentInput["method"]),
-    note: (existing.internal_note as string | null) ?? undefined,
+  const result = await ledgerCommand(db, "verify_booking_payment_atomic", {
+    p_payment_id: input.paymentId,
+    p_receipt_prefix: (await getReferencePrefixes(db)).receipt,
+    p_actor_id: actor.id,
+    p_actor_name: actor.name,
   });
-  if (!outcome.ok) {
-    return { ok: false, error: outcome.error };
-  }
+  if (!result.ok) return result;
 
-  const prefixes = await getReferencePrefixes(db);
-  const receiptNumber = await nextReferenceNumber(db, "payments", "receipt_number", prefixes.receipt);
-
-  const { error: updateError } = await db
-    .from("payments")
-    .update({
-      status: "COMPLETED",
-      verified_at: new Date().toISOString(),
-      verified_by: actor.id,
-      verified_by_name: actor.name,
-      receipt_number: receiptNumber,
-      receipt_issued_at: new Date().toISOString(),
-    })
-    .eq("id", input.paymentId);
-  if (updateError) throw new FinancePersistenceError("payments", "update", updateError);
-
-  await logFinanceEvent(db, {
-    bookingId,
-    departureGroupId,
-    paymentId: input.paymentId,
-    actor,
-    action: "PAYMENT_VERIFIED",
-    note: `Receipt ${receiptNumber} issued.`,
-    isHighImpact: true,
+  await afterCommit("traveller checklist lookup", async () => {
+    const { data, error } = await db.from("payments").select("departure_group_id").eq("id", input.paymentId).maybeSingle();
+    if (error) throw error;
+    if (data) await syncTravellerChecklists(data.departure_group_id as string);
   });
-
   return { ok: true };
 }
 
@@ -957,99 +900,16 @@ export async function verifyPayment(db: Db, input: VerifyPaymentInput, actor: Fi
 
 export type ReversePaymentOutcome = { ok: true } | { ok: false; error: string };
 
-/**
- * A payment is never deleted (plan F1). This inserts a negative `payments`
- * row naming what it reverses, marks the original `REVERSED`, and calls the
- * new `reverseBookingPayment()` mutator so the booking's own totals stay in
- * step with the ledger — the same one-writer discipline recording a payment
- * follows (§3.4).
- */
-export async function reversePayment(
-  db: Db,
-  input: ReversePaymentInput,
-  actor: FinanceActor,
-): Promise<ReversePaymentOutcome> {
-  const { data: existing, error: fetchError } = await db
-    .from("payments")
-    .select("id, status, booking_id, departure_group_id, amount, currency, method, payment_reference")
-    .eq("id", input.paymentId)
-    .maybeSingle();
-  if (fetchError) throw new FinancePersistenceError("payments", "select", fetchError);
-  if (!existing) return { ok: false, error: "That payment no longer exists." };
-  if (existing.status === "REVERSED" || existing.status === "VOIDED") {
-    return { ok: false, error: "This payment has already been reversed or voided." };
-  }
-  if (existing.amount <= 0) {
-    return { ok: false, error: "A reversal row cannot itself be reversed." };
-  }
-
-  // Pending evidence has never affected the booking or its milestones. It is
-  // voided in place; treating it as a reversal would subtract unrelated
-  // posted money from the booking balance.
-  if (existing.status === "PENDING_VERIFICATION") {
-    const { error: voidError } = await db
-      .from("payments")
-      .update({ status: "VOIDED", reversal_reason: input.reason })
-      .eq("id", input.paymentId)
-      .eq("status", "PENDING_VERIFICATION");
-    if (voidError) throw new FinancePersistenceError("payments", "update", voidError);
-    await logFinanceEvent(db, {
-      bookingId: existing.booking_id as string,
-      departureGroupId: existing.departure_group_id as string,
-      paymentId: input.paymentId,
-      actor,
-      action: "PAYMENT_REVERSED",
-      note: `Pending payment voided: ${input.reason}`,
-      isHighImpact: true,
-    });
-    return { ok: true };
-  }
-
-  const reversalReference = await nextReferenceNumber(
-    db,
-    "payments",
-    "payment_reference",
-    (await getReferencePrefixes(db)).payment,
-  );
-
-  const outcome = await reverseBookingPayment({
-    bookingId: existing.booking_id as string,
-    departureGroupId: existing.departure_group_id as string,
-    amount: existing.amount as number,
-    reason: input.reason,
+/** A payment is never deleted (plan F1): the function writes the negative row, or voids a payment that was never verified. */
+export async function reversePayment(db: Db, input: ReversePaymentInput, actor: FinanceActor): Promise<ReversePaymentOutcome> {
+  const result = await ledgerCommand(db, "reverse_booking_payment_atomic", {
+    p_payment_id: input.paymentId,
+    p_reason: input.reason,
+    p_payment_prefix: (await getReferencePrefixes(db)).payment,
+    p_actor_id: actor.id,
+    p_actor_name: actor.name,
   });
-  if (!outcome.ok) return { ok: false, error: outcome.error };
-
-  const { error: reversalInsertError } = await db.from("payments").insert({
-    payment_reference: reversalReference,
-    booking_id: existing.booking_id,
-    departure_group_id: existing.departure_group_id,
-    amount: -Math.abs(existing.amount as number),
-    currency: existing.currency,
-    paid_at: new Date().toISOString(),
-    method: existing.method,
-    status: "REVERSED",
-    reverses_payment_id: existing.id,
-    reversal_reason: input.reason,
-    recorded_by: actor.id,
-    recorded_by_name: actor.name,
-  });
-  if (reversalInsertError) throw new FinancePersistenceError("payments", "insert", reversalInsertError);
-
-  const { error: updateError } = await db.from("payments").update({ status: "REVERSED" }).eq("id", input.paymentId);
-  if (updateError) throw new FinancePersistenceError("payments", "update", updateError);
-
-  await logFinanceEvent(db, {
-    bookingId: existing.booking_id as string,
-    departureGroupId: existing.departure_group_id as string,
-    paymentId: input.paymentId,
-    actor,
-    action: "PAYMENT_REVERSED",
-    note: input.reason,
-    isHighImpact: true,
-  });
-
-  return { ok: true };
+  return result.ok ? { ok: true } : result;
 }
 
 /* ── Refunds (plan F8) ────────────────────────────────────────────────────── */
@@ -1059,87 +919,24 @@ export type CreateRefundRequestOutcome =
   | { ok: false; error: string };
 
 /**
- * Opens a refund request against a booking. Never moves money itself — a
- * cancellation flags `REFUND_PENDING` on the traveller (see
- * `cancelGroupBookingInStore` in lib/data/departure-groups/departure-groups-bookings.ts), and
- * this is the first step that turns that intent into a tracked, auditable
- * request: PENDING_APPROVAL until `decideRefund()`, then PAID once
- * `payRefund()` actually pays it out.
- *
- * Capped at what the booking has actually paid, minus anything already
- * requested and not yet rejected/cancelled — so two overlapping requests
- * can never together promise more than the agency actually holds.
+ * Opens a refund request against a booking. Never moves money itself: PENDING_APPROVAL until `decideRefund()`, PAID once `payRefund()`
+ * pays it out. The function locks the booking, so overlapping requests cannot together promise more than it has paid.
  */
-export async function createRefundRequest(
-  db: Db,
-  input: RefundRequestInput,
-  actor: FinanceActor,
-): Promise<CreateRefundRequestOutcome> {
+export async function createRefundRequest(db: Db, input: RefundRequestInput, actor: FinanceActor): Promise<CreateRefundRequestOutcome> {
   const amount = money(input.amount);
   if (!Number.isFinite(amount) || amount <= 0) {
     return { ok: false, error: "Enter a refund amount greater than zero." };
   }
-
-  const { data: booking, error: bookingError } = await db
-    .from("departure_group_bookings")
-    .select("id, departure_group_id, amount_paid, currency")
-    .eq("id", input.bookingId)
-    .maybeSingle();
-  if (bookingError) throw new FinancePersistenceError("departure_group_bookings", "select", bookingError);
-  if (!booking) return { ok: false, error: "That booking no longer exists." };
-  if (booking.departure_group_id !== input.departureGroupId) {
-    return { ok: false, error: "That booking does not belong to the selected departure group." };
-  }
-
-  const { data: openRequests, error: openError } = await db
-    .from("refund_requests")
-    .select("amount")
-    .eq("booking_id", input.bookingId)
-    .in("status", ["PENDING_APPROVAL", "APPROVED"]);
-  if (openError) throw new FinancePersistenceError("refund_requests", "select", openError);
-  const alreadyRequested = ((openRequests ?? []) as { amount: number }[]).reduce(
-    (sum, r) => sum + Number(r.amount),
-    0,
-  );
-
-  const available = money(Number(booking.amount_paid) - alreadyRequested);
-  if (amount > available) {
-    return {
-      ok: false,
-      error: `Cannot request more than the ${available.toLocaleString("en-US")} available to refund on this booking.`,
-    };
-  }
-
-  const reference = await nextReferenceNumber(db, "refund_requests", "reference", "REF");
-
-  const { data: created, error: insertError } = await db
-    .from("refund_requests")
-    .insert({
-      reference,
-      booking_id: input.bookingId,
-      departure_group_id: input.departureGroupId,
-      reason: input.reason,
-      reason_note: input.reasonNote?.trim() || null,
-      amount,
-      currency: booking.currency ?? "LKR",
-      requested_by: actor.id,
-      requested_by_name: actor.name,
-    })
-    .select("id")
-    .single();
-  if (insertError) throw new FinancePersistenceError("refund_requests", "insert", insertError);
-
-  await logFinanceEvent(db, {
-    bookingId: input.bookingId,
-    departureGroupId: input.departureGroupId,
-    actor,
-    action: "REFUND_REQUESTED",
-    toValue: String(amount),
-    note: input.reasonNote?.trim() || input.reason,
-    isHighImpact: true,
+  const result = await ledgerCommand<{ refund_request_id: string; reference: string }>(db, "create_refund_request_atomic", {
+    p_booking_id: input.bookingId,
+    p_departure_group_id: input.departureGroupId,
+    p_amount: amount,
+    p_reason: input.reason,
+    p_reason_note: input.reasonNote?.trim() || null,
+    p_actor_id: actor.id,
+    p_actor_name: actor.name,
   });
-
-  return { ok: true, refundRequestId: created.id as string, reference };
+  return result.ok ? { ok: true, refundRequestId: result.refund_request_id, reference: result.reference } : result;
 }
 
 export type DecideRefundOutcome = { ok: true } | { ok: false; error: string };
@@ -1197,83 +994,18 @@ export type PayRefundOutcome =
   | { ok: true; paymentId: string; paymentReference: string }
   | { ok: false; error: string };
 
-/**
- * Pays out an approved refund request — the step that actually moves money.
- * Mirrors `reversePayment()` above: inserts a negative, `REFUNDED`-status
- * `payments` row (so the ledger's `SUM(amount)` stays correct with no
- * special-casing) and calls `reverseBookingPayment()` with
- * `resolvesRefund: true` so the booking's `amount_paid` / `outstanding_balance`
- * move and any traveller stuck at `REFUND_PENDING` gets their payment status
- * re-derived — the one case that mutator deliberately leaves untouched
- * otherwise (see its own comment).
- */
+/** Pays out an approved refund request exactly once: the ledger row, the request and the booking balance change together. */
 export async function payRefund(db: Db, input: PayRefundInput, actor: FinanceActor): Promise<PayRefundOutcome> {
-  const { data: existing, error: fetchError } = await db
-    .from("refund_requests")
-    .select("id, status, booking_id, departure_group_id, amount, currency, reference")
-    .eq("id", input.refundRequestId)
-    .maybeSingle();
-  if (fetchError) throw new FinancePersistenceError("refund_requests", "select", fetchError);
-  if (!existing) return { ok: false, error: "That refund request no longer exists." };
-  if (existing.status !== "APPROVED") {
-    return { ok: false, error: "Only an approved refund request can be paid out." };
-  }
-
-  const bookingId = existing.booking_id as string;
-  const departureGroupId = existing.departure_group_id as string;
-  const amount = money(Number(existing.amount));
-
-  const reverseOutcome = await reverseBookingPayment({
-    bookingId,
-    departureGroupId,
-    amount,
-    reason: `Refund ${existing.reference as string} paid out.`,
-    resolvesRefund: true,
+  const result = await ledgerCommand<{ payment_id: string; payment_reference: string }>(db, "pay_booking_refund_atomic", {
+    p_refund_request_id: input.refundRequestId,
+    p_method: input.method,
+    p_reference_number: input.referenceNumber?.trim() || null,
+    p_note: input.note?.trim() || null,
+    p_payment_prefix: (await getReferencePrefixes(db)).payment,
+    p_actor_id: actor.id,
+    p_actor_name: actor.name,
   });
-  if (!reverseOutcome.ok) return { ok: false, error: reverseOutcome.error };
-
-  const prefixes = await getReferencePrefixes(db);
-  const paymentReference = await nextReferenceNumber(db, "payments", "payment_reference", prefixes.payment);
-
-  const { data: paymentRow, error: insertError } = await db
-    .from("payments")
-    .insert({
-      payment_reference: paymentReference,
-      booking_id: bookingId,
-      departure_group_id: departureGroupId,
-      amount: -amount,
-      currency: existing.currency,
-      paid_at: new Date().toISOString(),
-      method: input.method,
-      reference_number: input.referenceNumber?.trim() || null,
-      status: "REFUNDED",
-      internal_note: input.note?.trim() || null,
-      recorded_by: actor.id,
-      recorded_by_name: actor.name,
-    })
-    .select("id")
-    .single();
-  if (insertError) throw new FinancePersistenceError("payments", "insert", insertError);
-  const paymentId = paymentRow.id as string;
-
-  const { error: updateError } = await db
-    .from("refund_requests")
-    .update({ status: "PAID", payout_payment_id: paymentId })
-    .eq("id", input.refundRequestId);
-  if (updateError) throw new FinancePersistenceError("refund_requests", "update", updateError);
-
-  await logFinanceEvent(db, {
-    bookingId,
-    departureGroupId,
-    paymentId,
-    actor,
-    action: "REFUND_PAID",
-    toValue: String(amount),
-    note: input.note?.trim() || `Refund ${existing.reference as string} paid via ${input.method}.`,
-    isHighImpact: true,
-  });
-
-  return { ok: true, paymentId, paymentReference };
+  return result.ok ? { ok: true, paymentId: result.payment_id, paymentReference: result.payment_reference } : result;
 }
 
 /* ── Milestone due-date change ────────────────────────────────────────────── */
@@ -1360,14 +1092,18 @@ interface OpenMilestoneForReminderRow {
  * approved `PAYMENT_REMINDER_SEND` proposal, never this function.
  */
 export async function generatePaymentReminders(db: Db, nowIso: string): Promise<GeneratePaymentRemindersOutcome> {
-  const { data, error } = await db
-    .from("booking_payment_milestones")
-    .select(
-      `id, booking_id, departure_group_id, amount, paid_amount, due_at,
-       departure_group_bookings:booking_id ( booking_status )`,
-    )
-    .eq("waived", false)
-    .not("due_at", "is", null);
+  const { data, error } = await fetchAllRows((from, to) =>
+    db
+      .from("booking_payment_milestones")
+      .select(
+        `id, booking_id, departure_group_id, amount, paid_amount, due_at,
+         departure_group_bookings:booking_id ( booking_status )`,
+      )
+      .eq("waived", false)
+      .not("due_at", "is", null)
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new FinancePersistenceError("booking_payment_milestones", "select", error);
 
   const rows = (data ?? []) as unknown as OpenMilestoneForReminderRow[];
@@ -1414,15 +1150,19 @@ export interface PaymentReminderQueueRow {
 }
 
 export async function listPendingPaymentReminders(db: Db): Promise<PaymentReminderQueueRow[]> {
-  const { data, error } = await db
-    .from("payment_reminders")
-    .select(
-      `id, milestone_id, booking_id, departure_group_id, offset_days, channel, scheduled_for, status, message,
-       departure_group_bookings:booking_id ( booking_reference, primary_contact_name ),
-       booking_payment_milestones:milestone_id ( label )`,
-    )
-    .in("status", ["DRAFT", "APPROVED"])
-    .order("scheduled_for", { ascending: true });
+  const { data, error } = await fetchAllRows((from, to) =>
+    db
+      .from("payment_reminders")
+      .select(
+        `id, milestone_id, booking_id, departure_group_id, offset_days, channel, scheduled_for, status, message,
+         departure_group_bookings:booking_id ( booking_reference, primary_contact_name ),
+         booking_payment_milestones:milestone_id ( label )`,
+      )
+      .in("status", ["DRAFT", "APPROVED"])
+      .order("scheduled_for", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new FinancePersistenceError("payment_reminders", "select", error);
 
   return ((data ?? []) as unknown as Array<{
@@ -1698,7 +1438,19 @@ export async function createCreditNote(
   if (fetchError) throw new FinancePersistenceError("invoices", "select", fetchError);
   if (!original) return { ok: false, error: "That invoice no longer exists." };
 
-  const original_row = original as unknown as { booking_id: string | null; departure_group_id: string | null; supplier_commitment_id: string | null; party_name: string; amount: number; currency: string };
+  const original_row = original as unknown as { booking_id: string | null; departure_group_id: string | null; supplier_commitment_id: string | null; party_name: string; amount: number; currency: string; status: string; credit_note_of: string | null };
+  if (original_row.status === "DRAFT" || original_row.status === "VOID" || original_row.credit_note_of) {
+    return { ok: false, error: "Only an issued invoice can be credited." };
+  }
+  const { data: credits, error: creditsError } = await db.from("invoices").select("amount, status").eq("credit_note_of", invoiceId);
+  if (creditsError) throw new FinancePersistenceError("invoices", "select", creditsError);
+  const credited = ((credits ?? []) as { amount: number; status: string }[])
+    .filter((c) => c.status !== "VOID")
+    .reduce((sum, c) => sum + Number(c.amount), 0);
+  // A credit note is raised for the whole invoice, so any earlier one leaves no room.
+  if (money(credited + Number(original_row.amount)) > money(Number(original_row.amount))) {
+    return { ok: false, error: "This invoice has already been credited in full." };
+  }
 
   const invoiceNumber = await nextReferenceNumber(
     db,
@@ -1725,6 +1477,7 @@ export async function createCreditNote(
     })
     .select("id")
     .single();
+  if (insertError?.code === "23514") return { ok: false, error: insertError.message };
   if (insertError) throw new FinancePersistenceError("invoices", "insert", insertError);
 
   await logFinanceEvent(db, {

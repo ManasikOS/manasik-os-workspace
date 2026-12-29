@@ -19,6 +19,9 @@
  * mutator owns them and they carry no capacity/money side effects.
  */
 
+import { colomboDayKey } from "@/lib/date";
+import { normaliseMobile } from "@/lib/data/leads/leads";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type {
@@ -77,9 +80,12 @@ export function emptyPilgrimStore(): PilgrimStore {
 }
 
 async function selectAll(db: Db, table: string, order?: string): Promise<Row[]> {
-  let query = db.from(table).select("*");
-  if (order) query = query.order(order, { ascending: false });
-  const { data, error } = await query;
+  // Page by page: one request stops at the API's row cap. `id` breaks ties between pages.
+  const { data, error } = await fetchAllRows((from, to) => {
+    let query = db.from(table).select("*");
+    if (order) query = query.order(order, { ascending: false });
+    return query.order("id").range(from, to);
+  });
   if (error) throw new PilgrimPersistenceError(table, "select", error);
   return (data ?? []) as Row[];
 }
@@ -107,10 +113,13 @@ export async function loadPilgrimStore(
   );
 
   const scoped = (table: string, order?: string) => {
-    let query = db.from(table).select("*");
-    if (options.pilgrimId) query = query.eq("pilgrim_id", options.pilgrimId);
-    if (order) query = query.order(order, { ascending: false });
-    return query.then(({ data, error }) => {
+    return fetchAllRows((from, to) => {
+      let query = db.from(table).select("*");
+      if (options.pilgrimId) query = query.eq("pilgrim_id", options.pilgrimId);
+      if (order) query = query.order(order, { ascending: false });
+      // Medical records are keyed by the pilgrim and have no `id` of their own.
+      return query.order(table === "pilgrim_medical_records" ? "pilgrim_id" : "id").range(from, to);
+    }).then(({ data, error }) => {
       if (error) throw new PilgrimPersistenceError(table, "select", error);
       return (data ?? []) as Row[];
     });
@@ -283,27 +292,36 @@ export async function resolveOrCreatePilgrimPerson(db: Db, input: PersonMatchInp
     if (data?.id) return data.id as string;
   }
 
-  if (whatsapp) {
-    let whatsappQuery = db.from("pilgrims").select("id").eq("whatsapp_number", whatsapp);
-    if (input.agencyId) whatsappQuery = whatsappQuery.eq("agency_id", input.agencyId);
-    const { data, error } = await whatsappQuery.limit(1).maybeSingle();
+  const phone = whatsapp ? normaliseMobile(whatsapp) : "";
+  if (phone.length >= 7) {
+    // Numbers are stored as typed (spaces, +94, leading 0): narrow by the last digits in the database, then compare normalised.
+    let phoneQuery = db.from("pilgrims").select("id, whatsapp_number, passport_number").ilike("whatsapp_number", `%${[...phone.slice(-7)].join("%")}%`);
+    if (input.agencyId) phoneQuery = phoneQuery.eq("agency_id", input.agencyId);
+    const { data, error } = await phoneQuery.limit(50);
     if (error) throw new PilgrimPersistenceError("pilgrims", "select", error);
-    if (data?.id) return data.id as string;
+    // A shared family phone must not merge two people: a different passport means a different traveller.
+    const match = ((data ?? []) as { id: string; whatsapp_number: string | null; passport_number: string | null }[]).find(
+      (row) =>
+        normaliseMobile(row.whatsapp_number ?? "") === phone &&
+        (!passport || !row.passport_number || row.passport_number.trim().toUpperCase() === passport),
+    );
+    if (match) return match.id;
   }
 
-  const year = new Date().getFullYear();
+  const year = colomboDayKey().slice(0, 4);
 
   // The reference number is derived from a plain row count rather than a DB
   // sequence, so two inserts racing between the count read and the insert
   // (concurrent bookings, or several new travellers on one booking resolved
   // in parallel) can mint the same "PL-YYYY-NNNN" value and collide on
-  // `pilgrims_reference_key`. Re-reading the count and retrying absorbs that
+  // `pilgrims_reference_agency_unique`. Re-reading the count and retrying absorbs that
   // race instead of surfacing it as a 500.
   const maxAttempts = 5;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const { count, error: countError } = await db
-      .from("pilgrims")
-      .select("id", { count: "exact", head: true });
+    // References are unique per agency, and the service-role client would otherwise count every agency's travellers.
+    let countQuery = db.from("pilgrims").select("id", { count: "exact", head: true });
+    if (input.agencyId) countQuery = countQuery.eq("agency_id", input.agencyId);
+    const { count, error: countError } = await countQuery;
     if (countError) throw new PilgrimPersistenceError("pilgrims", "select", countError);
 
     const reference = `PL-${year}-${String((count ?? 0) + attempt).padStart(4, "0")}`;
@@ -328,7 +346,7 @@ export async function resolveOrCreatePilgrimPerson(db: Db, input: PersonMatchInp
 
     const isReferenceConflict =
       (insertError as { code?: string }).code === "23505" &&
-      (insertError as { message?: string }).message?.includes("pilgrims_reference_key");
+      (insertError as { message?: string }).message?.includes("pilgrims_reference_agency_unique");
     if (!isReferenceConflict || attempt === maxAttempts) {
       throw new PilgrimPersistenceError("pilgrims", "insert", insertError);
     }

@@ -75,6 +75,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+import { linkConversationToLead } from "@/lib/inbox/lead-linking";
 import { releaseToAi, sendConversationTemplateAction, startWhatsAppChat, takeControl } from "./actions";
 
 /** The history rows the actions wrote (everything the fake admin received that is not a send claim). */
@@ -323,6 +324,13 @@ describe("startWhatsAppChat — one send per attempt", () => {
   it("SEC-6: still starts a chat with a number nobody has a record of", async () => {
     leadRows = [];
     expect(await start()).toEqual({ ok: true, conversationId: CONVERSATION });
+  });
+  it("still records the billed template on the thread when linking the lead throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(linkConversationToLead).mockRejectedValueOnce(new Error("no owner"));
+    rpcCalls.length = 0;
+    expect(await start()).toEqual({ ok: true, conversationId: CONVERSATION });
+    expect(rpcCalls).toContain("record_staff_template_message");
   });
   it("refuses an attempt without a key, before anything is sent", async () => {
     const result = await startWhatsAppChat({ phoneNumber: "+94771234567", templateId: TEMPLATE, bodyParameters: [] } as never);

@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/client";
 
 import { confirmAuthLinkAction } from "@/app/(auth)/actions";
@@ -53,13 +54,6 @@ const TYPE_COPY: Record<string, { title: string; description: string; cta: strin
   },
 };
 const DEFAULT_COPY = { title: "Confirm it's you", description: "Click below to continue.", cta: "Confirm and continue" };
-
-/** Same rule as `safeRedirectPath()` in `lib/site-url.ts`, duplicated here rather than
- *  imported — that module pulls in `next/headers`, which cannot run in a Client Component. */
-function safeNext(next: string | undefined, fallback = "/dashboard") {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return fallback;
-  return next;
-}
 
 /**
  * Requires a real click before establishing a session — see
@@ -174,7 +168,7 @@ export default function ConfirmLinkCard({ tokenHash, type, code, next }: Confirm
         }
         // Hard navigation, not router.push — the next Server Component
         // render must see the cookies setSession() just wrote.
-        window.location.assign(safeNext(next));
+        window.location.assign(safeRedirectPath(next));
       });
     }
   };

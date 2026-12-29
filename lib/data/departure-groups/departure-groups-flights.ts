@@ -6,6 +6,7 @@
  * The thin wrappers in `departure-groups.ts` supply the live store.
  */
 
+import { colomboDayKey } from "@/lib/date";
 import { newId } from "@/lib/data/departure-groups/departure-groups-ids";
 import { refuseFileOutsidePilgrimFolder } from "@/lib/data/departure-groups/departure-groups-upload-guard";
 import type {
@@ -89,8 +90,8 @@ function checkFlightWithinTripWindow(
   // toISOString() on a naive-local picker value shifts to UTC and can make
   // the calendar date read as one day earlier, letting a truly-outside
   // flight slip through if we only look at the UTC date.
-  const depDay = input.departureLocalDate ?? input.departureAt.slice(0, 10);
-  const arrDay = input.arrivalLocalDate ?? input.arrivalAt.slice(0, 10);
+  const depDay = input.departureLocalDate ?? colomboDayKey(input.departureAt);
+  const arrDay = input.arrivalLocalDate ?? colomboDayKey(input.arrivalAt);
 
   if (depDay < start || depDay > end) {
     return `Flight departure (${depDay}) is outside the trip window (${start} → ${end}).`;

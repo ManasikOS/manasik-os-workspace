@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { derivePlanStatus, isRescheduledPlan } from "./finance";
+import { computeFinanceKpis, derivePlanStatus, deriveSupplierPayableStatus, isRescheduledPlan } from "./finance";
 import type { FinanceMilestoneRow } from "@/lib/types/finance";
 
 function milestone(overrides: Partial<FinanceMilestoneRow> = {}): FinanceMilestoneRow {
@@ -64,5 +64,47 @@ describe("isRescheduledPlan", () => {
   it("is true only once a milestone has ever had a previous due date recorded", () => {
     expect(isRescheduledPlan(milestone())).toBe(false);
     expect(isRescheduledPlan(milestone({ due_at_previous: "2026-01-01T00:00:00.000Z" }))).toBe(true);
+  });
+});
+
+describe("finance KPIs", () => {
+  const booking = (overrides: Record<string, unknown>) =>
+    ({ booking_status: "CONFIRMED", currency: "LKR", outstanding_balance: 100, overdue_milestone_count: 1, overdue_amount: 100, ...overrides }) as never;
+  const payment = (status: string, amount: number, paid_at: string, currency = "LKR") => ({ status, amount, paid_at, currency }) as never;
+  // 00:30 on 1 February in Colombo.
+  const now = "2026-01-31T19:00:00.000Z";
+
+  it("leaves out cancelled bookings and never adds currencies", () => {
+    const kpis = computeFinanceKpis([booking({}), booking({ currency: "USD" }), booking({ booking_status: "CANCELLED" })], [], [], {}, 0, now);
+    expect(kpis.overdueAmountByCurrency).toEqual({ LKR: 100, USD: 100 });
+    expect(kpis.overdueCount).toBe(2);
+    expect(kpis.outstandingReceivablesCount).toBe(2);
+  });
+
+  it("takes refunds off the collections of the Colombo month", () => {
+    const kpis = computeFinanceKpis(
+      [],
+      [
+        payment("COMPLETED", 500, "2026-01-31T18:45:00.000Z"),
+        payment("REFUNDED", -200, "2026-01-31T18:50:00.000Z"),
+        payment("COMPLETED", 900, "2026-01-31T18:00:00.000Z"),
+        payment("REVERSED", -500, "2026-01-31T18:50:00.000Z"),
+      ],
+      [],
+      {},
+      0,
+      now,
+    );
+    expect(kpis.collectedThisMonthByCurrency).toEqual({ LKR: 300 });
+  });
+});
+
+describe("supplier payable status", () => {
+  const row = (overrides: Record<string, unknown>) =>
+    ({ commitment_status: "CONFIRMED", outstanding_amount: 50, amount_paid: 50, payment_due_at: "2026-01-01T00:00:00.000Z", ...overrides }) as never;
+
+  it("is overdue when part paid and past due", () => {
+    expect(deriveSupplierPayableStatus(row({}), NOW)).toBe("OVERDUE");
+    expect(deriveSupplierPayableStatus(row({ payment_due_at: "2026-02-01T00:00:00.000Z" }), NOW)).toBe("PARTIALLY_PAID");
   });
 });

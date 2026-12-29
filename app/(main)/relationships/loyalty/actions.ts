@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 
 import {
   addPointEntry,
+  availablePoints,
   createLoyaltyTier,
   createRedemption,
   updateRedemptionStatus,
@@ -70,6 +71,10 @@ export async function createRedemptionAction(
   if (input.pointsSpent <= 0) return { ok: false, error: "Enter a points amount greater than zero." };
 
   const supabase = await db();
+  const available = await availablePoints(supabase, input.pilgrimId, true);
+  if (input.pointsSpent > available) {
+    return { ok: false, error: `Only ${Math.max(available, 0)} points are available after requests already open.` };
+  }
   await createRedemption(supabase, { ...input, createdByName: name ?? "Staff" });
   revalidateLoyalty();
   return { ok: true };
@@ -83,7 +88,7 @@ export async function updateRedemptionStatusAction(
   if (!ok) return { ok: false, error: "Your role cannot update redemptions." };
 
   const supabase = await db();
-  await updateRedemptionStatus(supabase, redemptionId, status, name ?? "Staff");
+  const result = await updateRedemptionStatus(supabase, redemptionId, status, name ?? "Staff");
   revalidateLoyalty();
-  return { ok: true };
+  return result;
 }

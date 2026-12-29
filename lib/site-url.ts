@@ -27,13 +27,4 @@ export async function getSiteUrl() {
   return `${protocol}://${host}`;
 }
 
-/**
- * Only allow same-origin, single-slash paths so a crafted `next=` parameter in
- * an email link can never bounce the user to another site.
- */
-export function safeRedirectPath(path: string | null | undefined, fallback = "/dashboard") {
-  if (!path || !path.startsWith("/") || path.startsWith("//")) {
-    return fallback;
-  }
-  return path;
-}
+export { safeRedirectPath } from "@/lib/safe-redirect";

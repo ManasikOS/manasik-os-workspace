@@ -1,5 +1,3 @@
-# Royal Al-Fathima Travels — CRM
-
 Operations platform for a Hajj & Umrah travel agency: leads, departure
 groups, pilgrims, documents, visa, finance and reporting in one workspace.
 Built on Next.js (App Router) with Supabase for auth, database and storage.
@@ -8,7 +6,7 @@ Built on Next.js (App Router) with Supabase for auth, database and storage.
 
 - **Next.js 16** (App Router, Server Components, Server Actions)
 - **Supabase** — Postgres with Row Level Security, Auth, Storage
-- **Anthropic API** — the AI Document Agent (`lib/data/documents/documents-ai.ts`)
+- **OpenRouter** — the AI features, such as the AI Document Agent (`lib/data/documents/documents-ai.ts`)
 - **Tailwind CSS v4**, shadcn-derived UI components
 
 ## Production DB
@@ -75,6 +73,28 @@ neither is the sole line of defence.
 The first user created via `20260820090000_team_access.sql`'s backfill (or
 any account with no matching `staff_role` in `raw_user_meta_data`) is
 provisioned as `ADMIN`.
+
+## Project layout
+
+```text
+app/                  routes, with each module's own components and actions
+  (main)/             the staff workspace, one folder per module
+  inbox/              the Inbox (full-screen, so outside (main))
+  (portal)/ (agent-portal)/ (auth)/ (setup)/ platform/ api/
+components/
+  app-shell/          sidebar, header, notifications, theme
+  shared/             widgets used by several modules
+  ui/                 design-system primitives
+lib/
+  data/<domain>/      database reads and writes, one folder per domain
+  access/             who may do what
+  validations/        input schemas
+  supabase/           database clients
+  <domain>/           business logic (inbox, agent, channels, finance, ...)
+supabase/             migrations and database tests
+worker/               the optional always-on worker
+scripts/  e2e/  docs/
+```
 
 ## Scripts
 

@@ -29,6 +29,7 @@ function createFakeLeadsDb(initial: Row[]) {
         const query: Record<string, unknown> = {};
         query.eq = (column: string, value: unknown) => { filters[column] = value; return query; };
         query.order = () => query;
+        query.range = () => query;
         query.then = (resolve: (value: unknown) => unknown) => {
           reads.push({ table, filters });
           const rows = (tables[table] ?? []).filter((row) => Object.entries(filters).every(([column, value]) => row[column] === value));

@@ -22,6 +22,7 @@ import {
 import type { FinanceRefundRequestRow } from "@/lib/types/finance";
 
 import { useFinance } from "../../finance-store";
+import { formatTotals } from "@/lib/finance/currency-totals";
 import { formatDateTime, formatExactCurrency } from "../../utils";
 import DecideRefundDialog from "../decide-refund-dialog";
 import PayRefundDialog from "../pay-refund-dialog";
@@ -60,7 +61,7 @@ export default function RefundsTab() {
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
           {snapshot.refundsPendingCount > 0
-            ? `${snapshot.refundsPendingCount} refund request(s) totalling ${formatExactCurrency(snapshot.refundsPendingAmount, "LKR")} pending approval or payout.`
+            ? `${snapshot.refundsPendingCount} refund request(s) totalling ${formatTotals(snapshot.refundsPendingByCurrency, formatExactCurrency)} pending approval or payout.`
             : "No refund requests are pending."}
         </p>
         {can.requestRefunds && (

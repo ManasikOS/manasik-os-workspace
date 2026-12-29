@@ -347,6 +347,7 @@ export function regenerateSnapshotBaseFaresInStore(
           amount: newAmount,
           roomType,
           source: "SNAPSHOT",
+          currency: existing?.currency ?? data.bookings.find((b) => b.id === bookingId)?.currency ?? undefined,
         },
         actor,
         now,
@@ -358,6 +359,31 @@ export function regenerateSnapshotBaseFaresInStore(
 
   if (repriced > 0) recomputeBookingTotalsInStore(data, bookingId, now);
   return repriced;
+}
+
+/**
+ * What the booking would be worth if every still-`SNAPSHOT` base fare became
+ * `newAmount`: hand-set fares, discounts and other billable lines keep their
+ * own amounts, exactly as `regenerateSnapshotBaseFaresInStore` treats them.
+ * Changes nothing, so a caller can refuse a reprice before starting it.
+ */
+export function projectRepricedTotalInStore(
+  data: DepartureGroupStore,
+  bookingId: string,
+  newAmount: number,
+): number {
+  const pilgrims = data.pilgrims.filter((p) => p.booking_id === bookingId);
+  if (pilgrims.length === 0) {
+    return data.bookings.find((b) => b.id === bookingId)?.total_booking_value ?? 0;
+  }
+  return money(
+    pilgrims.reduce((sum, pilgrim) => {
+      const lines = data.pilgrimCharges.filter((c) => c.group_pilgrim_id === pilgrim.id);
+      const base = lines.find((c) => c.charge_type === "BASE_FARE" && c.voided_at === null);
+      if (base && base.source !== "SNAPSHOT") return sum + sumBillableChargeLines(lines);
+      return sum + money(newAmount) + sumBillableChargeLines(lines.filter((c) => c !== base));
+    }, 0),
+  );
 }
 
 export interface AddChargeInput {

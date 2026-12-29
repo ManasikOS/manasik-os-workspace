@@ -18,7 +18,7 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 
 import type { AgentContext } from "@/lib/agent/whatsapp/context";
-import { checkOutboundReply, usedNumberBackingTool } from "@/lib/agent/whatsapp/guardrails";
+import { checkOutboundReply, maxTurnsReason, usedNumberBackingTool } from "@/lib/agent/whatsapp/guardrails";
 import { loadProtectionContext } from "@/lib/data/inbox/inbox-risk-repository";
 import {
   canRetryOnPaidModel,
@@ -37,6 +37,9 @@ import { listMessages } from "@/lib/data/whatsapp/whatsapp-repository";
 import type { ConversationMessageRow, ConversationRow } from "@/lib/types/whatsapp";
 
 export { MODEL_ID, isAiConfigured };
+
+/** Below the five minutes after which a running job counts as abandoned, so a hung model call cannot be run twice. */
+const PAID_ATTEMPT_TIMEOUT_MS = 150_000;
 
 const HISTORY_TURNS = 20; // messages, not conversation turns — enough context without an unbounded prompt
 
@@ -111,6 +114,29 @@ export async function runAgentTurn(ctx: AgentContext, conversation: Conversation
     listMessages(ctx.db, ctx.conversationId, HISTORY_TURNS),
   ]);
 
+  // The limit counts every reply the assistant has sent in this conversation, not the (at most 20) messages the model is shown.
+  // Checked before the model so a conversation at its limit costs nothing.
+  let repliesSent: number;
+  let limitReason: string | null = null;
+  try {
+    repliesSent = await countAssistantReplies(ctx.db, ctx.agencyId, ctx.conversationId);
+    if (repliesSent >= capabilities.max_turns_per_conversation) limitReason = maxTurnsReason(capabilities.max_turns_per_conversation);
+  } catch (error) {
+    repliesSent = 0;
+    limitReason = `could not count the assistant's replies (${error instanceof Error ? error.message : "unknown error"})`;
+  }
+  if (limitReason) {
+    return {
+      outcome: { status: "GUARDRAIL_BLOCKED", reason: limitReason },
+      model: MODEL_ID,
+      effort: "none",
+      usage: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 },
+      latencyMs: Date.now() - startedAt,
+      stopReason: null,
+      toolCalls: [],
+    };
+  }
+
   const tools = buildToolSet(ctx, capabilities, telemetry);
   const useFreeFirst = shouldUseFreeChatModel(conversation, history);
   const paidModel = paidChatModel();
@@ -135,7 +161,7 @@ export async function runAgentTurn(ctx: AgentContext, conversation: Conversation
         messages: toModelMessages(history),
         max_iterations: 8,
       },
-      free ? { signal: AbortSignal.timeout(FREE_ATTEMPT_TIMEOUT_MS) } : undefined,
+      { signal: AbortSignal.timeout(free ? FREE_ATTEMPT_TIMEOUT_MS : PAID_ATTEMPT_TIMEOUT_MS) },
     );
 
     for await (const message of runner) {
@@ -211,22 +237,6 @@ export async function runAgentTurn(ctx: AgentContext, conversation: Conversation
   } catch (error) {
     return {
       outcome: { status: "GUARDRAIL_BLOCKED", reason: `protection gate: could not check open reviews (${error instanceof Error ? error.message : "unknown error"})` },
-      model: modelUsed,
-      effort,
-      usage,
-      latencyMs: Date.now() - startedAt,
-      stopReason,
-      toolCalls: telemetry.calls,
-    };
-  }
-
-  // The limit counts every reply the assistant has sent in this conversation, not the (at most 20) messages the model was shown.
-  let repliesSent: number;
-  try {
-    repliesSent = await countAssistantReplies(ctx.db, ctx.agencyId, ctx.conversationId);
-  } catch (error) {
-    return {
-      outcome: { status: "GUARDRAIL_BLOCKED", reason: `could not count the assistant's replies (${error instanceof Error ? error.message : "unknown error"})` },
       model: modelUsed,
       effort,
       usage,

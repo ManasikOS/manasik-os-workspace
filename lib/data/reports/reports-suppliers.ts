@@ -4,7 +4,20 @@
  * import.
  */
 
-import type { ReportSupplierFact, ReportTaskFact } from "@/lib/types/reports";
+import type { ReportGroupFact, ReportSupplierFact, ReportTaskFact } from "@/lib/types/reports";
+
+export type GroupWithPayables = ReportGroupFact & { supplier_outstanding_by_currency?: Record<string, number> };
+
+/** Unpaid supplier amounts across the groups, per currency. */
+export function supplierOutstandingByCurrency(groups: readonly GroupWithPayables[]): Record<string, number> {
+  const totals: Record<string, number> = {};
+  for (const group of groups) {
+    for (const [currency, amount] of Object.entries(group.supplier_outstanding_by_currency ?? {})) {
+      totals[currency] = (totals[currency] ?? 0) + amount;
+    }
+  }
+  return totals;
+}
 
 const INACTIVE_COMMITMENT_STATUSES = new Set(["CANCELLED", "COMPLETED"]);
 

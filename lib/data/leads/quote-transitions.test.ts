@@ -4,7 +4,7 @@ import type { LeadStore } from "@/lib/data/leads/leads-repository";
 import { emptyLeadStore } from "@/lib/data/leads/leads-repository";
 import type { LeadQuoteRow } from "@/lib/types/leads";
 
-import { updateQuoteStatusInStore } from "./leads";
+import { dialDigits, formatSriLankanMobile, updateQuoteStatusInStore } from "./leads";
 import { checkQuoteTransition } from "./quote-transitions";
 
 describe("checkQuoteTransition", () => {
@@ -97,5 +97,30 @@ describe("updateQuoteStatusInStore", () => {
     const store = storeWith("SENT");
     expect(updateQuoteStatusInStore(store, { quoteId: "q1", status: "SENT", actorName: "Marketing" }, now).ok).toBe(true);
     expect(store.activity).toHaveLength(0);
+  });
+});
+
+describe("expiry and phone numbers", () => {
+  const store = (validUntil: string) =>
+    ({ quotes: [{ id: "q", lead_id: "l", reference: "QT-1", status: "SENT", valid_until: validUntil }], activity: [], leads: [] }) as never;
+
+  it("refuses to accept an expired quote", () => {
+    const result = updateQuoteStatusInStore(store("2027-01-01T00:00:00Z"), { quoteId: "q", status: "ACCEPTED", actorName: "A" }, "2027-02-01T00:00:00Z");
+    expect(result.ok).toBe(false);
+  });
+
+  it("accepts one still in date", () => {
+    const result = updateQuoteStatusInStore(store("2027-03-01T00:00:00Z"), { quoteId: "q", status: "ACCEPTED", actorName: "A" }, "2027-02-01T00:00:00Z");
+    expect(result.ok).toBe(true);
+  });
+
+  it("keeps a foreign country code and adds 94 only to local numbers", () => {
+    expect(dialDigits("0771234567")).toBe("94771234567");
+    expect(dialDigits("+94 (0)77 123 4567")).toBe("94771234567");
+    expect(dialDigits("771234567")).toBe("94771234567");
+    expect(dialDigits("+971 50 123 4567")).toBe("971501234567");
+    expect(dialDigits("00971501234567")).toBe("971501234567");
+    expect(dialDigits("0094771234567")).toBe("94771234567");
+    expect(formatSriLankanMobile("971501234567")).toBe("+971501234567");
   });
 });

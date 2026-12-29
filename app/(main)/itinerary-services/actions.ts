@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 
 import { capabilitiesFor } from "@/lib/access/departure-groups-access";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { attempt } from "@/lib/data/operations/attempt";
 import {
   createItinerary,
   createItineraryDay,
@@ -58,12 +59,13 @@ export async function ensureItineraryAction(
   if (!ok) return { ok: false, error: "Your role cannot manage itineraries." };
 
   const supabase = await db();
-  const existing = await getItinerary(supabase, departureGroupId);
-  if (existing) return { ok: true, itineraryId: existing.id };
-
-  const created = await createItinerary(supabase, departureGroupId);
+  const result = await attempt("Could not open the itinerary. Please try again.", async () => {
+    const existing = await getItinerary(supabase, departureGroupId);
+    return existing ?? (await createItinerary(supabase, departureGroupId));
+  });
+  if (!result.ok) return result;
   revalidateItinerary(departureGroupId);
-  return { ok: true, itineraryId: created.id };
+  return { ok: true, itineraryId: result.value.id };
 }
 
 export async function addItineraryDayAction(input: {
@@ -79,17 +81,16 @@ export async function addItineraryDayAction(input: {
   if (!input.title.trim()) return { ok: false, error: "Give the day a title." };
 
   const supabase = await db();
-  try {
-    await createItineraryDay(supabase, {
+  const result = await attempt("Could not add the day. Refresh the page and try again.", () =>
+    createItineraryDay(supabase, {
       itineraryId: input.itineraryId,
       dayNumber: input.dayNumber,
       city: input.city,
       title: input.title.trim(),
       date: input.date,
-    });
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not add the day." };
-  }
+    }),
+  );
+  if (!result.ok) return result;
   revalidateItinerary(input.departureGroupId);
   return { ok: true };
 }
@@ -102,7 +103,8 @@ export async function removeItineraryDayAction(
   if (!ok) return { ok: false, error: "Your role cannot manage itineraries." };
 
   const supabase = await db();
-  await deleteItineraryDay(supabase, dayId);
+  const result = await attempt("Could not delete the day. Please try again.", () => deleteItineraryDay(supabase, dayId));
+  if (!result.ok) return result;
   revalidateItinerary(departureGroupId);
   return { ok: true };
 }
@@ -116,11 +118,8 @@ export async function addItineraryEventAction(input: CreateEventInput): Promise<
   }
 
   const supabase = await db();
-  try {
-    await createItineraryEvent(supabase, input);
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not add the event." };
-  }
+  const result = await attempt("Could not add the event. Please try again.", () => createItineraryEvent(supabase, input));
+  if (!result.ok) return result;
   revalidateItinerary(input.departureGroupId);
   return { ok: true };
 }
@@ -134,7 +133,8 @@ export async function toggleEventConfirmedAction(
   if (!ok) return { ok: false, error: "Your role cannot manage itineraries." };
 
   const supabase = await db();
-  await setItineraryEventConfirmed(supabase, eventId, confirmed);
+  const result = await attempt("Could not update the event. Please try again.", () => setItineraryEventConfirmed(supabase, eventId, confirmed));
+  if (!result.ok) return result;
   revalidateItinerary(departureGroupId);
   return { ok: true };
 }
@@ -147,7 +147,8 @@ export async function removeItineraryEventAction(
   if (!ok) return { ok: false, error: "Your role cannot manage itineraries." };
 
   const supabase = await db();
-  await deleteItineraryEvent(supabase, eventId);
+  const result = await attempt("Could not remove the event. Please try again.", () => deleteItineraryEvent(supabase, eventId));
+  if (!result.ok) return result;
   revalidateItinerary(departureGroupId);
   return { ok: true };
 }
@@ -165,7 +166,10 @@ export async function publishItineraryAction(
   if (!ok) return { ok: false, error: "Your role cannot publish itineraries." };
 
   const supabase = await db();
-  await publishItinerary(supabase, itineraryId, { id: staffId ?? null, name: name ?? "Staff" });
+  const result = await attempt("Could not publish the itinerary. Please try again.", () =>
+    publishItinerary(supabase, itineraryId, { id: staffId ?? null, name: name ?? "Staff" }),
+  );
+  if (!result.ok) return result;
   revalidateItinerary(departureGroupId);
   return { ok: true };
 }
@@ -178,8 +182,10 @@ export async function getEventAttendanceAction(
   if (!ok) return { ok: false, error: "Your role cannot view attendance." };
 
   const supabase = await db();
-  const attendance = await listEventAttendance(supabase, departureGroupId, itineraryEventId);
-  return { ok: true, attendance };
+  const result = await attempt("Could not load attendance. Please try again.", () =>
+    listEventAttendance(supabase, departureGroupId, itineraryEventId),
+  );
+  return result.ok ? { ok: true, attendance: result.value } : result;
 }
 
 export async function getEventVouchersAction(
@@ -189,8 +195,10 @@ export async function getEventVouchersAction(
   if (!ok) return { ok: false, error: "Your role cannot view vouchers." };
 
   const supabase = await db();
-  const vouchers = await listVouchersForEvent(supabase, itineraryEventId);
-  return { ok: true, vouchers };
+  const result = await attempt("Could not load vouchers. Please try again.", () =>
+    listVouchersForEvent(supabase, itineraryEventId),
+  );
+  return result.ok ? { ok: true, vouchers: result.value } : result;
 }
 
 export async function setAttendanceAction(
@@ -203,7 +211,10 @@ export async function setAttendanceAction(
   if (!ok) return { ok: false, error: "Your role cannot manage attendance." };
 
   const supabase = await db();
-  await setAttendance(supabase, itineraryEventId, departureGroupPilgrimId, status, name ?? "Staff");
+  const result = await attempt("Could not update attendance. Please try again.", () =>
+    setAttendance(supabase, itineraryEventId, departureGroupPilgrimId, status, name ?? "Staff"),
+  );
+  if (!result.ok) return result;
   revalidateItinerary(departureGroupId);
   return { ok: true };
 }
@@ -220,7 +231,8 @@ export async function issueVoucherAction(input: {
   if (!input.serviceName.trim()) return { ok: false, error: "Name the service this voucher is for." };
 
   const supabase = await db();
-  await issueVoucher(supabase, { ...input, issuedByName: name ?? "Staff" });
+  const result = await attempt("Could not issue the voucher. Please try again.", () => issueVoucher(supabase, { ...input, issuedByName: name ?? "Staff" }));
+  if (!result.ok) return result;
   revalidateItinerary(input.departureGroupId);
   return { ok: true };
 }
@@ -234,7 +246,8 @@ export async function updateVoucherStatusAction(
   if (!ok) return { ok: false, error: "Your role cannot update this voucher." };
 
   const supabase = await db();
-  await updateVoucherStatus(supabase, voucherId, status, name ?? "Staff");
+  const result = await attempt("Could not update the voucher. Please try again.", () => updateVoucherStatus(supabase, voucherId, status, name ?? "Staff"));
+  if (!result.ok) return result;
   revalidateItinerary(departureGroupId);
   return { ok: true };
 }

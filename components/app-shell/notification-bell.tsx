@@ -39,10 +39,19 @@ export default function NotificationBell({
 }) {
   const [notifications, setNotifications] = useState(initialNotifications);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
+  const [loaded, setLoaded] = useState(initialNotifications);
   const [, startTransition] = useTransition();
   const [popoverOpen, setPopoverOpen] = useState(false);
 
+  // A layout refresh hands this component new props; without this the first list it was given would stay on screen.
+  if (loaded !== initialNotifications) {
+    setLoaded(initialNotifications);
+    setNotifications(initialNotifications);
+    setUnreadCount(initialUnreadCount);
+  }
+
   function markOneRead(id: string) {
+    if (notifications.find((r) => r.id === id)?.readAt) return;
     setNotifications((rows) => rows.map((r) => (r.id === id && !r.readAt ? { ...r, readAt: new Date().toISOString() } : r)));
     setUnreadCount((n) => Math.max(0, n - 1));
     startTransition(() => {

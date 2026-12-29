@@ -42,6 +42,7 @@ import type {
   VoucherWithPilgrim,
 } from "@/lib/data/operations/itinerary-repository";
 
+import { nextItineraryDayNumber } from "../next-day-number";
 import {
   addItineraryDayAction,
   addItineraryEventAction,
@@ -330,7 +331,7 @@ export default function ItineraryBuilderView({
         onClose={() => setDayDialogOpen(false)}
         departureGroupId={group.id}
         itineraryId={itinerary?.id ?? ""}
-        nextDayNumber={days.length + 1}
+        nextDayNumber={nextItineraryDayNumber(days)}
         onDone={refresh}
       />
 
@@ -419,6 +420,8 @@ function AttendanceDialog({
       getEventAttendanceAction(departureGroupId, event.id),
       getEventVouchersAction(event.id),
     ]).then(([attendanceResult, vouchersResult]) => {
+      const failure = attendanceResult.error ?? vouchersResult.error;
+      if (failure) toast.add({ title: "Could not load attendance", description: failure });
       setAttendanceRows(attendanceResult.attendance ?? []);
       setVouchers(vouchersResult.vouchers ?? []);
     });

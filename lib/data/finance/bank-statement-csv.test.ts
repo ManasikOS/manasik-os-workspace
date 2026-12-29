@@ -55,3 +55,20 @@ describe("parseBankStatementCsv", () => {
     expect(errors.length).toBeGreaterThan(0);
   });
 });
+
+describe("bank statement dates", () => {
+  const read = (date: string) => parseBankStatementCsv(`date,description,amount\n${date},Line,100`);
+
+  it("reads the day first", () => {
+    for (const date of ["03-04-2026", "3/4/2026", "03.04.2026", "3-Apr-2026", "03 April 2026", "2026-04-03"]) {
+      expect(read(date).rows[0]?.statementDate).toBe("2026-04-03");
+    }
+  });
+
+  it("rejects what it cannot read safely", () => {
+    for (const date of ["04-30-2026", "31/02/2026", "03/04/26", "April 3, 2026"]) {
+      expect(read(date).rows).toHaveLength(0);
+      expect(read(date).errors).toHaveLength(1);
+    }
+  });
+});

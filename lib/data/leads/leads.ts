@@ -209,9 +209,10 @@ export function initialsFor(name: string): string {
     .join("");
 }
 
-/** `771234567` → `+94 77 123 4567`. Unexpected lengths are left alone. */
+/** `771234567` → `+94 77 123 4567`. A longer number already carries its own country code. */
 export function formatSriLankanMobile(digits: string): string {
   const clean = normaliseMobile(digits);
+  if (clean.length > 9) return `+${clean}`;
   if (clean.length !== 9) return clean ? `+94 ${clean}` : "";
   return `+94 ${clean.slice(0, 2)} ${clean.slice(2, 5)} ${clean.slice(5)}`;
 }
@@ -219,13 +220,21 @@ export function formatSriLankanMobile(digits: string): string {
 /**
  * Reduces anything an operator might type — `0771234567`, `+94 77 123 4567`,
  * `94771234567` — to the nine-digit subscriber number that is stored.
+ * A foreign number keeps its country code (`+971 50 123 4567` → `971501234567`).
  */
 export function normaliseMobile(input: string): string {
   let digits = input.replace(/\D/g, "");
-  if (digits.startsWith("0094")) digits = digits.slice(4);
-  else if (digits.startsWith("94") && digits.length > 9) digits = digits.slice(2);
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("94") && digits.length > 9) digits = digits.slice(2);
   if (digits.startsWith("0")) digits = digits.slice(1);
   return digits;
+}
+
+/** Digits with a country code, for `tel:`, `wa.me` and WhatsApp sends. Only a local (nine digits or fewer) number is given `94`. */
+export function dialDigits(mobile: string): string {
+  const clean = normaliseMobile(mobile);
+  if (!clean) return "";
+  return clean.length > 9 ? clean : `94${clean}`;
 }
 
 export function packageById(
@@ -768,6 +777,18 @@ export function logContactInStore(
     return { ok: false, error: "The next follow-up cannot be in the past." };
   }
 
+  // Checked before anything is changed, so a refused stage move is reported instead of being dropped.
+  if (input.advanceToStage && input.advanceToStage !== lead.stage) {
+    const verdict = checkStageTransition({
+      from: lead.stage,
+      to: input.advanceToStage,
+      hasBooking: lead.booking_id !== null,
+      hasAcceptedQuote: store.quotes.some((quote) => quote.lead_id === lead.id && quote.status === "ACCEPTED"),
+    });
+    if (!verdict.ok) return { ok: false, error: verdict.error };
+    if (input.advanceToStage === "LOST") return { ok: false, error: "Use Mark lost so a reason is recorded." };
+  }
+
   if (!lead.first_response_at) lead.first_response_at = nowIso;
   lead.last_contacted_at = nowIso;
   lead.next_follow_up_at = input.nextFollowUpAt;
@@ -1007,6 +1028,9 @@ export function updateQuoteStatusInStore(
 
   const verdict = checkQuoteTransition({ from: quote.status, to: input.status, isApprover: input.approval !== undefined });
   if (!verdict.ok) return { ok: false, error: verdict.error };
+  if (input.status === "ACCEPTED" && Date.parse(quote.valid_until) < Date.parse(nowIso)) {
+    return { ok: false, error: "This quote has expired. Extend its validity or draft a revision first." };
+  }
 
   if (quote.status === "PENDING_APPROVAL" && input.approval && (input.status === "SENT" || input.status === "DRAFT")) {
     quote.discount_approved_by = input.approval.approvedById ?? input.approval.approvedByName;
@@ -1014,6 +1038,7 @@ export function updateQuoteStatusInStore(
   }
 
   quote.status = input.status;
+  if (input.status === "SENT" && !quote.sent_at) quote.sent_at = nowIso;
 
   pushActivity(
     store,
@@ -1135,14 +1160,16 @@ export function extendQuoteValidityInStore(
     return { ok: false, error: "Only a sent or viewed quote's validity can be extended." };
   }
 
-  const nextValidUntil = new Date(Date.parse(quote.valid_until) + input.days * 86_400_000).toISOString();
+  // An already expired quote is extended from now: days added to a past date could leave it expired.
+  const from = Math.max(Date.parse(quote.valid_until), Date.parse(nowIso));
+  const nextValidUntil = new Date(from + input.days * 86_400_000).toISOString();
   quote.valid_until = nextValidUntil;
 
   pushActivity(
     store,
     quote.lead_id,
     "QUOTE_STATUS_CHANGED",
-    `Quote ${quote.reference} validity extended by ${input.days} day(s), to ${nextValidUntil.slice(0, 10)}.`,
+    `Quote ${quote.reference} validity extended by ${input.days} day(s), to ${colomboDayKey(nextValidUntil)}.`,
     input.actorName,
     nowIso,
   );

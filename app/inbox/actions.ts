@@ -1044,6 +1044,14 @@ function protectionCheckForOutgoingText(supabase: Awaited<ReturnType<typeof db>>
   };
 }
 
+async function linkStartedConversationToLead(admin: ReturnType<typeof createAdminClient>, input: Parameters<typeof linkConversationToLead>[1]): Promise<void> {
+  try {
+    await linkConversationToLead(admin, input);
+  } catch (cause) {
+    console.error("Could not link the new conversation to a lead:", cause instanceof Error ? cause.message : cause);
+  }
+}
+
 export async function startWhatsAppChat(rawInput: {
   phoneNumber: string;
   contactName?: string;
@@ -1142,18 +1150,6 @@ export async function startWhatsAppChat(rawInput: {
 
   await attachTemplateConversation(admin, { agencyId, key: input.clientIdempotencyKey, conversationId: conversation.id as string });
 
-  // A staff-started chat must enter the same CRM path as an inbound message.
-  // Here we only match an existing lead; creating a new record is an explicit
-  // Inbox action so staff never accidentally create leads while composing.
-  await linkConversationToLead(admin, {
-    agencyId,
-    conversationId: conversation.id as string,
-    provider: "WHATSAPP",
-    externalSubjectId: to,
-    displayName: contactName,
-    normalizedPhone: waIdToMobile(to),
-  });
-
   const content = sent.renderedText;
   // The author is set by the database from the signed-in user; staff cannot insert message rows directly.
   const { error: messageError } = await supabase.rpc("record_staff_template_message", {
@@ -1167,6 +1163,19 @@ export async function startWhatsAppChat(rawInput: {
       template_category: template.category,
       body_parameters: bodyParameters,
     },
+  });
+
+  // A staff-started chat must enter the same CRM path as an inbound message.
+  // Here we only match an existing lead; creating a new record is an explicit
+  // Inbox action so staff never accidentally create leads while composing.
+  // After the billed message is on the thread, and never a reason to report the send as failed.
+  await linkStartedConversationToLead(admin, {
+    agencyId,
+    conversationId: conversation.id as string,
+    provider: "WHATSAPP",
+    externalSubjectId: to,
+    displayName: contactName,
+    normalizedPhone: waIdToMobile(to),
   });
   if (messageError) {
     return { ok: false, error: "The message was sent, but the CRM could not save it. Refresh before retrying." };
@@ -1205,12 +1214,17 @@ export async function startEmailConversation(rawInput: {
   body: string;
   cc?: string[];
   bcc?: string[];
+  /** The browser's key for THIS send attempt: a repeat with the same key never queues the email twice. */
+  clientIdempotencyKey?: string;
 }): Promise<StartChatResult> {
   const user = await requireUser();
   const { role, agencyId, staffId, name } = await getCurrentStaffRole();
   if (!capabilitiesForInbox(role).sendMessage) return { ok: false, error: "Not permitted." };
   if (!agencyId) return { ok: false, error: "No agency resolved for your account." };
-  const parsedInput = inboxComposeEmailSchema.safeParse(rawInput);
+  const { clientIdempotencyKey, ...fields } = rawInput;
+  const parsedKey = z.string().uuid().optional().safeParse(clientIdempotencyKey);
+  if (!parsedKey.success) return { ok: false, error: "Close this window and write the email again." };
+  const parsedInput = inboxComposeEmailSchema.safeParse(fields);
   if (!parsedInput.success) return { ok: false, error: parsedInput.error.issues[0]?.message ?? "Check the recipient, subject and message." };
   const input = parsedInput.data;
   const recipient = input.recipientEmail.trim().toLowerCase();
@@ -1234,14 +1248,13 @@ export async function startEmailConversation(rawInput: {
   // After every cheap refusal, so a refused email never uses a slot; given back below if the email is not queued after all.
   const allowance = await consumeInboxRateLimit(admin, { agencyId, userId: user.id, action: "START_EMAIL_CONVERSATION" });
   if (!allowance.ok) return { ok: false, error: allowance.error };
-  const now = new Date().toISOString();
   const opened = await openStartedConversation(supabase, {
     agencyId,
     channel: "GMAIL",
     externalId: recipient,
     staffId,
     staffName: name,
-    fields: { contact_name: existingChat?.contact_name?.trim() || recipient, connection_id: connection.id, last_outbound_at: now },
+    fields: { contact_name: existingChat?.contact_name?.trim() || recipient, connection_id: connection.id },
     existing: existingChat,
     readExisting: () => findExistingConversationForStart(supabase, agencyId, "GMAIL", recipient),
   });
@@ -1267,18 +1280,7 @@ export async function startEmailConversation(rawInput: {
     });
   }
 
-  // Mirrors startWhatsAppChat: only matches an existing lead. Creating one is a separate, explicit Inbox action.
-  await linkConversationToLead(admin, {
-    agencyId,
-    conversationId: conversation.id as string,
-    provider: "GMAIL",
-    externalSubjectId: recipient,
-    displayName: recipient,
-    normalizedPhone: null,
-    email: recipient,
-  });
-
-  const idempotencyKey = crypto.randomUUID();
+  const idempotencyKey = parsedKey.data ?? crypto.randomUUID();
   const { error } = await supabase.rpc("enqueue_inbox_text_message", {
     p_conversation_id: conversation.id,
     p_body: input.body,
@@ -1290,6 +1292,20 @@ export async function startEmailConversation(rawInput: {
   if (error) {
     await allowance.giveBack();
     return { ok: false, error: "The conversation was created, but the message could not be queued. Open it and try sending again." };
+  }
+
+  // Mirrors startWhatsAppChat: only matches an existing lead. Creating one is a separate, explicit Inbox action.
+  await linkStartedConversationToLead(admin, {
+    agencyId,
+    conversationId: conversation.id as string,
+    provider: "GMAIL",
+    externalSubjectId: recipient,
+    displayName: recipient,
+    normalizedPhone: null,
+    email: recipient,
+  });
+  if (!isInboxWorkerActive()) {
+    after(() => processDueInboxOutbox({ budgetMs: 20_000 }).catch((error) => console.error("Inbox outbox drain failed", error)));
   }
 
   return { ok: true, conversationId: conversation.id as string };

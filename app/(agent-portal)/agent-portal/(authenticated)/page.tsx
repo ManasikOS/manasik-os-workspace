@@ -1,11 +1,12 @@
 import { cookies } from "next/headers";
 
-import { getPortalAgentSession } from "@/lib/data/portals/agent-portal-auth";
+import { getPortalAgentSession, loadAgencyCurrency } from "@/lib/data/portals/agent-portal-auth";
 import {
   listCommissionAccrualsForAgent,
   listPortalAllocations,
   listSubmissionsForAgent,
 } from "@/lib/data/portals/agent-portal-repository";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 import AgentPortalDashboardView from "./components/agent-portal-dashboard-view";
@@ -15,10 +16,11 @@ export default async function AgentPortalDashboardPage() {
   const session = await getPortalAgentSession(supabase);
   if (!session) return null; // Guarded by the (authenticated) layout — this should be unreachable.
 
-  const [allocations, submissions, accruals] = await Promise.all([
+  const [allocations, submissions, accruals, currency] = await Promise.all([
     listPortalAllocations(supabase, session.id),
     listSubmissionsForAgent(supabase, session.id),
     listCommissionAccrualsForAgent(supabase, session.id),
+    loadAgencyCurrency(createAdminClient(), session.agencyId),
   ]);
 
   return (
@@ -28,6 +30,7 @@ export default async function AgentPortalDashboardPage() {
       allocations={allocations}
       submissions={submissions}
       accruals={accruals}
+      currency={currency}
     />
   );
 }

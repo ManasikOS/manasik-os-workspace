@@ -26,7 +26,7 @@ export interface FinanceSnapshot {
   refundRequests: FinanceRefundRequestRow[];
   exceptions: FinanceExceptionProjection;
   refundsPendingCount: number;
-  refundsPendingAmount: number;
+  refundsPendingByCurrency: Record<string, number>;
   nowIso: string;
 }
 

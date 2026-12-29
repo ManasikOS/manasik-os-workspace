@@ -13,6 +13,8 @@ other doc here together.
 | [`onboarding/`](onboarding/plan.md) | Agency self-onboarding: signup, guided setup, connector setup. Start at [`onboarding/plan.md`](onboarding/plan.md). |
 | [`modules/`](modules/) | Per-module implementation plans (leads, departure groups, pilgrims, documents, visa, finance, packages, suppliers, team, reports, settings, inbox, WhatsApp, Manasik intelligence, campaigns, operations). |
 | [`tasks/`](tasks/) | `TASK-###-<name>.md` plans for discrete features/changes. |
+| [`plans/`](plans/) | Multi-step plans with their task lists, and the table of files moved in the 2026-12-29 reorganization. |
+| [`product/`](product/) | Guides written for the people who use the CRM. |
 | [`progress/`](progress/) | Point-in-time phase verification / progress snapshots. |
 | [`runbooks/`](runbooks/) | Manual operational procedures (verification steps, external app-review submissions). |
 

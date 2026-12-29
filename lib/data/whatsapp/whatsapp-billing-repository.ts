@@ -21,7 +21,7 @@ import "server-only";
 /* eslint-disable @typescript-eslint/no-explicit-any -- matches the Db convention in every other lib/data/*-repository.ts */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { colomboDayKey } from "@/lib/date";
+import { colomboDayBounds, colomboDayKey } from "@/lib/date";
 import type {
   WhatsAppBillingBudgetRow,
   WhatsAppTemplateCategory,
@@ -379,6 +379,22 @@ export async function upsertBillingBudget(
 ): Promise<void> {
   const { error } = await db.from("whatsapp_billing_budgets").upsert({ agency_id: agencyId, ...patch }, { onConflict: "agency_id" });
   if (error) throw new WhatsAppBillingError("whatsapp_billing_budgets", "upsert", error);
+}
+
+/**
+ * The highest threshold already raised in the current Colombo month, so alerts start again each month. Read from the events
+ * themselves: `last_alerted_percent` has no month attached to it.
+ */
+export async function alertedPercentThisMonth(db: Db, agencyId: string, now: Date = new Date()): Promise<number> {
+  const monthStart = colomboDayBounds(`${colomboDayKey(now).slice(0, 7)}-01`).start;
+  const { data, error } = await db
+    .from("whatsapp_connection_events")
+    .select("detail")
+    .eq("agency_id", agencyId)
+    .eq("kind", "BUDGET_THRESHOLD_REACHED")
+    .gte("created_at", monthStart.toISOString());
+  if (error) throw new WhatsAppBillingError("whatsapp_connection_events", "month_alerts", error);
+  return Math.max(0, ...((data ?? []) as { detail: { percent?: number } | null }[]).map((row) => Number(row.detail?.percent ?? 0)));
 }
 
 export async function markBudgetAlerted(db: Db, agencyId: string, percent: number): Promise<void> {

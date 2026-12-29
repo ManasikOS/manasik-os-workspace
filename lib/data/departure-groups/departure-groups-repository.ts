@@ -25,6 +25,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type {
   BookingTravellerRelationshipRow,
   DepartureGroupAccommodationRow,
@@ -93,7 +95,7 @@ const CONCURRENCY_CONSTRAINT_MESSAGES: Record<string, string> = {
     "Someone else just assigned the remaining space in this room. Refresh and try again.",
   departure_group_flights_direction_unique:
     "This sector was just added by someone else. Refresh to see it.",
-  departure_group_bookings_reference_unique:
+  departure_group_bookings_reference_agency_unique:
     "That booking reference was just taken by another booking. Refresh and try again.",
   departure_groups_code_agency_unique:
     "That group code was just taken by another departure group. Choose a different code and try again.",
@@ -114,6 +116,10 @@ export function concurrencyConflictMessage(error: unknown): string | null {
   // collection spec and the guarded-update loop below.
   if (error.code === "40001") {
     return "This booking was just updated elsewhere. Refresh and try again.";
+  }
+  // `40P01` (deadlock_detected): two writers on the same group locked its rows in opposite order and Postgres undid one of them.
+  if (error.code === "40P01") {
+    return "Someone else was updating this group at the same moment. Refresh and try again.";
   }
 
   if (error.code !== "23505" && error.code !== "23514") return null;
@@ -334,12 +340,67 @@ export interface LoadStoreOptions {
 async function selectRows(
   db: Db,
   table: string,
+  /** The table's primary key: rows are paged in this order, so none is skipped or read twice. */
+  pk: string,
   build: (query: any) => any, // eslint-disable-line @typescript-eslint/no-explicit-any
   columns = "*",
 ): Promise<Row[]> {
-  const { data, error } = await build(db.from(table).select(columns));
+  const { data, error } = await fetchAllRows<Row, unknown>((from, to) =>
+    build(db.from(table).select(columns)).order(pk, { ascending: true }).range(from, to),
+  );
   if (error) throw new DepartureGroupPersistenceError(table, "select", error);
-  return (data ?? []) as Row[];
+  return data ?? [];
+}
+
+/** Ids per request: a list screen can hold hundreds of rooms, and all their ids in one address are too long for the API. */
+const PARENT_IDS_PER_REQUEST = 100;
+
+/** Rows of a child table that is keyed on its parent rather than on the group. */
+async function selectChildRows(
+  db: Db,
+  name: CollectionName,
+  parentColumn: string,
+  parentIds: string[],
+): Promise<Row[]> {
+  const { table, pk } = COLLECTIONS[name];
+  const batches: string[][] = [];
+  for (let i = 0; i < parentIds.length; i += PARENT_IDS_PER_REQUEST) {
+    batches.push(parentIds.slice(i, i + PARENT_IDS_PER_REQUEST));
+  }
+  const pages = await Promise.all(
+    batches.map((ids) => selectRows(db, table, pk, (query) => query.in(parentColumn, ids))),
+  );
+  return pages.flat();
+}
+
+/**
+ * Adds, for each loaded group that is not selling, the newest activity entry
+ * that set its sales status. It is the only record of whether a person or the
+ * seat count stopped sales, which a freed seat has to know before reopening.
+ */
+export async function loadSalesTrail(
+  db: Db,
+  store: DepartureGroupStore,
+  actionTypes: readonly string[],
+): Promise<void> {
+  const notSelling = store.groups.filter(
+    (group) => group.sales_status === "SALES_CLOSED" || group.sales_status === "WAITLIST",
+  );
+  const entries = await Promise.all(
+    notSelling.map(async (group) => {
+      const { data, error } = await db
+        .from(COLLECTIONS.activity.table)
+        .select("*")
+        .eq("departure_group_id", group.id)
+        .in("action_type", [...actionTypes])
+        .not("after_value->>sales_status", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error) throw new DepartureGroupPersistenceError(COLLECTIONS.activity.table, "select", error);
+      return (data ?? []) as DepartureGroupActivityLogRow[];
+    }),
+  );
+  store.activity.push(...entries.flat());
 }
 
 /**
@@ -365,6 +426,7 @@ export async function loadStore(
     const agencyGroups = await selectRows(
       db,
       COLLECTIONS.groups.table,
+      COLLECTIONS.groups.pk,
       (query) => {
         let q = query.eq("agency_id", options.agencyId);
         if (options.groupIds) q = q.in("id", options.groupIds);
@@ -392,7 +454,7 @@ export async function loadStore(
   const results = await Promise.all(
     groupScoped.map((name) => {
       const spec = COLLECTIONS[name];
-      return selectRows(db, spec.table, (query) => {
+      return selectRows(db, spec.table, spec.pk, (query) => {
         const q = scopeTo(query, spec.groupColumn!);
         return name === "groups" && !options.includeArchived
           ? q.eq("archived", false)
@@ -406,13 +468,15 @@ export async function loadStore(
   });
 
   if (wanted.has("activity")) {
-    const rows = await selectRows(db, COLLECTIONS.activity.table, (query) => {
-      const q = scopeTo(query, "departure_group_id").order("created_at", {
-        ascending: false,
-      });
-      return options.activityLimit ? q.limit(options.activityLimit) : q;
-    });
-    assignCollection(store, "activity", rows);
+    const newestFirst = (query: any) => // eslint-disable-line @typescript-eslint/no-explicit-any
+      scopeTo(query, "departure_group_id").order("created_at", { ascending: false });
+    if (options.activityLimit) {
+      const { data, error } = await newestFirst(db.from(COLLECTIONS.activity.table).select("*")).limit(options.activityLimit);
+      if (error) throw new DepartureGroupPersistenceError(COLLECTIONS.activity.table, "select", error);
+      assignCollection(store, "activity", (data ?? []) as Row[]);
+    } else {
+      assignCollection(store, "activity", await selectRows(db, COLLECTIONS.activity.table, COLLECTIONS.activity.pk, newestFirst));
+    }
   }
 
   // Children keyed on a parent rather than the group.
@@ -420,27 +484,16 @@ export async function loadStore(
   const accommodationIds = store.accommodations.map((a) => a.id);
 
   if (wanted.has("flightLegs") && flightIds.length > 0) {
-    const rows = await selectRows(db, COLLECTIONS.flightLegs.table, (query) =>
-      query.in("flight_id", flightIds),
-    );
-    assignCollection(store, "flightLegs", rows);
+    assignCollection(store, "flightLegs", await selectChildRows(db, "flightLegs", "flight_id", flightIds));
   }
 
   if (wanted.has("rooms") && accommodationIds.length > 0) {
-    const rows = await selectRows(db, COLLECTIONS.rooms.table, (query) =>
-      query.in("accommodation_id", accommodationIds),
-    );
-    assignCollection(store, "rooms", rows);
+    assignCollection(store, "rooms", await selectChildRows(db, "rooms", "accommodation_id", accommodationIds));
   }
 
   const roomIds = store.rooms.map((r) => r.id);
   if (wanted.has("roomAssignments") && roomIds.length > 0) {
-    const rows = await selectRows(
-      db,
-      COLLECTIONS.roomAssignments.table,
-      (query) => query.in("room_id", roomIds),
-    );
-    assignCollection(store, "roomAssignments", rows);
+    assignCollection(store, "roomAssignments", await selectChildRows(db, "roomAssignments", "room_id", roomIds));
   }
 
   return store;
@@ -778,9 +831,32 @@ export async function persistStore(
   // later collection's failure can be reported as the partial-write
   // emergency it is rather than an ordinary persistence error — see
   // `DeparturePartialWriteError`.
+  // Only a write that reached the database counts: naming a collection that had
+  // nothing to write turned an ordinary conflict into a "partial write" error.
   const writtenCollections: CollectionName[] = [];
+  const markWritten = (name: CollectionName) => {
+    if (!writtenCollections.includes(name)) writtenCollections.push(name);
+  };
 
-  // Inserts and updates first, parents before children.
+  // Version-guarded updates go first. They touch rows that already exist, so no
+  // parent has to be written before them, and a lost race is then found while
+  // nothing has been saved yet and the person can simply refresh and retry.
+  for (const name of WRITE_ORDER) {
+    const spec = COLLECTIONS[name];
+    if (!spec.versionColumn) continue;
+    try {
+      await writeGuardedUpdates(db, spec, collectionRows(before, name), collectionRows(after, name), () => markWritten(name));
+    } catch (error) {
+      if (writtenCollections.length === 0) throw error;
+      throw new DeparturePartialWriteError(writtenCollections, name, error);
+    }
+  }
+
+  // The seat-hold sweeper has no single agency, so a row it adds (an activity
+  // entry) takes the agency of the group it belongs to.
+  const agencyOfGroup = new Map(after.groups.map((group) => [group.id, group.agency_id]));
+
+  // Inserts and updates, parents before children.
   for (const name of WRITE_ORDER) {
     try {
       const spec = COLLECTIONS[name];
@@ -789,10 +865,6 @@ export async function persistStore(
       );
 
       const pending: Row[] = [];
-      // Updates on a `versionColumn` collection bypass the batch upsert below
-      // — each needs its own conditional write. Keyed by pk so the version
-      // this process loaded travels alongside the row to write.
-      const guardedUpdates: { row: Row; expectedVersion: unknown }[] = [];
 
       for (const row of collectionRows(after, name)) {
         const key = String(row[spec.pk]);
@@ -801,14 +873,11 @@ export async function persistStore(
         if (old && sameRow(old, row)) continue;
 
         const isInsert = !old;
-        const stampAgency = isInsert && agencyId !== null && row.agency_id == null;
-        const written = stripped(stampAgency ? { ...row, agency_id: agencyId } : row, spec.omitOnWrite);
-
-        if (!isInsert && spec.versionColumn) {
-          guardedUpdates.push({ row: written, expectedVersion: old![spec.versionColumn] });
-        } else {
-          pending.push(written);
-        }
+        // Already written above, against the version this process loaded.
+        if (!isInsert && spec.versionColumn) continue;
+        const rowAgency = agencyId ?? agencyOfGroup.get(String(row.departure_group_id)) ?? null;
+        const stampAgency = isInsert && rowAgency !== null && row.agency_id == null;
+        pending.push(stripped(stampAgency ? { ...row, agency_id: rowAgency } : row, spec.omitOnWrite));
       }
 
       if (pending.length > 0) {
@@ -819,31 +888,7 @@ export async function persistStore(
           if (error) {
             throw new DepartureGroupPersistenceError(spec.table, "insert", error);
           }
-        }
-      }
-
-      for (const { row, expectedVersion } of guardedUpdates) {
-        const payload = { ...row };
-        delete payload[spec.pk];
-        const { data, error } = await db
-          .from(spec.table)
-          .update(payload)
-          .eq(spec.pk, row[spec.pk])
-          .eq(spec.versionColumn!, expectedVersion)
-          .select(spec.pk);
-        if (error) {
-          throw new DepartureGroupPersistenceError(spec.table, "update", error);
-        }
-        if (!data || data.length === 0) {
-          // Zero rows matched the guard: another writer changed this exact
-          // row (and so its `row_version`) after this process loaded it. Not
-          // a genuine failure — the concurrency conflict the guard exists to
-          // catch. Signalled the same way a Postgres constraint violation is,
-          // so `mutate()`'s single catch handles both.
-          throw new DepartureGroupPersistenceError(spec.table, "update", {
-            code: "40001",
-            message: `${spec.table}.${row[spec.pk]}: row_version ${String(expectedVersion)} no longer matches — modified by another write since it was loaded.`,
-          });
+          markWritten(name);
         }
       }
     } catch (error) {
@@ -854,13 +899,9 @@ export async function persistStore(
       if (writtenCollections.length === 0) throw error;
       throw new DeparturePartialWriteError(writtenCollections, name, error);
     }
-    writtenCollections.push(name);
   }
 
   // Deletes last and children first, so nothing is removed while still referenced.
-  // Every collection's inserts/updates already committed by this point (the
-  // loop above would have thrown otherwise), so any failure here is by
-  // definition a partial write too.
   for (const name of [...WRITE_ORDER].reverse()) {
     const spec = COLLECTIONS[name];
     if (spec.appendOnly) continue;
@@ -877,9 +918,52 @@ export async function persistStore(
     for (const batch of chunked(removed)) {
       const { error } = await db.from(spec.table).delete().in(spec.pk, batch);
       if (error) {
-        throw new DeparturePartialWriteError(writtenCollections, name, error);
+        const failure = new DepartureGroupPersistenceError(spec.table, "delete", error);
+        if (writtenCollections.length === 0) throw failure;
+        throw new DeparturePartialWriteError(writtenCollections, name, failure);
       }
+      markWritten(name);
     }
+  }
+}
+
+/** Updates changed rows of a version-guarded collection, each only while it is still the version this process loaded. */
+async function writeGuardedUpdates(
+  db: Db,
+  spec: CollectionSpec,
+  before: Row[],
+  after: Row[],
+  onWritten: () => void,
+): Promise<void> {
+  const previous = new Map(before.map((row) => [String(row[spec.pk]), row]));
+  for (const row of after) {
+    const old = previous.get(String(row[spec.pk]));
+    if (!old || sameRow(old, row)) continue;
+
+    const expectedVersion = old[spec.versionColumn!];
+    const payload = { ...stripped(row, spec.omitOnWrite) };
+    delete payload[spec.pk];
+    const { data, error } = await db
+      .from(spec.table)
+      .update(payload)
+      .eq(spec.pk, row[spec.pk])
+      .eq(spec.versionColumn!, expectedVersion)
+      .select(spec.pk);
+    if (error) {
+      throw new DepartureGroupPersistenceError(spec.table, "update", error);
+    }
+    if (!data || data.length === 0) {
+      // Zero rows matched the guard: another writer changed this exact
+      // row (and so its `row_version`) after this process loaded it. Not
+      // a genuine failure — the concurrency conflict the guard exists to
+      // catch. Signalled the same way a Postgres constraint violation is,
+      // so `mutate()`'s single catch handles both.
+      throw new DepartureGroupPersistenceError(spec.table, "update", {
+        code: "40001",
+        message: `${spec.table}.${row[spec.pk]}: row_version ${String(expectedVersion)} no longer matches — modified by another write since it was loaded.`,
+      });
+    }
+    onWritten();
   }
 }
 

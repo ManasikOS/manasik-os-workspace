@@ -28,7 +28,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
  */
 export const metadata: Metadata = {
   title: {
-    template: "Manasik OS",
+    template: "%s · Manasik OS",
     default: "Manasik OS",
   },
   description:
@@ -51,7 +51,8 @@ export default function RootLayout({
           attribute="class"
           storageKey="theme"
           defaultTheme="light"
-          enableSystem={false}
+          // Needed by the "System" theme choice in the account menu; the default stays light.
+          enableSystem
         >
           <EnvironmentBanner />
           <TooltipProvider>{children}</TooltipProvider>

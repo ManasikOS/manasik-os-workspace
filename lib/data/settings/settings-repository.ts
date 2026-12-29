@@ -91,8 +91,14 @@ async function logSettingsEvent(
 
 /* ── B. agency_settings — the singleton ───────────────────────────────────── */
 
-export async function getAgencySettings(db: Db): Promise<AgencySettingsRow> {
-  const { data, error } = await db.from("agency_settings").select("*").eq("singleton", true).maybeSingle();
+/**
+ * One agency's settings row. There is one row per agency (`singleton` is true on all of them): a signed-in session sees
+ * only its own through row-level security, but a service-role client sees every agency's and must pass `agencyId`.
+ */
+export async function getAgencySettings(db: Db, agencyId?: string): Promise<AgencySettingsRow> {
+  let query = db.from("agency_settings").select("*").eq("singleton", true);
+  if (agencyId !== undefined) query = query.eq("agency_id", agencyId);
+  const { data, error } = await query.maybeSingle();
   if (error) throw new SettingsPersistenceError("agency_settings", "select", error);
   if (!data) throw new SettingsPersistenceError("agency_settings", "select", "No agency_settings row exists.");
   return data as AgencySettingsRow;
@@ -110,7 +116,7 @@ async function patchAgencySettings(
   const { data, error } = await db
     .from("agency_settings")
     .update(patch)
-    .eq("singleton", true)
+    .eq("id", before.id)
     .select("*")
     .single();
   if (error) throw new SettingsPersistenceError("agency_settings", "update", error);

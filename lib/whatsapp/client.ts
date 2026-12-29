@@ -217,7 +217,7 @@ export async function downloadMedia(
   const meta = (await graphFetch(`/${mediaId}`, token)) as { url?: string; mime_type?: string };
   if (!meta.url) throw new WhatsAppSendError("WhatsApp media lookup returned no URL", 200, meta);
 
-  const response = await fetch(meta.url, { headers: { Authorization: `Bearer ${token}` } });
+  const response = await fetch(meta.url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new WhatsAppSendError(`WhatsApp media download failed (${response.status})`, response.status, null);
 
   return { bytes: await response.arrayBuffer(), mimeType: meta.mime_type ?? "application/octet-stream" };
@@ -249,6 +249,14 @@ export async function verifyConnection(
   }
 }
 
+/** Meta's own verdict on whether the WABA can send, payment problems included: "AVAILABLE", "LIMITED" or "BLOCKED". */
+export async function getMessagingHealth(wabaId: string, token: string): Promise<string | null> {
+  const result = (await graphFetch(`/${wabaId}?fields=health_status`, token, { method: "GET", retries: 0 })) as {
+    health_status?: { can_send_message?: string };
+  };
+  return result.health_status?.can_send_message ?? null;
+}
+
 /** Subscribes our app to a WABA's events — Embedded Signup §6.0 step 4. */
 export async function subscribeApp(wabaId: string, token: string): Promise<void> {
   await graphFetch(`/${wabaId}/subscribed_apps`, token, { method: "POST", body: "{}" });
@@ -277,7 +285,7 @@ export async function exchangeCodeForToken(
   const url =
     `${GRAPH_BASE}/oauth/access_token?client_id=${encodeURIComponent(appId)}&client_secret=${encodeURIComponent(appSecret)}&code=${encodeURIComponent(code)}` +
     (redirectUri ? `&redirect_uri=${encodeURIComponent(redirectUri)}` : "");
-  const response = await fetch(url, { method: "GET" });
+  const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(30_000) });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.access_token) {
     throw new WhatsAppSendError("Failed to exchange Embedded Signup code for a token", response.status, body);
@@ -347,7 +355,7 @@ export interface DebugTokenResult {
 export async function debugToken(inputToken: string, appId: string, appSecret: string): Promise<DebugTokenResult> {
   const appAccessToken = `${appId}|${appSecret}`;
   const url = `${GRAPH_BASE}/debug_token?input_token=${encodeURIComponent(inputToken)}&access_token=${encodeURIComponent(appAccessToken)}`;
-  const response = await fetch(url, { method: "GET" });
+  const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(30_000) });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.data) {
     throw new WhatsAppSendError("Failed to debug_token the WhatsApp access token", response.status, body);

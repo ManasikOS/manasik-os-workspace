@@ -126,7 +126,7 @@ describe("CONVERSATION_PILGRIM_PROFILE", () => {
   });
 
   it("retries a clashing reference and fails cleanly on any other error", async () => {
-    const clash = fakeDb(seedEnquiry(), { insertError: { pilgrims: { code: "23505", message: "duplicate key value violates unique constraint pilgrims_reference_key" } } });
+    const clash = fakeDb(seedEnquiry(), { insertError: { pilgrims: { code: "23505", message: "duplicate key value violates unique constraint pilgrims_reference_agency_unique" } } });
     expect(await conversationPilgrimProfileExecutor.execute(base(), ctx(clash.db))).toMatchObject({ ok: false });
     const other = fakeDb(seedEnquiry(), { insertError: { pilgrims: { message: "boom" } } });
     expect(await conversationPilgrimProfileExecutor.execute(base(), ctx(other.db))).toEqual({ ok: false, error: "Could not create the traveller profile: boom" });

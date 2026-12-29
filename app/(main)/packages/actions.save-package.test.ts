@@ -152,9 +152,15 @@ describe("savePackageAction: a package that is on sale", () => {
     expect(rpcCalls[0].args).toMatchObject({ p_reason: "Airline deadline moved", p_supersede: true, p_content: { payment_terms: "Pay in full 45 days before departure." } });
   });
 
+  it("refuses an edit that would leave the package unfit for sale", async () => {
+    const result = await savePackageAction({ packageId: PACKAGE_ID, form: { ...BASE_FORM, defaultCapacity: 55 }, expectedUpdatedAt: UPDATED_AT });
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("Default capacity cannot exceed the maximum pilgrims.") });
+    expect(rpcCalls).toHaveLength(0);
+  });
+
   it("reports a change applied at once when approval is switched off", async () => {
     rpcResult = { data: { status: "APPLIED", request_id: "x", applied_columns: ["default_capacity"], pending_columns: [] }, error: null };
-    const result = await savePackageAction({ packageId: PACKAGE_ID, form: { ...BASE_FORM, defaultCapacity: 55 }, expectedUpdatedAt: UPDATED_AT, reason: "Bigger coach" });
+    const result = await savePackageAction({ packageId: PACKAGE_ID, form: { ...BASE_FORM, defaultCapacity: 55, defaultGroupCapacity: 55, maxPilgrims: 55 }, expectedUpdatedAt: UPDATED_AT, reason: "Bigger coach" });
     expect(result).toMatchObject({ ok: true, kind: "APPLIED", appliedColumns: ["default_capacity"] });
   });
 

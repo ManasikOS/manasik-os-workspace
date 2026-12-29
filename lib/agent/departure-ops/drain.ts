@@ -19,6 +19,7 @@ import {
   claimDepartureOpsJobs,
   completeDepartureOpsJob,
   failDepartureOpsJob,
+  releaseClaimedDepartureOpsJobs,
   releaseStaleDepartureOpsLocks,
   type DepartureOpsJobRow,
 } from "@/lib/agent/departure-ops/jobs";
@@ -49,11 +50,17 @@ export async function processDueDepartureOpsJobs(options: { budgetMs: number }):
     const jobs = await claimDepartureOpsJobs(db, workerId, CLAIM_BATCH_SIZE);
     if (jobs.length === 0) break;
 
-    for (const job of jobs) {
-      if (Date.now() >= deadline) break;
+    for (const [index, job] of jobs.entries()) {
+      if (Date.now() >= deadline) {
+        // Handed back unspent: left locked, the stale-lock release would count an attempt for a job that never ran.
+        await releaseClaimedDepartureOpsJobs(db, workerId, jobs.slice(index).map((unreached) => unreached.id)).catch((error) =>
+          console.error("Could not hand back unprocessed departure ops jobs:", error instanceof Error ? error.message : error),
+        );
+        break;
+      }
       try {
         await runJob(db, job);
-        await completeDepartureOpsJob(db, job.id);
+        await completeDepartureOpsJob(db, job);
         processed++;
       } catch (error) {
         await failDepartureOpsJob(db, job, error instanceof Error ? error.message : String(error));

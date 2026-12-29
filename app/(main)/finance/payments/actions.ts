@@ -85,6 +85,16 @@ export interface FinanceActionResult {
   fieldErrors?: Record<string, string>;
 }
 
+/** A thrown database error becomes a result, so a dialog can show it instead of waiting on "Saving" for ever. */
+async function attempt<T extends { ok: boolean }>(run: () => Promise<T>): Promise<T | { ok: false; error: string }> {
+  try {
+    return await run();
+  } catch (error) {
+    console.error("[finance] action failed:", error);
+    return { ok: false, error: "Something went wrong. Refresh and check the ledger before trying again." };
+  }
+}
+
 async function db() {
   return createClient(await cookies());
 }
@@ -120,7 +130,7 @@ export async function recordPaymentAction(input: unknown): Promise<RecordPayment
   }
 
   const supabase = await db();
-  const result = await recordPayment(supabase, parsed.data, actor);
+  const result = await attempt(() => recordPayment(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateFinance(parsed.data.bookingId, parsed.data.departureGroupId);
@@ -136,7 +146,7 @@ export async function verifyPaymentAction(input: unknown): Promise<FinanceAction
   if (!parsed.success) return { ok: false, error: "Invalid request." };
 
   const supabase = await db();
-  const result = await verifyPayment(supabase, parsed.data, actor);
+  const result = await attempt(() => verifyPayment(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateFinance();
@@ -166,7 +176,7 @@ export async function reversePaymentAction(input: unknown): Promise<FinanceActio
   }
 
   const supabase = await db();
-  const result = await reversePayment(supabase, parsed.data, actor);
+  const result = await attempt(() => reversePayment(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateFinance();
@@ -190,7 +200,7 @@ export async function createRefundRequestAction(input: unknown): Promise<CreateR
   }
 
   const supabase = await db();
-  const result = await createRefundRequest(supabase, parsed.data, actor);
+  const result = await attempt(() => createRefundRequest(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateFinance(parsed.data.bookingId, parsed.data.departureGroupId);
@@ -208,7 +218,7 @@ export async function decideRefundAction(input: unknown): Promise<FinanceActionR
   }
 
   const supabase = await db();
-  const result = await decideRefund(supabase, parsed.data, actor);
+  const result = await attempt(() => decideRefund(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateFinance();
@@ -230,7 +240,7 @@ export async function payRefundAction(input: unknown): Promise<PayRefundResult> 
   }
 
   const supabase = await db();
-  const result = await payRefund(supabase, parsed.data, actor);
+  const result = await attempt(() => payRefund(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateFinance();
@@ -335,7 +345,7 @@ export async function createCreditNoteAction(invoiceId: string): Promise<CreateI
   if (!can.voidInvoices) return { ok: false, error: "Your role cannot create a credit note." };
 
   const supabase = await db();
-  const result = await createCreditNote(supabase, invoiceId, actor);
+  const result = await attempt(() => createCreditNote(supabase, invoiceId, actor));
   if (!result.ok) return result;
 
   revalidateFinance();
@@ -396,7 +406,7 @@ export async function importBankTransactionsAction(
     imported: result.imported,
     skippedDuplicates: result.skippedDuplicates,
     flaggedPossibleDuplicates: result.flaggedPossibleDuplicates,
-    error: errors.length > 0 ? `${errors.length} line(s) could not be read and were skipped.` : undefined,
+    error: errors.length > 0 ? `${errors.length} line(s) could not be read and were skipped. ${errors.slice(0, 3).join(" ")}` : undefined,
   };
 }
 

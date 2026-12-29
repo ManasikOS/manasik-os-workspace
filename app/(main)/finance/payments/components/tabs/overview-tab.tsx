@@ -20,7 +20,7 @@ interface OverviewTabProps {
 
 export default function OverviewTab({ onNavigate, onOpenDepartureSafety }: OverviewTabProps) {
   const { snapshot, can } = useFinance();
-  const kpis = useMemo(() => computeFinanceKpis(snapshot.receivables, snapshot.payments, snapshot.supplierPayables, snapshot.refundsPendingAmount, snapshot.refundsPendingCount, snapshot.nowIso), [snapshot]);
+  const kpis = useMemo(() => computeFinanceKpis(snapshot.receivables, snapshot.payments, snapshot.supplierPayables, snapshot.refundsPendingByCurrency, snapshot.refundsPendingCount, snapshot.nowIso), [snapshot]);
 
   if (can.viewPaymentStatusOnly) {
     return (

@@ -68,7 +68,7 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
       can.viewInvoices ? loadFinanceInvoices(supabase) : Promise.resolve([]),
       can.viewSupplierPayables ? loadFinanceSupplierPayables(supabase, can) : Promise.resolve([]),
       can.viewSupplierPayables ? listGroupProfitability(supabase) : Promise.resolve([]),
-      can.viewRefunds ? loadRefundsPendingSummary(supabase) : Promise.resolve({ count: 0, amount: 0 }),
+      can.viewRefunds ? loadRefundsPendingSummary(supabase) : Promise.resolve({ count: 0, amount: 0, amountByCurrency: {} }),
       can.viewRefunds ? loadRefundRequests(supabase) : Promise.resolve([]),
       can.recordPayments ? loadOwingBookingOptions(supabase) : Promise.resolve([]),
       can.requestRefunds ? loadRefundableBookingOptions(supabase) : Promise.resolve([]),
@@ -105,7 +105,7 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
       refundRequests,
       exceptions,
       refundsPendingCount: refunds.count,
-      refundsPendingAmount: refunds.amount,
+      refundsPendingByCurrency: refunds.amountByCurrency,
       nowIso,
     },
     owingBookings: owingBookings.map((b) => ({

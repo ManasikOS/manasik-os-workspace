@@ -29,6 +29,8 @@ interface OperationsContextValue {
   canOpenVisa: boolean;
   /** Loaded only while the Rooming board view is open; `null` otherwise. */
   roomingBoardRooms: CrossGroupRoomRow[] | null;
+  /** Tasks completed in the last seven days, from the activity log. */
+  recentlyCompletedTaskIds: string[];
 }
 
 const OperationsContext = createContext<OperationsContextValue | null>(null);

@@ -11,6 +11,7 @@
 
 import {
   buildBaseFareCharge,
+  projectRepricedTotalInStore,
   recomputeBookingTotalsInStore,
   regenerateSnapshotBaseFaresInStore,
 } from "@/lib/data/departure-groups/departure-groups-charges";
@@ -109,6 +110,9 @@ export function validateBookingRequest(
   if (group.group_status === "CANCELLED" || group.group_status === "CLOSED") {
     return { ok: false, error: "This group is closed to new bookings." };
   }
+  if (group.group_status === "DEPARTED" || group.group_status === "COMPLETED") {
+    return { ok: false, error: "This group has already departed." };
+  }
   // Closing sales is advertised as "new bookings are blocked", so it has to
   // actually block them — only the group status used to be checked here, which
   // let a group with sales closed keep taking bookings.
@@ -173,6 +177,34 @@ export function advanceGroupToPreparing(
   return true;
 }
 
+/** The trail entries that say how a group's sales came to be in their current state. */
+export const SALES_TRAIL_ACTIONS = [
+  "GROUP_SALES_CLOSED",
+  "GROUP_SALES_REOPENED",
+  "GROUP_UPDATED",
+  "SALES_STATUS_CHANGED",
+] as const;
+
+/**
+ * Whether a person, not the seat count, stopped sales on this group.
+ *
+ * The row only says `SALES_CLOSED`; who closed it is on the activity trail,
+ * whose newest sales entry `mutate()` loads for a group that is not selling.
+ * An automatic closure always writes an entry, so a closed group with none
+ * was closed (or created closed) by a person.
+ */
+function salesStoppedByStaff(data: DepartureGroupStore, group: DepartureGroupRow): boolean {
+  let latest: DepartureGroupStore["activity"][number] | null = null;
+  for (const entry of data.activity) {
+    if (entry.departure_group_id !== group.id) continue;
+    if (!(SALES_TRAIL_ACTIONS as readonly string[]).includes(entry.action_type)) continue;
+    if (!entry.after_value?.sales_status) continue;
+    if (!latest || Date.parse(entry.created_at) >= Date.parse(latest.created_at)) latest = entry;
+  }
+  if (!latest) return group.sales_status === "SALES_CLOSED";
+  return latest.action_type === "GROUP_SALES_CLOSED" || latest.action_type === "GROUP_UPDATED";
+}
+
 /**
  * Reconciles `sales_status` to the seats actually available.
  *
@@ -184,7 +216,8 @@ export function advanceGroupToPreparing(
  * promotion ever nudged it, and only in one direction each. This is the one
  * place that rule lives now, so every seat-count change carries it for free.
  *
- * A deliberate `CANCELLED` group is never touched. `actor` is `null` for
+ * A deliberate `CANCELLED` group is never touched, and sales a person stopped
+ * are never restarted by a freed seat. `actor` is `null` for
  * system-triggered callers (the expiry sweeper); the activity entry then
  * reads as system-authored, matching the sweeper's existing entries.
  */
@@ -203,7 +236,13 @@ export function syncSalesStatusToSeats(
     if (before !== "SALES_CLOSED") {
       after = group.waitlist_enabled ? "WAITLIST" : "SALES_CLOSED";
     }
-  } else if (before === "WAITLIST" || before === "SALES_CLOSED") {
+  } else if (
+    (before === "WAITLIST" || before === "SALES_CLOSED") &&
+    group.group_status !== "DEPARTED" &&
+    group.group_status !== "COMPLETED" &&
+    group.group_status !== "CLOSED" &&
+    !salesStoppedByStaff(data, group)
+  ) {
     after =
       group.available_seats <= Math.ceil(group.capacity * 0.1)
         ? "LIMITED_AVAILABILITY"
@@ -257,13 +296,20 @@ function nextWaitlistPosition(
 // importing this one back (seed → bookings → seed was a real init cycle).
 export { derivePaymentStatus };
 
-/** First unused `${CODE}-BK###` reference for the group. */
+/**
+ * First unused `${CODE}-BK###` reference for the group.
+ *
+ * References are unique across the agency, and a booking moved to another group
+ * can keep the one it had, so the loaded bookings are not the whole picture:
+ * `takenReferences` carries the ones already used anywhere else.
+ */
 export function nextBookingReference(
   groupCode: string,
   data: DepartureGroupStore,
+  takenReferences: readonly string[] = [],
 ): string {
   const existing = new Set(
-    data.bookings.map((b) => b.booking_reference.toUpperCase()),
+    [...data.bookings.map((b) => b.booking_reference), ...takenReferences].map((ref) => ref.toUpperCase()),
   );
   let n = data.bookings.filter((b) =>
     b.booking_reference.startsWith(groupCode),
@@ -294,6 +340,8 @@ export function createGroupBookingInStore(
   input: CreateGroupBookingInput,
   actor: GroupActor,
   now: string = new Date().toISOString(),
+  /** References already used outside this group. See `nextBookingReference`. */
+  takenReferences: readonly string[] = [],
 ): CreateBookingOutcome {
   const group = data.groups.find((g) => g.id === input.departureGroupId);
   if (!group) {
@@ -314,7 +362,7 @@ export function createGroupBookingInStore(
         input.bookingReference.toUpperCase(),
     )
       ? input.bookingReference.toUpperCase()
-      : nextBookingReference(group.group_code, data);
+      : nextBookingReference(group.group_code, data, takenReferences);
 
   const pricePerPerson = money(Math.max(input.packagePricePerPerson, 0));
   // A per-traveller override (a child/infant priced below the adult rate,
@@ -987,6 +1035,15 @@ function releaseBookingRooms(
   return { released, locked };
 }
 
+/** Takes one traveller off the ticketed count of every active flight in a group. */
+function releaseTicketedSeat(data: DepartureGroupStore, departureGroupId: string): void {
+  for (const flight of data.flights) {
+    if (flight.departure_group_id !== departureGroupId) continue;
+    if (flight.status === "CANCELLED") continue;
+    flight.seats_ticketed = Math.max(flight.seats_ticketed - 1, 0);
+  }
+}
+
 /** Locked assignments on a booking, for reporting when nothing is released. */
 function countLockedRooms(data: DepartureGroupStore, bookingId: string): number {
   return data.pilgrims.filter(
@@ -1065,7 +1122,7 @@ export function changeBookingRoomPreferenceInStore(
   const totalBefore = booking.total_booking_value;
 
   if (repricing) {
-    const newTotal = money(requestedPrice * booking.traveller_count);
+    const newTotal = projectRepricedTotalInStore(data, booking.id, requestedPrice);
     if (newTotal < booking.amount_paid) {
       return {
         ok: false,
@@ -1443,11 +1500,7 @@ export function cancelGroupBookingInStore(
     // otherwise the Flights tab keeps reporting seats ticketed after the
     // booking has gone away.
     if (pilgrim.flight_status === "TICKETED") {
-      for (const flight of data.flights) {
-        if (flight.departure_group_id !== booking.departure_group_id) continue;
-        if (flight.status === "CANCELLED") continue;
-        flight.seats_ticketed = Math.max(flight.seats_ticketed - 1, 0);
-      }
+      releaseTicketedSeat(data, booking.departure_group_id);
     }
     pilgrim.seat_status = "CANCELLED";
     pilgrim.flight_status = "CANCELLED";
@@ -1679,6 +1732,8 @@ export function moveBookingToGroupInStore(
   input: MoveBookingInput,
   actor: GroupActor,
   now: string = new Date().toISOString(),
+  /** References already used outside these two groups. See `nextBookingReference`. */
+  takenReferences: readonly string[] = [],
 ): MoveBookingOutcome {
   const booking = data.bookings.find(
     (b) => b.id === input.bookingId && b.departure_group_id === input.fromGroupId,
@@ -1742,22 +1797,23 @@ export function moveBookingToGroupInStore(
     return { ok: false, error: "Enter a package price of zero or more." };
   }
 
-  const repricing =
-    requestedPrice !== null &&
-    requestedPrice !== booking.package_price_per_person;
+  // The real new total, with hand-set fares and discounts kept: the per-person
+  // rate times the headcount can be higher than what the move would leave owed.
+  // An unchanged rate is not a reprice: applying it again would overwrite lower child fares.
+  const repricing = requestedPrice !== null && requestedPrice !== booking.package_price_per_person;
+  const newTotal = repricing
+    ? projectRepricedTotalInStore(data, booking.id, requestedPrice)
+    : booking.total_booking_value;
 
-  if (repricing) {
-    const newTotal = money(requestedPrice * travellers);
-    if (newTotal < booking.amount_paid) {
-      return {
-        ok: false,
-        error: `That rate puts the booking total at ${newTotal.toLocaleString(
-          "en-US",
-        )}, below the ${booking.amount_paid.toLocaleString(
-          "en-US",
-        )} already collected. Raise a refund first.`,
-      };
-    }
+  if (repricing && newTotal < booking.amount_paid) {
+    return {
+      ok: false,
+      error: `That rate puts the booking total at ${newTotal.toLocaleString(
+        "en-US",
+      )}, below the ${booking.amount_paid.toLocaleString(
+        "en-US",
+      )} already collected. Raise a refund first.`,
+    };
   }
 
   const previousReference = booking.booking_reference;
@@ -1801,10 +1857,6 @@ export function moveBookingToGroupInStore(
     // even across the move.
     regenerateSnapshotBaseFaresInStore(data, booking.id, requestedPrice, undefined, actor, now);
     booking.package_price_per_person = requestedPrice;
-    booking.amount_paid = Math.min(
-      booking.amount_paid,
-      booking.total_booking_value,
-    );
   }
   booking.outstanding_balance = money(
     Math.max(booking.total_booking_value - booking.amount_paid, 0),
@@ -1823,9 +1875,12 @@ export function moveBookingToGroupInStore(
       : null;
 
   if (input.reissueReference) {
-    booking.booking_reference = nextBookingReference(to.group_code, data);
+    booking.booking_reference = nextBookingReference(to.group_code, data, takenReferences);
   }
   booking.departure_group_id = to.id;
+  for (const relationship of data.travellerRelationships) {
+    if (relationship.booking_id === booking.id) relationship.departure_group_id = to.id;
+  }
 
   // Document requirements are frozen per group, so they come from the target.
   const targetSnapshot = data.snapshots.find(
@@ -1854,6 +1909,7 @@ export function moveBookingToGroupInStore(
     pilgrim.room_id = null;
     pilgrim.room_assignment_status = "UNASSIGNED";
     // A ticket on the old group's flight is not a seat on the new one.
+    if (pilgrim.flight_status === "TICKETED") releaseTicketedSeat(data, from.id);
     if (pilgrim.flight_status !== "CANCELLED") {
       pilgrim.flight_status = "PENDING";
     }
@@ -1874,6 +1930,16 @@ export function moveBookingToGroupInStore(
           .filter((d) => d.pilgrim_id === pilgrim.id)
           .map((d) => [d.requirement_id, d]),
       );
+
+      // A document one of this traveller's approved deviations asked for belongs
+      // to the traveller, not to the old group's template, so it moves too.
+      const deviationIds = new Set(
+        data.pilgrimDeviations.filter((d) => d.group_pilgrim_id === pilgrim.id).map((d) => d.id),
+      );
+      const fromDeviations = data.pilgrimDocuments.filter(
+        (d) => d.pilgrim_id === pilgrim.id && deviationIds.has(d.requirement_id ?? ""),
+      );
+      for (const document of fromDeviations) document.departure_group_id = to.id;
 
       const rebuilt = buildPilgrimDocuments(
         targetRequirements,
@@ -1904,7 +1970,7 @@ export function moveBookingToGroupInStore(
       data.pilgrimDocuments = data.pilgrimDocuments.filter(
         (d) => d.pilgrim_id !== pilgrim.id,
       );
-      data.pilgrimDocuments.push(...rebuilt);
+      data.pilgrimDocuments.push(...rebuilt, ...fromDeviations);
     } else {
       // The target group froze no traveller requirements, so the checklist
       // moves across unchanged rather than being emptied.

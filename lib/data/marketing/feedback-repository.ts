@@ -11,6 +11,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type {
   SurveyAnswerRow,
   SurveyQuestionRow,
@@ -42,7 +44,7 @@ export class FeedbackPersistenceError extends Error {
 export async function listSurveysWithStats(client: Db): Promise<SurveyWithStats[]> {
   const [surveysResult, responsesResult] = await Promise.all([
     client.from("surveys").select("*").order("created_at", { ascending: false }),
-    client.from("survey_responses").select("survey_id, overall_score"),
+    fetchAllRows((from, to) => client.from("survey_responses").select("survey_id, overall_score").order("id").range(from, to)),
   ]);
   if (surveysResult.error) throw new FeedbackPersistenceError("surveys", "select", surveysResult.error);
   if (responsesResult.error) throw new FeedbackPersistenceError("survey_responses", "select", responsesResult.error);

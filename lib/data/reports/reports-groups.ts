@@ -86,6 +86,7 @@ export interface GroupProfitabilityRow {
   groupCode: string;
   expectedRevenue: number;
   collectedAmount: number;
+  currency: string;
   supplierCost: number;
   marginPercent: number | null;
 }
@@ -93,14 +94,23 @@ export interface GroupProfitabilityRow {
 export function buildGroupProfitabilityRows(groups: ReportGroupFact[]): GroupProfitabilityRow[] {
   return groups
     .filter((g) => !CLOSED_STATUSES.has(g.group_status))
-    .map((g) => ({
-      departureGroupId: g.departure_group_id,
-      groupName: g.group_name,
-      groupCode: g.group_code,
-      expectedRevenue: g.expected_revenue,
-      collectedAmount: g.collected_amount,
-      supplierCost: g.supplier_cost_mixed_currency,
-      marginPercent: g.expected_revenue > 0 ? ((g.expected_revenue - g.supplier_cost_mixed_currency) / g.expected_revenue) * 100 : null,
-    }))
+    .map((g) => {
+      const currency = g.currency ?? "LKR";
+      const costs = Object.entries(g.supplier_cost_by_currency ?? {});
+      // Only cost in the group's own currency can be taken off its revenue. With any other, the margin is unknown.
+      const supplierCost = costs.length > 0 ? (g.supplier_cost_by_currency?.[currency] ?? 0) : g.supplier_cost_mixed_currency;
+      const comparable = costs.every(([code]) => code === currency);
+      return {
+        departureGroupId: g.departure_group_id,
+        groupName: g.group_name,
+        groupCode: g.group_code,
+        currency,
+        expectedRevenue: g.expected_revenue,
+        collectedAmount: g.collected_amount,
+        supplierCost,
+        marginPercent:
+          comparable && g.expected_revenue > 0 ? ((g.expected_revenue - supplierCost) / g.expected_revenue) * 100 : null,
+      };
+    })
     .sort((a, b) => b.expectedRevenue - a.expectedRevenue);
 }

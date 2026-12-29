@@ -13,6 +13,8 @@ import {
   PRIORITY_QUEUE_CAP,
   SUPPLIER_PAYABLE_WINDOW_DAYS,
 } from "@/lib/data/finance/finance-copy";
+import { colomboDayKey } from "@/lib/date";
+import { totalsByCurrency } from "@/lib/finance/currency-totals";
 import type { Tone } from "@/lib/ui/tone";
 import type {
   FinanceInvoiceRow,
@@ -78,11 +80,7 @@ export function derivePlanStatus(row: FinanceMilestoneRow, nowIso: string): Paym
   if (row.paid_amount >= row.amount && row.amount > 0) return "COMPLETED";
   if (!row.due_at) return "NO_DUE_DATE";
 
-  const now = new Date(nowIso);
-  const due = new Date(row.due_at);
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const startOfDue = new Date(due.getFullYear(), due.getMonth(), due.getDate());
-  const daysUntilDue = Math.round((startOfDue.getTime() - startOfToday.getTime()) / 86_400_000);
+  const daysUntilDue = Math.round((Date.parse(colomboDayKey(row.due_at)) - Date.parse(colomboDayKey(nowIso))) / 86_400_000);
 
   if (daysUntilDue < 0) return "OVERDUE";
   if (daysUntilDue === 0) return "DUE_TODAY";
@@ -125,10 +123,11 @@ export function deriveSupplierPayableStatus(row: FinanceSupplierPayableRow, nowI
   if (row.commitment_status === "CANCELLED") return "CANCELLED";
   if (row.commitment_status === "DISPUTED") return "DISPUTED";
   if (row.outstanding_amount <= 0) return "PAID";
+  // Late beats part-paid: the unpaid remainder is still overdue.
+  if (row.payment_due_at && Date.parse(row.payment_due_at) < now) return "OVERDUE";
   if (row.amount_paid > 0) return "PARTIALLY_PAID";
   if (row.payment_due_at) {
     const due = Date.parse(row.payment_due_at);
-    if (due < now) return "OVERDUE";
     const soonEdge = now + SUPPLIER_PAYABLE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
     if (due <= soonEdge) return "DUE_SOON";
   }
@@ -185,58 +184,48 @@ export const REFUND_STATUS_TONE: Record<string, Tone> = {
 /* ── KPIs ─────────────────────────────────────────────────────────────────── */
 
 export interface FinanceKpis {
-  collectedThisMonth: number;
-  collectedThisMonthCurrency: string;
   collectedThisMonthByCurrency: Record<string, number>;
-  outstandingReceivables: number;
   outstandingReceivablesByCurrency: Record<string, number>;
   outstandingReceivablesCount: number;
-  overdueAmount: number;
   overdueAmountByCurrency: Record<string, number>;
   overdueCount: number;
   /** Per currency — no FX conversion happens anywhere in this module (plan D1). */
   supplierPayablesDueByCurrency: Record<string, number>;
   supplierPayablesUndatedByCurrency: Record<string, number>;
   refundsPendingCount: number;
-  refundsPendingAmount: number;
+  refundsPendingByCurrency: Record<string, number>;
 }
 
 export function computeFinanceKpis(
   receivables: FinanceReceivableRow[],
   payments: FinancePaymentRow[],
   supplierPayables: FinanceSupplierPayableRow[],
-  refundsPendingAmount: number,
+  refundsPendingByCurrency: Record<string, number>,
   refundsPendingCount: number,
   nowIso: string,
 ): FinanceKpis {
-  const now = new Date(nowIso);
-  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const monthStart = Date.parse(`${colomboDayKey(nowIso).slice(0, 7)}-01T00:00:00+05:30`);
+  const now = Date.parse(nowIso);
 
-  const collectedThisMonthByCurrency: Record<string, number> = {};
-  for (const payment of payments) {
-    const paidAt = Date.parse(payment.paid_at);
-    if (payment.status !== "COMPLETED" || payment.amount <= 0 || paidAt < monthStart || paidAt > now.getTime()) continue;
-    collectedThisMonthByCurrency[payment.currency] =
-      (collectedThisMonthByCurrency[payment.currency] ?? 0) + payment.amount;
-  }
-  const collectedThisMonth = Object.values(collectedThisMonthByCurrency).reduce((sum, amount) => sum + amount, 0);
+  // Money in less refunds paid back out. A reversed payment and its reversal row are both REVERSED, so neither counts.
+  const collectedThisMonthByCurrency = totalsByCurrency(
+    payments.filter((p) => {
+      const paidAt = Date.parse(p.paid_at);
+      const counts = (p.status === "COMPLETED" && p.amount > 0) || (p.status === "REFUNDED" && p.amount < 0);
+      return counts && paidAt >= monthStart && paidAt <= now;
+    }),
+    (p) => p.currency,
+    (p) => p.amount,
+  );
 
-  const outstandingReceivablesByCurrency: Record<string, number> = {};
-  for (const row of receivables) {
-    if (row.outstanding_balance <= 0) continue;
-    outstandingReceivablesByCurrency[row.currency] =
-      (outstandingReceivablesByCurrency[row.currency] ?? 0) + row.outstanding_balance;
-  }
-  const outstandingReceivables = Object.values(outstandingReceivablesByCurrency).reduce((sum, amount) => sum + amount, 0);
-  const outstandingReceivablesCount = receivables.filter((r) => r.outstanding_balance > 0).length;
+  // A cancelled booking is not money the agency is owed, whatever its instalments still say.
+  const live = receivables.filter((r) => r.booking_status !== "CANCELLED");
+  const outstandingRows = live.filter((r) => r.outstanding_balance > 0);
+  const outstandingReceivablesByCurrency = totalsByCurrency(outstandingRows, (r) => r.currency, (r) => r.outstanding_balance);
+  const outstandingReceivablesCount = outstandingRows.length;
 
-  const overdueRows = receivables.filter((r) => r.overdue_milestone_count > 0);
-  const overdueAmountByCurrency: Record<string, number> = {};
-  for (const row of overdueRows) {
-    overdueAmountByCurrency[row.currency] =
-      (overdueAmountByCurrency[row.currency] ?? 0) + row.overdue_amount;
-  }
-  const overdueAmount = Object.values(overdueAmountByCurrency).reduce((sum, amount) => sum + amount, 0);
+  const overdueRows = live.filter((r) => r.overdue_milestone_count > 0);
+  const overdueAmountByCurrency = totalsByCurrency(overdueRows, (r) => r.currency, (r) => r.overdue_amount);
 
   const windowEnd = Date.parse(nowIso) + SUPPLIER_PAYABLE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   const supplierPayablesDueByCurrency: Record<string, number> = {};
@@ -254,19 +243,15 @@ export function computeFinanceKpis(
   }
 
   return {
-    collectedThisMonth,
-    collectedThisMonthCurrency: Object.entries(collectedThisMonthByCurrency).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "LKR",
     collectedThisMonthByCurrency,
-    outstandingReceivables,
     outstandingReceivablesByCurrency,
     outstandingReceivablesCount,
-    overdueAmount,
     overdueAmountByCurrency,
     overdueCount: overdueRows.length,
     supplierPayablesDueByCurrency,
     supplierPayablesUndatedByCurrency,
     refundsPendingCount,
-    refundsPendingAmount,
+    refundsPendingByCurrency,
   };
 }
 

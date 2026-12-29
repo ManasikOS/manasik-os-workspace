@@ -46,7 +46,9 @@ import {
   selectKpis,
   activityTypeFor,
   buildKpiCandidates,
-  formatCurrencyLKR,
+  dashboardWindows,
+  formatByCurrency,
+  sumByCurrency,
   type PeriodCount,
   toReportPeriod,
   trendGranularityFor,
@@ -60,7 +62,7 @@ import {
   type DashboardPanelId,
 } from "@/lib/data/dashboard/dashboard-layout";
 import { buildSeatPacePoints } from "@/lib/data/dashboard/dashboard-pace";
-import { resolveComparison, resolvePeriod } from "@/lib/data/reports/reports-period";
+import { resolvePeriod } from "@/lib/data/reports/reports-period";
 import { DEFAULT_REPORT_FILTERS, type ReportFilters } from "@/app/(main)/reports/types";
 import type { OperationsFlightItem, OperationsGroupSummary } from "@/lib/types/operations";
 import { buildDocumentReview } from "@/lib/data/dashboard/dashboard-documents";
@@ -78,7 +80,9 @@ import { loadDocumentQueue } from "@/lib/data/documents/documents-repository";
 import { toVisaListItems } from "@/lib/data/visa/visa";
 import { loadVisaQueue } from "@/lib/data/visa/visa-repository";
 import { reportHandledError } from "@/lib/observability/report-error";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
+import { COLOMBO_TZ, colomboDayBounds, colomboDayKey } from "@/lib/date";
 
 import type {
   ApprovalsSummary,
@@ -113,17 +117,22 @@ export async function loadInboxOwnerIntelligence(role: StaffRole, agencyId: stri
   if (availability.ownerPanel === "NONE") return null;
   const [{ data: kpi }, { data: qualifiedMembership }, { data: settings }, { data: languageRows }] = await Promise.all([
     client.from("inbox_owner_kpis").select("*").eq("agency_id", agencyId).maybeSingle(),
-    client.from("conversation_queue_membership").select("conversation_id").eq("agency_id", agencyId).eq("queue_code", "QUALIFIED"),
+    fetchAllRows<{ conversation_id: string }, unknown>((from, to) =>
+      client.from("conversation_queue_membership").select("conversation_id").eq("agency_id", agencyId).eq("queue_code", "QUALIFIED").order("conversation_id").range(from, to),
+    ),
     client.from("agency_settings").select("default_currency").eq("agency_id", agencyId).maybeSingle(),
     client.from("inbox_language_kpis_daily").select("language_code, conversations").eq("agency_id", agencyId).gte("day", new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)),
   ]);
   const qualifiedIds = ((qualifiedMembership ?? []) as Array<{ conversation_id: string }>).map((row) => row.conversation_id);
-  const { data: intelligence } = qualifiedIds.length > 0
-    ? await client.from("conversation_intelligence").select("matched_offer").eq("agency_id", agencyId).in("conversation_id", qualifiedIds).not("matched_offer", "is", null)
-    : { data: [] };
+  // In parts: the ids travel in the request address.
+  const intelligence: unknown[] = [];
+  for (let start = 0; start < qualifiedIds.length; start += 200) {
+    const { data } = await client.from("conversation_intelligence").select("matched_offer").eq("agency_id", agencyId).in("conversation_id", qualifiedIds.slice(start, start + 200)).not("matched_offer", "is", null);
+    intelligence.push(...(data ?? []));
+  }
   const row = (kpi ?? {}) as Record<string, unknown>;
   const metrics = ownerInboxMetricsFromRow(row);
-  const offers = ((intelligence ?? []) as Array<{ matched_offer: { currency?: string; totalPrice?: number; pricePerPerson?: number } | null }>).flatMap(({ matched_offer }) => {
+  const offers = (intelligence as Array<{ matched_offer: { currency?: string; totalPrice?: number; pricePerPerson?: number } | null }>).flatMap(({ matched_offer }) => {
     if (!matched_offer?.currency) return [];
     const amount = matched_offer.totalPrice ?? matched_offer.pricePerPerson;
     return amount === undefined ? [] : [{ currency: matched_offer.currency, amountCents: Math.round(amount * 100) }];
@@ -135,13 +144,13 @@ export async function loadInboxOwnerIntelligence(role: StaffRole, agencyId: stri
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
-function formatExactLKR(value: number): string {
-  return `LKR ${numberFormatter.format(Math.round(value))}`;
+function formatExact(currency: string, value: number): string {
+  return `${currency} ${numberFormatter.format(Math.round(value))}`;
 }
 
-const dateFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short" });
-const dateYearFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+const dateFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: COLOMBO_TZ });
+const dateYearFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: COLOMBO_TZ });
+const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: COLOMBO_TZ });
 
 function timeAgo(iso: string, nowMs: number): string {
   const diffMs = nowMs - new Date(iso).getTime();
@@ -185,8 +194,7 @@ function buildMyDay(input: {
   nowMs: number;
   unassignedCount: number | null;
 }): MyDayData {
-  const endOfToday = new Date(input.nowMs);
-  endOfToday.setHours(23, 59, 59, 999);
+  const endOfToday = colomboDayBounds(colomboDayKey(new Date(input.nowMs))).end;
 
   const rows: MyDayTask[] = input.tasks.map((t) => {
     const dueMs = new Date(t.due_at).getTime();
@@ -475,14 +483,13 @@ export async function loadDashboardData(
   const supabase = await db();
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
-  const monthStart = new Date(nowMs);
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
+  const monthStart = new Date(dashboardWindows("THIS_MONTH", new Date(nowMs)).current.fromIso);
 
   // Drives L1 KPI deltas and L3 trend charts (§6) — L2 panels stay pinned
   // to "this calendar month" / "live", never the selector.
+  // The revenue trend keeps Reports' own window: its facts are loaded and bucketed by Reports.
   const resolvedPeriod = resolvePeriod(toReportPeriod(period), null, null, nowIso);
-  const comparisonPeriod = resolveComparison(resolvedPeriod, "PREVIOUS_PERIOD");
+  const { current: kpiWindow, previous: comparisonWindow } = dashboardWindows(period, new Date(nowMs));
   const periodLabel = dashboardPeriodLabel(period);
   // Business Health / Pipeline / Team Performance read the same six-filter
   // shape Reports itself resolves from `searchParams` — the dashboard just
@@ -573,56 +580,61 @@ export async function loadDashboardData(
 
   const leads = leadFacts ?? [];
 
-  const outstandingBalance = receivables?.reduce((sum, r) => sum + r.outstanding_balance, 0) ?? 0;
-  const collectedThisMonth =
-    payments
-      ?.filter((p) => p.status === "COMPLETED" && new Date(p.paid_at).getTime() >= monthStart.getTime())
-      .reduce((sum, p) => sum + p.amount, 0) ?? 0;
-  const overdueBalanceAmount = receivables?.filter((r) => r.next_due_at && new Date(r.next_due_at).getTime() < nowMs).reduce((sum, r) => sum + r.outstanding_balance, 0) ?? 0;
+  const receivableRows = receivables ?? [];
+  const outstandingBalance = sumByCurrency(receivableRows, (r) => r.currency, (r) => r.outstanding_balance);
+  // `overdue_amount` is the unpaid part of milestones past due (Finance's own definition), not the whole balance.
+  const overdueBalance = sumByCurrency(receivableRows, (r) => r.currency, (r) => Number(r.overdue_amount));
+  const overdueTotal = Object.values(overdueBalance).reduce((sum, amount) => sum + amount, 0);
+  const collectedThisMonth = sumByCurrency(
+    payments?.filter((p) => p.status === "COMPLETED" && new Date(p.paid_at).getTime() >= monthStart.getTime()) ?? [],
+    (p) => p.currency,
+    (p) => p.amount,
+  );
 
   const sumCompletedPayments = (fromIso: string, toIso: string): number =>
     payments
-      ?.filter((p) => p.status === "COMPLETED" && new Date(p.paid_at).getTime() >= new Date(fromIso).getTime() && new Date(p.paid_at).getTime() <= new Date(toIso).getTime())
+      ?.filter((p) => p.status === "COMPLETED" && isWithinIso(p.paid_at, fromIso, toIso))
       .reduce((sum, p) => sum + p.amount, 0) ?? 0;
 
-  const collectionsKpi: PeriodCount | null =
-    payments && comparisonPeriod
-      ? {
-          current: sumCompletedPayments(resolvedPeriod.fromIso, resolvedPeriod.toIso),
-          previous: sumCompletedPayments(comparisonPeriod.fromIso, comparisonPeriod.toIso),
-        }
-      : null;
+  const collectionsKpi: PeriodCount | null = payments
+    ? {
+        current: sumCompletedPayments(kpiWindow.fromIso, kpiWindow.toIso),
+        previous: sumCompletedPayments(comparisonWindow.fromIso, comparisonWindow.toIso),
+      }
+    : null;
 
   const newInquiriesKpi: PeriodCount | null =
-    leadFacts && comparisonPeriod
+    leadFacts
       ? {
-          current: leads.filter((l) => isWithinIso(l.created_at, resolvedPeriod.fromIso, resolvedPeriod.toIso)).length,
-          previous: leads.filter((l) => isWithinIso(l.created_at, comparisonPeriod.fromIso, comparisonPeriod.toIso)).length,
+          current: leads.filter((l) => isWithinIso(l.created_at, kpiWindow.fromIso, kpiWindow.toIso)).length,
+          previous: leads.filter((l) => isWithinIso(l.created_at, comparisonWindow.fromIso, comparisonWindow.toIso)).length,
         }
       : null;
 
   const collections = blocks.includes("collections") && receivables && payments && !failed.has("refunds")
     ? {
-        thisMonth: formatCurrencyLKR(collectedThisMonth),
-        due7Days: formatCurrencyLKR(
-          receivables
-            .filter((r) => r.next_due_at && new Date(r.next_due_at).getTime() <= nowMs + 7 * 24 * 60 * 60 * 1000 && new Date(r.next_due_at).getTime() >= nowMs)
-            .reduce((sum, r) => sum + Math.min(r.outstanding_balance, r.next_milestone_amount ?? r.outstanding_balance), 0),
+        thisMonth: formatByCurrency(collectedThisMonth),
+        due7Days: formatByCurrency(
+          sumByCurrency(
+            receivables.filter((r) => r.next_due_at && new Date(r.next_due_at).getTime() <= nowMs + 7 * 24 * 60 * 60 * 1000 && new Date(r.next_due_at).getTime() >= nowMs),
+            (r) => r.currency,
+            (r) => Math.min(r.outstanding_balance, r.next_milestone_amount ?? r.outstanding_balance),
+          ),
         ),
-        overdue: formatCurrencyLKR(overdueBalanceAmount),
+        overdue: formatByCurrency(overdueBalance),
         pendingRefundsCount: refundsPending?.count ?? 0,
         records: receivables
           .filter((r) => r.outstanding_balance > 0)
           .sort((a, b) => (a.next_due_at ?? "9999").localeCompare(b.next_due_at ?? "9999"))
           .slice(0, 6)
           .map((r) => {
-            const overdue = r.next_due_at ? new Date(r.next_due_at).getTime() < nowMs : false;
+            const overdue = r.overdue_milestone_count > 0;
             return {
               id: r.booking_id,
               pilgrimName: r.primary_contact_name,
               groupName: r.group_name,
-              amount: formatExactLKR(r.outstanding_balance),
-              statusLabel: r.next_due_at ? (overdue ? "Overdue" : `Due ${dateFormatter.format(new Date(r.next_due_at))}`) : "No due date set",
+              amount: formatExact(r.currency, r.outstanding_balance),
+              statusLabel: overdue ? "Overdue" : r.next_due_at ? `Due ${dateFormatter.format(new Date(r.next_due_at))}` : "No due date set",
               dueDate: r.next_due_at ? dateFormatter.format(new Date(r.next_due_at)) : "—",
               severity: (overdue ? "critical" : "warning") as "critical" | "warning",
               phone: r.primary_contact_phone,
@@ -668,8 +680,8 @@ export async function loadDashboardData(
     groupsAtRiskCount: opsKpis.groupsAtRisk,
     groupsBlockedCount: activeGroupsForStatus.filter((g) => g.readinessStatus === "BLOCKED").length,
     overdueTaskCount,
-    overdueBalanceLabel: receivables ? formatCurrencyLKR(overdueBalanceAmount) : null,
-    overdueBalanceAmount: receivables ? overdueBalanceAmount : 0,
+    overdueBalanceLabel: receivables ? formatByCurrency(overdueBalance) : null,
+    overdueBalanceAmount: overdueTotal,
     figuresUnavailable: (
       ["leads", "receivables", "payments", "refunds", "myTasks", "overview", "visaQueue", "documentQueue", "supplierDirectory", "quotes"] as const
     ).some((name) => failed.has(name)),
@@ -769,7 +781,7 @@ export async function loadDashboardData(
         supplierConfirmationsPending: opsKpis.supplierConfirmationsPending,
         openTaskCount: snapshot.tasks.filter((t) => t.status !== "COMPLETE").length,
         myOpenTaskCount: plan.myTasks && !failed.has("myTasks") ? myTasks.length : null,
-        overdueBalance: receivables ? overdueBalanceAmount : null,
+        overdueBalance: receivables ? overdueBalance : null,
         refundsPending: refundsPending ? refundsPending.count : null,
         visaQueue: visaQueue ? visaQueue.counts : null,
         quotePipeline: quotePipeline

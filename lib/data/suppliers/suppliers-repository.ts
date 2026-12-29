@@ -30,6 +30,7 @@ import {
   setGroupTransportInternalCost,
   setGroupTransportReference,
 } from "@/lib/data/departure-groups/departure-groups";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import type {
   SupplierActivityAction,
   SupplierActivityEventRow,
@@ -117,12 +118,16 @@ export async function loadSupplierDirectory(
   db: Db,
   can: SupplierCapabilities,
 ): Promise<SupplierDirectoryRow[]> {
-  const { data, error } = await db
-    .from("supplier_directory_rows")
-    .select("*")
-    .order("name", { ascending: true });
+  const { data, error } = await fetchAllRows<SupplierDirectoryRow, unknown>((from, to) =>
+    db
+      .from("supplier_directory_rows")
+      .select("*")
+      .order("name", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
   if (error) throw new SupplierPersistenceError("supplier_directory_rows", "select", error);
-  return ((data ?? []) as SupplierDirectoryRow[]).map((row) => stripDirectoryRow(row, can));
+  return (data ?? []).map((row) => stripDirectoryRow(row, can));
 }
 
 export interface SupplierProfileBundle {
@@ -150,11 +155,15 @@ export async function loadSupplierProfile(
   const [servicesRes, contactsRes, commitmentsRes, activityRes] = await Promise.all([
     db.from("supplier_services").select("*").eq("supplier_id", supplierId),
     db.from("supplier_contacts").select("*").eq("supplier_id", supplierId).order("is_primary", { ascending: false }),
-    db
-      .from("supplier_commitments")
-      .select("*")
-      .eq("supplier_id", supplierId)
-      .order("created_at", { ascending: false }),
+    fetchAllRows<SupplierCommitmentRow, unknown>((from, to) =>
+      db
+        .from("supplier_commitments")
+        .select("*")
+        .eq("supplier_id", supplierId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
     db
       .from("supplier_activity_events")
       .select("*")
@@ -167,18 +176,22 @@ export async function loadSupplierProfile(
   if (commitmentsRes.error) throw new SupplierPersistenceError("supplier_commitments", "select", commitmentsRes.error);
   if (activityRes.error) throw new SupplierPersistenceError("supplier_activity_events", "select", activityRes.error);
 
-  const commitments = (commitmentsRes.data ?? []) as SupplierCommitmentRow[];
+  const commitments = commitmentsRes.data ?? [];
   const commitmentIds = commitments.map((c) => c.id);
 
   let payments: SupplierPaymentRow[] = [];
   if (can.viewPayments && commitmentIds.length > 0) {
-    const { data, error } = await db
-      .from("supplier_payments")
-      .select("*")
-      .in("commitment_id", commitmentIds)
-      .order("paid_at", { ascending: false });
+    const { data, error } = await fetchAllRows<SupplierPaymentRow, unknown>((from, to) =>
+      db
+        .from("supplier_payments")
+        .select("*")
+        .in("commitment_id", commitmentIds)
+        .order("paid_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
     if (error) throw new SupplierPersistenceError("supplier_payments", "select", error);
-    payments = (data ?? []) as SupplierPaymentRow[];
+    payments = data ?? [];
   }
 
   return {
@@ -205,11 +218,15 @@ export async function loadCommitmentsForGroup(db: Db, departureGroupId: string):
 }
 
 export async function loadActiveSuppliers(db: Db): Promise<{ id: string; name: string; supplier_type: string }[]> {
-  const { data, error } = await db
-    .from("suppliers")
-    .select("id, name, supplier_type")
-    .eq("status", "ACTIVE")
-    .order("name", { ascending: true });
+  const { data, error } = await fetchAllRows<{ id: string; name: string; supplier_type: string }, unknown>((from, to) =>
+    db
+      .from("suppliers")
+      .select("id, name, supplier_type")
+      .eq("status", "ACTIVE")
+      .order("name", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
   if (error) throw new SupplierPersistenceError("suppliers", "select", error);
   return data ?? [];
 }
@@ -539,10 +556,30 @@ export interface CreateCommitmentInput {
   notes?: string;
 }
 
-async function nextReferenceCode(db: Db): Promise<string> {
-  const { count, error } = await db.from("supplier_commitments").select("id", { count: "exact", head: true });
+const REFERENCE_CODE_ATTEMPTS = 5;
+
+/** One past the highest code in use, not one past the row count: a deleted commitment would make the count point at a code that is still taken. */
+async function nextReferenceNumber(db: Db): Promise<number> {
+  const { data, error } = await db
+    .from("supplier_commitments")
+    .select("reference_code")
+    .like("reference_code", "SC-%")
+    .order("reference_code", { ascending: false })
+    .limit(1);
   if (error) throw new SupplierPersistenceError("supplier_commitments", "select", error);
-  return `SC-${String((count ?? 0) + 1).padStart(6, "0")}`;
+  const highest = Number((data?.[0]?.reference_code as string | undefined)?.slice(3));
+  return (Number.isInteger(highest) ? highest : 0) + 1;
+}
+
+/** The currency the group is priced and costed in, or null when it cannot be read. */
+async function groupCurrency(db: Db, departureGroupId: string): Promise<string | null> {
+  const { data, error } = await db
+    .from("departure_group_pricing")
+    .select("currency")
+    .eq("departure_group_id", departureGroupId)
+    .maybeSingle();
+  if (error) throw new SupplierPersistenceError("departure_group_pricing", "select", error);
+  return (data?.currency as string | undefined) ?? null;
 }
 
 export async function createCommitment(
@@ -550,9 +587,7 @@ export async function createCommitment(
   input: CreateCommitmentInput,
   actor: SupplierActor,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  const referenceCode = await nextReferenceCode(db);
-
-  const { data, error } = await db
+  const insertWithCode = (referenceCode: string) => db
     .from("supplier_commitments")
     .insert({
       supplier_id: input.supplierId,
@@ -579,7 +614,15 @@ export async function createCommitment(
     })
     .select("id")
     .single();
-  if (error) throw new SupplierPersistenceError("supplier_commitments", "insert", error);
+
+  // Two people can read the same next number. The unique index refuses the second insert, which then moves on to the following code.
+  const firstNumber = await nextReferenceNumber(db);
+  const codeFor = (attempt: number) => `SC-${String(firstNumber + attempt).padStart(6, "0")}`;
+  let { data, error } = await insertWithCode(codeFor(0));
+  for (let attempt = 1; error?.code === "23505" && attempt < REFERENCE_CODE_ATTEMPTS; attempt++) {
+    ({ data, error } = await insertWithCode(codeFor(attempt)));
+  }
+  if (error || !data) throw new SupplierPersistenceError("supplier_commitments", "insert", error);
 
   await logSupplierEvent(db, {
     supplierId: input.supplierId,
@@ -595,17 +638,20 @@ export async function createCommitment(
   // negotiated supplier cost and the linked group row's `internal_cost` —
   // two independently maintained numbers for the same real cost — can
   // actually be kept in step, rather than only ever agreeing by chance.
+  // `internal_cost` carries no currency and is totalled as the group's own,
+  // so an amount in any other currency must never be copied there.
   // Best-effort: a failure here must not roll back a commitment that
   // already saved.
   if (input.linkedEntityId && input.amount != null) {
     try {
-      if (input.linkedEntityType === "ACCOMMODATION") {
+      const sameCurrency = (await groupCurrency(db, input.departureGroupId)) === input.currency;
+      if (sameCurrency && input.linkedEntityType === "ACCOMMODATION") {
         await setGroupAccommodationInternalCost({
           id: input.linkedEntityId,
           departureGroupId: input.departureGroupId,
           internalCost: input.amount,
         });
-      } else if (input.linkedEntityType === "TRANSPORT") {
+      } else if (sameCurrency && input.linkedEntityType === "TRANSPORT") {
         await setGroupTransportInternalCost({
           id: input.linkedEntityId,
           departureGroupId: input.departureGroupId,
@@ -672,9 +718,11 @@ export interface SyncCommitmentInput {
  * `confirmCommitment()`'s existing group-sync code never have anything to
  * act on).
  *
- * At most one non-cancelled commitment per linked entity: re-points the
- * existing one to the new supplier rather than creating a second, or
- * creates one (status DRAFT — a link is not yet a request) if none exists.
+ * At most one non-cancelled commitment per linked entity. When the supplier
+ * changes, an untouched draft is re-pointed; anything already requested,
+ * confirmed, evidenced or paid belongs to the old supplier, so it is only
+ * unlinked and the new supplier starts from a fresh DRAFT (a link is not
+ * yet a request).
  * FLIGHT is deliberately not handled here, matching `createCommitment()`'s
  * own cost-sync above, which also only knows ACCOMMODATION/TRANSPORT.
  */
@@ -685,7 +733,7 @@ export async function syncCommitmentForLinkedEntity(
 ): Promise<{ ok: true; commitmentId: string } | { ok: false; error: string }> {
   const { data: existing, error: findError } = await db
     .from("supplier_commitments")
-    .select("id, supplier_id")
+    .select("id, supplier_id, status, amount_paid, evidence_path, booking_reference")
     .eq("linked_entity_type", input.linkedEntityType)
     .eq("linked_entity_id", input.linkedEntityId)
     .neq("status", "CANCELLED")
@@ -696,19 +744,30 @@ export async function syncCommitmentForLinkedEntity(
     if (existing.supplier_id === input.supplierId) {
       return { ok: true, commitmentId: existing.id as string };
     }
+    const isUntouchedDraft =
+      existing.status === "DRAFT" &&
+      Number(existing.amount_paid) === 0 &&
+      !existing.evidence_path &&
+      !existing.booking_reference;
     const { error } = await db
       .from("supplier_commitments")
-      .update({ supplier_id: input.supplierId })
+      .update(
+        isUntouchedDraft
+          ? { supplier_id: input.supplierId }
+          : { linked_entity_type: null, linked_entity_id: null },
+      )
       .eq("id", existing.id);
     if (error) throw new SupplierPersistenceError("supplier_commitments", "update", error);
     await logSupplierEvent(db, {
-      supplierId: input.supplierId,
+      supplierId: isUntouchedDraft ? input.supplierId : (existing.supplier_id as string),
       commitmentId: existing.id as string,
       actor,
       action: "NOTE_ADDED",
-      note: "Re-linked to a different supplier from the departure group.",
+      note: isUntouchedDraft
+        ? "Re-linked to a different supplier from the departure group."
+        : "The departure group now uses a different supplier. This commitment keeps its status, evidence and payments, but is no longer linked to the group's service.",
     });
-    return { ok: true, commitmentId: existing.id as string };
+    if (isUntouchedDraft) return { ok: true, commitmentId: existing.id as string };
   }
 
   const created = await createCommitment(
@@ -1033,6 +1092,10 @@ export async function recordSupplierRefund(
     recorded_by: actor.id,
     recorded_by_name: actor.name,
   });
+  // The database refuses a total paid below zero: another refund was recorded after the check above.
+  if (error?.code === "23514") {
+    return { ok: false, error: "Another refund was just recorded on this commitment. Reload to see how much is left to refund." };
+  }
   if (error) throw new SupplierPersistenceError("supplier_payments", "insert", error);
 
   await logSupplierEvent(db, {

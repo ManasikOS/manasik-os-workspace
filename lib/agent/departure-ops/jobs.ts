@@ -35,11 +35,14 @@ export async function claimDepartureOpsJobs(db: Db, workerId: string, limit: num
   return (data ?? []) as DepartureOpsJobRow[];
 }
 
-export async function completeDepartureOpsJob(db: Db, jobId: string): Promise<void> {
+/** Only the worker still holding the job may finish it: after a stale-lock release it can belong to another worker. */
+export async function completeDepartureOpsJob(db: Db, job: Pick<DepartureOpsJobRow, "id" | "locked_by">): Promise<void> {
   const { error } = await db
     .from("departure_ops_jobs")
     .update({ status: "DONE", locked_at: null, locked_by: null })
-    .eq("id", jobId);
+    .eq("id", job.id)
+    .eq("status", "RUNNING")
+    .eq("locked_by", job.locked_by ?? "");
   if (error) throw new Error(`Failed to complete departure_ops_jobs row: ${error.message}`);
 }
 
@@ -57,16 +60,52 @@ export async function failDepartureOpsJob(db: Db, job: DepartureOpsJobRow, error
       locked_by: null,
       run_after: new Date(Date.now() + 30_000 * 4 ** attempts).toISOString(),
     })
-    .eq("id", job.id);
+    .eq("id", job.id)
+    .eq("status", "RUNNING")
+    .eq("locked_by", job.locked_by ?? "");
   if (error) throw new Error(`Failed to fail departure_ops_jobs row: ${error.message}`);
 }
 
-/** Releases jobs a crashed worker never completed, so they can be re-claimed. */
-export async function releaseStaleDepartureOpsLocks(db: Db, olderThanMs = 5 * 60_000): Promise<void> {
+/** Hands back jobs this worker claimed but did not reach before its time budget ran out. They never ran, so no attempt is spent. */
+export async function releaseClaimedDepartureOpsJobs(db: Db, workerId: string, jobIds: string[]): Promise<void> {
+  if (jobIds.length === 0) return;
   const { error } = await db
     .from("departure_ops_jobs")
     .update({ status: "QUEUED", locked_at: null, locked_by: null })
+    .in("id", jobIds)
+    .eq("status", "RUNNING")
+    .eq("locked_by", workerId);
+  if (error) throw new Error(`Failed to release claimed departure_ops_jobs: ${error.message}`);
+}
+
+/**
+ * Releases jobs a crashed worker never completed, so they can be re-claimed. The lost run counts as an attempt: a review
+ * that keeps killing its worker would otherwise be retried (and its model call paid for) forever.
+ */
+export async function releaseStaleDepartureOpsLocks(db: Db, olderThanMs = 5 * 60_000): Promise<void> {
+  const { data, error } = await db
+    .from("departure_ops_jobs")
+    .select("id, attempts, max_attempts, locked_at")
     .eq("status", "RUNNING")
     .lt("locked_at", new Date(Date.now() - olderThanMs).toISOString());
   if (error) throw new Error(`Failed to release stale departure_ops_jobs locks: ${error.message}`);
+
+  for (const job of (data ?? []) as Pick<DepartureOpsJobRow, "id" | "attempts" | "max_attempts" | "locked_at">[]) {
+    const attempts = job.attempts + 1;
+    const status: DepartureOpsJobStatus = attempts >= job.max_attempts ? "DEAD" : "QUEUED";
+    const { error: releaseError } = await db
+      .from("departure_ops_jobs")
+      .update({
+        status,
+        attempts,
+        last_error: "The worker running this job stopped before finishing it.",
+        locked_at: null,
+        locked_by: null,
+      })
+      .eq("id", job.id)
+      .eq("status", "RUNNING")
+      // Two sweeps can overlap; the claim time stops the second from releasing a job that was claimed again meanwhile.
+      .eq("locked_at", job.locked_at ?? "");
+    if (releaseError) throw new Error(`Failed to release stale departure_ops_jobs locks: ${releaseError.message}`);
+  }
 }

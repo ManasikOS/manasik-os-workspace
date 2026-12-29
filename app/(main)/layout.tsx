@@ -1,7 +1,7 @@
 import "../globals.css";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
 import { Suspense } from "react";
 import HeaderBar from "@/components/app-shell/header-bar";
@@ -27,8 +27,7 @@ import { needsAgencyProvisioning } from "@/lib/onboarding/onboarding-routing";
  * agency's own name (Phase 5 of docs/architecture/multi-tenancy-implementation-plan.md)
  * — the browser tab reads "Dashboard · Al-Noor Travels", not every
  * agency's staff seeing "Royal Al-Fathima Travels" regardless of who they
- * actually work for. `app/layout.tsx`'s `title.template` still applies;
- * this only supplies the piece before it.
+ * actually work for. Pages below supply only the piece before the dot.
  *
  * Best-effort: a denied role, a suspended agency, or a settings row that
  * hasn't landed yet all fall back to the parent's default rather than
@@ -44,7 +43,10 @@ export async function generateMetadata(): Promise<Metadata> {
       .select("agency_name")
       .eq("singleton", true)
       .maybeSingle();
-    return data?.agency_name?.trim() ? { title: data.agency_name.trim() } : {};
+    const agencyName = data?.agency_name?.trim();
+    return agencyName
+      ? { title: { absolute: agencyName, template: `%s · ${agencyName}` } }
+      : {};
   } catch {
     return {};
   }
@@ -105,6 +107,7 @@ export default async function MainLayout({
           role={role}
           memberships={memberships}
           name={name}
+          email={sessionUser.email}
           staffId={staffId}
         />
         <main className="custom-scroll relative flex-1 w-full flex flex-col h-full overflow-hidden ">

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { InboxArrowDown, InboxIn } from "reicon-react";
+import { InboxIn } from "reicon-react";
 
 import { Button } from "@/components/ui/button";
 import {

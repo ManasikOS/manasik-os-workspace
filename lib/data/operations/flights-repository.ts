@@ -14,6 +14,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Db = SupabaseClient<any, any, any>;
 /* eslint-enable @typescript-eslint/no-explicit-any */
@@ -74,18 +76,21 @@ export interface CrossGroupFlightRow {
 
 /** Every flight leg across every group the tenant owns, soonest departure first. */
 export async function listAllFlights(client: Db): Promise<CrossGroupFlightRow[]> {
-  const { data, error } = await client
-    .from("departure_group_flights")
-    .select(
-      `id, departure_group_id, direction, status, airline, flight_number, pnr,
-       booking_reference, origin_airport_code, destination_airport_code,
-       departure_at, arrival_at, cabin_class, seat_capacity, seats_held,
-       seats_ticketed, ticketing_deadline, supplier_name,
-       baggage_allowance_kg, baggage_notes,
-       departure_groups:departure_group_id ( group_name, group_code, group_status )`,
-    )
-    .order("departure_at", { ascending: true })
-    .limit(1000);
+  const { data, error } = await fetchAllRows((from, to) =>
+    client
+      .from("departure_group_flights")
+      .select(
+        `id, departure_group_id, direction, status, airline, flight_number, pnr,
+         booking_reference, origin_airport_code, destination_airport_code,
+         departure_at, arrival_at, cabin_class, seat_capacity, seats_held,
+         seats_ticketed, ticketing_deadline, supplier_name,
+         baggage_allowance_kg, baggage_notes,
+         departure_groups:departure_group_id ( group_name, group_code, group_status )`,
+      )
+      .order("departure_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
   if (error) throw new FlightsPersistenceError("departure_group_flights", "select", error);
 

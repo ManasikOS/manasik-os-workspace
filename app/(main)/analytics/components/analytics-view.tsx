@@ -25,7 +25,18 @@ import type { LoyaltyPilgrimSummary } from "@/lib/types/loyalty";
 import type { SalesAgentWithMetrics } from "@/lib/types/agent-portal";
 import type { SurveyWithStats } from "@/lib/types/feedback";
 
+export type AnalyticsSource =
+  | "campaigns"
+  | "audiences"
+  | "referrers"
+  | "referrals"
+  | "loyalty"
+  | "agents"
+  | "surveys";
+
 interface AnalyticsViewProps {
+  /** Sources whose read failed; their figures show as a dash. */
+  unavailable: AnalyticsSource[];
   campaigns: CampaignWithMetrics[];
   audiences: AudienceWithSize[];
   referrers: ReferrerWithMetrics[];
@@ -43,7 +54,10 @@ export default function AnalyticsView({
   loyaltyPilgrims,
   agents,
   surveys,
+  unavailable,
 }: AnalyticsViewProps) {
+  const show = (source: AnalyticsSource, value: string) =>
+    unavailable.includes(source) ? "—" : value;
   const activeCampaigns = campaigns.filter((c) => c.status === "ACTIVE").length;
   const campaignRevenue = campaigns.reduce(
     (sum, c) => sum + c.metrics.revenue,
@@ -83,6 +97,7 @@ export default function AnalyticsView({
       : null;
 
   const hasAnyData =
+    unavailable.length > 0 ||
     campaigns.length > 0 ||
     audiences.length > 0 ||
     referrers.length > 0 ||
@@ -102,6 +117,12 @@ export default function AnalyticsView({
         action={null}
       />
 
+      {unavailable.length > 0 && (
+        <p role="alert" className="text-sm text-destructive">
+          Could not load: {unavailable.join(", ")}. Those figures show as a dash. Refresh the page to try again.
+        </p>
+      )}
+
       {!hasAnyData ? (
         <EmptyState
           icon={<BarChart3 className="size-8" />}
@@ -117,19 +138,19 @@ export default function AnalyticsView({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <KpiCard
                 title="Active campaigns"
-                value={String(activeCampaigns)}
+                value={show("campaigns", String(activeCampaigns))}
               />
               <KpiCard
                 title="Attributed revenue"
-                value={formatExactCurrency(campaignRevenue)}
+                value={show("campaigns", formatExactCurrency(campaignRevenue))}
               />
               <KpiCard
                 title="Campaign spend"
-                value={formatExactCurrency(campaignSpend)}
+                value={show("campaigns", formatExactCurrency(campaignSpend))}
               />
               <KpiCard
                 title="Total audience reach"
-                value={String(totalAudienceReach)}
+                value={show("audiences", String(totalAudienceReach))}
               />
             </div>
           </section>
@@ -137,15 +158,15 @@ export default function AnalyticsView({
           <section className="flex flex-col gap-3">
             <p className="text-sm font-medium text-foreground">Referrals</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <KpiCard title="Referrers" value={String(referrers.length)} />
+              <KpiCard title="Referrers" value={show("referrers", String(referrers.length))} />
               <KpiCard
                 title="Referrals logged"
-                value={String(referrals.length)}
+                value={show("referrals", String(referrals.length))}
               />
-              <KpiCard title="Converted" value={String(convertedReferrals)} />
+              <KpiCard title="Converted" value={show("referrals", String(convertedReferrals))} />
               <KpiCard
                 title="Conversion rate"
-                value={`${Math.round(referralConversionRate * 100)}%`}
+                value={show("referrals", `${Math.round(referralConversionRate * 100)}%`)}
               />
             </div>
           </section>
@@ -157,20 +178,18 @@ export default function AnalyticsView({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <KpiCard
                 title="Pilgrims tracked"
-                value={String(loyaltyPilgrims.length)}
+                value={show("loyalty", String(loyaltyPilgrims.length))}
               />
-              <KpiCard title="Repeat pilgrims" value={String(repeatPilgrims)} />
+              <KpiCard title="Repeat pilgrims" value={show("loyalty", String(repeatPilgrims))} />
               <KpiCard
                 title="Repeat rate"
-                value={`${Math.round(repeatRate * 100)}%`}
+                value={show("loyalty", `${Math.round(repeatRate * 100)}%`)}
               />
               <KpiCard
                 title="Avg. survey score"
-                value={
-                  overallSatisfaction !== null
+                value={show("surveys", overallSatisfaction !== null
                     ? overallSatisfaction.toFixed(1)
-                    : "—"
-                }
+                    : "—")}
               />
             </div>
           </section>
@@ -178,16 +197,16 @@ export default function AnalyticsView({
           <section className="flex flex-col gap-3">
             <p className="text-sm font-medium text-foreground">Agent Portal</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <KpiCard title="Active agents" value={String(activeAgents)} />
+              <KpiCard title="Active agents" value={show("agents", String(activeAgents))} />
               <KpiCard
                 title="Agent-sourced bookings"
-                value={String(agentConverted)}
+                value={show("agents", String(agentConverted))}
               />
               <KpiCard
                 title="Pending commission"
-                value={formatExactCurrency(pendingCommission)}
+                value={show("agents", formatExactCurrency(pendingCommission))}
               />
-              <KpiCard title="Total agents" value={String(agents.length)} />
+              <KpiCard title="Total agents" value={show("agents", String(agents.length))} />
             </div>
           </section>
 

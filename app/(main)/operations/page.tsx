@@ -7,7 +7,7 @@ import { capabilitiesForDocuments } from "@/lib/access/documents-access";
 import { capabilitiesForVisa } from "@/lib/access/visa-access";
 import { listAllSupportRequests } from "@/lib/data/operations/support-repository";
 import { listAllRooms } from "@/lib/data/operations/hotels-repository";
-import { buildOperationsSnapshot, getCurrentStaffRole } from "@/lib/data/operations/operations-repository";
+import { buildOperationsSnapshot, getCurrentStaffRole, loadRecentlyCompletedTaskIds } from "@/lib/data/operations/operations-repository";
 import { loadActiveStaffByRole, loadAssignedGroupIds } from "@/lib/data/team/team-repository";
 import { createClient } from "@/lib/supabase/server";
 import { listUnacknowledgedConversationHandoffs } from "@/lib/data/inbox/conversation-handoff-repository";
@@ -54,7 +54,7 @@ export default async function OperationsPage({
     tab === "accommodation" && resolveOperationsWorkspaceView(tab, query) === "rooming-board";
   const pilgrimCan = capabilitiesForPilgrims(role);
   const canSeeSupportCases = canViewSupportCases(pilgrimCan);
-  const [snapshot, guideOptions, handoffs, allSupportCases, allRooms] = await Promise.all([
+  const [snapshot, guideOptions, handoffs, allSupportCases, allRooms, recentlyCompletedTaskIds] = await Promise.all([
     buildOperationsSnapshot(supabase, role, assignedGroupIds),
     can.assignGuide ? loadActiveStaffByRole(supabase, "GUIDE") : Promise.resolve([]),
     agencyId && can.acknowledgeInboxHandoff ? listUnacknowledgedConversationHandoffs(supabase, agencyId).catch((cause) => {
@@ -75,6 +75,10 @@ export default async function OperationsPage({
           return [];
         })
       : Promise.resolve(null),
+    loadRecentlyCompletedTaskIds(supabase, new Date().toISOString()).catch((cause) => {
+      console.error("Could not load the recently completed tasks:", cause);
+      return [];
+    }),
   ]);
   // Guides only ever see support cases and rooms of the groups they are assigned to.
   const supportCases =
@@ -99,6 +103,7 @@ export default async function OperationsPage({
       canOpenDocuments={capabilitiesForDocuments(role).viewModule}
       canOpenVisa={capabilitiesForVisa(role).viewModule}
       roomingBoardRooms={roomingBoardRooms}
+      recentlyCompletedTaskIds={recentlyCompletedTaskIds}
     >
       <OperationsControlCenter />
     </OperationsProvider>

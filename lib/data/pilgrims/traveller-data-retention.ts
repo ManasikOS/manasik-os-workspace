@@ -3,6 +3,7 @@ import "server-only";
 import { retentionCutoffDate, TRAVELLER_DATA_RETENTION_MONTHS } from "@/lib/data/departure-groups/departure-groups-erasure";
 import { eraseTravellerSensitiveData } from "@/lib/data/departure-groups/departure-groups";
 import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 /**
  * The nightly retention pass for one agency: erases the sensitive details of travellers whose group
@@ -12,7 +13,10 @@ import type { Db } from "@/lib/data/departure-groups/departure-groups-repository
  * read the numbers, and only then let the live sweep run. A traveller the rules refuse (money or a
  * refund still open) is counted as skipped, not as a failure, and is looked at again next night.
  *
- * Work is capped per run so a large backlog clears over several nights instead of one long call.
+ * Work is capped per run so a large backlog clears over several nights instead of one long call. A
+ * traveller already known to be unsettled is passed over without using up that cap; otherwise the same
+ * few could fill it every night and nobody behind them would ever be erased. This only decides who is
+ * TRIED: `eraseTravellerSensitiveData` still applies every rule itself before anything is removed.
  */
 
 export interface TravellerRetentionSummary {
@@ -28,6 +32,52 @@ export interface TravellerRetentionSummary {
 }
 
 export const RETENTION_MAX_TRAVELLERS_PER_RUN = 50;
+
+/** Group ids travel in the request address, so they are sent in parts. */
+const GROUPS_PER_QUERY = 100;
+
+interface TravellerCandidate {
+  id: string;
+  departure_group_id: string;
+  booking_id: string | null;
+  seat_status: string;
+}
+
+/** The travellers in these groups still to be erased, without those `checkErasure` is certain to refuse as unsettled. */
+async function listCandidates(
+  db: Db,
+  groupIds: string[],
+): Promise<{ ok: true; eligible: TravellerCandidate[]; unsettledCount: number } | { ok: false; error: string }> {
+  const [travellers, unsettledBookings] = await Promise.all([
+    fetchAllRows<TravellerCandidate, { message: string }>((from, to) =>
+      db
+        .from("departure_group_pilgrims")
+        .select("id, departure_group_id, booking_id, seat_status")
+        .in("departure_group_id", groupIds)
+        .is("sensitive_data_erased_at", null)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows<{ id: string }, { message: string }>((from, to) =>
+      db
+        .from("departure_group_bookings")
+        .select("id")
+        .in("departure_group_id", groupIds)
+        .gt("outstanding_balance", 0)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  if (travellers.error) return { ok: false, error: travellers.error.message };
+  if (unsettledBookings.error) return { ok: false, error: unsettledBookings.error.message };
+
+  const unsettled = new Set((unsettledBookings.data ?? []).map((row) => row.id));
+  const all = travellers.data ?? [];
+  const eligible = all.filter(
+    (row) => row.seat_status !== "REFUND_PENDING" && !(row.booking_id && unsettled.has(row.booking_id)),
+  );
+  return { ok: true, eligible, unsettledCount: all.length - eligible.length };
+}
 
 export async function runTravellerRetentionForAgency(
   db: Db,
@@ -49,33 +99,38 @@ export async function runTravellerRetentionForAgency(
     failures: 0,
   };
 
-  const { data: groups, error: groupsError } = await db
-    .from("departure_groups")
-    .select("id")
-    .eq("agency_id", agencyId)
-    .lt("return_date", cutoffDate)
-    .order("return_date", { ascending: true })
-    .limit(500);
+  const { data: groups, error: groupsError } = await fetchAllRows<{ id: string }, { message: string }>((from, to) =>
+    db
+      .from("departure_groups")
+      .select("id")
+      .eq("agency_id", agencyId)
+      .lt("return_date", cutoffDate)
+      .order("return_date", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
   if (groupsError) {
     console.error("traveller retention: could not list groups", groupsError.message);
     summary.failures += 1;
   }
-  const groupIds = ((groups ?? []) as { id: string }[]).map((row) => row.id);
+  const groupIds = (groups ?? []).map((row) => row.id);
 
-  if (groupIds.length > 0) {
-    const { data: travellers, error: travellersError } = await db
-      .from("departure_group_pilgrims")
-      .select("id, departure_group_id")
-      .in("departure_group_id", groupIds)
-      .is("sensitive_data_erased_at", null)
-      .limit(limit);
-    if (travellersError) {
-      console.error("traveller retention: could not list travellers", travellersError.message);
+  const candidates: TravellerCandidate[] = [];
+  for (let start = 0; start < groupIds.length && candidates.length < limit; start += GROUPS_PER_QUERY) {
+    const chunk = await listCandidates(db, groupIds.slice(start, start + GROUPS_PER_QUERY));
+    if (!chunk.ok) {
+      console.error("traveller retention: could not list travellers", chunk.error);
       summary.failures += 1;
+      break;
     }
+    candidates.push(...chunk.eligible);
+    summary.travellersConsidered += chunk.unsettledCount;
+    summary.travellersSkipped += chunk.unsettledCount;
+  }
 
+  if (candidates.length > 0) {
     const actor = { id: null, name: "Retention sweep", agencyId };
-    for (const traveller of (travellers ?? []) as { id: string; departure_group_id: string }[]) {
+    for (const traveller of candidates.slice(0, limit)) {
       summary.travellersConsidered += 1;
       try {
         const outcome = await eraseTravellerSensitiveData(

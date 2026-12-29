@@ -270,12 +270,12 @@ function applyDeviationSideEffectsInStore(
     const alreadySeeded = data.pilgrimDocuments.some(
       (d) => d.notes?.includes(`deviation:${deviation.id}`),
     );
-    if (!alreadySeeded && pilgrim.pilgrim_id) {
+    if (!alreadySeeded) {
       const now = new Date().toISOString();
       data.pilgrimDocuments.push({
         id: newId(),
         departure_group_id: pilgrim.departure_group_id,
-        pilgrim_id: pilgrim.pilgrim_id,
+        pilgrim_id: pilgrim.id,
         requirement_id: deviation.id,
         name: detail.documentName,
         category: "MANUAL",
@@ -300,11 +300,38 @@ function applyDeviationSideEffectsInStore(
 
 /**
  * Reverses operational side effects when a deviation is cancelled or declined.
+ * What approval created is removed only while nobody has worked on it: a file
+ * already submitted, or a task already done, is a person's work and stays.
  */
 function reverseDeviationSideEffectsInStore(
   data: DepartureGroupStore,
   deviation: DepartureGroupPilgrimDeviationRow,
+  wasApproved = false,
 ): void {
+  if (wasApproved) {
+    const seededNote = `Auto-created from deviation:${deviation.id}`;
+    data.readinessItems = data.readinessItems.filter(
+      (item) => item.notes !== seededNote || item.status === "COMPLETE" || item.evidence_url !== null,
+    );
+    data.pilgrimDocuments = data.pilgrimDocuments.filter(
+      (document) => document.notes !== seededNote || document.status !== "NOT_SUBMITTED" || document.file_path !== null,
+    );
+
+    const detail = deviation.detail;
+    const pilgrim = data.pilgrims.find((p) => p.id === deviation.group_pilgrim_id);
+    const booking = data.bookings.find((b) => b.id === pilgrim?.booking_id);
+    if (
+      deviation.deviation_type === "ROOM_TYPE" &&
+      "kind" in detail &&
+      detail.kind === "ROOM_TYPE" &&
+      pilgrim &&
+      booking &&
+      pilgrim.room_occupancy_type === detail.roomType
+    ) {
+      pilgrim.room_occupancy_type = booking.room_occupancy_preference;
+    }
+  }
+
   if (
     deviation.deviation_type === "OWN_FLIGHT" ||
     deviation.deviation_type === "LAND_ONLY"
@@ -553,6 +580,7 @@ export function cancelDeviationInStore(
     return { ok: false, error: "A reason is required to cancel a deviation." };
   }
 
+  const wasApproved = deviation.status === "APPROVED";
   deviation.status = "CANCELLED";
   deviation.decision_note = input.reason.trim();
   deviation.decided_at = now;
@@ -571,7 +599,7 @@ export function cancelDeviationInStore(
     }
   }
 
-  reverseDeviationSideEffectsInStore(data, deviation);
+  reverseDeviationSideEffectsInStore(data, deviation, wasApproved);
   recomputeHasCustomisationsInStore(data, deviation.group_pilgrim_id);
 
   const pilgrim = data.pilgrims.find((p) => p.id === deviation.group_pilgrim_id);

@@ -18,6 +18,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Db = SupabaseClient<any, any, any>;
@@ -76,20 +77,21 @@ export async function listAllBookings(
   client: Db,
   can: DepartureGroupCapabilities,
 ): Promise<CrossGroupBookingRow[]> {
-  const { data, error } = await client
+  const { data, error } = await fetchAllRows((from, to) => client
     .from("departure_group_bookings")
     .select(
       `id, booking_reference, booking_status, primary_contact_name,
        primary_contact_phone, traveller_count, room_occupancy_preference,
        total_booking_value, amount_paid, outstanding_balance, next_due_at,
        seat_hold_expires_at, booked_at, created_at, departure_group_id,
-       booking_type, payer_name,
+       booking_type, payer_name, currency,
        departure_groups:departure_group_id (
          group_name, group_code, group_status, departure_date
        )`,
     )
     .order("created_at", { ascending: false })
-    .limit(1000);
+    .order("id")
+    .range(from, to));
 
   if (error) throw new BookingsPersistenceError("departure_group_bookings", "select", error);
 
@@ -111,6 +113,7 @@ export async function listAllBookings(
     departure_group_id: string;
     booking_type: CrossGroupBookingRow["bookingType"] | null;
     payer_name: string | null;
+    currency: string | null;
     departure_groups: {
       group_name: string;
       group_code: string;
@@ -146,7 +149,7 @@ export async function listAllBookings(
       groupCode: group.group_code ?? "—",
       groupStatus: group.group_status ?? "PLANNING",
       departureDate: group.departure_date ?? "",
-      currency: "LKR",
+      currency: row.currency ?? "LKR",
       bookingType: row.booking_type ?? "GROUP",
       payerName: row.payer_name,
     } satisfies CrossGroupBookingRow;
@@ -172,11 +175,15 @@ export interface GroupPickerOption {
 export async function listOpenGroupsForBookingPicker(
   client: Db,
 ): Promise<GroupPickerOption[]> {
-  const { data, error } = await client
-    .from("departure_groups")
-    .select("id, group_name, group_code, departure_date, group_status")
-    .not("group_status", "in", "(DEPARTED,COMPLETED,CLOSED,CANCELLED)")
-    .order("departure_date", { ascending: true });
+  const { data, error } = await fetchAllRows((from, to) =>
+    client
+      .from("departure_groups")
+      .select("id, group_name, group_code, departure_date, group_status")
+      .not("group_status", "in", "(DEPARTED,COMPLETED,CLOSED,CANCELLED)")
+      .order("departure_date", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
 
   if (error) throw new BookingsPersistenceError("departure_groups", "select", error);
 

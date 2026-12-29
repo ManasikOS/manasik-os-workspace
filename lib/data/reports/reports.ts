@@ -8,12 +8,12 @@
  * so a number here can never disagree with the module that owns the data.
  */
 
-import { addDays, addMonths, endOfMonth, endOfWeek, format, isWithinInterval, startOfMonth, startOfWeek } from "date-fns";
+import { format } from "date-fns";
 
 import type { Tone } from "@/lib/ui/tone";
 import { percentTone } from "@/lib/ui/tone";
 
-import { percentDelta } from "@/lib/data/reports/reports-period";
+import { colomboDayStart, percentDelta, toColomboWall } from "@/lib/data/reports/reports-period";
 import { AT_RISK_READINESS_STATUSES, GROSS_MARGIN_TARGET_PERCENT } from "@/lib/data/reports/reports-copy";
 import type {
   ReportBookingFact,
@@ -91,7 +91,8 @@ export function computeExecutiveSummary(
     return totals;
   }, {});
   const singleCurrency = new Set([...Object.keys(expectedByCurrency), ...Object.keys(collectedByCurrency)]).size <= 1;
-  const marginCurrency = Object.keys(supplierCostByCurrency).length <= 1 && revenueCurrencies.length <= 1;
+  const marginCurrency =
+    revenueCurrencies.length <= 1 && new Set([...Object.keys(supplierCostByCurrency), ...Object.keys(expectedByCurrency)]).size <= 1;
 
   return {
     revenue,
@@ -125,6 +126,11 @@ export interface RevenueTrendPoint {
   cashCollected: number;
 }
 
+function isWithin(iso: string, bucket: { start: Date; end: Date }): boolean {
+  const at = new Date(iso);
+  return at >= bucket.start && at <= bucket.end;
+}
+
 /**
  * Buckets booked value (by `booked_at`) and cash collected (by `paid_at`)
  * across `[fromIso, toIso]`. Outstanding receivables and supplier payables
@@ -143,19 +149,21 @@ export function buildRevenueTrend(
   const to = new Date(toIso);
   const buckets: { start: Date; end: Date; label: string }[] = [];
 
-  if (granularity === "MONTH") {
-    let cursor = startOfMonth(from);
-    while (cursor <= to) {
-      buckets.push({ start: cursor, end: endOfMonth(cursor), label: format(cursor, "MMM yyyy") });
-      cursor = addMonths(cursor, 1);
-    }
-  } else {
-    let cursor = startOfWeek(from, { weekStartsOn: 1 });
-    while (cursor <= to) {
-      const end = endOfWeek(cursor, { weekStartsOn: 1 });
-      buckets.push({ start: cursor, end, label: format(cursor, "d MMM") });
-      cursor = addDays(cursor, 7);
-    }
+  // Colombo months and weeks, so a server in another zone draws the same buckets as the browser.
+  const wall = toColomboWall(from);
+  const y = wall.getUTCFullYear();
+  const m = wall.getUTCMonth();
+  const monday = wall.getUTCDate() - ((wall.getUTCDay() + 6) % 7);
+  const startOf = (i: number) => (granularity === "MONTH" ? colomboDayStart(y, m + i, 1) : colomboDayStart(y, m, monday + i * 7));
+  for (let i = 0; startOf(i) <= to; i++) {
+    const start = startOf(i);
+    const day = toColomboWall(start);
+    const calendarDay = new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate());
+    buckets.push({
+      start,
+      end: new Date(startOf(i + 1).getTime() - 1),
+      label: format(calendarDay, granularity === "MONTH" ? "MMM yyyy" : "d MMM"),
+    });
   }
 
   return buckets.map((bucket) => ({
@@ -163,12 +171,12 @@ export function buildRevenueTrend(
     bucketLabel: bucket.label,
     bookedValue: sum(
       bookings.filter(
-        (b) => isLiveBooking(b) && b.booked_at && isWithinInterval(new Date(b.booked_at), { start: bucket.start, end: bucket.end }),
+        (b) => isLiveBooking(b) && b.booked_at && isWithin(b.booked_at, bucket),
       ),
       (b) => b.total_booking_value,
     ),
     cashCollected: sum(
-      payments.filter((p) => isWithinInterval(new Date(p.paid_at), { start: bucket.start, end: bucket.end })),
+      payments.filter((p) => isWithin(p.paid_at, bucket)),
       (p) => p.amount,
     ),
   }));

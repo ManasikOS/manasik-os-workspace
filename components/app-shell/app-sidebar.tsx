@@ -22,36 +22,28 @@ import {
   FileStack,
   FolderCheck,
   Gift,
-  HandCoins,
-  Handshake,
-  Heart,
   LayoutDashboard,
   LucideIcon,
   Megaphone,
-  MessageCircle,
   MessageSquare,
   MessageSquareWarning,
   Package,
   PlaneTakeoff,
-  Receipt,
-  Route,
-  Scale,
   Speaker,
   Sparkles,
   Stamp,
-  Undo2,
-  UserCog,
-  UserRound,
   Users,
   UsersRound,
   Wallet,
   ChevronsUpDown,
   Loader2Icon,
+  LogOut,
 } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ComponentProps } from "react";
-import { Logo } from "@/components/app-shell/logo";
+import { useTheme } from "next-themes";
+import { useState, useTransition, type ComponentProps } from "react";
+import { signOutAction } from "@/app/(auth)/actions";
 import { AgencySwitcher } from "@/components/app-shell/agency-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import dynamic from "next/dynamic";
@@ -68,6 +60,7 @@ import { capabilitiesForPackages } from "@/lib/access/packages-access";
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
 import { capabilitiesForReports } from "@/lib/access/reports-access";
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
+import { capabilitiesForTeam } from "@/lib/access/team-access";
 import { capabilitiesForVisa } from "@/lib/access/visa-access";
 import {
   DropdownMenu,
@@ -79,7 +72,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Bug2, Moon, Moon3, Settings2, Sun, User } from "reicon-react";
+import { Moon, Moon3, Settings2, Sun, User } from "reicon-react";
 
 /**
  * Every item's `visible` is the real capability check for its module, not a
@@ -99,15 +92,20 @@ export function AppSidebar({
   role,
   memberships = [],
   name,
+  email,
+  staffId,
 }: {
   role: StaffRole;
   memberships?: AgencyMembership[];
   name?: string | null;
+  email?: string | null;
   staffId?: string | null;
 }) {
   const [vaultOpen, setVaultOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
+  const { setTheme } = useTheme();
+  const [signingOut, startSignOut] = useTransition();
   const canViewSettings = capabilitiesForSettings(role).viewModule;
 
   const overview: NavItem = {
@@ -255,6 +253,39 @@ export function AppSidebar({
       desc: "Manage",
     },
   ];
+  // Same rule as the sidebar: an entry shows only when its page would open for this role.
+  const accountLinks = [
+    {
+      title: "Profile",
+      icon: User,
+      url: `/management/team/${staffId}`,
+      visible: Boolean(staffId),
+    },
+    {
+      title: "Announcements",
+      icon: Speaker,
+      url: "/relationships/announcements",
+      visible: true,
+    },
+    {
+      title: "Feedback",
+      icon: MessageSquareWarning,
+      url: "/relationships/feedback-complaints",
+      visible: capabilitiesForPilgrims(role).viewModule,
+    },
+    {
+      title: "Manasik Copilot",
+      icon: Sparkles,
+      url: "/management/ai-agent",
+      visible: capabilitiesForAiAgent(role).viewModule,
+    },
+    {
+      title: "Team",
+      icon: Users,
+      url: "/management/team",
+      visible: capabilitiesForTeam(role).viewModule,
+    },
+  ];
   const adminBar = [
     { title: "Home", link: [overview] },
     { title: "Grow", link: grow },
@@ -294,52 +325,35 @@ export function AppSidebar({
           <SidebarMenu>
             <SidebarMenuItem>
               <DropdownMenuTrigger
-                render={<SettingsProfileLink profileName={name} />}
+                render={<SettingsProfileLink profileName={name} email={email} />}
               />
             </SidebarMenuItem>
           </SidebarMenu>
           <DropdownMenuContent>
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
-            <DropdownMenuItem>
-              <User size={10} /> Profile
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                // relationships/announcments
-              }}
-            >
-              <Speaker size={10} /> Announcements
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                // relationships/feedback-complaints
-              }}
-            >
-              <MessageSquareWarning size={10} /> Feedbacks
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                // relationships/announcments
-              }}
-            >
-              <Sparkles size={10} /> Manasik Copilot
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Users size={10} /> Team
-            </DropdownMenuItem>
+            {accountLinks
+              .filter((link) => link.visible)
+              .map(({ title, url, icon: Icon }) => (
+                <DropdownMenuItem
+                  key={url}
+                  render={<Link href={url} prefetch={false} />}
+                >
+                  <Icon size={10} /> {title}
+                </DropdownMenuItem>
+              ))}
 
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <Moon3 size={10} /> Theme
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTheme("light")}>
                   <Sun size={10} /> Light
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTheme("dark")}>
                   <Moon size={10} /> Dark
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTheme("system")}>
                   <Sun size={10} /> System
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
@@ -355,8 +369,17 @@ export function AppSidebar({
                 <Settings2 size={10} /> Settings
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem>
-              <Bug2 size={10} /> Send Feedback
+            <DropdownMenuItem
+              disabled={signingOut}
+              closeOnClick={false}
+              onClick={() => startSignOut(() => signOutAction())}
+            >
+              {signingOut ? (
+                <Loader2Icon size={10} className="animate-spin" />
+              ) : (
+                <LogOut size={10} />
+              )}{" "}
+              {signingOut ? "Signing out…" : "Sign out"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -397,12 +420,14 @@ const VaultDialog = dynamic(() => import("@/components/vault/vault-dialog"), { s
  */
 function SettingsProfileLink({
   profileName,
+  email,
   className,
   onPointerEnter,
   onFocus,
   ...triggerProps
 }: {
   profileName?: string | null;
+  email?: string | null;
 } & Omit<ComponentProps<typeof SidebarMenuButton>, "children" | "name">) {
   const displayName = profileName?.trim() || "Account";
   const initials =
@@ -421,12 +446,13 @@ function SettingsProfileLink({
       <div className="flex justify-between items-center w-full">
         <div>
           <span className="line-clamp-1 text-[14px] font-medium">
-            {/* TODO */}
-            {/* {displayName} */} Mohamed Afras
+            {displayName}
           </span>
-          <span className="text-muted-foreground line-clamp-1 text-xs">
-            email
-          </span>
+          {email && (
+            <span className="text-muted-foreground line-clamp-1 text-xs">
+              {email}
+            </span>
+          )}
         </div>
         <ChevronsUpDown size={20} className=" shrink-0 text-muted-foreground" />
       </div>

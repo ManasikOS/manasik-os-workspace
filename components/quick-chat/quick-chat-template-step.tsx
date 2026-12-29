@@ -9,6 +9,7 @@ import type { InboxTemplate } from "@/app/inbox/types";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { settleAction } from "@/lib/inbox/settle-action";
 import type { QuickChatTarget } from "@/lib/inbox/quick-chat/resolve-target";
 import { templateSendRoute, templateValuesComplete } from "@/lib/inbox/quick-chat/template-step";
 import { templateCategoryLabel, templateChargeLabel } from "@/lib/inbox/template-charge-label";
@@ -41,7 +42,7 @@ export function QuickChatTemplateStep({ target, digits, contactName, onTemplateS
 
   useEffect(() => {
     let cancelled = false;
-    void loadQuickChatTemplatesAction({ channel: "WHATSAPP", to: digits }).then((result) => {
+    void settleAction(() => loadQuickChatTemplatesAction({ channel: "WHATSAPP", to: digits })).then((result) => {
       if (cancelled) return;
       if (result.ok) setTemplates(result.templates);
       else setLoadError(result.error);
@@ -67,21 +68,25 @@ export function QuickChatTemplateStep({ target, digits, contactName, onTemplateS
     setSending(true);
     setError(null);
     const route = templateSendRoute(target);
-    const result =
-      route.kind === "IN_CONVERSATION"
-        ? await sendConversationTemplateAction({
-            conversationId: route.conversationId,
-            templateId: template.id,
-            bodyParameters: values,
-            clientIdempotencyKey: attemptKey.current,
-          }).then((outcome) => (outcome.ok ? ({ ok: true, conversationId: route.conversationId } as const) : outcome))
-        : await startWhatsAppChat({
-            phoneNumber: digits,
-            contactName,
-            templateId: template.id,
-            bodyParameters: values,
-            clientIdempotencyKey: attemptKey.current,
-          });
+    // A rejected call may still have sent the template, so the attempt key is kept: trying again cannot send or bill twice.
+    const result = await settleAction(
+      async () =>
+        route.kind === "IN_CONVERSATION"
+          ? await sendConversationTemplateAction({
+              conversationId: route.conversationId,
+              templateId: template.id,
+              bodyParameters: values,
+              clientIdempotencyKey: attemptKey.current,
+            }).then((outcome) => (outcome.ok ? ({ ok: true, conversationId: route.conversationId } as const) : outcome))
+          : await startWhatsAppChat({
+              phoneNumber: digits,
+              contactName,
+              templateId: template.id,
+              bodyParameters: values,
+              clientIdempotencyKey: attemptKey.current,
+            }),
+      "The server did not answer. Press send again; the same template will not be sent twice.",
+    );
     setSending(false);
     if (!result.ok) {
       setError(result.error);

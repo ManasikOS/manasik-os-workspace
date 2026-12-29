@@ -88,6 +88,7 @@ export async function createAgencyLogoUploadUrl(input: {
 
 /** Resolves a stored object path to a short-lived signed URL, or null once it has none. */
 export async function agencyAssetSignedUrl(path: string): Promise<string | null> {
+  await requireUser();
   if (!path.trim()) return null;
   const supabase = createClient(await cookies());
   const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, DOWNLOAD_TTL_SECONDS);

@@ -57,6 +57,13 @@ describe("metaGraphFetch", () => {
     vi.useRealTimers();
   });
 
+  it("retries a send only on 429, never on a 5xx Meta may already have acted on", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(respond(503, {}));
+    await expect(metaGraphFetch(target, "/1/messages", "t", { method: "POST", body: "{}" })).rejects.toBeInstanceOf(MetaGraphError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("does not retry a 4xx", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(respond(400, { error: { message: "bad" } }));
     await expect(metaGraphFetch(target, "/x", "t")).rejects.toBeInstanceOf(MetaGraphError);

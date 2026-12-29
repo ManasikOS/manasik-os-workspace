@@ -16,6 +16,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type {
   DocumentAiAnalysisRow,
   DocumentQueueRow,
@@ -45,12 +47,16 @@ export class DocumentsPersistenceError extends Error {
  *  Documents list — the row count (hundreds, not tens of thousands) doesn't
  *  yet justify server-side filter params. */
 export async function loadDocumentQueue(db: Db): Promise<DocumentQueueRow[]> {
-  const { data, error } = await db
-    .from("document_queue_rows")
-    .select("*")
-    .order("due_at", { ascending: true, nullsFirst: false });
+  const { data, error } = await fetchAllRows<DocumentQueueRow, unknown>((from, to) =>
+    db
+      .from("document_queue_rows")
+      .select("*")
+      .order("due_at", { ascending: true, nullsFirst: false })
+      .order("document_id")
+      .range(from, to),
+  );
   if (error) throw new DocumentsPersistenceError("document_queue_rows", "select", error);
-  return (data ?? []) as DocumentQueueRow[];
+  return data ?? [];
 }
 
 export async function loadLatestAiAnalyses(

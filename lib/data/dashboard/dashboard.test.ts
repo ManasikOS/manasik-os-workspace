@@ -4,7 +4,15 @@ import type { AdminKpi } from "@/lib/types/dashboard";
 
 import type { ExecutiveSummary } from "@/lib/data/reports/reports";
 
-import { activityTypeFor, buildKpiCandidates, kpiTrendFromPercent, selectKpis } from "./dashboard";
+import {
+  activityTypeFor,
+  buildKpiCandidates,
+  kpiTrendFromPercent,
+  selectKpis,
+  dashboardWindows,
+  formatByCurrency,
+  sumByCurrency,
+} from "./dashboard";
 
 function kpi(id: string): AdminKpi {
   return { id, title: id, value: "1", destination: `/${id}` };
@@ -76,7 +84,7 @@ function summary(overrides: Partial<ExecutiveSummary> = {}): ExecutiveSummary {
 function input(overrides: Partial<Candidates> = {}): Candidates {
   return {
     groups: [group()],
-    outstandingBalance: 0,
+    outstandingBalance: {},
     periodLabel: "This quarter",
     newInquiries: null,
     collections: null,
@@ -140,13 +148,13 @@ describe("buildKpiCandidates - finance tiles", () => {
     expect(absent["overdue-balance"]).toBeUndefined();
     expect(absent["refunds-pending"]).toBeUndefined();
 
-    const zero = buildKpiCandidates(input({ overdueBalance: 0, refundsPending: 0 }));
+    const zero = buildKpiCandidates(input({ overdueBalance: {}, refundsPending: 0 }));
     expect(zero["overdue-balance"]?.value).toBe("LKR 0");
     expect(zero["refunds-pending"]?.value).toBe("0");
   });
 
   it("formats the overdue balance like every other money tile", () => {
-    expect(buildKpiCandidates(input({ overdueBalance: 2_000_000 }))["overdue-balance"]?.value).toBe("LKR 2M");
+    expect(buildKpiCandidates(input({ overdueBalance: { LKR: 2_000_000 } }))["overdue-balance"]?.value).toBe("LKR 2M");
   });
 });
 
@@ -312,5 +320,37 @@ describe("buildKpiCandidates - quotes", () => {
     );
     expect(k["quote-booking-rate"]).toBeUndefined();
     expect(k["open-quotes"]?.value).toBe("0");
+  });
+});
+
+describe("dashboardWindows", () => {
+  // 20:00 UTC on 31 December is already 1 January in Colombo.
+  const now = new Date("2026-12-31T20:00:00.000Z");
+
+  it("starts each period on the Colombo calendar", () => {
+    expect(dashboardWindows("THIS_YEAR", now).current).toEqual({
+      fromIso: "2026-12-31T18:30:00.000Z",
+      toIso: "2027-01-01T18:29:59.999Z",
+    });
+    expect(dashboardWindows("THIS_WEEK", now).current.fromIso).toBe("2026-12-27T18:30:00.000Z");
+  });
+
+  it("compares against the equal-length window just before", () => {
+    expect(dashboardWindows("THIS_MONTH", new Date("2026-03-03T06:00:00.000Z")).previous).toEqual({
+      fromIso: "2026-02-25T18:30:00.000Z",
+      toIso: "2026-02-28T18:29:59.999Z",
+    });
+  });
+});
+
+describe("money in several currencies", () => {
+  it("never adds currencies together", () => {
+    const totals = sumByCurrency(
+      [{ c: "USD", a: 500 }, { c: "LKR", a: 2_000_000 }, { c: "USD", a: 100 }],
+      (r) => r.c,
+      (r) => r.a,
+    );
+    expect(formatByCurrency(totals)).toBe("LKR 2M + USD 600");
+    expect(formatByCurrency({})).toBe("LKR 0");
   });
 });

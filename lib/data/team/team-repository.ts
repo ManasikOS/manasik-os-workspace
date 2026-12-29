@@ -14,6 +14,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createAdminClient, hasAdminClient } from "@/lib/supabase/admin";
 import { colomboDayKey } from "@/lib/date";
+import { removeAccountCreatedByInvite } from "@/lib/data/team/invited-auth-user";
 import { getSiteUrl } from "@/lib/site-url";
 import type { InviteStaffInput, UpdateStaffProfileInput } from "@/lib/validations/team";
 import type { StaffActivityEventType, StaffInvitationRow, TeamDirectoryRow } from "@/lib/types/team";
@@ -273,8 +274,8 @@ export type InviteStaffResult =
  * `staff_profiles`, `staff_invitations` and `agency_members` in one
  * transaction (see `supabase/migrations/20260923090000_team_invitation_repair.sql`).
  * Folding those three writes into one call is what makes the second half of
- * this function atomic: any failure calls `deleteUser()` on the auth
- * identity just created, so a half-finished invite never poisons the email
+ * this function atomic: any failure removes the auth identity just created
+ * (never one that existed before this call), so a half-finished invite never poisons the email
  * address for future retries (B3 of docs/modules/team-module-remediation-plan.md).
  *
  * WhatsApp delivery is a `wa.me` deep link the caller opens by hand (D7) —
@@ -366,14 +367,20 @@ export async function inviteStaff(
     p_expires_at: expiresAt,
   });
   if (rpcError) {
-    try {
-      await admin.auth.admin.deleteUser(staffId);
-    } catch {
-      // Best-effort cleanup — the failure below is still reported either
-      // way; a stray auth user with no staff_profiles row can be cleaned up
-      // manually if this also fails.
-    }
+    await removeAccountCreatedByInvite(admin, invited.user);
     return { ok: false, error: "Could not create the team member's profile. Please try again." };
+  }
+
+  // create_staff_invitation() sets the role text only. Without role_id the person would get the role's built-in defaults
+  // instead of what this agency saved for it. The invitation itself is valid either way, so a failure here is not fatal.
+  try {
+    const roleId = await loadSystemRoleId(db, input.role);
+    if (roleId) {
+      const { error: roleIdError } = await db.from("staff_profiles").update({ role_id: roleId }).eq("id", staffId);
+      if (roleIdError) throw new TeamPersistenceError("staff_profiles", "update", roleIdError);
+    }
+  } catch (cause) {
+    console.error("inviteStaff: role_id was not set", { staffId, cause });
   }
 
   await logStaffEvent(db, {
@@ -565,6 +572,23 @@ export async function updateStaffProfile(
 
 /* ── Role changes ─────────────────────────────────────────────────────────── */
 
+/** The agency's own seeded role for one base role (RLS scopes `staff_roles` to the caller's agency), or null when it was never seeded. */
+async function loadSystemRoleId(db: Db, baseRole: string): Promise<string | null> {
+  const { data, error } = await db
+    .from("staff_roles")
+    .select("id")
+    .eq("base_role", baseRole)
+    .eq("is_system", true)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new TeamPersistenceError("staff_roles", "select", error);
+  return (data?.id as string | undefined) ?? null;
+}
+
+/**
+ * Moves a person to one of the built-in roles. `role` (read by RLS) and `role_id` (whose saved permissions the app reads)
+ * change together: leaving the old `role_id` behind would keep the old role's permissions in force.
+ */
 export async function changeStaffRole(
   db: Db,
   staffId: string,
@@ -594,7 +618,7 @@ export async function changeStaffRole(
 
   const { data: updated, error } = await db
     .from("staff_profiles")
-    .update({ role: newRole })
+    .update({ role: newRole, role_id: await loadSystemRoleId(db, newRole) })
     .eq("id", staffId)
     .select("id")
     .maybeSingle();
@@ -617,8 +641,22 @@ export async function changeStaffRole(
 /* ── Account lifecycle ────────────────────────────────────────────────────── */
 
 /**
- * Never deletes. Sets status, revokes sessions when the admin client is
- * configured (best-effort — see `hasAdminClient()`), and deliberately leaves
+ * Signs a person out everywhere. `auth.admin.signOut()` cannot do this: it takes the person's own access token, not their id.
+ * `revoke_staff_sessions()` (service role only) deletes their sessions after checking they belong to `agencyId`.
+ */
+async function endAllSessions(staffId: string, agencyId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!hasAdminClient()) return { ok: false, error: "Session revocation is not configured for this deployment." };
+  const { error } = await createAdminClient().rpc("revoke_staff_sessions", { p_staff_id: staffId, p_agency_id: agencyId });
+  if (error) {
+    console.error("revoke_staff_sessions failed", { staffId, code: error.code, message: error.message });
+    return { ok: false, error: "Their sessions could not be revoked. Please try again." };
+  }
+  return { ok: true };
+}
+
+/**
+ * Never deletes. Sets status, then revokes sessions; if that part fails the
+ * deactivation stands and the caller is told. Deliberately leaves
  * `staff_group_assignments` untouched: a Departure Group with a deactivated
  * owner still shows that owner's name, flagged, rather than losing the
  * assignment outright (D15 in the Team build plan).
@@ -628,10 +666,10 @@ export async function deactivateStaff(
   staffId: string,
   reason: string | undefined,
   actor: TeamActor,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true; warning?: string } | { ok: false; error: string }> {
   const { data: current, error: currentError } = await db
     .from("staff_profiles")
-    .select("role, status")
+    .select("role, status, agency_id")
     .eq("id", staffId)
     .maybeSingle();
   if (currentError) throw new TeamPersistenceError("staff_profiles", "select", currentError);
@@ -664,15 +702,7 @@ export async function deactivateStaff(
   if (error) throw new TeamPersistenceError("staff_profiles", "update", error);
   assertRowUpdated(updated, "staff_profiles");
 
-  if (hasAdminClient()) {
-    try {
-      await createAdminClient().auth.admin.signOut(staffId, "global");
-    } catch {
-      // Deactivation itself succeeded; a session-revocation failure should
-      // not roll it back. `manageSessionsAndPasswords` gives Admin a manual
-      // retry via "Revoke Sessions" if this silently failed.
-    }
-  }
+  const revoked = await endAllSessions(staffId, current.agency_id);
 
   await logStaffEvent(db, {
     staffId,
@@ -682,7 +712,9 @@ export async function deactivateStaff(
     isHighImpact: true,
   });
 
-  return { ok: true };
+  return revoked.ok
+    ? { ok: true }
+    : { ok: true, warning: "The account is deactivated, but its open sessions were not signed out. Use Revoke Sessions on their profile to try again." };
 }
 
 export async function reactivateStaff(db: Db, staffId: string, actor: TeamActor): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -919,6 +951,32 @@ export async function unassignGroupFromStaff(
         .eq("id", assignment.departure_group_id);
       if (clearError) throw new TeamPersistenceError("departure_groups", "update", clearError);
     }
+  }
+
+  // Several people can be backup guides but only one name is cached, so it falls back to the latest one still assigned.
+  if (group && assignment.responsibility === "BACKUP_GUIDE") {
+    const { data: remaining, error: remainingError } = await db
+      .from("staff_group_assignments")
+      .select("staff_profile_id")
+      .eq("departure_group_id", assignment.departure_group_id)
+      .eq("responsibility", "BACKUP_GUIDE")
+      .is("unassigned_at", null)
+      .order("assigned_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (remainingError) throw new TeamPersistenceError("staff_group_assignments", "select", remainingError);
+
+    let backupGuideName: string | null = null;
+    if (remaining) {
+      const { data: guide, error: guideError } = await db.from("staff_profiles").select("full_name").eq("id", remaining.staff_profile_id).maybeSingle();
+      if (guideError) throw new TeamPersistenceError("staff_profiles", "select", guideError);
+      backupGuideName = guide?.full_name ?? null;
+    }
+    const { error: backupError } = await db
+      .from("departure_groups")
+      .update(cacheColumnsFor("BACKUP_GUIDE", null, backupGuideName)!)
+      .eq("id", assignment.departure_group_id);
+    if (backupError) throw new TeamPersistenceError("departure_groups", "update", backupError);
   }
 
   const message = `${actor.name} unassigned ${staff?.full_name ?? "a team member"} from ${group?.group_name ?? "the group"}.`;
@@ -1199,15 +1257,13 @@ export async function revokeSessions(
   staffId: string,
   actor: TeamActor,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!hasAdminClient()) {
-    return { ok: false, error: "Session revocation is not configured for this deployment." };
-  }
+  // Read through the session client, so a person in another agency is simply not found.
+  const { data: profile, error: profileError } = await db.from("staff_profiles").select("agency_id").eq("id", staffId).maybeSingle();
+  if (profileError) throw new TeamPersistenceError("staff_profiles", "select", profileError);
+  if (!profile) return { ok: false, error: "Team member not found." };
 
-  try {
-    await createAdminClient().auth.admin.signOut(staffId, "global");
-  } catch (cause) {
-    return { ok: false, error: cause instanceof Error ? cause.message : "Could not revoke sessions." };
-  }
+  const revoked = await endAllSessions(staffId, profile.agency_id);
+  if (!revoked.ok) return revoked;
 
   await logStaffEvent(db, { staffId, actor, eventType: "SESSIONS_REVOKED", message: `${actor.name} revoked all sessions.`, isHighImpact: true });
 

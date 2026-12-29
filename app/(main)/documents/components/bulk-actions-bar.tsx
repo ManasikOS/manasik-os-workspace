@@ -40,7 +40,7 @@ const BulkActionsBar = ({ selected, clear, can }: BulkActionsBarProps) => {
     startTransition(async () => {
       const result = await sendBulkReminderAction({ documentIds: ids });
       if (!result.ok) {
-        toast.add({ title: "Could not send reminders", description: result.error });
+        toast.add({ title: "Could not log reminders", description: result.error });
         return;
       }
       toast.add({ title: `Reminder logged for ${ids.length} document(s)` });
@@ -91,7 +91,7 @@ const BulkActionsBar = ({ selected, clear, can }: BulkActionsBarProps) => {
       )}
       {can.sendReminders && (
         <Button variant="outline_without_border" size="sm" onClick={remind} disabled={isPending}>
-          <MessageSquareWarning /> Send Reminder
+          <MessageSquareWarning /> Log Reminder
         </Button>
       )}
       {can.requestRework && (

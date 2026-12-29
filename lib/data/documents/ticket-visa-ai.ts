@@ -71,8 +71,50 @@ const REVIEW_SCHEMA_DESCRIPTION = `Respond with ONLY a JSON object (no markdown 
 "extracted" holds every field you can read off the document (passenger name, passport/ID number, flight number(s), airline(s), travel date(s), route(s), PNR, visa number, visa expiry — whatever the document actually shows; omit a key entirely if the document doesn't show it).
 "issues" holds one entry per problem you find when comparing the document against the facts given to you below. An exact, unremarkable match produces NO issue for that fact — only report something a human needs to look at. If everything matches, return an empty "issues" array.`;
 
+/** The model answers in free-form JSON, so a number, a nested object or a missing part must not reach code that expects text. */
+function toTextRecord(value: unknown): Record<string, string> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, entry]) => {
+      if (entry === null || entry === undefined) return [];
+      return [[key, typeof entry === "object" ? JSON.stringify(entry) : String(entry)]];
+    }),
+  );
+}
+
+function toReviewIssues(value: unknown): AiReviewIssue[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry): AiReviewIssue[] => {
+    if (typeof entry !== "object" || entry === null) return [];
+    const { code, severity, message } = entry as Record<string, unknown>;
+    if (!message) return [];
+    return [
+      {
+        code: String(code || "OTHER"),
+        // An unknown severity still needs a person to look, so it must not read as information only.
+        severity: severity === "INFO" || severity === "CRITICAL" ? severity : "WARNING",
+        message: String(message),
+      },
+    ];
+  });
+}
+
 /** The one HTTP call, shared by every prompt shape this module sends — parses only as far as "here is the JSON object the model returned." */
 async function callOpenRouterJson(
+  systemPrompt: string,
+  userPrompt: string,
+  base64: string,
+  mimeType: string,
+): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
+  try {
+    return await requestOpenRouterJson(systemPrompt, userPrompt, base64, mimeType);
+  } catch (cause) {
+    console.error("[ticket-visa-ai] the review request failed", cause);
+    return { ok: false, error: "The AI review service could not be reached. Please try again." };
+  }
+}
+
+async function requestOpenRouterJson(
   systemPrompt: string,
   userPrompt: string,
   base64: string,
@@ -130,10 +172,12 @@ async function callOpenRouterJson(
   if (!text) return { ok: false, error: "No analysis returned." };
 
   try {
-    return { ok: true, data: JSON.parse(text) };
+    const data: unknown = JSON.parse(text);
+    if (typeof data === "object" && data !== null) return { ok: true, data: data as Record<string, unknown> };
   } catch {
-    return { ok: false, error: "The analysis response could not be read." };
+    // Not JSON: reported below, the same as JSON that is not an object.
   }
+  return { ok: false, error: "The analysis response could not be read." };
 }
 
 /** The `{extracted, issues}` shape both `analyseTicket()` and `analyseVisa()` ask for. */
@@ -148,11 +192,10 @@ async function callOpenRouterVision(
 > {
   const result = await callOpenRouterJson(systemPrompt, userPrompt, base64, mimeType);
   if (!result.ok) return result;
-  const parsed = result.data as { extracted?: Record<string, string>; issues?: AiReviewIssue[] };
   return {
     ok: true,
-    extracted: parsed.extracted ?? {},
-    issues: Array.isArray(parsed.issues) ? parsed.issues : [],
+    extracted: toTextRecord(result.data.extracted),
+    issues: toReviewIssues(result.data.issues),
   };
 }
 
@@ -162,9 +205,10 @@ async function fetchFileAsBase64(
   filePath: string,
   fileName: string,
 ): Promise<{ ok: true; base64: string; mimeType: string } | { ok: false; error: string }> {
-  const mimeType = mimeTypeFor(fileName);
+  // The visa review passes a display name with no extension; the stored path still has one.
+  const mimeType = mimeTypeFor(fileName) ?? mimeTypeFor(filePath);
   if (!mimeType) {
-    const isHeic = fileName.toLowerCase().endsWith(".heic");
+    const isHeic = [fileName, filePath].some((name) => name.toLowerCase().endsWith(".heic"));
     return {
       ok: false,
       error: isHeic
@@ -173,13 +217,18 @@ async function fetchFileAsBase64(
     };
   }
 
-  const { data: signed, error: signError } = await storage.createSignedUrl(filePath, 60);
-  if (signError || !signed) return { ok: false, error: "Could not read the uploaded file." };
+  try {
+    const { data: signed, error: signError } = await storage.createSignedUrl(filePath, 60);
+    if (signError || !signed) return { ok: false, error: "Could not read the uploaded file." };
 
-  const fileResponse = await fetch(signed.signedUrl);
-  if (!fileResponse.ok) return { ok: false, error: "Could not download the uploaded file." };
-  const bytes = Buffer.from(await fileResponse.arrayBuffer());
-  return { ok: true, base64: bytes.toString("base64"), mimeType };
+    const fileResponse = await fetch(signed.signedUrl);
+    if (!fileResponse.ok) return { ok: false, error: "Could not download the uploaded file." };
+    const bytes = Buffer.from(await fileResponse.arrayBuffer());
+    return { ok: true, base64: bytes.toString("base64"), mimeType };
+  } catch (cause) {
+    console.error("[ticket-visa-ai] the uploaded file could not be downloaded", cause);
+    return { ok: false, error: "Could not download the uploaded file." };
+  }
 }
 
 export interface ExtractTicketIdentityOutcome {
@@ -226,11 +275,11 @@ Respond with ONLY a JSON object (no markdown fences, no commentary) of this exac
   const result = await callOpenRouterJson(systemPrompt, userPrompt, file.base64, file.mimeType);
   if (!result.ok) return { ok: false, passengerNames: [], extracted: {}, error: result.error };
 
-  const parsed = result.data as { passenger_names?: unknown; extracted?: Record<string, string> };
+  const parsed = result.data;
   const passengerNames = Array.isArray(parsed.passenger_names)
     ? parsed.passenger_names.filter((n): n is string => typeof n === "string" && n.trim().length > 0)
     : [];
-  return { ok: true, passengerNames, extracted: parsed.extracted ?? {}, error: null };
+  return { ok: true, passengerNames, extracted: toTextRecord(parsed.extracted), error: null };
 }
 
 export interface AnalyseTicketInput {

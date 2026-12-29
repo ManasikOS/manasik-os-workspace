@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 
+import { findInvitedPilgrims } from "@/lib/data/portals/pilgrim-portal-auth";
 import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -32,25 +33,17 @@ export async function requestPortalMagicLinkAction(email: string): Promise<Actio
   if (!trimmed || !trimmed.includes("@")) return { ok: false, error: "Enter a valid email address." };
 
   const admin = createAdminClient();
-  const { data: pilgrim } = await admin.from("pilgrims").select("id").ilike("email", trimmed).maybeSingle();
+  const invited = await findInvitedPilgrims(admin, trimmed);
 
-  if (pilgrim) {
-    const { data: account } = await admin
-      .from("portal_accounts")
-      .select("status")
-      .eq("pilgrim_id", pilgrim.id)
-      .maybeSingle();
-
-    if (account && account.status !== "REVOKED") {
-      const supabase = await createClient(await cookies());
-      const siteUrl = await getSiteUrl();
-      await supabase.auth.signInWithOtp({
-        email: trimmed,
-        options: {
-          emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent("/portal")}`,
-        },
-      });
-    }
+  if (invited.length > 0) {
+    const supabase = await createClient(await cookies());
+    const siteUrl = await getSiteUrl();
+    await supabase.auth.signInWithOtp({
+      email: trimmed,
+      options: {
+        emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent("/portal")}`,
+      },
+    });
   }
 
   return { ok: true };

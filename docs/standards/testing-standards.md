@@ -4,10 +4,9 @@
 
 Vitest, `node` environment, pure-logic unit tests only (see
 `vitest.config.mts`'s own header comment). No React Testing Library/jsdom
-yet — component tests aren't set up. Tests live either colocated
-(`lib/csv.test.ts`, `lib/validations/packages.test.ts`) or under
-`tests/<domain>/` for suites large enough to want fixtures
-(`tests/departure-groups/`).
+yet — component tests aren't set up. Tests live next to the file they
+test (`lib/csv.test.ts`, `lib/validations/packages.test.ts`), with any
+fixtures beside them.
 
 Run with:
 

@@ -210,7 +210,7 @@ const TeamList = () => {
               />
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>More</DropdownMenuLabel>
-                {can.viewFullDirectory && (
+                {can.changeRole && (
                   <DropdownMenuItem
                     onClick={() => setRolesPermissionsOpen(true)}
                   >

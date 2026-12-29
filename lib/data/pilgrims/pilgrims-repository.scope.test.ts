@@ -13,7 +13,7 @@ const OTHER_AGENCY = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 type Row = Record<string, unknown>;
 
 /** Tables with eq / ilike filters, head-count and insert — enough for person resolution. */
-function fakeDb(rows: Row[]) {
+function fakeDb(rows: Row[], insertErrors: Array<{ code: string; message: string }> = []) {
   const inserts: Row[] = [];
   const db = {
     from() {
@@ -25,17 +25,26 @@ function fakeDb(rows: Row[]) {
         select: (_columns?: string, options?: { head?: boolean }) => { if (options?.head) head = true; return builder; },
         insert: (value: Row) => { mode = "insert"; payload = value; return builder; },
         eq: (column: string, value: unknown) => { filters.push((row) => row[column] === value); return builder; },
-        ilike: (column: string, value: string) => { filters.push((row) => String(row[column] ?? "").toLowerCase() === value.toLowerCase()); return builder; },
+        ilike: (column: string, value: string) => {
+          const pattern = new RegExp(`^${value.replace(/%/g, ".*")}$`, "i");
+          filters.push((row) => pattern.test(String(row[column] ?? "")));
+          return builder;
+        },
         limit: () => builder,
         maybeSingle: async () => ({ data: rows.filter((row) => filters.every((filter) => filter(row)))[0] ?? null, error: null }),
         single: async () => {
           if (mode === "insert") {
+            const failure = insertErrors.shift();
+            if (failure) return { data: null, error: failure };
             inserts.push(payload);
             return { data: { id: "new-person" }, error: null };
           }
           return { data: null, error: null };
         },
-        then: (resolve: (value: unknown) => unknown) => Promise.resolve(head ? { count: rows.length, error: null } : { data: [], error: null }).then(resolve),
+        then: (resolve: (value: unknown) => unknown) => {
+          const matched = rows.filter((row) => filters.every((filter) => filter(row)));
+          return Promise.resolve(head ? { count: matched.length, error: null } : { data: matched, error: null }).then(resolve);
+        },
       };
       return builder;
     },
@@ -74,6 +83,29 @@ describe("resolveOrCreatePilgrimPerson — agency scoping", () => {
   it("is passed the booking's agency by createGroupBooking", () => {
     const source = readFileSync(path.resolve(process.cwd(), "lib/data/departure-groups/departure-groups.ts"), "utf8");
     expect(source).toMatch(/agencyId: options\?\.agencyId \?\? null,\s*\}\);\s*resolvedTravellers\.push/);
+  });
+});
+
+describe("resolveOrCreatePilgrimPerson — matching and references", () => {
+  const own: Row = { id: "own-person", agency_id: AGENCY, whatsapp_number: "+94 77 111 1111", passport_number: "N1111111" };
+
+  it("matches the same number typed differently", async () => {
+    const { db } = fakeDb([own]);
+    expect(await resolveOrCreatePilgrimPerson(db, { fullName: "A", whatsappNumber: "0771111111" })).toBe("own-person");
+  });
+
+  it("never merges two people who share a phone but hold different passports", async () => {
+    const { db } = fakeDb([own]);
+    expect(await resolveOrCreatePilgrimPerson(db, { fullName: "B", whatsappNumber: "0771111111", passportNumber: "N2222222" })).toBe("new-person");
+  });
+
+  it("counts only its own agency and retries a reference clash", async () => {
+    const { db, inserts } = fakeDb(
+      [theirs, own],
+      [{ code: "23505", message: 'duplicate key value violates unique constraint "pilgrims_reference_agency_unique"' }],
+    );
+    await resolveOrCreatePilgrimPerson(db, { fullName: "C", agencyId: AGENCY });
+    expect(String(inserts[0].reference)).toMatch(/-0003$/);
   });
 });
 

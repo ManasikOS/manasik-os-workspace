@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 
+import { colomboDayKey } from "@/lib/date";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PersonChip, ToneBadge } from "@/components/ui/tone-badge";
@@ -56,13 +57,12 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
   );
 
   const todaysTasks = useMemo(() => {
-    const endOfToday = new Date(snapshot.nowIso);
-    endOfToday.setHours(23, 59, 59, 999);
+    const today = colomboDayKey(snapshot.nowIso);
     return [...snapshot.tasks]
       .filter(
         (t) =>
           t.status !== "COMPLETE" &&
-          Date.parse(t.dueAt) <= endOfToday.getTime(),
+          colomboDayKey(t.dueAt) <= today,
       )
       .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))
       .slice(0, OVERVIEW_LIST_CAP + 2);

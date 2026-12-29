@@ -17,9 +17,20 @@ import {
   createQuoteRevisionInStore,
   setFollowUpInStore,
 } from "@/lib/data/leads/leads";
-import { loadLeadStore, persistLeadStore, snapshotLeadStore } from "@/lib/data/leads/leads-repository";
+import { LeadConflictError, loadLeadStore, persistLeadStore, snapshotLeadStore } from "@/lib/data/leads/leads-repository";
 import { loadQuotePack, type QuoteContextPack } from "@/lib/agent/kernel/proposals/quote-pack";
 import type { ProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
+
+/** Saves the change; a colleague having changed the lead or quote first is an ordinary failed proposal. */
+async function save(...args: Parameters<typeof persistLeadStore>): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await persistLeadStore(...args);
+    return { ok: true };
+  } catch (cause) {
+    if (cause instanceof LeadConflictError) return { ok: false, error: cause.message };
+    throw cause;
+  }
+}
 
 /* ── QUOTE_SEND_FOLLOW_UP ──────────────────────────────────────────────────── */
 /**
@@ -66,8 +77,7 @@ export const quoteSendFollowUpExecutor: ProposalExecutor<SendFollowUpPayload, Qu
       new Date().toISOString(),
     );
     if (!outcome.ok) return { ok: false, error: outcome.error ?? "Could not schedule the follow-up." };
-    await persistLeadStore(ctx.db, before, store);
-    return { ok: true };
+    return save(ctx.db, before, store);
   },
 };
 
@@ -99,8 +109,7 @@ export const quoteRevisionDraftedExecutor: ProposalExecutor<RevisionDraftedPaylo
     const before = snapshotLeadStore(store);
     const outcome = createQuoteRevisionInStore(store, { sourceQuoteId: p.quoteId, actorName: ctx.actor.name }, new Date().toISOString());
     if (!outcome.ok) return { ok: false, error: outcome.error ?? "Could not draft a revision." };
-    await persistLeadStore(ctx.db, before, store);
-    return { ok: true };
+    return save(ctx.db, before, store);
   },
 };
 
@@ -135,7 +144,6 @@ export const quoteExtendValidityExecutor: ProposalExecutor<ExtendValidityPayload
     const before = snapshotLeadStore(store);
     const outcome = extendQuoteValidityInStore(store, { quoteId: p.quoteId, days: p.days, actorName: ctx.actor.name }, new Date().toISOString());
     if (!outcome.ok) return { ok: false, error: outcome.error ?? "Could not extend validity." };
-    await persistLeadStore(ctx.db, before, store);
-    return { ok: true };
+    return save(ctx.db, before, store);
   },
 };

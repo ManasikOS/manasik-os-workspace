@@ -30,6 +30,8 @@ const authorize = vi.fn();
 const recordAutomatedSendDecision = vi.fn();
 const getChannelAdapter = vi.fn();
 let agencyIsTest = false;
+/** Answers one table write; the default saves it and matches one row. */
+let answerWrite: (write: WriteRecord) => { data?: Array<{ id: string }>; error: { message: string; code?: string } | null } = () => ({ data: [{ id: "row" }], error: null });
 
 vi.mock("@/lib/inbox/outbound/authorize-provider-send", () => ({ authorizeProviderSend: (...args: unknown[]) => authorize(...args) }));
 vi.mock("@/lib/inbox/autonomy/runtime", () => ({ recordAutomatedSendDecision: (...args: unknown[]) => recordAutomatedSendDecision(...args) }));
@@ -60,10 +62,11 @@ vi.mock("@/lib/supabase/admin", () => ({
           return chain;
         },
         insert: async (values: Record<string, unknown>) => {
-          writes.push({ table, op: "insert", values, filters: [] });
-          return { error: null };
+          const insert: WriteRecord = { table, op: "insert", values, filters: [] };
+          writes.push(insert);
+          return answerWrite(insert);
         },
-        then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
+        then: (resolve: (value: unknown) => void) => resolve(current ? answerWrite(current) : { error: null }),
       };
       return chain;
     },
@@ -74,7 +77,8 @@ const { processDueInboxOutbox } = await import("./drain");
 
 const allow = (text = "Hello") => ({ allowed: true, reasons: [], command: { text }, automatedAuthorization: null });
 const row = (over: Partial<Row> = {}): Row => ({ id: "outbox-1", attempts: 1, max_attempts: 3, message_id: "msg-1", ...over });
-const outboxWrite = () => writes.find((entry) => entry.table === "outbox_messages" && entry.op === "update")?.values;
+/** The write that settles the outbox row (the "send started" mark that precedes the provider call is not it). */
+const outboxWrite = () => writes.find((entry) => entry.table === "outbox_messages" && entry.op === "update" && !("provider_started_at" in entry.values))?.values;
 const messageWrite = () => writes.find((entry) => entry.table === "conversation_messages" && entry.op === "update")?.values;
 
 beforeEach(() => {
@@ -96,6 +100,7 @@ beforeEach(() => {
   commandCc = null;
   commandBcc = null;
   agencyIsTest = false;
+  answerWrite = () => ({ data: [{ id: "row" }], error: null });
   sendReply.mockReset().mockResolvedValue({ externalMessageId: "wamid.1" });
   reflectSendFailure.mockReset().mockResolvedValue(undefined);
   authorize.mockReset().mockImplementation(async () => allow());
@@ -533,5 +538,117 @@ describe("outbox drain: a disposable test agency", () => {
     expect(result.failed).toBe(1);
     expect(sendReply).not.toHaveBeenCalled();
     expect(reflectSendFailure).toHaveBeenCalledWith(expect.anything(), expect.anything(), AGENCY, "TOKEN_DEAD", expect.anything());
+  });
+});
+
+describe("outbox drain: a message the provider accepted is never sent again", () => {
+  const isOutboxSettle = (write: WriteRecord) => write.table === "outbox_messages" && write.op === "update" && "provider_message_id" in write.values;
+  const isMessageUpdate = (write: WriteRecord) => write.table === "conversation_messages" && write.op === "update";
+  const requeued = () => writes.filter((entry) => entry.table === "outbox_messages" && entry.values.status === "QUEUED");
+
+  it("retries only the failed bookkeeping write, never the send", async () => {
+    let failures = 0;
+    answerWrite = (write) => (isOutboxSettle(write) && failures++ < 1 ? { error: { message: "connection reset" } } : { data: [{ id: "row" }], error: null });
+
+    const result = await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    expect(result).toEqual({ processed: 1, failed: 0 });
+    expect(sendReply).toHaveBeenCalledTimes(1);
+    expect(writes.filter(isOutboxSettle)).toHaveLength(2);
+    expect(requeued()).toEqual([]);
+  });
+
+  it("never reschedules when every bookkeeping write keeps failing", async () => {
+    answerWrite = (write) => ("provider_started_at" in write.values ? { data: [{ id: "row" }], error: null } : { error: { message: "database down" } });
+
+    const result = await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    expect(result).toEqual({ processed: 1, failed: 0 });
+    expect(sendReply).toHaveBeenCalledTimes(1);
+    expect(requeued()).toEqual([]);
+    expect(messageWrite()).not.toMatchObject({ delivery_status: "FAILED" });
+  });
+
+  it("keeps the provider's id on the row, unsettled, when the message itself could not be marked sent", async () => {
+    answerWrite = (write) => (isMessageUpdate(write) ? { error: { message: "timeout" } } : { data: [{ id: "row" }], error: null });
+
+    await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    expect(outboxWrite()).toEqual({ provider_message_id: "wamid.1" });
+  });
+
+  it("still marks the message sent when the provider's echo was stored under the same id first", async () => {
+    answerWrite = (write) => (isMessageUpdate(write) && "external_message_id" in write.values ? { error: { message: "duplicate key", code: "23505" } } : { data: [{ id: "row" }], error: null });
+
+    await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    expect(writes.filter(isMessageUpdate).at(-1)?.values).toEqual({ delivery_status: "SENT" });
+    expect(outboxWrite()).toMatchObject({ status: "SENT" });
+  });
+
+  it("adds the part ids to the message's metadata instead of replacing it", async () => {
+    message = { actor_kind: "STAFF", actor_id: "staff-1", metadata: { reply_context: "kept" } };
+    sendReply.mockResolvedValue({ externalMessageId: "wamid.1", partMessageIds: ["wamid.0", "wamid.1"] });
+
+    await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    expect(messageWrite()?.metadata).toEqual({ reply_context: "kept", part_mids: ["wamid.0", "wamid.1"] });
+  });
+
+  it("keeps metadata written while the provider was being called", async () => {
+    message = { actor_kind: "STAFF", actor_id: "staff-1", metadata: {} };
+    sendReply.mockImplementation(async () => {
+      message = { actor_kind: "STAFF", actor_id: "staff-1", metadata: { added_meanwhile: true } };
+      return { externalMessageId: "wamid.1", partMessageIds: ["wamid.0", "wamid.1"] };
+    });
+
+    await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    expect(messageWrite()?.metadata).toEqual({ added_meanwhile: true, part_mids: ["wamid.0", "wamid.1"] });
+  });
+});
+
+describe("outbox drain: only the worker that holds a row may act on it", () => {
+  it("records the start of the send, under its own lock, before calling the provider", async () => {
+    let startedBeforeSend = false;
+    sendReply.mockImplementation(async () => {
+      startedBeforeSend = writes.some((entry) => "provider_started_at" in entry.values && entry.filters.some(([column]) => column === "locked_by"));
+      return { externalMessageId: "wamid.1" };
+    });
+
+    await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    expect(startedBeforeSend).toBe(true);
+  });
+
+  it("sends nothing and fails nothing when the claim was taken away", async () => {
+    claimBatches = [[row({ attempts: 3, max_attempts: 3 })]];
+    answerWrite = (write) => ({ data: write.table === "outbox_messages" ? [] : [{ id: "row" }], error: null });
+
+    await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    expect(sendReply).not.toHaveBeenCalled();
+    expect(messageWrite()).toBeUndefined();
+  });
+
+  it("reschedules only while it still holds the lock", async () => {
+    sendReply.mockRejectedValue(new Error("Meta timed out"));
+
+    await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    const settle = writes.find((entry) => entry.table === "outbox_messages" && entry.values.status === "QUEUED");
+    expect(settle?.filters).toContainEqual(["status", "RUNNING"]);
+    expect(settle?.filters.some(([column, value]) => column === "locked_by" && String(value).startsWith("inbox-"))).toBe(true);
+  });
+});
+
+describe("outbox drain: a send Meta did not confirm", () => {
+  it("is not queued again after a timeout, because the customer may already have it", async () => {
+    sendReply.mockRejectedValue(Object.assign(new Error("The operation timed out."), { name: "TimeoutError" }));
+
+    await processDueInboxOutbox({ budgetMs: 5_000 });
+
+    expect(outboxWrite()).toMatchObject({ status: "DEAD" });
+    expect(messageWrite()).toMatchObject({ delivery_status: "FAILED", delivery_error: expect.stringContaining("may or may not have been delivered") });
   });
 });

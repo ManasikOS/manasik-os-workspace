@@ -65,8 +65,8 @@ interface LeadsContextValue {
     leadIds: string[],
     stage: LeadStage,
     options?: { lostReason?: LeadLostReason; lostNote?: string; postponedUntil?: string | null },
-  ) => Promise<MutationOutcome & { changed: number }>;
-  assignLeads: (leadIds: string[], staffId: string) => Promise<MutationOutcome & { changed: number }>;
+  ) => Promise<MutationOutcome & { changed: number; failed?: number }>;
+  assignLeads: (leadIds: string[], staffId: string) => Promise<MutationOutcome & { changed: number; failed?: number }>;
   logContact: (input: Omit<LogContactInput, "actorName">) => Promise<MutationOutcome>;
   addNote: (leadId: string, note: string) => Promise<MutationOutcome>;
   setFollowUp: (input: {

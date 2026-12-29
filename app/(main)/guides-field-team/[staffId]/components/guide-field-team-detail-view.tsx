@@ -74,6 +74,8 @@ interface GuideFieldTeamDetailViewProps {
   handovers: GuideHandoverWithNames[];
   checkins: FieldCheckinWithGroup[];
   assignedGroups: { id: string; name: string }[];
+  /** Who a handover can come from. */
+  otherGuides: { id: string; fullName: string }[];
   isOwnRecord: boolean;
   canManage: boolean;
 }
@@ -86,6 +88,7 @@ export default function GuideFieldTeamDetailView({
   handovers,
   checkins,
   assignedGroups,
+  otherGuides,
   isOwnRecord,
   canManage,
 }: GuideFieldTeamDetailViewProps) {
@@ -249,6 +252,7 @@ export default function GuideFieldTeamDetailView({
             onClose={() => setHandoverOpen(false)}
             toStaffId={staffId}
             groups={assignedGroups}
+            otherGuides={otherGuides}
           />
         </>
       )}
@@ -404,12 +408,15 @@ function HandoverDialog({
   onClose,
   toStaffId,
   groups,
+  otherGuides,
 }: {
   open: boolean;
   onClose: () => void;
   toStaffId: string;
   groups: { id: string; name: string }[];
+  otherGuides: { id: string; fullName: string }[];
 }) {
+  const [fromStaffId, setFromStaffId] = useState("");
   const [departureGroupId, setDepartureGroupId] = useState(groups[0]?.id ?? "");
   const [handoverNotes, setHandoverNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -424,7 +431,7 @@ function HandoverDialog({
     setError(null);
     const result = await createHandoverAction({
       departureGroupId,
-      fromStaffId: null,
+      fromStaffId: fromStaffId || null,
       toStaffId,
       handoverNotes,
     });
@@ -434,6 +441,7 @@ function HandoverDialog({
       return;
     }
     toast.add({ title: "Handover created" });
+    setFromStaffId("");
     setHandoverNotes("");
     onClose();
   };
@@ -450,6 +458,22 @@ function HandoverDialog({
               <SelectContent>
                 {groups.map((g) => (
                   <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Handed over by (optional)</label>
+            <Select
+              items={[{ value: "", label: "No outgoing guide" }, ...otherGuides.map((g) => ({ value: g.id, label: g.fullName }))]}
+              value={fromStaffId}
+              onValueChange={(v) => setFromStaffId(v ?? "")}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">No outgoing guide</SelectItem>
+                {otherGuides.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>{g.fullName}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

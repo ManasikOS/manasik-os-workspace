@@ -9,9 +9,10 @@ import { listReferrersWithMetrics, listReferralsWithReferrer } from "@/lib/data/
 import { listLoyaltyPilgrimSummaries } from "@/lib/data/marketing/loyalty-repository";
 import { listSalesAgentsWithMetrics } from "@/lib/data/portals/agent-portal-repository";
 import { listSurveysWithStats } from "@/lib/data/marketing/feedback-repository";
+import { reportHandledError } from "@/lib/observability/report-error";
 import { createClient } from "@/lib/supabase/server";
 
-import AnalyticsView from "./components/analytics-view";
+import AnalyticsView, { type AnalyticsSource } from "./components/analytics-view";
 
 /**
  * Analytics (D1) — read-only cross-cut over the Growth/Relationships
@@ -29,14 +30,23 @@ export default async function AnalyticsPage() {
   if (!can.viewOverview) notFound();
 
   const supabase = createClient(await cookies());
+  // A source that cannot be read is named on the page, so its figures are never mistaken for zero.
+  const unavailable: AnalyticsSource[] = [];
+  const read = <T,>(source: AnalyticsSource, rows: Promise<T[]>): Promise<T[]> =>
+    rows.catch((error) => {
+      console.error(`[analytics] ${source} could not be read:`, error);
+      reportHandledError(`analytics.${source}`, error);
+      unavailable.push(source);
+      return [];
+    });
   const [campaigns, audiences, referrers, referrals, loyaltyPilgrims, agents, surveys] = await Promise.all([
-    listCampaignsWithMetrics(supabase).catch(() => []),
-    listAudiences(supabase).catch(() => []),
-    listReferrersWithMetrics(supabase).catch(() => []),
-    listReferralsWithReferrer(supabase).catch(() => []),
-    listLoyaltyPilgrimSummaries(supabase).catch(() => []),
-    listSalesAgentsWithMetrics(supabase).catch(() => []),
-    listSurveysWithStats(supabase).catch(() => []),
+    read("campaigns", listCampaignsWithMetrics(supabase)),
+    read("audiences", listAudiences(supabase)),
+    read("referrers", listReferrersWithMetrics(supabase)),
+    read("referrals", listReferralsWithReferrer(supabase)),
+    read("loyalty", listLoyaltyPilgrimSummaries(supabase)),
+    read("agents", listSalesAgentsWithMetrics(supabase)),
+    read("surveys", listSurveysWithStats(supabase)),
   ]);
 
   return (
@@ -48,6 +58,7 @@ export default async function AnalyticsPage() {
       loyaltyPilgrims={loyaltyPilgrims}
       agents={agents}
       surveys={surveys}
+      unavailable={unavailable}
     />
   );
 }

@@ -13,6 +13,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -66,16 +68,19 @@ export async function listAllTransports(
   client: Db,
   can: DepartureGroupCapabilities,
 ): Promise<CrossGroupTransportRow[]> {
-  const { data, error } = await client
-    .from("departure_group_transports")
-    .select(
-      `id, departure_group_id, route_label, origin, destination, status,
-       supplier_name, vehicle_type, vehicle_capacity, passenger_count,
-       pickup_at, pickup_location, driver_name, driver_phone, internal_cost,
-       departure_groups:departure_group_id ( group_name, group_code, group_status )`,
-    )
-    .order("pickup_at", { ascending: true, nullsFirst: false })
-    .limit(1000);
+  const { data, error } = await fetchAllRows((from, to) =>
+    client
+      .from("departure_group_transports")
+      .select(
+        `id, departure_group_id, route_label, origin, destination, status,
+         supplier_name, vehicle_type, vehicle_capacity, passenger_count,
+         pickup_at, pickup_location, driver_name, driver_phone, internal_cost,
+         departure_groups:departure_group_id ( group_name, group_code, group_status )`,
+      )
+      .order("pickup_at", { ascending: true, nullsFirst: false })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
   if (error) throw new TransportPersistenceError("departure_group_transports", "select", error);
 

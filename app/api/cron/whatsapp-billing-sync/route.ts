@@ -28,6 +28,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { colomboDayKey } from "@/lib/date";
 import { listActiveIntegrations, recordConnectionEvent } from "@/lib/data/whatsapp/whatsapp-connection-repository";
 import {
+  alertedPercentThisMonth,
   findRateObservation,
   getBillingBudget,
   listUnpricedCharges,
@@ -157,8 +158,9 @@ export async function GET(request: NextRequest) {
       if (budget?.monthly_budget) {
         const { cost } = await monthToDateSpend(admin, integration.agency_id);
         const percent = Math.floor((cost / budget.monthly_budget) * 100);
+        const alerted = await alertedPercentThisMonth(admin, integration.agency_id);
         const nextThreshold = budget.alert_at_percent
-          .filter((t) => percent >= t && t > budget.last_alerted_percent)
+          .filter((t) => percent >= t && t > alerted)
           .sort((a, b) => b - a)[0];
         if (nextThreshold !== undefined) {
           await recordConnectionEvent(admin, {

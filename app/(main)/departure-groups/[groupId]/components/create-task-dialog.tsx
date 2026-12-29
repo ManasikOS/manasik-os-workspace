@@ -28,6 +28,7 @@ import { createGroupTaskSchema } from "@/lib/validations/departure-groups";
 import { Loader2, TriangleAlert } from "lucide-react";
 import React, { useState, useTransition } from "react";
 
+import { colomboDayKey, colomboLocalDateTimeToIso } from "@/lib/date";
 import { createGroupTaskAction } from "../../actions";
 import type {
   DepartureGroupListItem,
@@ -56,22 +57,11 @@ const CATEGORIES = Object.keys(CATEGORY_LABELS) as TaskCategory[];
 
 const NO_LINK = "__none__";
 
-/** "2026-09-20T14:30" (local) -> a real ISO string, or null if empty/invalid. */
-function fromLocalInputValue(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
+const fromLocalInputValue = colomboLocalDateTimeToIso;
 
-/** Tomorrow at 17:00 local — a due date that is plausible rather than empty. */
+/** Tomorrow at 17:00 Colombo time, a due date that is plausible rather than empty. */
 function defaultDueAt(): string {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  date.setHours(17, 0, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${colomboDayKey(new Date(Date.now() + 86_400_000))}T17:00`;
 }
 
 /**

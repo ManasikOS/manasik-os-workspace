@@ -39,7 +39,7 @@ import {
   listGroupLinkableEntitiesAction,
 } from "../actions";
 import type { GroupPickerOption } from "../suppliers-store";
-import { DateTimePicker } from "@/components/shared/date-time-picker";
+import { DatePicker, DateTimePicker } from "@/components/shared/date-time-picker";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 /** Which linked-entity type (if any) a service category implies — see `loadGroupLinkableEntities()`. FLIGHT is out of scope here, matching `createCommitment()`'s own cost-sync (ACCOMMODATION/TRANSPORT only). */
@@ -104,6 +104,7 @@ export default function CreateCommitmentSheet({
   const [ownerName, setOwnerName] = useState("");
   const [amount, setAmount] = useState<number | "">("");
   const [currency, setCurrency] = useState("SAR");
+  const [paymentDueAt, setPaymentDueAt] = useState("");
   const [notes, setNotes] = useState("");
   const [linkedEntityId, setLinkedEntityId] = useState<string | null>(null);
   const [linkableAccommodations, setLinkableAccommodations] = useState<
@@ -130,6 +131,7 @@ export default function CreateCommitmentSheet({
         ? supplier.currency
         : "SAR",
     );
+    setPaymentDueAt("");
     setNotes("");
     setLinkedEntityId(null);
     setLinkableAccommodations([]);
@@ -182,6 +184,7 @@ export default function CreateCommitmentSheet({
       ownerName,
       amount: amount === "" ? null : amount,
       currency,
+      paymentDueAt: paymentDueAt || null,
       notes,
     });
     setSubmitting(false);
@@ -379,7 +382,7 @@ export default function CreateCommitmentSheet({
             <div className="grid grid-cols-2 gap-3">
               <Field label="Supplier Cost">
                 <ButtonGroup>
-                  <InputGroupText className="tabular-nums">LKR</InputGroupText>
+                  <InputGroupText className="tabular-nums">{currency}</InputGroupText>
                   <CurrencyInput value={amount} onValueChange={setAmount} />
                 </ButtonGroup>
               </Field>
@@ -404,6 +407,11 @@ export default function CreateCommitmentSheet({
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
+              <DatePicker
+                label="Payment Due"
+                value={paymentDueAt}
+                onChange={setPaymentDueAt}
+              />
             </div>
           )}
 

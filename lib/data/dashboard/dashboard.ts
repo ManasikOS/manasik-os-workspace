@@ -8,6 +8,7 @@
  * and formats those numbers (docs/modules/dashboard-module-implementation-plan.md §7.1).
  */
 
+import { colomboDayBounds, colomboDayKey } from "@/lib/date";
 import type { ReportPeriod } from "@/app/(main)/reports/types";
 import { percentDelta } from "@/lib/data/reports/reports-period";
 import { marginBelowTarget, type ExecutiveSummary, type TrendGranularity } from "@/lib/data/reports/reports";
@@ -57,6 +58,57 @@ export function toReportPeriod(period: DashboardPeriod): ReportPeriod {
 /** A week-long or month-long window reads better bucketed by week; a quarter or year by month. */
 export function trendGranularityFor(period: DashboardPeriod): TrendGranularity {
   return period === "THIS_WEEK" || period === "THIS_MONTH" ? "WEEK" : "MONTH";
+}
+
+export interface DashboardWindow {
+  fromIso: string;
+  toIso: string;
+}
+
+/**
+ * The selected period and the equal-length one before it, on the Colombo calendar. Same rules as Reports' resolver, which
+ * reads the server's clock (UTC when deployed) and so starts each day 5.5 hours late.
+ */
+export function dashboardWindows(period: DashboardPeriod, now: Date): { current: DashboardWindow; previous: DashboardWindow } {
+  const DAY_MS = 86_400_000;
+  // Calendar arithmetic on the Colombo date held as UTC midnight, so no time zone takes part in it.
+  const today = new Date(`${colomboDayKey(now)}T00:00:00.000Z`);
+  const year = today.getUTCFullYear();
+  const month = today.getUTCMonth();
+  const monday = new Date(today.getTime() - ((today.getUTCDay() + 6) % 7) * DAY_MS);
+  const [from, to] = {
+    THIS_WEEK: [monday, new Date(monday.getTime() + 6 * DAY_MS)],
+    THIS_MONTH: [new Date(Date.UTC(year, month, 1)), today],
+    THIS_QUARTER: [new Date(Date.UTC(year, month - (month % 3), 1)), today],
+    THIS_YEAR: [new Date(Date.UTC(year, 0, 1)), today],
+  }[period];
+
+  const window = (first: Date, last: Date): DashboardWindow => ({
+    fromIso: colomboDayBounds(first.toISOString().slice(0, 10)).start.toISOString(),
+    toIso: colomboDayBounds(last.toISOString().slice(0, 10)).end.toISOString(),
+  });
+  const previousTo = new Date(from.getTime() - DAY_MS);
+  return {
+    current: window(from, to),
+    previous: window(new Date(previousTo.getTime() - (to.getTime() - from.getTime())), previousTo),
+  };
+}
+
+/* ── Money in more than one currency ──────────────────────────────────────── */
+
+export function sumByCurrency<T>(rows: T[], currencyOf: (row: T) => string, amountOf: (row: T) => number): Record<string, number> {
+  const totals: Record<string, number> = {};
+  for (const row of rows) totals[currencyOf(row)] = (totals[currencyOf(row)] ?? 0) + amountOf(row);
+  return totals;
+}
+
+/** Each currency on its own, never added together: `LKR 2M + USD 500`. LKR comes first. */
+export function formatByCurrency(totals: Record<string, number>): string {
+  const entries = Object.entries(totals)
+    .filter(([, amount]) => amount > 0)
+    .sort(([a], [b]) => Number(b === "LKR") - Number(a === "LKR") || a.localeCompare(b));
+  if (entries.length === 0) return formatCurrencyLKR(0);
+  return entries.map(([currency, amount]) => formatCurrencyCompact(currency, amount)).join(" + ");
 }
 
 /* ── KPI deltas ───────────────────────────────────────────────────────────── */
@@ -193,7 +245,8 @@ const INACTIVE_GROUP_STATUSES: ReadonlySet<string> = new Set(["COMPLETED", "CLOS
  */
 export function buildKpiCandidates(input: {
   groups: OperationsGroupSummary[];
-  outstandingBalance: number;
+  /** Live outstanding receivables, per currency. */
+  outstandingBalance: Record<string, number>;
   periodLabel: string;
   newInquiries: PeriodCount | null;
   collections: PeriodCount | null;
@@ -205,8 +258,8 @@ export function buildKpiCandidates(input: {
   openTaskCount: number;
   /** This person's own open tasks; `null` when they were not read. */
   myOpenTaskCount: number | null;
-  /** Sum of overdue receivables; `null` when the ledger was not read. */
-  overdueBalance: number | null;
+  /** Overdue milestone amounts, per currency; `null` when the ledger was not read. */
+  overdueBalance: Record<string, number> | null;
   /** Pending refunds; `null` when they were not read. */
   refundsPending: number | null;
   /** `null` when the Reports overview was not read. `showMargin` is `reports.viewCostAndMargin`. */
@@ -267,14 +320,14 @@ export function buildKpiCandidates(input: {
     kpis["outstanding-balance"] = {
       id: "outstanding-balance",
       title: "Outstanding Balance",
-      value: formatCurrencyLKR(input.outstandingBalance),
+      value: formatByCurrency(input.outstandingBalance),
       // Point-in-time balance - no historical snapshot to diff against, so
       // no delta rather than a fabricated one.
       destination: "/finance?view=receivables&subview=balances",
     };
   }
 
-  const readyCount = activeGroups.filter((g) => g.readinessStatus === "READY").length;
+  const readyCount = departingSoon.filter((g) => g.readinessStatus === "READY").length;
   kpis["group-readiness"] = {
     id: "group-readiness",
     title: "Group Readiness",
@@ -342,7 +395,7 @@ export function buildKpiCandidates(input: {
     kpis["overdue-balance"] = {
       id: "overdue-balance",
       title: "Overdue Balance",
-      value: formatCurrencyLKR(input.overdueBalance),
+      value: formatByCurrency(input.overdueBalance),
       destination: "/finance?view=receivables&subview=balances",
     };
   }

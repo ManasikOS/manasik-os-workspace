@@ -19,6 +19,12 @@ export async function deleteConversationMessageBatch(db: Db, input: { agencyId: 
   if (input.messageIds.length === 0) return { rowsDeleted: 0, objectsDeleted: 0 };
   const { data: attachmentRows, error: attachmentError } = await db.from("message_attachments").select("id,storage_path").eq("agency_id", input.agencyId).in("message_id", input.messageIds);
   if (attachmentError) throw new Error(attachmentError.message);
+  if (!input.dryRun) {
+    // The send queue points at its message with ON DELETE RESTRICT. Its rows go first, before any file, so a refusal cannot leave messages
+    // behind whose files are already gone.
+    const outbox = await db.from("outbox_messages").delete().eq("agency_id", input.agencyId).in("message_id", input.messageIds);
+    if (outbox.error) throw new Error(outbox.error.message);
+  }
   const objectsDeleted = await removeAttachmentObjects(db, (attachmentRows ?? []) as StoredAttachment[], input.dryRun);
   if (input.dryRun) return { rowsDeleted: input.messageIds.length, objectsDeleted };
   const deletion = await db.from("conversation_messages").delete({ count: "exact" }).eq("agency_id", input.agencyId).in("id", input.messageIds);
@@ -63,6 +69,7 @@ interface RetentionCursor { at: string; id: string }
 const EPOCH_CURSOR: RetentionCursor = { at: "1970-01-01T00:00:00.000Z", id: "00000000-0000-0000-0000-000000000000" };
 const DEFAULT_MAX_BATCHES = 20;
 const DEFAULT_BUDGET_MS = 45_000;
+const MESSAGE_PAGE_SIZE = 250;
 
 async function loadRetentionCursor(db: Db, agencyId: string, scope: string): Promise<RetentionCursor> {
   const { data } = await db.from("inbox_retention_cursors").select("cursor_at,cursor_id").eq("agency_id", agencyId).eq("scope", scope).maybeSingle();
@@ -223,12 +230,22 @@ export async function runRetentionSweepForAgency(db: Db, agencyId: string, optio
     },
     async (rows, dryRun) => {
       const conversationIds = rows.map((row) => row.id);
-      const { data: messageCandidates, error: messageError } = await db.from("conversation_messages").select("id").eq("agency_id", agencyId).in("conversation_id", conversationIds);
-      if (messageError) throw new Error(messageError.message);
-      const messageIds = ((messageCandidates ?? []) as Array<{ id: string }>).map((row) => row.id);
-      // Delete the retained content, not the conversation container: resolved
-      // interventions and routing history must outlive an expired message.
-      return deleteConversationMessageBatch(db, { agencyId, messageIds, dryRun });
+      const total = { rowsDeleted: 0, objectsDeleted: 0 };
+      // Read page by page until none are left: one unpaged read stops at the server's row limit, and the cursor would then move past the rest.
+      let afterId = EPOCH_CURSOR.id;
+      for (;;) {
+        const { data, error: messageError } = await db.from("conversation_messages").select("id").eq("agency_id", agencyId).in("conversation_id", conversationIds)
+          .gt("id", afterId).order("id", { ascending: true }).limit(MESSAGE_PAGE_SIZE);
+        if (messageError) throw new Error(messageError.message);
+        const messageIds = ((data ?? []) as Array<{ id: string }>).map((row) => row.id);
+        if (messageIds.length === 0) return total;
+        // Delete the retained content, not the conversation container: resolved
+        // interventions and routing history must outlive an expired message.
+        const deleted = await deleteConversationMessageBatch(db, { agencyId, messageIds, dryRun });
+        total.rowsDeleted += deleted.rowsDeleted;
+        total.objectsDeleted += deleted.objectsDeleted;
+        afterId = messageIds[messageIds.length - 1];
+      }
     },
   );
 

@@ -4,6 +4,7 @@
  */
 
 import { riskBandTone, validityTone, visaStatusTone } from "@/lib/data/visa/visa";
+import { dialDigits } from "@/lib/data/leads/leads";
 
 import {
   ALL,
@@ -66,7 +67,7 @@ export function daysRemainingLabel(days: number): string {
 }
 
 export function whatsappLink(phone: string, message?: string): string {
-  const digits = phone.replace(/[^\d]/g, "");
+  const digits = dialDigits(phone);
   const text = message ? `?text=${encodeURIComponent(message)}` : "";
   return `https://wa.me/${digits}${text}`;
 }

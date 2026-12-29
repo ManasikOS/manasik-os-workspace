@@ -15,6 +15,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type {
   VisaApplicationEventRow,
   VisaApplicationRow,
@@ -44,12 +46,16 @@ export class VisaPersistenceError extends Error {
  *  by the Visa list — row counts (hundreds, not tens of thousands) don't yet
  *  justify server-side filter params. */
 export async function loadVisaQueue(db: Db): Promise<VisaApplicationRow[]> {
-  const { data, error } = await db
-    .from("visa_application_rows")
-    .select("*")
-    .order("visa_submitted_at", { ascending: true, nullsFirst: true });
+  const { data, error } = await fetchAllRows<VisaApplicationRow, unknown>((from, to) =>
+    db
+      .from("visa_application_rows")
+      .select("*")
+      .order("visa_submitted_at", { ascending: true, nullsFirst: true })
+      .order("journey_id")
+      .range(from, to),
+  );
   if (error) throw new VisaPersistenceError("visa_application_rows", "select", error);
-  return (data ?? []) as VisaApplicationRow[];
+  return data ?? [];
 }
 
 export async function findVisaRow(db: Db, journeyId: string): Promise<VisaApplicationRow | null> {

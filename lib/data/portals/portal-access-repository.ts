@@ -11,6 +11,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import type { PortalAccessEventRow, PortalAccountRow, PortalAccountStatus, PortalPilgrimSummary } from "@/lib/types/portal-access";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -32,18 +34,53 @@ export class PortalAccessPersistenceError extends Error {
   }
 }
 
+interface JourneyStatusRow {
+  pilgrim_id: string;
+  journey_status: string;
+  /** Typed loosely by PostgREST: one row for this to-one embed, sometimes wrapped in an array. */
+  departure_groups?: { departure_date: string } | { departure_date: string }[] | null;
+}
+
+function departureDate(row: JourneyStatusRow): string {
+  const group = Array.isArray(row.departure_groups) ? row.departure_groups[0] : row.departure_groups;
+  return group?.departure_date ?? "";
+}
+
+/** One status per pilgrim from rows sorted latest departure first: the newest journey still under way, else the newest one. */
+export function currentJourneyStatuses(rows: JourneyStatusRow[]): Map<string, string> {
+  const isOver = (status: string) => status === "COMPLETED" || status === "CANCELLED";
+  const statuses = new Map<string, string>();
+  for (const row of rows) {
+    const chosen = statuses.get(row.pilgrim_id);
+    if (chosen === undefined || (isOver(chosen) && !isOver(row.journey_status))) statuses.set(row.pilgrim_id, row.journey_status);
+  }
+  return statuses;
+}
+
 export async function listPortalPilgrimSummaries(client: Db): Promise<PortalPilgrimSummary[]> {
-  const [pilgrimsResult, accountsResult, eventsResult] = await Promise.all([
+  const [pilgrimsResult, accountsResult, eventsResult, journeysResult] = await Promise.all([
     client
       .from("pilgrims")
-      .select("id, full_name, reference, whatsapp_number, journey_status")
+      .select("id, full_name, reference, whatsapp_number")
       .order("full_name", { ascending: true }),
     client.from("portal_accounts").select("*"),
     client.from("portal_access_events").select("pilgrim_id"),
+    // The journey status belongs to the enrolment, not to the pilgrim.
+    fetchAllRows<JourneyStatusRow, unknown>((from, to) =>
+      client
+        .from("departure_group_pilgrims")
+        .select("pilgrim_id, journey_status, departure_groups!inner(departure_date)")
+        .not("pilgrim_id", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   if (pilgrimsResult.error) throw new PortalAccessPersistenceError("pilgrims", "select", pilgrimsResult.error);
   if (accountsResult.error) throw new PortalAccessPersistenceError("portal_accounts", "select", accountsResult.error);
   if (eventsResult.error) throw new PortalAccessPersistenceError("portal_access_events", "select", eventsResult.error);
+
+  if (journeysResult.error) throw new PortalAccessPersistenceError("departure_group_pilgrims", "select", journeysResult.error);
+  const journeyByPilgrim = currentJourneyStatuses([...(journeysResult.data ?? [])].sort((a, b) => departureDate(b).localeCompare(departureDate(a))));
 
   const accountByPilgrim = new Map(
     ((accountsResult.data ?? []) as PortalAccountRow[]).map((a) => [a.pilgrim_id, a]),
@@ -59,14 +96,13 @@ export async function listPortalPilgrimSummaries(client: Db): Promise<PortalPilg
       full_name: string;
       reference: string;
       whatsapp_number: string;
-      journey_status: string;
     }[]
   ).map((p) => ({
     pilgrimId: p.id,
     fullName: p.full_name,
     reference: p.reference,
     whatsappNumber: p.whatsapp_number,
-    journeyStatus: p.journey_status,
+    journeyStatus: journeyByPilgrim.get(p.id) ?? "PENDING_DETAILS",
     account: accountByPilgrim.get(p.id) ?? null,
     eventCount: eventCountByPilgrim.get(p.id) ?? 0,
   }));
@@ -107,7 +143,7 @@ export async function invitePilgrimToPortal(client: Db, pilgrimId: string, actor
 }
 
 export async function revokePilgrimPortalAccess(client: Db, pilgrimId: string, actorName: string): Promise<void> {
-  const { error } = await client
+  const { data: revoked, error } = await client
     .from("portal_accounts")
     .update({
       status: "REVOKED" satisfies PortalAccountStatus,
@@ -115,8 +151,19 @@ export async function revokePilgrimPortalAccess(client: Db, pilgrimId: string, a
       revoked_by_name: actorName,
       updated_at: new Date().toISOString(),
     })
-    .eq("pilgrim_id", pilgrimId);
+    .eq("pilgrim_id", pilgrimId)
+    .select("id")
+    .maybeSingle();
   if (error) throw new PortalAccessPersistenceError("portal_accounts", "update", error);
+  if (!revoked) throw new PortalAccessPersistenceError("portal_accounts", "update", "no portal account was updated");
+
+  // The portal's row-level policies follow pilgrims.portal_user_id, not the status, so the link itself has to go.
+  // A later invitation links the same person again on their next sign-in.
+  // Admin client: the pilgrims write policy leaves out roles that may revoke (CEO), which would make this a silent no-op.
+  // The row-level-checked update above has already proved the pilgrim belongs to the caller's agency.
+  const { error: unlinkError } = await createAdminClient().from("pilgrims").update({ portal_user_id: null }).eq("id", pilgrimId);
+  if (unlinkError) throw new PortalAccessPersistenceError("pilgrims", "update", unlinkError);
+
   await logEvent(client, pilgrimId, "REVOKED", actorName);
 }
 

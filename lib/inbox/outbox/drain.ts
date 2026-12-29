@@ -1,3 +1,4 @@
+import { MetaGraphError } from "@/lib/meta/graph";
 import "server-only";
 
 import { assertSendMatchesAdapter, getChannelAdapterForAgency } from "@/lib/inbox/simulator/adapter-for-agency";
@@ -17,6 +18,8 @@ const MEDIA_URL_SECONDS = 600;
  * failure at once and, for an automated reply, the refusal is audited once (promotion evidence counts those rows).
  */
 class PermanentOutboxFailure extends Error {}
+
+type ProviderSendResult = { externalMessageId: string; partMessageIds?: string[]; captionFailed?: boolean };
 
 type OutboxRow = {
   id: string;
@@ -64,11 +67,11 @@ export async function processDueInboxOutbox(options: { budgetMs: number }) {
         break;
       }
       try {
-        await deliverRow(db, row);
+        await deliverRow(db, workerId, row);
         processed++;
       } catch (error) {
         failed++;
-        await rescheduleOrDeadLetter(db, row, error instanceof Error ? error.message : String(error), error instanceof PermanentOutboxFailure);
+        await rescheduleOrDeadLetter(db, workerId, row, error instanceof Error ? error.message : String(error), error instanceof PermanentOutboxFailure);
       }
     }
   }
@@ -76,7 +79,7 @@ export async function processDueInboxOutbox(options: { budgetMs: number }) {
   return { processed, failed };
 }
 
-async function deliverRow(db: ReturnType<typeof createAdminClient>, row: OutboxRow) {
+async function deliverRow(db: ReturnType<typeof createAdminClient>, workerId: string, row: OutboxRow) {
   const [{ data: connection }, { data: conversation }, { data: message }] = await Promise.all([
     db
       .from("channel_connections")
@@ -161,7 +164,9 @@ async function deliverRow(db: ReturnType<typeof createAdminClient>, row: OutboxR
     ...(row.command.bcc?.length ? { bcc: row.command.bcc } : {}),
   };
 
-  let result: { externalMessageId: string; partMessageIds?: string[]; captionFailed?: boolean };
+  await markProviderCallStarted(db, workerId, row);
+
+  let result: ProviderSendResult;
   try {
     if (fileToSend && adapter.sendMedia) {
       result = await adapter.sendMedia(resolved, token, {
@@ -181,27 +186,106 @@ async function deliverRow(db: ReturnType<typeof createAdminClient>, row: OutboxR
     if (errorClass === "TOKEN_DEAD" || errorClass === "UNFUNDED") {
       await adapter.reflectSendFailure(db, resolved, row.agency_id, errorClass, error);
     }
+    // A timeout or a Meta server error can follow an accepted send, so a person checks instead of the queue sending it again.
+    if (mayHaveBeenDelivered(error)) {
+      throw new PermanentOutboxFailure(`${channelName} did not confirm this message, so it may or may not have been delivered. Check the customer's conversation before sending it again.`);
+    }
     throw error;
   }
 
-  const now = new Date().toISOString();
-  await Promise.all([
+  // The customer has the message from here on, so nothing below may throw: a throw would put the row back in the queue and send it again.
+  await recordAcceptedSend(db, row, (message.metadata ?? {}) as Record<string, unknown>, result);
+  if (source && authorization.automatedAuthorization) {
+    await recordAutomatedSendDecision(db, { agencyId: row.agency_id, conversationId: row.conversation_id, messageId: row.message_id, authorization: authorization.automatedAuthorization, source, decision: "SENT" }).catch((cause) => console.error("Could not audit the sent outbox message:", cause));
+  }
+}
+
+function mayHaveBeenDelivered(error: unknown): boolean {
+  if (error instanceof MetaGraphError) return error.status >= 500;
+  return error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+}
+
+/**
+ * Notes, just before the provider is called, that this row may now have reached the customer. If the process dies after this, the stale-lock
+ * recovery (`recover_stale_outbox_messages`) hands the message to a person instead of sending it again. It is also the last ownership check:
+ * a worker whose claim was taken away matches no row and sends nothing.
+ */
+async function markProviderCallStarted(db: ReturnType<typeof createAdminClient>, workerId: string, row: OutboxRow) {
+  const { data, error } = await db
+    .from("outbox_messages")
+    .update({ provider_started_at: new Date().toISOString() })
+    .eq("id", row.id)
+    .eq("agency_id", row.agency_id)
+    .eq("status", "RUNNING")
+    .eq("locked_by", workerId)
+    .select("id");
+  if (error) throw new Error(`Could not record the start of the send: ${error.message}`);
+  if (!data || data.length === 0) throw new Error("Another worker now holds this message, so it was not sent here.");
+}
+
+/** Writes down a send the provider accepted. Only the writes are retried, never the send, and it never throws. */
+async function recordAcceptedSend(db: ReturnType<typeof createAdminClient>, row: OutboxRow, metadata: Record<string, unknown>, result: ProviderSendResult) {
+  const updateMessage = (values: Record<string, unknown>) =>
+    db.from("conversation_messages").update(values).eq("id", row.message_id).eq("agency_id", row.agency_id);
+  const splitReply = result.partMessageIds && result.partMessageIds.length > 1;
+  // Read again: the metadata loaded before the send may have gained fields since, and writing that copy back would drop them.
+  let latestMetadata = metadata;
+  if (splitReply) {
+    await writeWithRetry("read the message before recording its parts", async () => {
+      const { data, error } = await db.from("conversation_messages").select("metadata").eq("id", row.message_id).eq("agency_id", row.agency_id).single();
+      if (!error && data) latestMetadata = (data.metadata ?? {}) as Record<string, unknown>;
+      return { error };
+    });
+  }
+  const sentValues = {
+    delivery_status: "SENT",
+    // The file reached the customer but its separate caption did not: say so, rather than hide it or resend the file.
+    ...(result.captionFailed ? { delivery_error: "The file was sent, but its caption was not." } : {}),
+    // A split reply echoes once per part; recording every id keeps each echo recognisable as our own send.
+    ...(splitReply ? { metadata: { ...latestMetadata, part_mids: result.partMessageIds } } : {}),
+  };
+  let messageWrite = await writeWithRetry("mark the message as sent", () => updateMessage({ external_message_id: result.externalMessageId, ...sentValues }));
+  // The provider's echo was stored under this id first: the message is still ours and still sent.
+  if (messageWrite === "DUPLICATE") messageWrite = await writeWithRetry("mark the message as sent", () => updateMessage(sentValues));
+
+  await writeWithRetry("mark the outbox row as sent", () =>
     db
-      .from("conversation_messages")
-      .update({
-        external_message_id: result.externalMessageId,
-        delivery_status: "SENT",
-        // The file reached the customer but its separate caption did not: say so, rather than hide it or resend the file.
-        ...(result.captionFailed ? { delivery_error: "The file was sent, but its caption was not." } : {}),
-        // A split reply echoes once per part; recording every id keeps each echo recognisable as our own send.
-        ...(result.partMessageIds && result.partMessageIds.length > 1 ? { metadata: { part_mids: result.partMessageIds } } : {}),
-      })
-      .eq("id", row.message_id)
+      .from("outbox_messages")
+      .update(
+        messageWrite === "SAVED"
+          ? { status: "SENT", provider_message_id: result.externalMessageId, locked_at: null, locked_by: null }
+          : // Left RUNNING with the provider's id, so the stale-lock recovery can finish the message from it.
+            { provider_message_id: result.externalMessageId },
+      )
+      .eq("id", row.id)
       .eq("agency_id", row.agency_id),
-    db.from("outbox_messages").update({ status: "SENT", provider_message_id: result.externalMessageId, locked_at: null, locked_by: null }).eq("id", row.id).eq("agency_id", row.agency_id),
-    db.from("message_delivery_events").insert({ agency_id: row.agency_id, message_id: row.message_id, provider_event_id: result.externalMessageId, status: "SENT", occurred_at: now }),
-    source && authorization.automatedAuthorization ? recordAutomatedSendDecision(db, { agencyId: row.agency_id, conversationId: row.conversation_id, messageId: row.message_id, authorization: authorization.automatedAuthorization, source, decision: "SENT" }).catch((cause) => console.error("Could not audit the sent outbox message:", cause)) : Promise.resolve(),
-  ]);
+  );
+  await writeWithRetry("log the delivery", () =>
+    db.from("message_delivery_events").insert({ agency_id: row.agency_id, message_id: row.message_id, provider_event_id: result.externalMessageId, status: "SENT", occurred_at: new Date().toISOString() }),
+  );
+}
+
+const WRITE_ATTEMPTS = 3;
+const UNIQUE_VIOLATION = "23505";
+
+async function writeWithRetry(
+  what: string,
+  write: () => PromiseLike<{ error: { message: string; code?: string } | null }>,
+): Promise<"SAVED" | "DUPLICATE" | "FAILED"> {
+  let lastError = "";
+  for (let attempt = 1; attempt <= WRITE_ATTEMPTS; attempt += 1) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
+    try {
+      const { error } = await write();
+      if (!error) return "SAVED";
+      if (error.code === UNIQUE_VIOLATION) return "DUPLICATE";
+      lastError = error.message;
+    } catch (cause) {
+      lastError = cause instanceof Error ? cause.message : String(cause);
+    }
+  }
+  console.error(`Outbox could not ${what}:`, lastError);
+  return "FAILED";
 }
 
 /** Puts claimed-but-unreached outbox rows back in the queue, refunding the attempt the claim counted. Guarded by `locked_by`. */
@@ -224,7 +308,7 @@ export async function releaseUnreachedOutboxRows(
   );
 }
 
-async function rescheduleOrDeadLetter(db: ReturnType<typeof createAdminClient>, row: OutboxRow, message: string, forcedPermanent = false) {
+async function rescheduleOrDeadLetter(db: ReturnType<typeof createAdminClient>, workerId: string, row: OutboxRow, message: string, forcedPermanent = false) {
   const permanent =
     forcedPermanent ||
     message.startsWith("No adapter") ||
@@ -235,16 +319,29 @@ async function rescheduleOrDeadLetter(db: ReturnType<typeof createAdminClient>, 
     message.includes("attachment is not valid");
   const dead = permanent || row.attempts >= row.max_attempts;
   const delayMinutes = Math.min(30, 2 ** Math.max(0, row.attempts - 1));
-  await db
-    .from("outbox_messages")
-    .update({
-      status: dead ? "DEAD" : "QUEUED",
-      last_error: message.slice(0, 2_000),
-      locked_at: null,
-      locked_by: null,
-      run_after: new Date(Date.now() + delayMinutes * 60_000).toISOString(),
-    })
-    .eq("id", row.id)
-    .eq("agency_id", row.agency_id);
-  if (dead) await db.from("conversation_messages").update({ delivery_status: "FAILED", delivery_error: message.slice(0, 2_000) }).eq("id", row.message_id).eq("agency_id", row.agency_id);
+  let stillOurs = false;
+  await writeWithRetry("reschedule the message", async () => {
+    const { data, error } = await db
+      .from("outbox_messages")
+      .update({
+        status: dead ? "DEAD" : "QUEUED",
+        last_error: message.slice(0, 2_000),
+        locked_at: null,
+        locked_by: null,
+        run_after: new Date(Date.now() + delayMinutes * 60_000).toISOString(),
+      })
+      .eq("id", row.id)
+      .eq("agency_id", row.agency_id)
+      // Only our own claim: a row the stale-lock recovery already settled or handed to another worker is left as it is.
+      .eq("status", "RUNNING")
+      .eq("locked_by", workerId)
+      .select("id");
+    stillOurs = Boolean(data && data.length > 0);
+    return { error };
+  });
+  if (dead && stillOurs) {
+    await writeWithRetry("mark the message as failed", () =>
+      db.from("conversation_messages").update({ delivery_status: "FAILED", delivery_error: message.slice(0, 2_000) }).eq("id", row.message_id).eq("agency_id", row.agency_id),
+    );
+  }
 }

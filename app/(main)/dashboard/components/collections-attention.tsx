@@ -7,8 +7,6 @@ import { Card } from "@/components/ui/card";
 import {
   ArrowRight,
   Bell,
-  AlertCircle,
-  Clock,
   ExternalLink,
 } from "lucide-react";
 import { CollectionRecord } from "@/lib/types/dashboard";
@@ -175,7 +173,7 @@ export default function CollectionsAttention({
                   className="h-7 text-xs font-medium gap-1 text-foreground "
                 >
                   <Bell className={cn("size-3", TONE_TEXT.warning)} />
-                  <span>Send reminder</span>
+                  <span>Draft reminder</span>
                 </Button>
 
                 <Link href={`/finance/record/${rec.id}`}>

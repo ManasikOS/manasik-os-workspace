@@ -12,12 +12,13 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { CheckCircle2, Loader2, PackageCheck } from "lucide-react";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
-import { pricePerPerson, QUOTE_DEPOSIT_RATE } from "@/lib/data/leads/leads";
-import type { LeadPackageRow } from "@/lib/types/leads";
-import { convertLeadToBookingAction } from "../actions";
-import { useLeads } from "../leads-store";
+import {
+  convertLeadToBookingAction,
+  previewLeadConversionAction,
+  type ConversionPriceResult,
+} from "../actions";
 import type { LeadListItem } from "../types";
 import { formatExactLKR, ROOM_PREFERENCE_LABELS } from "../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
@@ -41,13 +42,11 @@ const ConvertToBookingDialog = ({
   onClose,
   onConverted,
 }: ConvertToBookingDialogProps) => {
-  const { store } = useLeads();
   if (!lead || !lead.selectedDepartureGroupId) return null;
   return (
     <ConvertForm
       key={lead.id}
       lead={lead}
-      packages={store.packages}
       onClose={onClose}
       onConverted={onConverted}
     />
@@ -56,40 +55,47 @@ const ConvertToBookingDialog = ({
 
 function ConvertForm({
   lead,
-  packages,
   onClose,
   onConverted,
 }: {
   lead: LeadListItem;
-  packages: LeadPackageRow[];
   onClose: () => void;
   onConverted: (bookingReference: string) => void;
 }) {
   const [converting, setConverting] = useState(false);
 
-  const pricePerHead = pricePerPerson(
-    { packages },
-    lead.packageId,
-    lead.journeyType,
-    lead.roomPreference,
-  );
-  const total = pricePerHead * lead.partySize;
-  const deposit = Math.round(pricePerHead * QUOTE_DEPOSIT_RATE) * lead.partySize;
+  const [price, setPrice] = useState<ConversionPriceResult | null>(null);
+  const groupId = lead.selectedDepartureGroupId!;
+
+  useEffect(() => {
+    let cancelled = false;
+    previewLeadConversionAction({ leadId: lead.id, departureGroupId: groupId })
+      .then((result) => {
+        if (!cancelled) setPrice(result);
+      })
+      .catch(() => {
+        if (!cancelled) setPrice({ ok: false, error: "The price could not be loaded." });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lead.id, groupId]);
+
   const roomType =
     lead.roomPreference === "UNDECIDED" ? "TRIPLE" : lead.roomPreference;
 
   const confirm = async () => {
+    if (!price?.ok) return;
     setConverting(true);
     const result = await convertLeadToBookingAction({
       leadId: lead.id,
-      departureGroupId: lead.selectedDepartureGroupId!,
+      departureGroupId: groupId,
       primaryContactName: lead.name,
       primaryContactPhone: lead.mobileRaw,
       adults: lead.adults,
       children: lead.children,
       roomOccupancyPreference: roomType,
-      packagePricePerPerson: pricePerHead,
-      depositAmount: deposit,
+      expectedTotalLkr: price.totalLkr,
     });
     setConverting(false);
 
@@ -137,7 +143,7 @@ function ConvertForm({
           <div className="flex items-center justify-between text-sm pt-2 border-t border-border/40">
             <span className="text-muted-foreground">Total</span>
             <span className="font-bold text-foreground tabular-nums">
-              {formatExactLKR(total)}
+              {price?.ok ? formatExactLKR(price.totalLkr) : "—"}
             </span>
           </div>
           <div
@@ -148,10 +154,19 @@ function ConvertForm({
           >
             <span>Deposit due</span>
             <span className="font-semibold tabular-nums">
-              {formatExactLKR(deposit)}
+              {price?.ok ? formatExactLKR(price.depositLkr) : "—"}
             </span>
           </div>
         </Card>
+
+        {price?.ok && price.quoteReference && (
+          <p className="text-xs text-muted-foreground">
+            Price taken from accepted quote {price.quoteReference}.
+          </p>
+        )}
+        {price && !price.ok && (
+          <p className="text-xs text-destructive">{price.error}</p>
+        )}
 
         <DialogFooter className="gap-2 border-t pt-3 border-border/40">
           <Button
@@ -164,7 +179,7 @@ function ConvertForm({
           </Button>
           <Button
             onClick={confirm}
-            disabled={converting}
+            disabled={converting || !price?.ok}
             className="text-xs font-semibold"
           >
             {converting ? (

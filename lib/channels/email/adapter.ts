@@ -86,7 +86,7 @@ function buildTransport(config: NonNullable<ResolvedChannelConnection["smtpConfi
 }
 
 /** Same table nodemailer's error codes map to as `sendSmtpTestEmail` uses — only the ones with a clear, safe classification. */
-const AUTH_FAILURE_CODES = new Set(["EAUTH", "EENVELOPE"]);
+const AUTH_FAILURE_CODES = new Set(["EAUTH"]);
 
 export const gmailChannelAdapter: ChannelRuntimeAdapter = {
   provider: "GMAIL",
@@ -159,7 +159,6 @@ export const gmailChannelAdapter: ChannelRuntimeAdapter = {
 
   classifyError(error): ChannelErrorClass {
     const code = (error as { code?: string } | null)?.code;
-    if (code === "EAUTH") return "TOKEN_DEAD";
     if (code && AUTH_FAILURE_CODES.has(code)) return "TOKEN_DEAD";
     return "UNKNOWN";
   },

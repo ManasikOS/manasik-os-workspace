@@ -63,7 +63,8 @@ export async function resolveConnectionByAccountId(
     .select(CONNECTION_COLUMNS)
     .eq("provider", provider)
     .eq("provider_account_id", accountId)
-    .in("status", ["CONNECTED", "DEGRADED"])
+    // A connection that cannot currently send can still receive: only a deliberate disconnect stops inbound messages.
+    .neq("status", "DISCONNECTED")
     .maybeSingle();
   if (error) throw new ChannelPersistenceError("channel_connections", "select", error);
   return (data as ChannelConnectionRecord | null) ?? null;

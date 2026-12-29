@@ -2,18 +2,8 @@
 
 import * as React from "react";
 import { Label, Pie, PieChart, Sector } from "recharts";
-import type {
-  PieSectorDataItem,
-  PieSectorShapeProps,
-} from "recharts/types/polar/Pie";
+import type { PieSectorShapeProps } from "recharts/types/polar/Pie";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   ChartContainer,
   ChartStyle,
@@ -28,63 +18,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PipelineData } from "@/lib/types/dashboard";
+import type { PipelineData } from "@/lib/types/dashboard";
 
-export const description = "An interactive pie chart";
+const CHART_ID = "pipeline-sources";
 
-const desktopData = [
-  { month: "january", desktop: 186, fill: "var(--color-january)" },
-  { month: "february", desktop: 305, fill: "var(--color-february)" },
-  { month: "march", desktop: 237, fill: "var(--color-march)" },
-  { month: "april", desktop: 173, fill: "var(--color-april)" },
-  { month: "may", desktop: 209, fill: "var(--color-may)" },
-];
+/** Leads by source. `sources` are the top sources the panel already lists, so the donut and the list always agree. */
+export function PipelineChart({ sources }: { sources: PipelineData["topSources"] }) {
+  const [selected, setSelected] = React.useState<string | null>(null);
+  const activeIndex = Math.max(0, sources.findIndex((row) => row.source === selected));
+  const active = sources[activeIndex];
 
-const chartConfig = {
-  visitors: {
-    label: "Visitors",
-  },
-  desktop: {
-    label: "Desktop",
-  },
-  mobile: {
-    label: "Mobile",
-  },
-  january: {
-    label: "January",
-    color: "var(--chart-1)",
-  },
-  february: {
-    label: "February",
-    color: "var(--chart-2)",
-  },
-  march: {
-    label: "March",
-    color: "var(--chart-3)",
-  },
-  april: {
-    label: "April",
-    color: "var(--chart-4)",
-  },
-  may: {
-    label: "May",
-    color: "var(--chart-5)",
-  },
-} satisfies ChartConfig;
-
-export function PipelineChart({
-  pipelineData,
-}: {
-  pipelineData: PipelineData;
-}) {
-  const id = "pie-interactive";
-  const [activeMonth, setActiveMonth] = React.useState(desktopData[0].month);
-
-  const activeIndex = React.useMemo(
-    () => desktopData.findIndex((item) => item.month === activeMonth),
-    [activeMonth],
+  const chartConfig: ChartConfig = Object.fromEntries(
+    sources.map((row, index) => [row.source, { label: row.label, color: `var(--chart-${(index % 5) + 1})` }]),
   );
-  const months = React.useMemo(() => desktopData.map((item) => item.month), []);
+  const chartData = sources.map((row) => ({
+    source: row.source,
+    leadCount: row.leadCount,
+    fill: `var(--color-${row.source})`,
+  }));
 
   const renderPieShape = React.useCallback(
     ({ index, outerRadius = 0, ...props }: PieSectorShapeProps) => {
@@ -106,46 +57,38 @@ export function PipelineChart({
     [activeIndex],
   );
 
+  if (!active) return null;
+
   return (
-    <div data-chart={id} className="flex flex-col">
-      <ChartStyle id={id} config={chartConfig} />
-      <Select value={activeMonth}>
+    <div data-chart={CHART_ID} className="flex flex-col">
+      <ChartStyle id={CHART_ID} config={chartConfig} />
+      <Select value={active.source} onValueChange={(value) => setSelected(value as string)}>
         <SelectTrigger
           className="ml-auto h-7 w-[130px] rounded-lg pl-2.5"
-          aria-label="Select a value"
+          aria-label="Select a lead source"
         >
-          <SelectValue placeholder="Select month" />
+          <SelectValue>{active.label}</SelectValue>
         </SelectTrigger>
         <SelectContent align="end" className="rounded-xl">
-          {months.map((key) => {
-            const config = chartConfig[key as keyof typeof chartConfig];
-
-            if (!config) {
-              return null;
-            }
-
-            return (
-              <SelectItem
-                key={key}
-                value={key}
-                className="rounded-lg [&_span]:flex"
-              >
-                <div className="flex items-center gap-2 text-xs">
-                  <span
-                    className="flex h-3 w-3 shrink-0 rounded-xs"
-                    style={{
-                      backgroundColor: `var(--color-${key})`,
-                    }}
-                  />
-                  {config?.label}
-                </div>
-              </SelectItem>
-            );
-          })}
+          {sources.map((row) => (
+            <SelectItem
+              key={row.source}
+              value={row.source}
+              className="rounded-lg [&_span]:flex"
+            >
+              <div className="flex items-center gap-2 text-xs">
+                <span
+                  className="flex h-3 w-3 shrink-0 rounded-xs"
+                  style={{ backgroundColor: chartConfig[row.source]?.color }}
+                />
+                {row.label}
+              </div>
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
       <ChartContainer
-        id={id}
+        id={CHART_ID}
         config={chartConfig}
         className="mx-auto aspect-square w-full max-w-[300px]"
       >
@@ -155,9 +98,9 @@ export function PipelineChart({
             content={<ChartTooltipContent hideLabel />}
           />
           <Pie
-            data={desktopData}
-            dataKey="desktop"
-            nameKey="month"
+            data={chartData}
+            dataKey="leadCount"
+            nameKey="source"
             innerRadius={60}
             strokeWidth={5}
             shape={renderPieShape}
@@ -177,14 +120,14 @@ export function PipelineChart({
                         y={viewBox.cy}
                         className="fill-foreground text-3xl font-bold"
                       >
-                        {desktopData[activeIndex].desktop.toLocaleString()}
+                        {active.leadCount.toLocaleString("en-US")}
                       </tspan>
                       <tspan
                         x={viewBox.cx}
                         y={(viewBox.cy || 0) + 24}
                         className="fill-muted-foreground"
                       >
-                        Visitors
+                        {active.leadCount === 1 ? "lead" : "leads"}
                       </tspan>
                     </text>
                   );

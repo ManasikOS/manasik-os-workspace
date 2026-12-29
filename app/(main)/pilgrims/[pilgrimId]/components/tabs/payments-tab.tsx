@@ -83,7 +83,7 @@ export default function PaymentsTab({
       departureGroupId: journey.departure_group_id,
       amountDue: journey.outstanding_balance,
     });
-    toast.add({ title: "Reminder logged" });
+    toast.add({ title: "Reminder noted. No message was sent." });
     refresh();
   };
 
@@ -136,7 +136,7 @@ export default function PaymentsTab({
               Record Payment
             </Button>
             <Button size="sm" variant="outline_without_border" onClick={remind}>
-              Send Payment Reminder
+              Log Payment Reminder
             </Button>
           </div>
         )}

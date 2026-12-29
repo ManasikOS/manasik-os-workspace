@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 
+import { findInvitedAgents } from "@/lib/data/portals/agent-portal-auth";
 import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -31,13 +32,9 @@ export async function requestAgentPortalMagicLinkAction(email: string): Promise<
   if (!trimmed || !trimmed.includes("@")) return { ok: false, error: "Enter a valid email address." };
 
   const admin = createAdminClient();
-  const { data: agent } = await admin
-    .from("sales_agents")
-    .select("id, status, portal_invited_at")
-    .ilike("contact_email", trimmed)
-    .maybeSingle();
+  const invited = await findInvitedAgents(admin, trimmed);
 
-  if (agent && agent.status === "ACTIVE" && agent.portal_invited_at) {
+  if (invited.length > 0) {
     const supabase = await createClient(await cookies());
     const siteUrl = await getSiteUrl();
     await supabase.auth.signInWithOtp({

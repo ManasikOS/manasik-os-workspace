@@ -156,7 +156,7 @@ const PilgrimsList = () => {
             amountDue: item.outstandingBalance,
           });
           toast.add({
-            title: "Reminder logged",
+            title: "Reminder noted. No message was sent.",
             description: `Recorded for ${item.fullName}.`,
           });
         },

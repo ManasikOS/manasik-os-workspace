@@ -218,7 +218,7 @@ const PackageDetail = ({
                   router.push(`/departure-groups/new?template=${pkg.id}`)
                 }
               >
-                <Plus className="size-3.5" /> Create Departue Group
+                <Plus className="size-3.5" /> Create Departure Group
               </Button>
             )}
             <DropdownMenu>
@@ -237,9 +237,7 @@ const PackageDetail = ({
                 {can.editPackage && (
                   <DropdownMenuItem
                     onClick={() =>
-                      router.push(
-                        `/departure-groups/new?template=${pkg.id}`,
-                      )
+                      router.push(`/packages/${pkg.id}/edit`)
                     }
                   >
                     <Pencil className="size-3.5" /> Edit

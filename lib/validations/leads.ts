@@ -238,8 +238,8 @@ export const convertToBookingActionSchema = z.object({
   adults: z.number().int().min(1).max(60),
   children: z.number().int().min(0).max(60),
   roomOccupancyPreference: z.enum(["QUAD", "TRIPLE", "DOUBLE", "SINGLE", "OTHER"]),
-  packagePricePerPerson: z.number().positive().max(100_000_000),
-  depositAmount: z.number().min(0).max(100_000_000),
+  /** What the dialog showed. Never the price used: the server prices the booking and refuses if this no longer matches. */
+  expectedTotalLkr: z.number().positive().max(1_000_000_000),
 });
 
 /* ── CSV import ───────────────────────────────────────────────────────────── */

@@ -7,7 +7,7 @@
 
 export type AnnouncementChannel = "PORTAL" | "WHATSAPP" | "EMAIL" | "SMS" | "IN_APP";
 export type AnnouncementTargetType = "DEPARTURE_GROUP" | "AUDIENCE";
-export type AnnouncementStatus = "DRAFT" | "SCHEDULED" | "SENT" | "CANCELLED";
+export type AnnouncementStatus = "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | "CANCELLED";
 
 export interface AnnouncementRow {
   id: string;

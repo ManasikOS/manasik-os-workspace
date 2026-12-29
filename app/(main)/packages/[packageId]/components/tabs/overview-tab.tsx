@@ -53,11 +53,9 @@ export default function OverviewTab({
         <Card className="gap-2" onClick={() => onNavigate("groups")}>
           <p className="text-xs text-muted-foreground">Price from</p>
           <p className="text-lg font-medium tabular-nums text-foreground mt-1">
-            {usage.fromPrice
-              ? `${usage.fromPrice.currency} ${usage.fromPrice.amount.toLocaleString()}`
-              : "—"}
+            {usage.fromPrices.map((price) => `${price.currency} ${price.amount.toLocaleString()}`).join(" · ") || "—"}
           </p>
-          {usage.fromPrice && (
+          {usage.fromPrices.length > 0 && (
             <p className="text-[10px] text-muted-foreground mt-0.5">
               Quad occupancy · across {usage.liveGroupCount} live departure
               {usage.liveGroupCount === 1 ? "" : "s"}

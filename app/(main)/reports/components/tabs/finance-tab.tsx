@@ -22,6 +22,8 @@ import {
   buildPackageProfitability,
   buildReceivablesAging,
 } from "@/lib/data/reports/reports-finance";
+import { supplierOutstandingByCurrency } from "@/lib/data/reports/reports-suppliers";
+import { formatTotals } from "@/lib/finance/currency-totals";
 
 import { useReports } from "../../reports-store";
 import {
@@ -40,31 +42,19 @@ export default function FinanceTab() {
     finance.payments,
     finance.groups,
   );
-  const byBranch = buildCollectionsByBranch(finance.bookings, finance.payments);
+  const byBranch = buildCollectionsByBranch(finance.bookings, finance.payments, finance.groups);
   const byMethod = buildCollectionsByMethod(finance.payments);
-  const aging = buildReceivablesAging(finance.milestones, nowIso);
+  const aging = buildReceivablesAging(finance.milestones, nowIso, finance.groups);
   const profitability = can.viewCostAndMargin
     ? buildPackageProfitability(finance.groups)
     : [];
 
-  const supplierPayablesByCurrency = finance.groups.reduce<
-    Record<string, number>
-  >((totals, g) => {
-    const buckets = g.supplier_cost_by_currency;
-    if (buckets && Object.keys(buckets).length > 0) {
-      for (const [currency, amount] of Object.entries(buckets))
-        totals[currency] = (totals[currency] ?? 0) + amount;
-    } else {
-      const currency = g.currency ?? "LKR";
-      totals[currency] =
-        (totals[currency] ?? 0) + g.supplier_cost_mixed_currency;
-    }
-    return totals;
-  }, {});
-  const supplierPayablesDueLabel =
-    Object.entries(supplierPayablesByCurrency)
-      .map(([currency, amount]) => formatExactCurrency(amount, currency))
-      .join(" · ") || "—";
+  const supplierPayablesDueLabel = can.viewCostAndMargin
+    ? formatTotals(supplierOutstandingByCurrency(finance.groups), formatExactCurrency)
+    : "—";
+  const refundsPending = finance.refundsPending as typeof finance.refundsPending & {
+    amountByCurrency?: Record<string, number>;
+  };
   const expectedLabel =
     Object.entries(collections.expectedByCurrency)
       .map(([currency, amount]) => formatExactCurrency(amount, currency))
@@ -118,10 +108,10 @@ export default function FinanceTab() {
                   <TableRow key={row.key}>
                     <TableCell className="font-medium">{row.label}</TableCell>
                     <TableCell className="tabular-nums tabular-nums">
-                      {formatCurrency(row.expected)}
+                      {formatCurrency(row.expected, row.currency)}
                     </TableCell>
                     <TableCell className="tabular-nums tabular-nums">
-                      {formatCurrency(row.collected)}
+                      {formatCurrency(row.collected, row.currency)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -151,7 +141,7 @@ export default function FinanceTab() {
                   <TableRow key={row.key}>
                     <TableCell className="font-medium">{row.label}</TableCell>
                     <TableCell className="tabular-nums tabular-nums">
-                      {formatCurrency(row.collected)}
+                      {formatCurrency(row.collected, row.currency)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -183,7 +173,7 @@ export default function FinanceTab() {
                   {row.milestoneCount}
                 </TableCell>
                 <TableCell className="tabular-nums tabular-nums">
-                  {formatCurrency(row.amount)}
+                  {formatTotals(row.amountByCurrency, formatCurrency)}
                 </TableCell>
               </TableRow>
             ))}
@@ -270,7 +260,7 @@ export default function FinanceTab() {
                   Refunds Pending
                 </h2>
                 <p className="text-3xl mt-2 font-bold tabular-nums">
-                  {formatCurrency(finance.refundsPending.amount)}
+                  {formatTotals(refundsPending.amountByCurrency ?? {}, formatCurrency)}
                 </p>
               </div>
               <ArrowUpRight className="size-5 text-muted-foreground" />

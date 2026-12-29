@@ -20,6 +20,7 @@ export {
   isStepValid,
   isPackageComplete,
   missingSteps,
+  publishProblems,
   completenessPercent,
   toPackageFieldErrors,
   stepFieldErrors,

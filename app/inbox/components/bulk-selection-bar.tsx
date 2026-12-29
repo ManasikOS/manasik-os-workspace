@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { BULK_ACTION_LIMIT } from "@/lib/inbox/bulk-actions";
+import { settleAction } from "@/lib/inbox/settle-action";
 
 import { bulkUpdateConversationsAction } from "../actions";
 import type { InboxMentionableStaff } from "../types";
@@ -67,10 +68,12 @@ export function BulkSelectionBar({
       | { kind: "ASSIGN"; assigneeId: string | null },
   ) {
     startTransition(async () => {
-      const result = await bulkUpdateConversationsAction({
-        conversationIds: selectedIds,
-        action,
-      });
+      const result = await settleAction(() =>
+        bulkUpdateConversationsAction({
+          conversationIds: selectedIds,
+          action,
+        }),
+      );
       if (!result.ok) {
         toast.add({
           title: "Could not change the conversations",

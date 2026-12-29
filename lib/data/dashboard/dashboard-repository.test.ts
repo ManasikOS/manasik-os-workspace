@@ -117,6 +117,9 @@ beforeEach(() => {
       primary_contact_phone: "0700000000",
       group_name: "Umrah Dec",
       outstanding_balance: 100000,
+      currency: "LKR",
+      overdue_amount: 0,
+      overdue_milestone_count: 0,
       next_due_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
       next_milestone_amount: 50000,
     },
@@ -240,12 +243,15 @@ describe("loadDashboardData — skipped reads are 'unknown', never zero", () => 
         primary_contact_phone: "0",
         group_name: "G",
         outstanding_balance: 2_000_000,
+        currency: "LKR",
+        overdue_amount: 1_000_000,
+        overdue_milestone_count: 1,
         next_due_at: new Date(Date.now() - 86_400_000).toISOString(),
         next_milestone_amount: 1_000_000,
       },
     ]);
     const data = await load("ADMIN", caps("ADMIN"));
-    expect(data.statusLine.message).toContain("overdue");
+    expect(data.statusLine.message).toContain("LKR 1M overdue");
     expect(data.statusLine.message).not.toContain("All clear");
   });
 

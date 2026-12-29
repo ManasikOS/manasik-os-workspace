@@ -51,6 +51,7 @@ export async function exchangeInstagramLoginCode(input: { code: string; appId: s
       redirect_uri: input.redirectUri,
       code: input.code,
     }),
+    signal: AbortSignal.timeout(30_000),
   });
   const body = (await response.json().catch(() => null)) as { data?: Array<{ access_token?: string }>; access_token?: string } | null;
   if (!response.ok) {
@@ -69,7 +70,7 @@ export async function exchangeForLongLivedToken(input: { shortToken: string; app
   url.searchParams.set("client_secret", input.appSecret);
   url.searchParams.set("access_token", input.shortToken);
 
-  const response = await fetch(url, { method: "GET" });
+  const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(30_000) });
   const body = (await response.json().catch(() => null)) as { access_token?: string; expires_in?: number } | null;
   if (!response.ok) {
     const detail = oauthErrorText(body);

@@ -176,7 +176,7 @@ export default function ReconciliationTab() {
       );
     toast.add({
       title: `Imported ${result.imported ?? 0} line(s)`,
-      description: notes.length > 0 ? notes.join(" · ") : result.error,
+      description: [result.error, ...notes].filter(Boolean).join(" · ") || undefined,
     });
     setCsv("");
     refresh();

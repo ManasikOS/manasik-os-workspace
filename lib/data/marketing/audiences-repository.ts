@@ -16,6 +16,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type {
   AudienceFilters,
   AudienceMemberPreview,
@@ -68,6 +70,16 @@ function applyLeadFilters(query: any, filters: LeadAudienceFilters) {
   return q;
 }
 
+interface EnrolmentRow {
+  pilgrim_id: string;
+  journey_status?: string;
+  departure_groups: { departure_date: string } | { departure_date: string }[] | null;
+}
+
+function enrolmentGroup(row: EnrolmentRow): { departure_date: string } | null {
+  return (Array.isArray(row.departure_groups) ? row.departure_groups[0] : row.departure_groups) ?? null;
+}
+
 /**
  * Pilgrim ids whose most recent COMPLETED departure falls `minMonthsAgo` to
  * `maxMonthsAgo` months back. `departure_group_pilgrims.journey_status` and
@@ -88,19 +100,20 @@ async function resolvePilgrimIdsByTravelWindow(
   const windowStart = maxMonthsAgo != null ? new Date(now - maxMonthsAgo * monthMs) : null;
   const windowEnd = minMonthsAgo != null ? new Date(now - minMonthsAgo * monthMs) : null;
 
-  const { data, error } = await client
-    .from("departure_group_pilgrims")
-    .select("pilgrim_id, departure_groups!inner(departure_date)")
-    .eq("journey_status", "COMPLETED")
-    .not("pilgrim_id", "is", null);
+  const { data, error } = await fetchAllRows<EnrolmentRow, unknown>((from, to) =>
+    client
+      .from("departure_group_pilgrims")
+      .select("pilgrim_id, departure_groups!inner(departure_date)")
+      .eq("journey_status", "COMPLETED")
+      .not("pilgrim_id", "is", null)
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new AudiencePersistenceError("departure_group_pilgrims", "select", error);
 
   const lastTravelled = new Map<string, string>();
-  for (const row of (data ?? []) as {
-    pilgrim_id: string;
-    departure_groups: { departure_date: string } | { departure_date: string }[];
-  }[]) {
-    const group = Array.isArray(row.departure_groups) ? row.departure_groups[0] : row.departure_groups;
+  for (const row of data ?? []) {
+    const group = enrolmentGroup(row);
     if (!group) continue;
     const current = lastTravelled.get(row.pilgrim_id);
     if (!current || group.departure_date > current) {
@@ -125,34 +138,76 @@ async function resolvePilgrimIdsByTravelWindow(
  * `resolvePilgrimIdsByTravelWindow` above for the same shape of problem.
  */
 async function resolvePilgrimIdsByJourneyStatus(client: Db, journeyStatuses: string[]): Promise<string[]> {
-  const { data, error } = await client
-    .from("departure_group_pilgrims")
-    .select("pilgrim_id")
-    .in("journey_status", journeyStatuses)
-    .not("pilgrim_id", "is", null);
+  const { data, error } = await fetchAllRows<{ pilgrim_id: string }, unknown>((from, to) =>
+    client
+      .from("departure_group_pilgrims")
+      .select("pilgrim_id")
+      .in("journey_status", journeyStatuses)
+      .not("pilgrim_id", "is", null)
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new AudiencePersistenceError("departure_group_pilgrims", "select", error);
-  return [...new Set((data ?? []).map((r: { pilgrim_id: string }) => r.pilgrim_id))];
+  return [...new Set((data ?? []).map((r) => r.pilgrim_id))];
 }
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-async function applyPilgrimFilters(client: Db, query: any, filters: PilgrimAudienceFilters) {
+function applyPilgrimColumnFilters(query: any, filters: PilgrimAudienceFilters) {
   let q = query;
-  if (filters.journeyStatuses?.length) {
-    const ids = await resolvePilgrimIdsByJourneyStatus(client, filters.journeyStatuses);
-    q = q.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
-  }
   if (filters.nationality) q = q.eq("nationality", filters.nationality);
   if (filters.doNotContact !== undefined) q = q.eq("do_not_contact", filters.doNotContact);
   if (filters.consentStatus?.length) q = q.in("consent_status", filters.consentStatus);
-  if (filters.travelledMonthsAgoMin != null || filters.travelledMonthsAgoMax != null) {
-    const ids = await resolvePilgrimIdsByTravelWindow(
-      client,
-      filters.travelledMonthsAgoMin,
-      filters.travelledMonthsAgoMax,
-    );
-    q = q.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
-  }
   return q;
+}
+
+/** The journey-based filters as sets of pilgrim ids; a pilgrim must be in every one. Empty when the audience uses none. */
+async function resolveJourneyFilterIds(client: Db, filters: PilgrimAudienceFilters): Promise<Set<string>[]> {
+  const sets: Set<string>[] = [];
+  if (filters.journeyStatuses?.length) {
+    sets.push(new Set(await resolvePilgrimIdsByJourneyStatus(client, filters.journeyStatuses)));
+  }
+  if (filters.travelledMonthsAgoMin != null || filters.travelledMonthsAgoMax != null) {
+    sets.push(
+      new Set(
+        await resolvePilgrimIdsByTravelWindow(client, filters.travelledMonthsAgoMin, filters.travelledMonthsAgoMax),
+      ),
+    );
+  }
+  return sets;
+}
+
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+function applyColumnFilters(query: any, subjectType: AudienceSubjectType, filters: AudienceFilters | null) {
+  if (!filters) return query;
+  return subjectType === "LEAD"
+    ? applyLeadFilters(query, filters as LeadAudienceFilters)
+    : applyPilgrimColumnFilters(query, filters as PilgrimAudienceFilters);
+}
+
+/**
+ * Every subject id a DYNAMIC audience contains, newest first. The journey filters are applied here rather than as an
+ * `id in (...)` query filter, because thousands of ids do not fit in a request address.
+ */
+async function resolveDynamicSubjectIds(
+  client: Db,
+  subjectType: AudienceSubjectType,
+  filters: AudienceFilters | null,
+  journeyIdSets?: Set<string>[],
+): Promise<string[]> {
+  const idSets =
+    journeyIdSets ??
+    (subjectType === "PILGRIM" && filters ? await resolveJourneyFilterIds(client, filters as PilgrimAudienceFilters) : []);
+  if (idSets.some((set) => set.size === 0)) return [];
+
+  const table = subjectType === "LEAD" ? "leads" : "pilgrims";
+  const { data, error } = await fetchAllRows<{ id: string }, unknown>((from, to) =>
+    applyColumnFilters(client.from(table).select("id"), subjectType, filters)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  if (error) throw new AudiencePersistenceError(table, "select", error);
+  return (data ?? []).map((row) => row.id).filter((id) => idSets.every((set) => set.has(id)));
 }
 
 /**
@@ -166,15 +221,16 @@ export async function countDynamicAudience(
   subjectType: AudienceSubjectType,
   filters: AudienceFilters | null,
 ): Promise<number> {
-  const table = subjectType === "LEAD" ? "leads" : "pilgrims";
-  let query = client.from(table).select("id", { count: "exact", head: true });
-  if (filters) {
-    query =
-      subjectType === "LEAD"
-        ? applyLeadFilters(query, filters as LeadAudienceFilters)
-        : await applyPilgrimFilters(client, query, filters as PilgrimAudienceFilters);
+  if (subjectType === "PILGRIM" && filters) {
+    const idSets = await resolveJourneyFilterIds(client, filters as PilgrimAudienceFilters);
+    if (idSets.length > 0) return (await resolveDynamicSubjectIds(client, subjectType, filters, idSets)).length;
   }
-  const { count, error } = await query;
+  const table = subjectType === "LEAD" ? "leads" : "pilgrims";
+  const { count, error } = await applyColumnFilters(
+    client.from(table).select("id", { count: "exact", head: true }),
+    subjectType,
+    filters,
+  );
   if (error) throw new AudiencePersistenceError(table, "select", error);
   return count ?? 0;
 }
@@ -257,32 +313,29 @@ export async function listAudienceMembers(
       : previewPilgrimsByIds(client, ids);
   }
 
-  const table = audience.subject_type === "LEAD" ? "leads" : "pilgrims";
-  let query = client
-    .from(table)
-    .select(
-      audience.subject_type === "LEAD"
-        ? "id, full_name, mobile, stage, consent_status, do_not_contact"
-        : "id, full_name, whatsapp_number, journey_status, consent_status, do_not_contact",
-    )
-    .order("created_at", { ascending: false })
-    .limit(limit);
-
-  if (audience.filters) {
-    query =
-      audience.subject_type === "LEAD"
-        ? applyLeadFilters(query, audience.filters as LeadAudienceFilters)
-        : await applyPilgrimFilters(client, query, audience.filters as PilgrimAudienceFilters);
+  if (audience.subject_type === "PILGRIM") {
+    const filters = audience.filters as PilgrimAudienceFilters | null;
+    const idSets = filters ? await resolveJourneyFilterIds(client, filters) : [];
+    if (idSets.length > 0) {
+      const ids = await resolveDynamicSubjectIds(client, "PILGRIM", filters, idSets);
+      return previewPilgrimsByIds(client, ids.slice(0, limit));
+    }
+    const { data, error } = await applyColumnFilters(client.from("pilgrims").select(PILGRIM_PREVIEW_COLUMNS), "PILGRIM", filters)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw new AudiencePersistenceError("pilgrims", "select", error);
+    return withLatestJourneyStatus(client, (data ?? []) as Record<string, unknown>[]);
   }
 
-  const { data, error } = await query;
-  if (error) throw new AudiencePersistenceError(table, "select", error);
-
-  return (data ?? []).map((row: Record<string, unknown>) =>
-    audience.subject_type === "LEAD"
-      ? leadRowToPreview(row)
-      : pilgrimRowToPreview(row),
-  );
+  const { data, error } = await applyColumnFilters(
+    client.from("leads").select("id, full_name, mobile, stage, consent_status, do_not_contact"),
+    "LEAD",
+    audience.filters,
+  )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new AudiencePersistenceError("leads", "select", error);
+  return ((data ?? []) as Record<string, unknown>[]).map(leadRowToPreview);
 }
 
 async function previewLeadsByIds(client: Db, ids: string[]): Promise<AudienceMemberPreview[]> {
@@ -294,13 +347,41 @@ async function previewLeadsByIds(client: Db, ids: string[]): Promise<AudienceMem
   return (data ?? []).map(leadRowToPreview);
 }
 
+const PILGRIM_PREVIEW_COLUMNS = "id, full_name, whatsapp_number, consent_status, do_not_contact";
+
 async function previewPilgrimsByIds(client: Db, ids: string[]): Promise<AudienceMemberPreview[]> {
-  const { data, error } = await client
-    .from("pilgrims")
-    .select("id, full_name, whatsapp_number, journey_status, consent_status, do_not_contact")
-    .in("id", ids);
+  if (ids.length === 0) return [];
+  const { data, error } = await client.from("pilgrims").select(PILGRIM_PREVIEW_COLUMNS).in("id", ids);
   if (error) throw new AudiencePersistenceError("pilgrims", "select", error);
-  return (data ?? []).map(pilgrimRowToPreview);
+  const position = new Map(ids.map((id, index) => [id, index]));
+  const rows = ((data ?? []) as Record<string, unknown>[]).sort(
+    (a, b) => (position.get(a.id as string) ?? 0) - (position.get(b.id as string) ?? 0),
+  );
+  return withLatestJourneyStatus(client, rows);
+}
+
+/** `journey_status` belongs to an enrolment, not to the person, so each preview shows the one from their latest departure. */
+async function withLatestJourneyStatus(client: Db, pilgrims: Record<string, unknown>[]): Promise<AudienceMemberPreview[]> {
+  if (pilgrims.length === 0) return [];
+  const { data, error } = await fetchAllRows<EnrolmentRow, unknown>((from, to) =>
+    client
+      .from("departure_group_pilgrims")
+      .select("pilgrim_id, journey_status, departure_groups!inner(departure_date)")
+      .in("pilgrim_id", pilgrims.map((row) => row.id as string))
+      .order("id")
+      .range(from, to),
+  );
+  if (error) throw new AudiencePersistenceError("departure_group_pilgrims", "select", error);
+
+  const latest = new Map<string, { departureDate: string; journeyStatus: string }>();
+  for (const row of data ?? []) {
+    const departureDate = enrolmentGroup(row)?.departure_date ?? "";
+    const current = latest.get(row.pilgrim_id);
+    if (!current || departureDate > current.departureDate) {
+      latest.set(row.pilgrim_id, { departureDate, journeyStatus: row.journey_status ?? "" });
+    }
+  }
+  return pilgrims.map((row) => pilgrimRowToPreview(row, latest.get(row.id as string)?.journeyStatus ?? ""));
 }
 
 function leadRowToPreview(row: Record<string, unknown>): AudienceMemberPreview {
@@ -314,14 +395,14 @@ function leadRowToPreview(row: Record<string, unknown>): AudienceMemberPreview {
   };
 }
 
-function pilgrimRowToPreview(row: Record<string, unknown>): AudienceMemberPreview {
+function pilgrimRowToPreview(row: Record<string, unknown>, journeyStatus: string): AudienceMemberPreview {
   return {
     subjectId: row.id as string,
     name: row.full_name as string,
     contact: (row.whatsapp_number as string | null) ?? null,
     consentStatus: row.consent_status as AudienceMemberPreview["consentStatus"],
     doNotContact: Boolean(row.do_not_contact),
-    detail: String(row.journey_status ?? ""),
+    detail: journeyStatus,
   };
 }
 
@@ -405,29 +486,26 @@ export async function resolveAudienceSubjectIds(
   if (!data) return { subjectType: "LEAD", subjectIds: [] };
 
   const audience = data as AudienceRow;
-  const table = audience.subject_type === "LEAD" ? "leads" : "pilgrims";
 
   if (audience.audience_type === "STATIC") {
-    const { data: members, error: memberError } = await client
-      .from("audience_members")
-      .select("subject_id")
-      .eq("audience_id", audienceId)
-      .eq("included", true);
+    const { data: members, error: memberError } = await fetchAllRows<{ subject_id: string }, unknown>((from, to) =>
+      client
+        .from("audience_members")
+        .select("subject_id")
+        .eq("audience_id", audienceId)
+        .eq("included", true)
+        .order("id")
+        .range(from, to),
+    );
     if (memberError) throw new AudiencePersistenceError("audience_members", "select", memberError);
     return {
       subjectType: audience.subject_type,
-      subjectIds: ((members ?? []) as { subject_id: string }[]).map((m) => m.subject_id),
+      subjectIds: (members ?? []).map((m) => m.subject_id),
     };
   }
 
-  let query = client.from(table).select("id");
-  if (audience.filters) {
-    query =
-      audience.subject_type === "LEAD"
-        ? applyLeadFilters(query, audience.filters as LeadAudienceFilters)
-        : await applyPilgrimFilters(client, query, audience.filters as PilgrimAudienceFilters);
-  }
-  const { data: rows, error: rowsError } = await query;
-  if (rowsError) throw new AudiencePersistenceError(table, "select", rowsError);
-  return { subjectType: audience.subject_type, subjectIds: ((rows ?? []) as { id: string }[]).map((r) => r.id) };
+  return {
+    subjectType: audience.subject_type,
+    subjectIds: await resolveDynamicSubjectIds(client, audience.subject_type, audience.filters),
+  };
 }

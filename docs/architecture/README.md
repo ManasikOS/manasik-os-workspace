@@ -74,11 +74,11 @@ Manasik intelligence, …) has:
    module is built (see [`docs/standards/feature-development-workflow.md`](../standards/feature-development-workflow.md)).
 2. A route segment under `app/(main)/**` (or `(portal)`/`(agent-portal)`
    for external-facing surfaces).
-3. A data-access module under `lib/data/**` or `lib/<domain>/**`.
+3. A data-access module under `lib/data/<domain>/` or `lib/<domain>/**`.
 4. A Zod schema in `lib/validations/<domain>.ts`.
 5. An access file in `lib/access/<domain>-access.ts`.
 6. Migrations under `supabase/migrations/` with RLS for every new table.
-7. Tests under `tests/<domain>/` for anything with business-rule branching
+7. Tests next to the source file for anything with business-rule branching
    (seat holds, race conditions, capacity limits, billing math — not
    simple CRUD).
 

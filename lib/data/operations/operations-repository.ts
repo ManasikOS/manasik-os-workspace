@@ -18,6 +18,8 @@
 import { cookies } from "next/headers";
 
 import type { StaffRole } from "@/lib/access/departure-groups-access";
+import { colomboDayKey } from "@/lib/date";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import {
   buildSupplierLines,
   buildBlockers,
@@ -245,7 +247,7 @@ export async function buildOperationsSnapshot(
 ): Promise<OperationsSnapshot> {
   const store = await loadActiveStore(supabase, role, assignedGroupIds);
   const nowIso = new Date().toISOString();
-  const today = nowIso.slice(0, 10);
+  const today = colomboDayKey(nowIso);
 
   for (const group of store.groups) {
     syncGroupDerivedState(store, group.id);
@@ -581,6 +583,28 @@ export async function buildOperationsSnapshot(
     guideBoard,
     activity,
   };
+}
+
+const COMPLETED_VIEW_DAYS = 7;
+
+/**
+ * Tasks completed in the last seven days, for the "Completed This Week" view. A task row does not store when it was completed; the group's activity
+ * log does, so the answer comes from there.
+ */
+export async function loadRecentlyCompletedTaskIds(supabase: Db, nowIso: string): Promise<string[]> {
+  const since = new Date(Date.parse(nowIso) - COMPLETED_VIEW_DAYS * 86_400_000).toISOString();
+  const { data, error } = await fetchAllRows((from, to) =>
+    supabase
+      .from("departure_group_activity_logs")
+      .select("id, entity_id")
+      .eq("action_type", "TASK_STATUS_CHANGED")
+      .eq("after_value->>status", "COMPLETE")
+      .gte("created_at", since)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  if (error) throw new Error(`Operations: select on departure_group_activity_logs failed: ${error.message}`);
+  return [...new Set((data ?? []).map((row) => row.entity_id as string | null).filter((id): id is string => id !== null))];
 }
 
 export { getCurrentStaffRole };

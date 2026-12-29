@@ -26,6 +26,7 @@ import {
   formatDate,
   formatExactCurrency,
 } from "@/app/(main)/finance/payments/utils";
+import { formatTotals, totalsByCurrency } from "@/lib/finance/currency-totals";
 import {
   derivePlanStatus,
   isRescheduledPlan,
@@ -150,13 +151,12 @@ export default function PaymentPlansView({
     (r) => r.status === "DUE_TODAY" || r.status === "DUE_THIS_WEEK",
   ).length;
   const overdueAmount = can.viewReceivables
-    ? rows
-        .filter((r) => r.status === "OVERDUE")
-        .reduce(
-          (sum, r) => sum + (r.milestone.amount - r.milestone.paid_amount),
-          0,
-        )
-    : 0;
+    ? totalsByCurrency(
+        rows.filter((r) => r.status === "OVERDUE"),
+        (r) => r.milestone.currency,
+        (r) => r.milestone.amount - r.milestone.paid_amount,
+      )
+    : {};
   const exceptionsCount = rows.filter((r) => r.rescheduled).length;
 
   return (
@@ -167,7 +167,7 @@ export default function PaymentPlansView({
         {can.viewReceivables && (
           <KpiCard
             title="Overdue amount"
-            value={formatExactCurrency(overdueAmount)}
+            value={formatTotals(overdueAmount, formatExactCurrency)}
           />
         )}
         <KpiCard title="Rescheduled" value={String(exceptionsCount)} />

@@ -242,6 +242,8 @@ export interface CreateSubmissionInput {
   leadContact: string | null;
   notes: string | null;
   submittedByName: string;
+  /** Required for a portal agent: the column's default (`current_agency_id()`) resolves for staff only. */
+  agencyId?: string;
 }
 
 export async function createAgentSubmission(client: Db, input: CreateSubmissionInput): Promise<AgentBookingSubmissionRow> {
@@ -254,6 +256,7 @@ export async function createAgentSubmission(client: Db, input: CreateSubmissionI
       lead_contact: input.leadContact,
       notes: input.notes,
       submitted_by_name: input.submittedByName,
+      ...(input.agencyId ? { agency_id: input.agencyId } : {}),
     })
     .select("*")
     .single();

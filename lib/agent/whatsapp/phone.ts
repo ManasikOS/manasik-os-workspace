@@ -21,13 +21,15 @@ export function waIdToMobile(waId: string): string {
 
 /**
  * `771234567` + country code `"94"` → `94771234567`, dialable as a WhatsApp
- * `to` parameter. `countryCode` comes from `agency_settings` in production
+ * `to` parameter. A number longer than nine digits already carries its country
+ * code and is left as it is. `countryCode` comes from `agency_settings` in production
  * (via `dialingCodeForCountry()`); the default matches the country every
  * other normaliser in this codebase already assumes (`+94`, Sri Lanka).
  */
 export function mobileToWaId(mobile: string, countryCode = "94"): string {
   const digits = normaliseMobile(mobile);
-  return `${countryCode}${digits}`;
+  // The same local/foreign split as dialDigits(), which only knows 94.
+  return !digits || digits.length > 9 ? digits : `${countryCode}${digits}`;
 }
 
 /**

@@ -61,11 +61,13 @@ function formatDate(iso: string): string {
   });
 }
 
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(amount);
+/** Same "LKR 1,000.00" shape staff see; with no known currency only the number is shown, never a guessed one. */
+function formatCommission(amount: number, currency: string | null): string {
+  const value = Number(amount).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return currency ? `${currency} ${value}` : value;
 }
 
 export default function AgentPortalDashboardView({
@@ -74,12 +76,14 @@ export default function AgentPortalDashboardView({
   allocations,
   submissions,
   accruals,
+  currency,
 }: {
   name: string;
   agencyName: string | null;
   allocations: PortalAllocation[];
   submissions: AgentBookingSubmissionRow[];
   accruals: CommissionAccrualRow[];
+  currency: string | null;
 }) {
   const [submitOpen, setSubmitOpen] = useState(false);
 
@@ -115,7 +119,7 @@ export default function AgentPortalDashboardView({
         <Card className="p-4">
           <p className="text-xs text-muted-foreground">Pending commission</p>
           <p className="text-xl font-medium text-foreground">
-            {formatCurrency(pendingCommission)}
+            {formatCommission(pendingCommission, currency)}
           </p>
         </Card>
       </div>
@@ -209,7 +213,7 @@ export default function AgentPortalDashboardView({
                 className="p-3 flex items-center justify-between gap-3"
               >
                 <p className="text-sm text-foreground">
-                  {formatCurrency(a.amount)}
+                  {formatCommission(a.amount, currency)}
                 </p>
                 <Badge variant={a.status === "PAID" ? "default" : "secondary"}>
                   {ACCRUAL_STATUS_LABELS[a.status] ?? a.status}

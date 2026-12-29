@@ -13,6 +13,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type {
   PilgrimSupportCategory,
   PilgrimSupportPriority,
@@ -62,18 +64,21 @@ export interface CrossPilgrimSupportRow {
 
 /** Every support request across every pilgrim, newest first. */
 export async function listAllSupportRequests(client: Db): Promise<CrossPilgrimSupportRow[]> {
-  const { data, error } = await client
-    .from("pilgrim_support_requests")
-    .select(
-      `id, pilgrim_id, departure_group_id, title, detail, category, priority,
-       status, assigned_role, raised_by_portal, created_at, resolved_at,
-       sla_due_at, escalated_at, escalated_to_role, supplier_id,
-       pilgrims:pilgrim_id ( full_name ),
-       departure_groups:departure_group_id ( group_name, group_code ),
-       suppliers:supplier_id ( name )`,
-    )
-    .order("created_at", { ascending: false })
-    .limit(1000);
+  const { data, error } = await fetchAllRows((from, to) =>
+    client
+      .from("pilgrim_support_requests")
+      .select(
+        `id, pilgrim_id, departure_group_id, title, detail, category, priority,
+         status, assigned_role, raised_by_portal, created_at, resolved_at,
+         sla_due_at, escalated_at, escalated_to_role, supplier_id,
+         pilgrims:pilgrim_id ( full_name ),
+         departure_groups:departure_group_id ( group_name, group_code ),
+         suppliers:supplier_id ( name )`,
+      )
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
   if (error) throw new SupportPersistenceError("pilgrim_support_requests", "select", error);
 

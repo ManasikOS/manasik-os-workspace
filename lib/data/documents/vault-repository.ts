@@ -84,7 +84,9 @@ export async function createVaultDocument(client: Db, input: CreateVaultDocument
   return data as VaultDocumentRow;
 }
 
-export async function deleteVaultDocument(client: Db, id: string): Promise<void> {
-  const { error } = await client.from("vault_documents").delete().eq("id", id);
+/** Deletes the record only and returns its storage path, or null when nothing was deleted. The caller removes the file. */
+export async function deleteVaultDocument(client: Db, id: string): Promise<string | null> {
+  const { data, error } = await client.from("vault_documents").delete().eq("id", id).select("storage_path").maybeSingle();
   if (error) throw new VaultPersistenceError("vault_documents", "delete", error);
+  return (data?.storage_path as string | undefined) ?? null;
 }

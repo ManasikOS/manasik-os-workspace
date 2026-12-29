@@ -36,6 +36,8 @@ const MAX_MESSAGES_PER_TICK = 50;
 /** Matches the WhatsApp adapter's own inbound-attachment cap (lib/channels/whatsapp-adapter.ts). */
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const DEFAULT_ATTACHMENT_RETENTION_DAYS = 90;
+/** About an hour of two-minute ticks: long enough to ride out an outage, after which one bad message stops blocking the mailbox. */
+const MAX_UID_ATTEMPTS = 30;
 
 interface EmailPollConnection {
   channelConnectionId: string;
@@ -50,6 +52,9 @@ interface EmailPollConnection {
 interface EmailPollCursor {
   uidValidity: string;
   lastUid: number;
+  /** The message that failed on the last tick, and how many ticks in a row it has. */
+  failedUid?: number;
+  failures?: number;
 }
 
 export interface EmailPollResult {
@@ -77,7 +82,7 @@ function parseCursor(raw: string | null): EmailPollCursor | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<EmailPollCursor>;
-    if (typeof parsed.uidValidity === "string" && typeof parsed.lastUid === "number") return { uidValidity: parsed.uidValidity, lastUid: parsed.lastUid };
+    if (typeof parsed.uidValidity === "string" && typeof parsed.lastUid === "number") return { ...parsed, uidValidity: parsed.uidValidity, lastUid: parsed.lastUid };
   } catch {
     // Falls through to null — an unreadable cursor is treated as "never polled", not a crash.
   }
@@ -113,6 +118,11 @@ async function writeCursor(db: Db, channelConnectionId: string, cursor: EmailPol
   await db.from("channel_connections").update({ sync_cursor: JSON.stringify(cursor), last_inbound_at: new Date().toISOString() }).eq("id", channelConnectionId);
 }
 
+/** Records a failed attempt without moving the cursor or claiming mail arrived. */
+async function writeFailure(db: Db, channelConnectionId: string, cursor: EmailPollCursor, lastError?: string): Promise<void> {
+  await db.from("channel_connections").update({ sync_cursor: JSON.stringify(cursor), ...(lastError ? { last_error: lastError } : {}) }).eq("id", channelConnectionId);
+}
+
 async function markAuthFailure(db: Db, channelConnectionId: string): Promise<void> {
   await db
     .from("channel_connections")
@@ -137,7 +147,11 @@ function addressListOf(field: AddressObject | AddressObject[] | undefined): stri
  * Uploads and records every accepted attachment, in the same order and with the same sensitivity marking
  * as `persistInboundMediaAttachments`, but with the bytes already in hand — see the module note above.
  */
-async function persistParsedAttachments(db: Db, input: { agencyId: string; messageId: string; retentionDays: number }, attachments: Attachment[]): Promise<void> {
+async function persistParsedAttachments(
+  db: Db,
+  input: { agencyId: string; messageId: string; retentionDays: number; alreadyStored?: ReadonlySet<string> },
+  attachments: Attachment[],
+): Promise<void> {
   if (attachments.length === 0) return;
 
   const accepted: Array<{ attachment: Attachment; mimeType: string; kind: MediaKind }> = [];
@@ -164,6 +178,7 @@ async function persistParsedAttachments(db: Db, input: { agencyId: string; messa
     const filename = safeFilename(attachment.filename, mimeType);
     const path = `${input.agencyId}/${attachmentId}/${filename}`;
     const checksum = createHash("sha256").update(attachment.content).digest("hex");
+    if (input.alreadyStored?.has(checksum)) continue;
     const upload = await db.storage.from(INBOX_ATTACHMENT_BUCKET).upload(path, attachment.content, { contentType: mimeType, upsert: true });
     if (upload.error) throw new Error(`Could not store the inbound attachment: ${upload.error.message}`);
 
@@ -203,8 +218,10 @@ async function ingestParsedMessage(db: Db, connection: EmailPollConnection, uid:
   const sender = addressOf(parsed.from);
   if (!sender) throw new PermanentPollFailure(`Message UID ${uid} has no usable From address.`);
 
-  const subject = parsed.subject?.trim() || "";
-  const text = parsed.text?.trim() || subject || "(no message body)";
+  // Postgres refuses the NUL character, so a message holding one could never be stored.
+  const clean = (value: string) => value.replaceAll("\u0000", "");
+  const subject = clean(parsed.subject ?? "").trim();
+  const text = clean(parsed.text ?? "").trim() || subject || "(no message body)";
   const messageId = parsed.messageId?.trim() || `<no-message-id-${connection.channelConnectionId}-${uid}@local>`;
 
   const result = await ingestInboundMessage(db, {
@@ -225,14 +242,29 @@ async function ingestParsedMessage(db: Db, connection: EmailPollConnection, uid:
       bcc: addressListOf(parsed.bcc),
       in_reply_to: parsed.inReplyTo ?? null,
       references: referencesOf(parsed),
-      html: typeof parsed.html === "string" ? parsed.html : null,
+      html: typeof parsed.html === "string" ? clean(parsed.html) : null,
     },
     agentJobKind: "PROCESS_INBOUND",
   });
 
-  if (result.status === "stored" && parsed.attachments.length > 0) {
+  if (parsed.attachments.length === 0) return;
+  if (result.status === "stored") {
     await persistParsedAttachments(db, { agencyId: connection.agencyId, messageId: result.message.id, retentionDays }, parsed.attachments);
+    return;
   }
+  // Already stored: an earlier tick may have failed after the message was written, so finish whatever attachments are missing.
+  const earlier = await storedAttachments(db, connection.agencyId, messageId);
+  if (earlier) await persistParsedAttachments(db, { agencyId: connection.agencyId, retentionDays, ...earlier }, parsed.attachments);
+}
+
+async function storedAttachments(db: Db, agencyId: string, externalMessageId: string): Promise<{ messageId: string; alreadyStored: Set<string> } | null> {
+  const { data: message, error } = await db.from("conversation_messages").select("id").eq("agency_id", agencyId).eq("external_message_id", externalMessageId).maybeSingle();
+  if (error) throw new Error(`Could not find the stored message: ${error.message}`);
+  if (!message) return null;
+  const messageId = String((message as { id: string }).id);
+  const { data: rows, error: rowsError } = await db.from("message_attachments").select("checksum_sha256").eq("agency_id", agencyId).eq("message_id", messageId);
+  if (rowsError) throw new Error(`Could not read the stored attachments: ${rowsError.message}`);
+  return { messageId, alreadyStored: new Set(((rows ?? []) as { checksum_sha256: string }[]).map((row) => row.checksum_sha256)) };
 }
 
 /** A message this mailbox will never parse correctly — skipped and its UID still advances, unlike a transient/DB failure. */
@@ -304,7 +336,10 @@ export async function pollAgencyMailbox(db: Db, agencyId: string): Promise<Email
         }
 
         try {
-          const parsed = await simpleParser(message.source);
+          const parsed = await simpleParser(message.source).catch((cause: unknown) => {
+            // The same bytes will fail the same way every time.
+            throw new PermanentPollFailure(`Message UID ${message.uid} could not be read: ${cause instanceof Error ? cause.message : String(cause)}`);
+          });
           await ingestParsedMessage(db, connection, message.uid, parsed, retentionDays);
           processed++;
         } catch (error) {
@@ -313,9 +348,22 @@ export async function pollAgencyMailbox(db: Db, agencyId: string): Promise<Email
             skipped++;
           } else {
             // A transient/DB failure: stop here without advancing past this UID, so the next tick retries it.
-            outcome = "error";
-            outcomeError = error instanceof Error ? error.message : String(error);
-            break;
+            const reason = error instanceof Error ? error.message : String(error);
+            const failures = storedCursor.failedUid === message.uid ? (storedCursor.failures ?? 0) + 1 : 1;
+            if (failures < MAX_UID_ATTEMPTS) {
+              await writeFailure(db, connection.channelConnectionId, { uidValidity: currentUidValidity, lastUid, failedUid: message.uid, failures });
+              outcome = "error";
+              outcomeError = reason;
+              break;
+            }
+            console.error(`Inbox email poll: giving up on UID ${message.uid} for agency ${agencyId}:`, reason);
+            await writeFailure(
+              db,
+              connection.channelConnectionId,
+              { uidValidity: currentUidValidity, lastUid: message.uid },
+              "One email could not be brought into the Inbox after many tries. Check the mailbox for it.",
+            );
+            skipped++;
           }
         }
 

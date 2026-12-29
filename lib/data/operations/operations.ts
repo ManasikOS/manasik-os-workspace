@@ -14,6 +14,7 @@ import {
   MAX_CRITICAL_ALERTS,
   READINESS_MATRIX_COLUMNS,
 } from "@/lib/data/operations/operations-copy";
+import { colomboDayKey } from "@/lib/date";
 import type { Tone } from "@/lib/ui/tone";
 import type {
   OperationsBlocker,
@@ -26,9 +27,7 @@ import type {
 /* ── KPIs ─────────────────────────────────────────────────────────────────── */
 
 export function computeOperationsKpis(snapshot: OperationsSnapshot): OperationsKpis {
-  const now = Date.parse(snapshot.nowIso);
-  const endOfToday = new Date(snapshot.nowIso);
-  endOfToday.setHours(23, 59, 59, 999);
+  const today = colomboDayKey(snapshot.nowIso);
 
   const upcomingDepartures = snapshot.groups.filter(
     (g) => g.daysUntilDeparture >= 0 && g.daysUntilDeparture <= 30,
@@ -46,7 +45,7 @@ export function computeOperationsKpis(snapshot: OperationsSnapshot): OperationsK
   ).length;
 
   const tasksDueToday = snapshot.tasks.filter(
-    (t) => t.status !== "COMPLETE" && Date.parse(t.dueAt) <= endOfToday.getTime(),
+    (t) => t.status !== "COMPLETE" && colomboDayKey(t.dueAt) <= today,
   ).length;
 
   const unassignedWork = snapshot.tasks.filter(
@@ -60,7 +59,6 @@ export function computeOperationsKpis(snapshot: OperationsSnapshot): OperationsK
           snapshot.groups.reduce((sum, g) => sum + g.readinessScore, 0) / snapshot.groups.length,
         );
 
-  void now;
   return {
     upcomingDepartures,
     groupsAtRisk,

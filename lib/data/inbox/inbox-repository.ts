@@ -86,6 +86,35 @@ type ConversationWithLead = InboxConversation & {
 /** The select that reads a conversation with the lead fields the list shows. Named FK: leads also points back at conversations. */
 const CONVERSATION_WITH_LEAD_SELECT = "*, leads!conversations_lead_agency_fkey(reference, stage, desired_package_name)";
 
+/** The most rows one read returns; PostgREST stops there whatever limit is asked for. */
+const PREVIEW_READ_ROWS = 1000;
+
+/**
+ * The newest message of each conversation, newest first and keeping the first hit per chat. The read's row limit is shared, so a busy
+ * chat can use all of it: when a read comes back full, the chats it did not reach are read again.
+ */
+async function loadLastMessages(supabase: InboxSessionDb, conversationIds: string[]) {
+  const found = new Map<string, { content: string; role: string; messageType: string }>();
+  let missing = conversationIds;
+  while (missing.length > 0) {
+    const limit = Math.min(missing.length * 5, PREVIEW_READ_ROWS);
+    const { data } = await supabase
+      .from("conversation_messages")
+      .select("conversation_id, content, role, message_type")
+      .in("conversation_id", missing)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    const rows = (data ?? []) as Array<{ conversation_id: string; content: string; role: string; message_type: string }>;
+    for (const row of rows) {
+      if (!found.has(row.conversation_id)) found.set(row.conversation_id, { content: row.content, role: row.role, messageType: row.message_type });
+    }
+    const left = missing.filter((id) => !found.has(id));
+    if (rows.length < limit || left.length === missing.length) break;
+    missing = left;
+  }
+  return found;
+}
+
 /**
  * Turns conversation rows into list rows: puts them in the given order, and adds each one's last message and whether it has
  * an open support case (two reads for the whole set, never one per chat). Shared by the list and by search, so a search
@@ -99,34 +128,14 @@ async function hydrateInboxConversations(
   const orderedConversations = [...rows].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const conversationIds = orderedConversations.map((row) => row.id);
 
-  // Fetch the last message for each conversation in a single query: newest first, then keep the first hit per chat.
-  const [{ data: lastMessageRows }, { data: supportCaseRows }] = await Promise.all([
-    conversationIds.length > 0
-      ? await supabase
-          .from("conversation_messages")
-          .select("conversation_id, content, role, message_type")
-          .in("conversation_id", conversationIds)
-          .order("created_at", { ascending: false })
-          .limit(conversationIds.length * 5) // at most 5 messages per conversation fetched
-      : Promise.resolve({ data: [] }),
+  const [lastMessageByConvId, { data: supportCaseRows }] = await Promise.all([
+    loadLastMessages(supabase, conversationIds),
     conversationIds.length > 0
       ? supabase.from("conversation_interventions").select("conversation_id").in("conversation_id", conversationIds).in("status", ["OPEN", "ACKNOWLEDGED"]).in("kind", [...SUPPORT_CASE_KINDS])
       : Promise.resolve({ data: [] }),
   ]);
 
-  const lastMessageByConvId = new Map<string, { content: string; role: string; messageType: string }>();
   const supportCaseConversationIds = new Set(((supportCaseRows ?? []) as Array<{ conversation_id: string }>).map((row) => row.conversation_id));
-  for (const row of lastMessageRows ?? []) {
-    const r = row as { conversation_id: string; content: string; role: string; message_type: string };
-    if (!lastMessageByConvId.has(r.conversation_id)) {
-      lastMessageByConvId.set(r.conversation_id, {
-        content: r.content,
-        role: r.role,
-        messageType: r.message_type,
-      });
-    }
-  }
-
   return orderedConversations.map((row) => ({
     ...row,
     lead_reference: row.leads?.reference ?? null,
@@ -380,7 +389,7 @@ export async function loadInboxConversationData(
 
   const supabase = createClient(await cookies());
   const [
-    { data: messageRows },
+    { data: messageRows, error: messageError },
     { data: noteRows },
     { data: savedReplyRows },
     { data: draftRow },
@@ -439,6 +448,8 @@ export async function loadInboxConversationData(
       : Promise.resolve({ data: null }),
   ]);
 
+  // A failed read must not look like a chat with no messages.
+  if (messageError) throw new Error(`Could not load the messages: ${messageError.message}`);
   const messages = ([...(messageRows ?? [])] as InboxMessage[]).reverse();
   const notes = ([...(noteRows ?? [])] as InboxNote[]).reverse();
   const mentionableStaff: InboxMentionableStaff[] = (
@@ -650,6 +661,7 @@ export async function loadInboxConversationListPatch(
     return { conversation: null, inActiveView: false, lastActivityAt: null, conversationVersion: null, ...counts };
   }
 
+  if (lastMessageResult.error) throw new Error(`Could not load the last message: ${lastMessageResult.error.message}`);
   const lastMessage = lastMessageResult.data as { content: string; role: string; message_type: string } | null;
   const conversation: InboxConversation = {
     ...row,

@@ -30,6 +30,7 @@ function fakeServiceClient(tables: Record<string, Row[]>) {
           return builder;
         },
         order: () => builder,
+        range: () => builder,
         limit: () => builder,
         then(resolve: (value: { data: Row[]; error: null }) => unknown) {
           const rows = (tables[table] ?? []).filter((row) =>

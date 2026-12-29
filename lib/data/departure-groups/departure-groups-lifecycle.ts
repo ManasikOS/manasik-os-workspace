@@ -10,6 +10,7 @@
  * the group cascades into every booking on it.
  */
 
+import { colomboDayKey } from "@/lib/date";
 import { cancelGroupBookingInStore } from "@/lib/data/departure-groups/departure-groups-bookings";
 import { addDays, daysBetween } from "@/lib/data/departure-groups/departure-groups-copy";
 import { newId } from "@/lib/data/departure-groups/departure-groups-ids";
@@ -24,9 +25,9 @@ import type {
 
 /* ── Shared helpers ───────────────────────────────────────────────────────── */
 
-/** The calendar day a timestamp falls on, for comparing against date columns. */
+/** The Colombo calendar day a timestamp falls on, for comparing against date columns. */
 function today(now: string): string {
-  return now.slice(0, 10);
+  return colomboDayKey(now);
 }
 
 /** Availability is always derived, never stored independently of the counts. */

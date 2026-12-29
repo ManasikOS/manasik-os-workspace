@@ -138,7 +138,8 @@ export const createCommitmentSchema = z.object({
   serviceStartDate: z.string().trim().nullable().optional(),
   serviceEndDate: z.string().trim().nullable().optional(),
   bookingReference: z.string().trim().max(120).optional(),
-  status: z.enum(["DRAFT", "REQUESTED", "CONFIRMED"]).default("REQUESTED"),
+  /** Never CONFIRMED: only `confirmCommitment()` may set it, after checking the evidence and booking reference. */
+  status: z.enum(["DRAFT", "REQUESTED"]).default("REQUESTED"),
   linkedEntityType: z.enum(LINKED_ENTITY_TYPES).nullable().optional(),
   linkedEntityId: z.string().trim().nullable().optional(),
   ownerName: z.string().trim().max(120).optional(),
@@ -152,7 +153,8 @@ export type CreateCommitmentInput = z.infer<typeof createCommitmentSchema>;
 
 export const updateCommitmentStatusSchema = z.object({
   commitmentId: z.string().trim().min(1),
-  status: z.enum(COMMITMENT_STATUSES),
+  /** CONFIRMED is left out because only `confirmCommitment()` may set it, after checking the evidence and booking reference. */
+  status: z.enum(COMMITMENT_STATUSES).exclude(["CONFIRMED"]),
   note: z.string().trim().max(500).optional(),
 });
 export type UpdateCommitmentStatusInput = z.infer<typeof updateCommitmentStatusSchema>;

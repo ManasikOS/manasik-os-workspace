@@ -16,7 +16,8 @@ vi.mock("@/lib/inbox/rate-limit/limiter", () => ({
 }));
 vi.mock("next/headers", () => ({ cookies: async () => ({}) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/server", () => ({ after: vi.fn() }));
+const after = vi.hoisted(() => vi.fn());
+vi.mock("next/server", () => ({ after }));
 
 const role = { value: "MARKETING" as string, agencyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as string | null };
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }) }));
@@ -119,6 +120,7 @@ beforeEach(() => {
   conversationError = null;
   existingConversation = null;
   writeSpy.mockClear();
+  after.mockClear();
   updateMatches = true;
   limiter.refusal = null;
   limiter.calls.length = 0;
@@ -137,6 +139,27 @@ describe("startEmailConversation", () => {
     expect(rpc).toHaveBeenCalledWith("enqueue_inbox_text_message", expect.objectContaining({
       p_conversation_id: "conv-email-1", p_body: "Hello there", p_subject: "Your Umrah package", p_cc: null, p_bcc: null,
     }));
+  });
+
+  it("queues with the browser's key, so a repeat cannot send twice, and starts the drain", async () => {
+    const key = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    await startEmailConversation({ ...input, clientIdempotencyKey: key });
+    expect(rpc).toHaveBeenCalledWith("enqueue_inbox_text_message", expect.objectContaining({ p_client_idempotency_key: key }));
+    expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not mark anything as sent before the email is queued", async () => {
+    rpc.mockResolvedValueOnce({ error: { message: "boom" } });
+    await startEmailConversation(input);
+    expect(writeSpy).not.toHaveBeenCalledWith("insert", expect.objectContaining({ last_outbound_at: expect.anything() }));
+    expect(after).not.toHaveBeenCalled();
+  });
+
+  it("still queues and reports success when linking the lead throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    linkConversationToLead.mockRejectedValueOnce(new Error("no owner"));
+    expect(await startEmailConversation(input)).toMatchObject({ ok: true });
+    expect(rpc).toHaveBeenCalled();
   });
 
   it("refuses an address a colleague already owns, without sending or reassigning anything", async () => {

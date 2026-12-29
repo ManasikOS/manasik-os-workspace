@@ -17,6 +17,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Db = SupabaseClient<any, any, any>;
 /* eslint-enable @typescript-eslint/no-explicit-any */
@@ -312,8 +314,20 @@ export async function publishItinerary(
  */
 export async function listAllItinerarySummaries(client: Db): Promise<CrossGroupItinerarySummary[]> {
   const [groupsResult, itinerariesResult] = await Promise.all([
-    client.from("departure_groups").select("id, group_name, group_code, group_status, departure_date"),
-    client.from("itineraries").select("id, departure_group_id, status"),
+    fetchAllRows((from, to) =>
+      client
+        .from("departure_groups")
+        .select("id, group_name, group_code, group_status, departure_date")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      client
+        .from("itineraries")
+        .select("id, departure_group_id, status")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
   if (groupsResult.error)
     throw new ItineraryPersistenceError("departure_groups", "select", groupsResult.error);
@@ -334,21 +348,23 @@ export async function listAllItinerarySummaries(client: Db): Promise<CrossGroupI
   }
 
   const itineraries = (itinerariesResult.data ?? []) as ItinRow[];
-  const itineraryIds = itineraries.map((i) => i.id);
 
+  // Every day and event belongs to an itinerary the agency owns, so no id filter is needed; one id per itinerary would outgrow the request URL.
   const [daysResult, eventsResult] = await Promise.all([
-    itineraryIds.length > 0
-      ? client.from("itinerary_days").select("id, itinerary_id").in("itinerary_id", itineraryIds)
-      : Promise.resolve({ data: [], error: null }),
-    itineraryIds.length > 0
-      ? client
-          .from("itinerary_events")
-          .select("id, departure_group_id, confirmed")
-          .in(
-            "departure_group_id",
-            itineraries.map((i) => i.departure_group_id),
-          )
-      : Promise.resolve({ data: [], error: null }),
+    fetchAllRows((from, to) =>
+      client
+        .from("itinerary_days")
+        .select("id, itinerary_id")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      client
+        .from("itinerary_events")
+        .select("id, departure_group_id, confirmed")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
   if (daysResult.error) throw new ItineraryPersistenceError("itinerary_days", "select", daysResult.error);
   if (eventsResult.error) throw new ItineraryPersistenceError("itinerary_events", "select", eventsResult.error);

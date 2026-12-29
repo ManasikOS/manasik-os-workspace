@@ -177,10 +177,8 @@ const AddBookingSheet = ({
       : can.recordPayments
         ? "CONFIRMED"
         : "DEPOSIT_PENDING";
-  const startingAmountPaid =
-    can.recordPayments && pricing.advanceDeposit
-      ? String(pricing.advanceDeposit)
-      : "0";
+  // Nothing is counted as paid until someone types what was actually received.
+  const startingAmountPaid = "0";
 
   const [form, setForm] = useState<FormState>({
     primaryContactName: "",

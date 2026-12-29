@@ -12,6 +12,7 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSettings, type SettingsSectionId } from "@/lib/access/settings-access";
+import { requireUser } from "@/lib/dal";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   getAgencySettings,
@@ -39,8 +40,14 @@ function cleanEnvValue(value: string | undefined): string | null {
 
 type Denied = { ok: false };
 
+/** Every export here is a public endpoint, so each starts with the verified session check, not just the role lookup. */
+async function requireStaffRole() {
+  await requireUser();
+  return getCurrentStaffRole();
+}
+
 export async function getOrganisationSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewOrganisation) return { ok: false } satisfies Denied;
 
@@ -50,7 +57,7 @@ export async function getOrganisationSectionData() {
 }
 
 export async function getBranchesSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewBranches) return { ok: false } satisfies Denied;
 
@@ -76,7 +83,7 @@ export async function getBranchesSectionData() {
 }
 
 export async function getBrandingSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewBranding) return { ok: false } satisfies Denied;
 
@@ -88,7 +95,7 @@ export async function getBrandingSectionData() {
 }
 
 export async function getOperationsSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewOperations) return { ok: false } satisfies Denied;
 
@@ -98,7 +105,7 @@ export async function getOperationsSectionData() {
 }
 
 export async function getServiceAddonsSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewOperations) return { ok: false } satisfies Denied;
 
@@ -108,7 +115,7 @@ export async function getServiceAddonsSectionData() {
 }
 
 export async function getCommunicationsSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewCommunications) return { ok: false } satisfies Denied;
 
@@ -127,7 +134,7 @@ export async function getCommunicationsSectionData() {
 }
 
 export async function getFinanceSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewFinance) return { ok: false } satisfies Denied;
 
@@ -158,7 +165,7 @@ async function loadPageChannel(supabase: ReturnType<typeof createClient>, provid
 }
 
 export async function getIntegrationsSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewIntegrations) return { ok: false } satisfies Denied;
 
@@ -209,7 +216,7 @@ export async function getIntegrationsSectionData() {
 }
 
 export async function getWhatsAppTemplatesSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewIntegrations) return { ok: false } satisfies Denied;
 
@@ -228,7 +235,7 @@ export async function getWhatsAppTemplatesSectionData() {
 }
 
 export async function getWhatsAppBillingSectionData() {
-  const { role, agencyId } = await getCurrentStaffRole();
+  const { role, agencyId } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewFinance) return { ok: false } satisfies Denied;
   if (!agencyId) return { ok: false } satisfies Denied;
@@ -252,7 +259,7 @@ export async function getWhatsAppBillingSectionData() {
 }
 
 export async function getSecuritySectionData() {
-  const { role, staffId } = await getCurrentStaffRole();
+  const { role, staffId } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewSecurity) return { ok: false } satisfies Denied;
 
@@ -269,7 +276,7 @@ export async function getSecuritySectionData() {
 }
 
 export async function getDataSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewAuditLog) return { ok: false } satisfies Denied;
 
@@ -288,7 +295,7 @@ export async function getDataSectionData() {
 }
 
 export async function getDangerSectionData() {
-  const { role } = await getCurrentStaffRole();
+  const { role } = await requireStaffRole();
   const can = capabilitiesForSettings(role);
   if (!can.viewDangerZone) return { ok: false } satisfies Denied;
 

@@ -18,6 +18,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { resolveAudienceSubjectIds } from "@/lib/data/marketing/audiences-repository";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import type {
   AnnouncementChannel,
   AnnouncementRecipientRow,
@@ -46,6 +47,22 @@ export class AnnouncementPersistenceError extends Error {
     this.name = "AnnouncementPersistenceError";
   }
 }
+
+/** Long id lists are split: they do not fit in one request URL. */
+const ID_CHUNK = 200;
+
+async function selectByIds<T>(client: Db, table: string, columns: string, ids: string[]): Promise<T[]> {
+  const rows: T[] = [];
+  for (let i = 0; i < ids.length; i += ID_CHUNK) {
+    const { data, error } = await client.from(table).select(columns).in("id", ids.slice(i, i + ID_CHUNK));
+    if (error) throw new AnnouncementPersistenceError(table, "select", error);
+    rows.push(...((data ?? []) as T[]));
+  }
+  return rows;
+}
+
+/** Channels with no sender behind them: nothing would leave the system. */
+export const UNAVAILABLE_CHANNELS: ReadonlySet<AnnouncementChannel> = new Set(["EMAIL", "SMS"]);
 
 const PUSH_CHANNELS: ReadonlySet<AnnouncementChannel> = new Set(["WHATSAPP", "EMAIL", "SMS"]);
 const CHANNEL_TO_CONSENT: Partial<Record<AnnouncementChannel, ConsentChannel>> = {
@@ -120,12 +137,11 @@ async function resolveTargetName(client: Db, row: AnnouncementRow): Promise<stri
 }
 
 export async function listAnnouncementRecipients(client: Db, announcementId: string): Promise<AnnouncementRecipientRow[]> {
-  const { data, error } = await client
-    .from("announcement_recipients")
-    .select("*")
-    .eq("announcement_id", announcementId);
+  const { data, error } = await fetchAllRows((from, to) =>
+    client.from("announcement_recipients").select("*").eq("announcement_id", announcementId).order("id").range(from, to),
+  );
   if (error) throw new AnnouncementPersistenceError("announcement_recipients", "select", error);
-  return (data ?? []) as AnnouncementRecipientRow[];
+  return data as AnnouncementRecipientRow[];
 }
 
 export async function createAnnouncement(client: Db, input: CreateAnnouncementInput): Promise<AnnouncementRow> {
@@ -164,12 +180,12 @@ async function resolveRecipients(client: Db, announcement: AnnouncementRow): Pro
   const subjects: { subjectType: "LEAD" | "PILGRIM"; subjectId: string }[] = [];
 
   if (announcement.target_type === "DEPARTURE_GROUP" && announcement.departure_group_id) {
-    const { data, error } = await client
-      .from("departure_group_pilgrims")
-      .select("pilgrim_id")
-      .eq("departure_group_id", announcement.departure_group_id);
+    const groupId = announcement.departure_group_id;
+    const { data, error } = await fetchAllRows((from, to) =>
+      client.from("departure_group_pilgrims").select("pilgrim_id").eq("departure_group_id", groupId).order("id").range(from, to),
+    );
     if (error) throw new AnnouncementPersistenceError("departure_group_pilgrims", "select", error);
-    for (const row of (data ?? []) as { pilgrim_id: string | null }[]) {
+    for (const row of data as { pilgrim_id: string | null }[]) {
       if (row.pilgrim_id) subjects.push({ subjectType: "PILGRIM", subjectId: row.pilgrim_id });
     }
   } else if (announcement.target_type === "AUDIENCE" && announcement.audience_id) {
@@ -180,28 +196,15 @@ async function resolveRecipients(client: Db, announcement: AnnouncementRow): Pro
   }
 
   if (subjects.length === 0) return [];
+  const unique = [...new Map(subjects.map((s) => [s.subjectId, s])).values()];
 
   const leadIds = subjects.filter((s) => s.subjectType === "LEAD").map((s) => s.subjectId);
   const pilgrimIds = subjects.filter((s) => s.subjectType === "PILGRIM").map((s) => s.subjectId);
 
   const consentById = new Map<string, { doNotContact: boolean; channels: ConsentChannel[] }>();
-  if (leadIds.length > 0) {
-    const { data, error } = await client
-      .from("leads")
-      .select("id, do_not_contact, contactable_channels")
-      .in("id", leadIds);
-    if (error) throw new AnnouncementPersistenceError("leads", "select", error);
-    for (const row of (data ?? []) as { id: string; do_not_contact: boolean; contactable_channels: ConsentChannel[] }[]) {
-      consentById.set(row.id, { doNotContact: row.do_not_contact, channels: row.contactable_channels ?? [] });
-    }
-  }
-  if (pilgrimIds.length > 0) {
-    const { data, error } = await client
-      .from("pilgrims")
-      .select("id, do_not_contact, contactable_channels")
-      .in("id", pilgrimIds);
-    if (error) throw new AnnouncementPersistenceError("pilgrims", "select", error);
-    for (const row of (data ?? []) as { id: string; do_not_contact: boolean; contactable_channels: ConsentChannel[] }[]) {
+  type ConsentRow = { id: string; do_not_contact: boolean; contactable_channels: ConsentChannel[] | null };
+  for (const [table, ids] of [["leads", leadIds], ["pilgrims", pilgrimIds]] as const) {
+    for (const row of await selectByIds<ConsentRow>(client, table, "id, do_not_contact, contactable_channels", ids)) {
       consentById.set(row.id, { doNotContact: row.do_not_contact, channels: row.contactable_channels ?? [] });
     }
   }
@@ -209,7 +212,7 @@ async function resolveRecipients(client: Db, announcement: AnnouncementRow): Pro
   const requiredChannel = CHANNEL_TO_CONSENT[announcement.channel];
   const isPush = PUSH_CHANNELS.has(announcement.channel);
 
-  return subjects.map((s) => {
+  return unique.map((s) => {
     const consent = consentById.get(s.subjectId);
     if (!isPush || !consent) {
       return { ...s, contactable: true, exclusionReason: null };
@@ -233,42 +236,60 @@ export async function previewAnnouncementReach(
   return { total: resolved.length, contactable: resolved.filter((r) => r.contactable).length };
 }
 
-/**
- * Freezes the recipient snapshot into announcement_recipients and marks the
- * announcement SENT. For WHATSAPP, `delivered_at` is left null here — the
- * actual send happens afterwards in the Server Action (which needs the
- * admin client / Vault token, out of scope for this repository — see
- * app/(main)/relationships/announcements/actions.ts) and sets it per
- * recipient on real delivery. Every other channel still has no dispatch
- * integration, so it keeps the old placeholder of marking contactable
- * recipients delivered immediately.
- */
-export async function sendAnnouncement(client: Db, announcementId: string): Promise<void> {
-  const announcement = await getAnnouncement(client, announcementId);
-  if (!announcement) throw new AnnouncementPersistenceError("announcements", "select", new Error("not found"));
+/** A claim older than this is treated as abandoned (the request that took it died). The dispatch loop refreshes it per recipient. */
+export const SEND_CLAIM_TTL_MS = 10 * 60_000;
 
-  const resolved = await resolveRecipients(client, announcement);
-  const isWhatsApp = announcement.channel === "WHATSAPP";
-  if (resolved.length > 0) {
-    const { error: insertError } = await client.from("announcement_recipients").upsert(
-      resolved.map((r) => ({
-        announcement_id: announcementId,
-        subject_type: r.subjectType,
-        subject_id: r.subjectId,
-        contactable: r.contactable,
-        exclusion_reason: r.exclusionReason,
-        delivered_at: r.contactable && !isWhatsApp ? new Date().toISOString() : null,
-      })),
-      { onConflict: "announcement_id,subject_id" },
-    );
-    if (insertError) throw new AnnouncementPersistenceError("announcement_recipients", "insert", insertError);
-  }
+/** Atomically moves DRAFT (or an abandoned SENDING) to SENDING. False means someone else is sending it, or it is already done. */
+export async function claimAnnouncementSend(client: Db, id: string): Promise<boolean> {
+  const stale = new Date(Date.now() - SEND_CLAIM_TTL_MS).toISOString();
+  const { data, error } = await client
+    .from("announcements")
+    .update({ status: "SENDING", updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .or(`status.eq.DRAFT,and(status.eq.SENDING,updated_at.lt.${stale})`)
+    .select("id");
+  if (error) throw new AnnouncementPersistenceError("announcements", "update", error);
+  return (data ?? []).length > 0;
+}
 
+export async function touchAnnouncementSend(client: Db, id: string): Promise<void> {
+  const { error } = await client.from("announcements").update({ updated_at: new Date().toISOString() }).eq("id", id).eq("status", "SENDING");
+  if (error) throw new AnnouncementPersistenceError("announcements", "update", error);
+}
+
+/** Ends a claimed send: SENT once attempted, or back to DRAFT so it can be tried again. */
+export async function finishAnnouncementSend(client: Db, id: string, status: "SENT" | "DRAFT"): Promise<void> {
+  const now = new Date().toISOString();
   const { error } = await client
     .from("announcements")
-    .update({ status: "SENT", sent_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq("id", announcementId);
+    .update({ status, sent_at: status === "SENT" ? now : null, updated_at: now })
+    .eq("id", id)
+    .eq("status", "SENDING");
   if (error) throw new AnnouncementPersistenceError("announcements", "update", error);
+}
+
+/**
+ * Freezes the recipient snapshot into announcement_recipients. Safe to repeat after a failed send. For WHATSAPP, `delivered_at` is not
+ * written here (so a retry cannot reset it): the Server Action sets it per recipient on real delivery. PORTAL and IN_APP are read by the
+ * recipient, so they are available as soon as the snapshot exists. EMAIL and SMS have no sender and are refused before this.
+ */
+export async function snapshotAnnouncementRecipients(client: Db, announcement: AnnouncementRow): Promise<void> {
+  const resolved = await resolveRecipients(client, announcement);
+  if (resolved.length === 0) return;
+  const isWhatsApp = announcement.channel === "WHATSAPP";
+  const now = new Date().toISOString();
+  const { error } = await client.from("announcement_recipients").upsert(
+    resolved.map((r) => ({
+      announcement_id: announcement.id,
+      subject_type: r.subjectType,
+      subject_id: r.subjectId,
+      contactable: r.contactable,
+      exclusion_reason: r.exclusionReason,
+      ...(isWhatsApp ? {} : { delivered_at: r.contactable ? now : null }),
+    })),
+    { onConflict: "announcement_id,subject_id" },
+  );
+  if (error) throw new AnnouncementPersistenceError("announcement_recipients", "insert", error);
 }
 
 export interface DispatchRecipient {
@@ -284,33 +305,28 @@ export interface DispatchRecipient {
  * Server Action actually sends to.
  */
 export async function listDispatchRecipients(client: Db, announcementId: string): Promise<DispatchRecipient[]> {
-  const { data, error } = await client
-    .from("announcement_recipients")
-    .select("id, subject_type, subject_id")
-    .eq("announcement_id", announcementId)
-    .eq("contactable", true)
-    .is("delivered_at", null);
+  const { data, error } = await fetchAllRows((from, to) =>
+    client
+      .from("announcement_recipients")
+      .select("id, subject_type, subject_id")
+      .eq("announcement_id", announcementId)
+      .eq("contactable", true)
+      .is("delivered_at", null)
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new AnnouncementPersistenceError("announcement_recipients", "select", error);
 
-  const rows = (data ?? []) as { id: string; subject_type: "LEAD" | "PILGRIM"; subject_id: string }[];
+  const rows = data as { id: string; subject_type: "LEAD" | "PILGRIM"; subject_id: string }[];
   if (rows.length === 0) return [];
 
   const leadIds = rows.filter((r) => r.subject_type === "LEAD").map((r) => r.subject_id);
   const pilgrimIds = rows.filter((r) => r.subject_type === "PILGRIM").map((r) => r.subject_id);
   const phoneById = new Map<string, string>();
 
-  if (leadIds.length > 0) {
-    const { data: leads, error: leadsError } = await client.from("leads").select("id, mobile").in("id", leadIds);
-    if (leadsError) throw new AnnouncementPersistenceError("leads", "select", leadsError);
-    for (const l of (leads ?? []) as { id: string; mobile: string }[]) phoneById.set(l.id, l.mobile);
-  }
-  if (pilgrimIds.length > 0) {
-    const { data: pilgrims, error: pilgrimsError } = await client
-      .from("pilgrims")
-      .select("id, whatsapp_number")
-      .in("id", pilgrimIds);
-    if (pilgrimsError) throw new AnnouncementPersistenceError("pilgrims", "select", pilgrimsError);
-    for (const p of (pilgrims ?? []) as { id: string; whatsapp_number: string }[]) phoneById.set(p.id, p.whatsapp_number);
+  for (const l of await selectByIds<{ id: string; mobile: string }>(client, "leads", "id, mobile", leadIds)) phoneById.set(l.id, l.mobile);
+  for (const p of await selectByIds<{ id: string; whatsapp_number: string }>(client, "pilgrims", "id, whatsapp_number", pilgrimIds)) {
+    phoneById.set(p.id, p.whatsapp_number);
   }
 
   return rows.map((r) => ({
@@ -350,12 +366,17 @@ export async function getWhatsAppTemplateForAnnouncement(
   return data ?? null;
 }
 
-export async function updateAnnouncementStatus(client: Db, id: string, status: AnnouncementStatus): Promise<void> {
-  const { error } = await client
+/** Only an announcement that has not started sending can be cancelled. */
+export async function cancelAnnouncement(client: Db, id: string): Promise<boolean> {
+  const status: AnnouncementStatus = "CANCELLED";
+  const { data, error } = await client
     .from("announcements")
     .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", id);
+    .eq("id", id)
+    .in("status", ["DRAFT", "SCHEDULED"])
+    .select("id");
   if (error) throw new AnnouncementPersistenceError("announcements", "update", error);
+  return (data ?? []).length > 0;
 }
 
 export async function scheduleAnnouncement(client: Db, id: string, scheduledAt: string): Promise<void> {

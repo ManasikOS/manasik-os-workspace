@@ -14,6 +14,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { findDuplicateTransaction, type DuplicateCheckTransaction } from "@/lib/finance/duplicate-transaction";
 import { evaluatePeriodCloseChecklist, type PeriodCloseChecklistResult } from "@/lib/finance/period-close-checklist";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { rankCandidates, type RankableCandidate, type RankedCandidate } from "@/lib/finance/reconciliation-candidates";
 import type { ParsedBankLine } from "./bank-statement-csv";
 
@@ -91,7 +92,10 @@ export async function importBankTransactions(
 ): Promise<ImportBankTransactionsResult> {
   if (rows.length === 0) return { imported: 0, skippedDuplicates: 0, flaggedPossibleDuplicates: 0 };
 
-  const payload = rows.map((r) => ({
+  const fresh = await dropAlreadyImported(db, bankAccountLabel, rows);
+  if (fresh.length === 0) return { imported: 0, skippedDuplicates: rows.length, flaggedPossibleDuplicates: 0 };
+
+  const payload = fresh.map((r) => ({
     bank_account_label: bankAccountLabel,
     statement_date: r.statementDate,
     description: r.description,
@@ -113,6 +117,42 @@ export async function importBankTransactions(
   const flaggedPossibleDuplicates = await flagPossibleDuplicates(db, bankAccountLabel, toDuplicateCheckRows(data));
 
   return { imported, skippedDuplicates: rows.length - imported, flaggedPossibleDuplicates };
+}
+
+/**
+ * The unique constraint does not catch a re-pasted line with no reference, because NULL never equals NULL. For those lines, only as many
+ * copies as the account does not already hold are kept, so identical lines within one statement still all import the first time.
+ */
+async function dropAlreadyImported(db: Db, bankAccountLabel: string, rows: ParsedBankLine[]): Promise<ParsedBankLine[]> {
+  const dates = rows.filter((r) => r.reference === null).map((r) => r.statementDate).sort();
+  if (dates.length === 0) return rows;
+
+  const { data, error } = await fetchAllRows((from, to) =>
+    db
+      .from("bank_transactions")
+      .select("statement_date, amount, description")
+      .eq("bank_account_label", bankAccountLabel)
+      .is("reference", null)
+      .gte("statement_date", dates[0])
+      .lte("statement_date", dates[dates.length - 1])
+      .order("id")
+      .range(from, to),
+  );
+  if (error) throw new ReconciliationPersistenceError("bank_transactions", "select", error);
+
+  const key = (date: string, amount: number, description: string) => JSON.stringify([date, Number(amount).toFixed(2), description]);
+  const held = new Map<string, number>();
+  for (const r of data as { statement_date: string; amount: number; description: string }[]) {
+    const k = key(r.statement_date, r.amount, r.description);
+    held.set(k, (held.get(k) ?? 0) + 1);
+  }
+  return rows.filter((r) => {
+    if (r.reference !== null) return true;
+    const k = key(r.statementDate, r.amount, r.description);
+    const left = held.get(k) ?? 0;
+    if (left > 0) held.set(k, left - 1);
+    return left === 0;
+  });
 }
 
 interface RawTransactionRow {
@@ -140,11 +180,15 @@ async function flagPossibleDuplicates(
 ): Promise<number> {
   if (newlyImported.length === 0) return 0;
 
-  const { data: pool, error } = await db
-    .from("bank_transactions")
-    .select("id, reference, amount, statement_date")
-    .eq("bank_account_label", bankAccountLabel)
-    .is("duplicate_of_id", null);
+  const { data: pool, error } = await fetchAllRows((from, to) =>
+    db
+      .from("bank_transactions")
+      .select("id, reference, amount, statement_date")
+      .eq("bank_account_label", bankAccountLabel)
+      .is("duplicate_of_id", null)
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new ReconciliationPersistenceError("bank_transactions", "select", error);
 
   const existing = toDuplicateCheckRows(pool as RawTransactionRow[] | null);
@@ -169,14 +213,16 @@ async function flagPossibleDuplicates(
 export async function listBankTransactions(
   db: Db,
   status: BankTransactionRow["status"],
-  limit = 300,
 ): Promise<BankTransactionRow[]> {
-  const { data, error } = await db
-    .from("bank_transactions")
-    .select("*")
-    .eq("status", status)
-    .order("statement_date", { ascending: false })
-    .limit(limit);
+  const { data, error } = await fetchAllRows((from, to) =>
+    db
+      .from("bank_transactions")
+      .select("*")
+      .eq("status", status)
+      .order("statement_date", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new ReconciliationPersistenceError("bank_transactions", "select", error);
   return (data ?? []) as BankTransactionRow[];
 }
@@ -237,14 +283,22 @@ export interface RawMatchCandidatePool {
  */
 export async function fetchRawMatchCandidates(db: Db, transaction: BankTransactionRow): Promise<RawMatchCandidatePool> {
   const amount = Math.abs(transaction.amount);
-  const alreadyMatched = await db
-    .from("reconciliation_matches")
-    .select("matched_type, matched_id, matched_label");
+  const alreadyMatched = await fetchAllRows((from, to) =>
+    db.from("reconciliation_matches").select("matched_type, matched_id, matched_label").order("id").range(from, to),
+  );
   if (alreadyMatched.error) {
     throw new ReconciliationPersistenceError("reconciliation_matches", "select", alreadyMatched.error);
   }
   const matchedRows = (alreadyMatched.data ?? []) as { matched_type: string; matched_id: string; matched_label: string }[];
   const matchedIds = new Set(matchedRows.map((m) => `${m.matched_type}:${m.matched_id}`));
+  // A split match names only its first payment on the header; the rest are on its lines.
+  const splitLines = await fetchAllRows((from, to) =>
+    db.from("reconciliation_match_lines").select("target_type, target_id").order("id").range(from, to),
+  );
+  if (splitLines.error) throw new ReconciliationPersistenceError("reconciliation_match_lines", "select", splitLines.error);
+  for (const line of splitLines.data as { target_type: string; target_id: string }[]) {
+    matchedIds.add(`${line.target_type}:${line.target_id}`);
+  }
   // Deterministic "prior confirmed pattern" lookup (plan §4.19): every label
   // ever confirmed for this bank line's counterparty type, so a candidate
   // whose own label recurs among past confirmations gets a boost — never a
@@ -259,12 +313,17 @@ export async function fetchRawMatchCandidates(db: Db, transaction: BankTransacti
   const candidates: MatchCandidate[] = [];
 
   if (transaction.amount > 0) {
-    const { data, error } = await db
-      .from("payments")
-      .select("id, payment_reference, amount, paid_at, status, booking_id, departure_group_bookings:booking_id (primary_contact_name)")
-      .eq("status", "COMPLETED")
-      .gte("amount", amount - 0.01)
-      .lte("amount", amount + 0.01);
+    const { data, error } = await fetchAllRows((from, to) =>
+      db
+        .from("payments")
+        .select("id, payment_reference, amount, paid_at, status, booking_id, departure_group_bookings:booking_id (primary_contact_name)")
+        .eq("status", "COMPLETED")
+        .eq("currency", transaction.currency)
+        .gte("amount", amount - 0.01)
+        .lte("amount", amount + 0.01)
+        .order("id")
+        .range(from, to),
+    );
     if (error) throw new ReconciliationPersistenceError("payments", "select", error);
 
     for (const row of (data ?? []) as unknown as {
@@ -288,13 +347,18 @@ export async function fetchRawMatchCandidates(db: Db, transaction: BankTransacti
       });
     }
   } else {
-    const { data, error } = await db
-      .from("supplier_payments")
-      .select(
-        "id, amount, paid_at, reference, commitment_id, supplier_commitments:commitment_id (reference_code, suppliers:supplier_id (name))",
-      )
-      .gte("amount", amount - 0.01)
-      .lte("amount", amount + 0.01);
+    const { data, error } = await fetchAllRows((from, to) =>
+      db
+        .from("supplier_payments")
+        .select(
+          "id, amount, paid_at, reference, commitment_id, supplier_commitments:commitment_id (reference_code, suppliers:supplier_id (name))",
+        )
+        .eq("currency", transaction.currency)
+        .gte("amount", amount - 0.01)
+        .lte("amount", amount + 0.01)
+        .order("id")
+        .range(from, to),
+    );
     if (error) throw new ReconciliationPersistenceError("supplier_payments", "select", error);
 
     for (const row of (data ?? []) as unknown as {
@@ -364,6 +428,7 @@ export async function confirmMatch(
     if (insertError.code === "23505") {
       return { ok: false, error: "That bank line already has a match." };
     }
+    if (insertError.code === "23514") return { ok: false, error: insertError.message };
     throw new ReconciliationPersistenceError("reconciliation_matches", "insert", insertError);
   }
 
@@ -447,6 +512,7 @@ export async function confirmSplitMatch(
     .single();
   if (insertError) {
     if (insertError.code === "23505") return { ok: false, error: "That bank line already has a match." };
+    if (insertError.code === "23514") return { ok: false, error: insertError.message };
     throw new ReconciliationPersistenceError("reconciliation_matches", "insert", insertError);
   }
 
@@ -459,7 +525,13 @@ export async function confirmSplitMatch(
       label: line.label,
     })),
   );
-  if (linesError) throw new ReconciliationPersistenceError("reconciliation_match_lines", "insert", linesError);
+  if (linesError) {
+    // Take the header back, or it would hold the bank line with no allocation behind it.
+    const { error: cleanupError } = await db.from("reconciliation_matches").delete().eq("id", (match as { id: string }).id);
+    if (cleanupError) throw new ReconciliationPersistenceError("reconciliation_matches", "update", cleanupError);
+    if (linesError.code === "23514") return { ok: false, error: linesError.message };
+    throw new ReconciliationPersistenceError("reconciliation_match_lines", "insert", linesError);
+  }
 
   const { error: updateError } = await db
     .from("bank_transactions")

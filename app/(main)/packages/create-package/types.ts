@@ -215,6 +215,16 @@ export const PACKAGE_CATEGORY: PackageCategory[] = [
   "Custom",
 ];
 
+/**
+ * The length each ready-made itinerary sets. The city nights go with it: leaving the previous ones behind could add up to more nights than the
+ * package has, which stops it from being published. The Hajj nights in Mina and Muzdalifah belong to neither city.
+ */
+export const JOURNEY_PRESET_LENGTHS = {
+  standardUmrah: { days: 8, nights: 7, duration: "8 Days / 7 Nights", makkahNights: 4, madinahNights: 3 },
+  ramadanUmrah: { days: 8, nights: 7, duration: "8 Days / 7 Nights", makkahNights: 4, madinahNights: 3 },
+  standardHajj: { days: 8, nights: 7, duration: "8 Days / 7 Nights", makkahNights: 3, madinahNights: 1 },
+} satisfies Record<string, Pick<PackageFormData, "days" | "nights" | "duration" | "makkahNights" | "madinahNights">>;
+
 export const DEFAULT_PAYMENT_MILESTONES: Record<string, PaymentMilestone[]> = {
   Umrah: [
     {

@@ -7,6 +7,7 @@ import { capabilitiesForQuotes } from "@/lib/access/quotes-access";
 import { loadQuotePack } from "@/lib/agent/kernel/proposals/quote-pack";
 import { explainQuoteRisk } from "@/lib/ai/surfaces/quotes/workflows";
 import { createGroupBooking, getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { claimLeadForConversion, findBookingForLead, splitAcrossSeats } from "@/lib/data/leads/lead-conversion";
 import { getLeadActor } from "@/lib/data/leads/leads-actor";
 import {
   cancelQuoteInStore,
@@ -18,9 +19,8 @@ import {
   type MutationOutcome,
 } from "@/lib/data/leads/leads";
 import {
+  changeOneLead,
   loadLeadStore,
-  persistLeadStore,
-  snapshotLeadStore,
 } from "@/lib/data/leads/leads-repository";
 import type { QuoteStatus } from "@/lib/copilot/sales/types";
 import { requireUser } from "@/lib/dal";
@@ -30,20 +30,17 @@ async function db() {
   return createClient(await cookies());
 }
 
-/** Same posture as `app/(main)/leads/actions.ts`'s own `mutate()` — the leads module is small enough that a whole-store load/diff/write is cheaper than a scoped query layer. */
-async function mutate<T extends { ok: boolean }>(run: (store: Awaited<ReturnType<typeof loadLeadStore>>, actorName: string) => T): Promise<T> {
+/** Changes one quote through the version-checked single-lead write, so a colleague's decision is never overwritten. */
+async function changeQuote<T extends MutationOutcome>(
+  quoteId: string,
+  mutate: (store: Awaited<ReturnType<typeof loadLeadStore>>, actorName: string) => T,
+): Promise<T | MutationOutcome> {
   const supabase = await db();
   const { name } = await getCurrentStaffRole();
-  const actorName = name ?? "Staff";
-
-  const store = await loadLeadStore(supabase);
-  const before = snapshotLeadStore(store);
-
-  const outcome = run(store, actorName);
-  if (!outcome.ok) return outcome;
-
-  await persistLeadStore(supabase, before, store);
-  return outcome;
+  const { data, error } = await supabase.from("lead_quotes").select("lead_id").eq("id", quoteId).maybeSingle();
+  if (error) throw error;
+  if (!data) return { ok: false, error: "That quote no longer exists." };
+  return changeOneLead(supabase, String(data.lead_id), (store) => mutate(store, name ?? "Staff"), { collections: ["quotes"] });
 }
 
 function revalidateQuote(quoteId: string) {
@@ -58,13 +55,14 @@ export async function updateQuoteStatusFromDetailAction(input: { quoteId: string
   const can = capabilitiesForQuotes(role);
   if (input.status === "ACCEPTED" && !can.acceptOnBehalf) return { ok: false, error: "Your role cannot accept a quote on the customer's behalf." };
   if (input.status === "DECLINED" && !can.rejectQuote) return { ok: false, error: "Your role cannot reject a quote." };
+  if (input.status === "SENT" && !can.sendQuote) return { ok: false, error: "Your role cannot send quotes." };
   if (!can.editQuote && input.status !== "ACCEPTED" && input.status !== "DECLINED") {
     return { ok: false, error: "Your role cannot change this quote's status." };
   }
 
   // Releasing a quote that waits for discount approval is an approver's decision — the same capability the copilot uses to skip approval.
   const { can: leadCan, staffId } = await getLeadActor();
-  const result = await mutate((store, actorName) =>
+  const result = await changeQuote(input.quoteId, (store, actorName) =>
     updateQuoteStatusInStore(
       store,
       {
@@ -89,7 +87,7 @@ export async function createQuoteRevisionAction(sourceQuoteId: string): Promise<
   const { role } = await getCurrentStaffRole();
   if (!capabilitiesForQuotes(role).createQuote) return { ok: false, error: "Your role cannot draft a quote revision." };
 
-  const result = await mutate((store, actorName) =>
+  const result: CreateRevisionResult = await changeQuote(sourceQuoteId, (store, actorName) =>
     createQuoteRevisionInStore(store, { sourceQuoteId, actorName }, new Date().toISOString()),
   );
   if (result.ok) revalidateQuote(sourceQuoteId);
@@ -102,7 +100,7 @@ export async function cancelQuoteAction(input: { quoteId: string; reason: string
   if (!capabilitiesForQuotes(role).editQuote) return { ok: false, error: "Your role cannot cancel a quote." };
   if (!input.reason.trim()) return { ok: false, error: "A reason is required to cancel a quote." };
 
-  const result = await mutate((store, actorName) =>
+  const result = await changeQuote(input.quoteId, (store, actorName) =>
     cancelQuoteInStore(store, { quoteId: input.quoteId, reason: input.reason.trim(), actorName }, new Date().toISOString()),
   );
   if (result.ok) revalidateQuote(input.quoteId);
@@ -114,7 +112,7 @@ export async function extendQuoteValidityAction(input: { quoteId: string; days: 
   const { role } = await getCurrentStaffRole();
   if (!capabilitiesForQuotes(role).sendQuote) return { ok: false, error: "Your role cannot extend a quote's validity." };
 
-  const result = await mutate((store, actorName) =>
+  const result = await changeQuote(input.quoteId, (store, actorName) =>
     extendQuoteValidityInStore(store, { quoteId: input.quoteId, days: input.days, actorName }, new Date().toISOString()),
   );
   if (result.ok) revalidateQuote(input.quoteId);
@@ -153,7 +151,7 @@ export interface ConvertQuoteToBookingResult extends MutationOutcome {
  * human), calls the same `createGroupBooking` mutator the lead-based
  * convert flow uses, then links the quote to the new booking. Idempotent:
  * a quote that already has `booking_id` set returns that booking instead
- * of creating a second one.
+ * of creating a second one. The booking total equals the quote total.
  */
 export async function convertQuoteToBookingAction(input: {
   quoteId: string;
@@ -167,7 +165,7 @@ export async function convertQuoteToBookingAction(input: {
   }
 
   const supabase = await db();
-  const store = await loadLeadStore(supabase);
+  const store = await loadLeadStore(supabase, { only: ["leads", "quotes"] });
   const quote = store.quotes.find((q) => q.id === input.quoteId);
   if (!quote) return { ok: false, error: "That quote no longer exists." };
 
@@ -182,46 +180,68 @@ export async function convertQuoteToBookingAction(input: {
 
   if (quote.status !== "ACCEPTED") return { ok: false, error: "Only an accepted quote can be converted to a booking." };
   if (!quote.departure_group_id) return { ok: false, error: "This quote has no departure group selected." };
-
   const travellerCount = quote.adults + quote.children;
-  const roomType = quote.room_preference === "UNDECIDED" ? "TRIPLE" : quote.room_preference;
-  const pricePerPerson = quote.price_per_person ?? (travellerCount > 0 ? quote.total_lkr / travellerCount : quote.total_lkr);
-  const bookingReference = `QT-${quote.reference.replace(/^QT-/, "")}`;
+  if (travellerCount < 1) return { ok: false, error: "This quote has no travellers." };
 
-  const bookingOutcome = await createGroupBooking({
-    departureGroupId: quote.departure_group_id,
-    leadId: quote.lead_id,
-    bookingReference,
-    bookingStatus: "DEPOSIT_PENDING",
-    primaryContactName: input.primaryContactName,
-    primaryContactPhone: input.primaryContactPhone,
-    travellerCount,
-    roomOccupancyPreference: roomType,
-    packagePricePerPerson: pricePerPerson,
-    amountPaid: 0,
-  });
-  if (!bookingOutcome.ok) return bookingOutcome;
+  const lead = store.leads.find((entry) => entry.id === quote.lead_id);
+  if (!lead) return { ok: false, error: "That lead no longer exists." };
+  if (lead.booking_id) return { ok: false, error: "This lead is already linked to a booking." };
 
-  const before = snapshotLeadStore(store);
   const actorName = name ?? "Staff";
-  const nowIso = new Date().toISOString();
+  const link = async (bookingId: string, bookingReference: string): Promise<ConvertQuoteToBookingResult> => {
+    const linked = await changeOneLead(
+      supabase,
+      quote.lead_id,
+      (fresh) => {
+        const nowIso = new Date().toISOString();
+        const linkOutcome = linkQuoteToBookingInStore(fresh, { quoteId: input.quoteId, bookingId, actorName }, nowIso);
+        if (!linkOutcome.ok) return linkOutcome;
+        return markLeadBookedInStore(fresh, { leadId: quote.lead_id, bookingId, bookingReference, actorName }, nowIso);
+      },
+      { collections: ["quotes"] },
+    );
+    if (!linked.ok) {
+      return {
+        ok: false,
+        error: `Booking ${bookingReference} was created but could not be linked. Press Convert again to finish linking it.`,
+      };
+    }
+    revalidateQuote(input.quoteId);
+    revalidatePath("/departure-groups");
+    return { ok: true, bookingId, bookingReference };
+  };
 
-  const linkOutcome = linkQuoteToBookingInStore(
-    store,
-    { quoteId: input.quoteId, bookingId: bookingOutcome.result.bookingId, actorName },
-    nowIso,
-  );
-  if (!linkOutcome.ok) return linkOutcome;
+  const existing = await findBookingForLead(supabase, quote.lead_id);
+  if (existing) return link(existing.id, existing.bookingReference);
 
-  markLeadBookedInStore(
-    store,
-    { leadId: quote.lead_id, bookingId: bookingOutcome.result.bookingId, bookingReference: bookingOutcome.result.bookingReference, actorName },
-    nowIso,
-  );
+  const claim = await claimLeadForConversion(supabase, quote.lead_id);
+  if (!claim.ok) return claim;
 
-  await persistLeadStore(supabase, before, store);
-  revalidateQuote(input.quoteId);
-  revalidatePath("/departure-groups");
+  try {
+    const seatPrices = splitAcrossSeats(quote.total_lkr, travellerCount);
+    const bookingOutcome = await createGroupBooking({
+      departureGroupId: quote.departure_group_id,
+      leadId: quote.lead_id,
+      bookingReference: `QT-${quote.reference.replace(/^QT-/, "")}`,
+      bookingStatus: "DEPOSIT_PENDING",
+      primaryContactName: input.primaryContactName,
+      primaryContactPhone: input.primaryContactPhone,
+      travellerCount,
+      roomOccupancyPreference: quote.room_preference === "UNDECIDED" ? "TRIPLE" : quote.room_preference,
+      packagePricePerPerson: quote.total_lkr / travellerCount,
+      travellers: seatPrices.map((pricePerPerson) => ({ fullName: "", pricePerPerson })),
+      amountPaid: 0,
+    });
+    if (!bookingOutcome.ok) {
+      await claim.release();
+      return bookingOutcome;
+    }
 
-  return { ok: true, bookingId: bookingOutcome.result.bookingId, bookingReference: bookingOutcome.result.bookingReference };
+    const result = await link(bookingOutcome.result.bookingId, bookingOutcome.result.bookingReference);
+    if (!result.ok) await claim.release();
+    return result;
+  } catch (cause) {
+    await claim.release();
+    throw cause;
+  }
 }

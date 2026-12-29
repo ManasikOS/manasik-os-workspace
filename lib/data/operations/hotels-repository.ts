@@ -14,6 +14,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -66,16 +68,19 @@ export async function listAllAccommodations(
   client: Db,
   can: DepartureGroupCapabilities,
 ): Promise<CrossGroupAccommodationRow[]> {
-  const { data, error } = await client
-    .from("departure_group_accommodations")
-    .select(
-      `id, departure_group_id, city, hotel_name, supplier_name, status,
-       check_in_date, check_out_date, nights, room_capacity, rooms_reserved,
-       rooms_allocated, meal_plan, internal_cost,
-       departure_groups:departure_group_id ( group_name, group_code, group_status )`,
-    )
-    .order("check_in_date", { ascending: true })
-    .limit(1000);
+  const { data, error } = await fetchAllRows((from, to) =>
+    client
+      .from("departure_group_accommodations")
+      .select(
+        `id, departure_group_id, city, hotel_name, supplier_name, status,
+         check_in_date, check_out_date, nights, room_capacity, rooms_reserved,
+         rooms_allocated, meal_plan, internal_cost,
+         departure_groups:departure_group_id ( group_name, group_code, group_status )`,
+      )
+      .order("check_in_date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
   if (error) throw new HotelsPersistenceError("departure_group_accommodations", "select", error);
 
@@ -151,17 +156,20 @@ export interface CrossGroupRoomRow {
  * the group it belongs to.
  */
 export async function listAllRooms(client: Db): Promise<CrossGroupRoomRow[]> {
-  const { data, error } = await client
-    .from("departure_group_rooms")
-    .select(
-      `id, accommodation_id, room_number, room_type, occupancy_capacity,
-       assigned_pilgrim_count, status, notes,
-       departure_group_accommodations:accommodation_id (
-         departure_group_id, hotel_name, city, check_in_date, check_out_date,
-         departure_groups:departure_group_id ( group_name, group_code )
-       )`,
-    )
-    .limit(2000);
+  const { data, error } = await fetchAllRows((from, to) =>
+    client
+      .from("departure_group_rooms")
+      .select(
+        `id, accommodation_id, room_number, room_type, occupancy_capacity,
+         assigned_pilgrim_count, status, notes,
+         departure_group_accommodations:accommodation_id (
+           departure_group_id, hotel_name, city, check_in_date, check_out_date,
+           departure_groups:departure_group_id ( group_name, group_code )
+         )`,
+      )
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
   if (error) throw new HotelsPersistenceError("departure_group_rooms", "select", error);
 

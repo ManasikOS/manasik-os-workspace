@@ -1,3 +1,5 @@
+export const SEATS_FULL_MESSAGE = "All of your plan's team seats are in use. Upgrade your plan or remove someone to invite more people.";
+
 export interface SeatCapacity {
   /** Total seats, or null when the plan has no cap. */
   limit: number | null;

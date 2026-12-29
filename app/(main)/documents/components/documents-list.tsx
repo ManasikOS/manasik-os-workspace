@@ -67,7 +67,6 @@ import {
   timestampedFilename,
 } from "../csv";
 import AgentSettingsSheet from "./agent-settings-sheet";
-import AiAgentPanel from "./ai-agent-panel";
 import AssignReviewerDialog from "./assign-reviewer-dialog";
 import BulkActionsBar from "./bulk-actions-bar";
 import CriticalAlerts from "./critical-alerts";

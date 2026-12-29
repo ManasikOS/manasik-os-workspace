@@ -120,6 +120,17 @@ function transportMatching(
   );
 }
 
+/** Whether a traveller has a room in every hotel stay the group has not cancelled: a room in Makkah alone is half a rooming list. */
+export function hasRoomForEveryStay(
+  data: Pick<DepartureGroupStore, "accommodations" | "roomAssignments">,
+  pilgrim: Pick<DepartureGroupStore["pilgrims"][number], "id" | "departure_group_id" | "room_assignment_status">,
+): boolean {
+  if (pilgrim.room_assignment_status === "UNASSIGNED") return false;
+  return data.accommodations
+    .filter((a) => a.departure_group_id === pilgrim.departure_group_id && a.status !== "CANCELLED")
+    .every((a) => data.roomAssignments.some((r) => r.pilgrim_id === pilgrim.id && r.accommodation_id === a.id));
+}
+
 function deriveOne(
   source: ReadinessAutoSource,
   ctx: DerivationContext,
@@ -246,7 +257,7 @@ function deriveOne(
         (p) =>
           p.flight_status === "TICKETED" &&
           p.visa_status === "APPROVED" &&
-          p.room_assignment_status !== "UNASSIGNED",
+          hasRoomForEveryStay(ctx, p),
       ).length;
       if (ready === pilgrims.length) return "COMPLETE";
       return ready > 0 ? "IN_PROGRESS" : "NOT_STARTED";

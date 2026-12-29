@@ -77,6 +77,8 @@ export function getClient(): Anthropic {
       authToken: process.env.OPENROUTER_API_KEY?.trim() ?? null,
       // Adds OPENROUTER_DATA_POLICY's provider restriction to every request; a no-op until that is set.
       fetch: fetchWithProviderPreferences(),
+      // The SDK's default is ten minutes per try, far longer than the functions that make these calls.
+      timeout: 120_000,
     });
   }
   return client;

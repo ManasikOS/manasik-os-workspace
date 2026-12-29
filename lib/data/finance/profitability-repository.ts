@@ -12,6 +12,8 @@
 
 import "server-only";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DepartureGroupCostingRow } from "@/lib/types/departure-groups";
@@ -68,23 +70,39 @@ export interface GroupProfitabilityRow {
  */
 export async function listGroupProfitability(client: Db): Promise<GroupProfitabilityRow[]> {
   const [costingResult, groupResult, bookingResult, payableResult, costEstimateResult] = await Promise.all([
-    client.from("departure_group_costing").select("*"),
-    client
-      .from("departure_groups")
-      .select(
-        "id, group_name, group_code, group_status, departure_date, departure_group_package_snapshots ( pricing_snapshot )",
-      ),
-    client
-      .from("departure_group_bookings")
-      .select("departure_group_id, total_booking_value, amount_paid, outstanding_balance, booking_status"),
-    client
-      .from("finance_supplier_payable_rows")
-      .select("departure_group_id, amount, outstanding_amount, currency"),
-    client
-      .from("departure_group_cost_estimates")
-      .select(
-        "departure_group_id, flight_cost_per_pilgrim, accommodation_cost_per_pilgrim, transport_cost_per_pilgrim, visa_insurance_cost_per_pilgrim, catering_cost_per_pilgrim, guide_operations_cost_per_pilgrim, contingency_cost_per_pilgrim, fixed_cost_per_departure",
-      ),
+    fetchAllRows((from, to) => client.from("departure_group_costing").select("*").order("departure_group_id").range(from, to)),
+    fetchAllRows((from, to) =>
+      client
+        .from("departure_groups")
+        .select(
+          "id, group_name, group_code, group_status, departure_date, departure_group_package_snapshots ( pricing_snapshot )",
+        )
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      client
+        .from("departure_group_bookings")
+        .select("departure_group_id, total_booking_value, amount_paid, outstanding_balance, booking_status")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      client
+        .from("finance_supplier_payable_rows")
+        .select("departure_group_id, amount, outstanding_amount, currency")
+        .order("commitment_id")
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      client
+        .from("departure_group_cost_estimates")
+        .select(
+          "departure_group_id, flight_cost_per_pilgrim, accommodation_cost_per_pilgrim, transport_cost_per_pilgrim, visa_insurance_cost_per_pilgrim, catering_cost_per_pilgrim, guide_operations_cost_per_pilgrim, contingency_cost_per_pilgrim, fixed_cost_per_departure",
+        )
+        .order("departure_group_id")
+        .range(from, to),
+    ),
   ]);
 
   if (costingResult.error)

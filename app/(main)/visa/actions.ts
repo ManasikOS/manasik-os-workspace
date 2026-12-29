@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
+import { createDocumentDownloadUrl } from "@/app/(main)/departure-groups/document-storage";
 import { capabilitiesForVisa } from "@/lib/access/visa-access";
 import {
   getCurrentStaffRole,
@@ -35,8 +36,6 @@ import {
   verifyIssueSchema,
 } from "@/lib/validations/visa";
 import { createClient } from "@/lib/supabase/server";
-
-const BUCKET = "pilgrim-documents";
 
 async function db(): Promise<Db> {
   return createClient(await cookies());
@@ -151,7 +150,8 @@ export async function markBatchSubmittedAction(input: unknown): Promise<ActionRe
     .eq("visa_batch_id", batch.id);
   if (error) return { ok: false, error: error.message };
 
-  const journeyIds = ((members ?? []) as { id: string }[]).map((m) => m.id);
+  const membersBefore = (members ?? []) as { id: string; visa_status: string }[];
+  const journeyIds = membersBefore.map((m) => m.id);
   if (journeyIds.length === 0) return { ok: false, error: "This batch has no applications in it." };
 
   const outcome = await markGroupApplicationsSubmitted({
@@ -165,11 +165,27 @@ export async function markBatchSubmittedAction(input: unknown): Promise<ActionRe
     submitted_at: new Date().toISOString(),
   });
 
-  // The mutator reports skips by name, not id, so every member gets the same
-  // "submitted in this batch" event; a skipped pilgrim's visa_status simply
-  // never moved to SUBMITTED, and the batch note carries the skip summary.
+  // The mutator reports skips by name, not id (and names repeat), so who really
+  // moved is read back: only they get a SUBMITTED event. The batch note below
+  // carries the skip summary.
+  const { data: membersAfter, error: afterError } = await supabase
+    .from("departure_group_pilgrims")
+    .select("id, visa_status")
+    .eq("visa_batch_id", batch.id);
+  if (afterError) {
+    revalidateVisa();
+    return {
+      ok: false,
+      error: "The applications were marked submitted, but their history could not be recorded. Refresh the page to see their status.",
+    };
+  }
+  const alreadySubmittedIds = new Set(membersBefore.filter((m) => m.visa_status === "SUBMITTED").map((m) => m.id));
+  const newlySubmittedIds = ((membersAfter ?? []) as { id: string; visa_status: string }[])
+    .filter((m) => m.visa_status === "SUBMITTED" && !alreadySubmittedIds.has(m.id))
+    .map((m) => m.id);
+
   const now = new Date().toISOString();
-  for (const id of journeyIds) {
+  for (const id of newlySubmittedIds) {
     await updateVisaFields(supabase, id, { visa_last_update_at: now, visa_status_checked_at: now });
     await logEvent(supabase, id, batch.departure_group_id, "SUBMITTED", {
       batch_id: batch.id,
@@ -434,17 +450,14 @@ export async function getBatchesForGroupAction(departureGroupId: string) {
   return loadBatchesForGroup(supabase, departureGroupId);
 }
 
-export async function createVisaDownloadUrlAction(filePath: string) {
+/** Takes the journey id, never a path: the file opened is always the one on a record this person can read, and the opening is logged. */
+export async function createVisaDownloadUrlAction(journeyId: string) {
   await requireUser();
   const { role } = await getCurrentStaffRole();
   if (!capabilitiesForVisa(role).viewVisaNumberAndFile) {
     return { ok: false as const, error: "Your role cannot view this file." };
   }
-  if (!filePath.trim() || filePath.includes("..")) {
-    return { ok: false as const, error: "That file reference is invalid." };
-  }
-  const supabase = await db();
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(filePath, 120);
-  if (error || !data) return { ok: false as const, error: error?.message ?? "That file could not be opened." };
-  return { ok: true as const, url: data.signedUrl };
+  const row = await findVisaRow(await db(), journeyId);
+  if (!row?.visa_file_path) return { ok: false as const, error: "That file could not be found." };
+  return createDocumentDownloadUrl(row.visa_file_path);
 }

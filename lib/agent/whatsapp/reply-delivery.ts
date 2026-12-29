@@ -148,9 +148,9 @@ export async function deliverAgentReply(
     return { status: "SKIPPED", reason: "SEND_FAILED" };
   }
 
-  await adapter.reflectSendSuccess(db, connection);
-
-  await deps.insertMessage(db, {
+  // The customer has the message from here on, so nothing below may throw: a throw would requeue the job and send it again.
+  await afterSend("clear the connection's failure state", () => adapter.reflectSendSuccess(db, connection));
+  await afterSend("record the sent reply", () => deps.insertMessage(db, {
     agencyId,
     conversationId: conversation.id,
     externalMessageId: sendResult.externalMessageId,
@@ -165,12 +165,24 @@ export async function deliverAgentReply(
       ...(sendResult.partMessageIds && sendResult.partMessageIds.length > 1 ? { part_mids: sendResult.partMessageIds } : {}),
     },
     deliveryStatus: "SENT",
-  });
-  await deps.touchLastOutbound(db, conversation.id);
+  }));
+  await afterSend("update the conversation", () => deps.touchLastOutbound(db, conversation.id));
   if (authorization.automatedAuthorization) {
     await deps.recordDecision(db, { agencyId, conversationId: conversation.id, authorization: authorization.automatedAuthorization, source, decision: "SENT" })
       .catch((cause) => console.error("Could not audit the sent automated reply:", cause));
   }
 
   return { status: "SENT", externalMessageId: sendResult.externalMessageId };
+}
+
+/** Retries a write that follows an accepted send. Repeating it is harmless (the message id is unique), and it never throws. */
+async function afterSend(what: string, write: () => Promise<unknown>): Promise<void> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await write();
+      return;
+    } catch (error) {
+      if (attempt === 3) console.error(`Reply was sent but could not ${what}:`, error instanceof Error ? error.message : error);
+    }
+  }
 }

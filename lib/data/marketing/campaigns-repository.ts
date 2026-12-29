@@ -26,6 +26,8 @@ import { missingContactExclusion } from "@/lib/data/marketing/campaign-audience-
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { attributeSpendToChannels, type ChannelSpendEntry } from "@/lib/data/marketing/campaign-channel-spend";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { resolveAudienceSubjectIds } from "@/lib/data/marketing/audiences-repository";
 import type {
   AttributionType,
@@ -100,15 +102,41 @@ interface DepartureGroupCostingRow {
  * follow once the shape has proven stable — same reasoning as
  * `listAllItinerarySummaries`.
  */
+/** Ids travel in the request address, so a long list is read in parts; each part is paged past the row cap. */
+const IDS_PER_QUERY = 200;
+
+async function fetchRowsByIds<Row>(
+  ids: string[],
+  loadPage: (part: string[], from: number, to: number) => PromiseLike<{ data: Row[] | null; error: unknown }>,
+): Promise<{ data: Row[]; error: null } | { data: null; error: unknown }> {
+  const rows: Row[] = [];
+  for (let start = 0; start < ids.length; start += IDS_PER_QUERY) {
+    const part = ids.slice(start, start + IDS_PER_QUERY);
+    const { data, error } = await fetchAllRows<Row, unknown>((from, to) => loadPage(part, from, to));
+    if (error) return { data: null, error };
+    rows.push(...(data ?? []));
+  }
+  return { data: rows, error: null };
+}
+
 export async function listCampaignsWithMetrics(client: Db): Promise<CampaignWithMetrics[]> {
   const [campaignsResult, spendResult, leadsResult, bookingsResult] = await Promise.all([
     client.from("campaigns").select("*").order("created_at", { ascending: false }),
-    client.from("campaign_spend_entries").select("campaign_id, amount"),
-    client.from("leads").select("id, campaign_id, stage").not("campaign_id", "is", null),
-    client
-      .from("departure_group_bookings")
-      .select("campaign_id, booking_status, total_booking_value, amount_paid")
-      .not("campaign_id", "is", null),
+    fetchAllRows<{ campaign_id: string; amount: number }, unknown>((from, to) =>
+      client.from("campaign_spend_entries").select("campaign_id, amount").order("id").range(from, to),
+    ),
+    fetchAllRows<{ id: string; campaign_id: string; stage: string }, unknown>((from, to) =>
+      client.from("leads").select("id, campaign_id, stage").not("campaign_id", "is", null).order("id").range(from, to),
+    ),
+    fetchAllRows<{ campaign_id: string; booking_status: string; total_booking_value: number; amount_paid: number }, unknown>(
+      (from, to) =>
+        client
+          .from("departure_group_bookings")
+          .select("campaign_id, booking_status, total_booking_value, amount_paid")
+          .not("campaign_id", "is", null)
+          .order("id")
+          .range(from, to),
+    ),
   ]);
 
   if (campaignsResult.error) throw new CampaignPersistenceError("campaigns", "select", campaignsResult.error);
@@ -127,10 +155,10 @@ export async function listCampaignsWithMetrics(client: Db): Promise<CampaignWith
   // campaign above.
   const quoteStatsByCampaign = new Map<string, { count: number; accepted: number; value: number }>();
   if (attributedLeads.length > 0) {
-    const { data: quotesData, error: quotesError } = await client
-      .from("lead_quotes")
-      .select("lead_id, status, total_lkr")
-      .in("lead_id", attributedLeads.map((l) => l.id));
+    // Every quote, matched to its campaign below: the attributed lead ids can be too many for a request address.
+    const { data: quotesData, error: quotesError } = await fetchAllRows<{ lead_id: string; status: string; total_lkr: number }, unknown>(
+      (from, to) => client.from("lead_quotes").select("lead_id, status, total_lkr").order("id").range(from, to),
+    );
     if (quotesError) throw new CampaignPersistenceError("lead_quotes", "select", quotesError);
     const campaignByLeadId = new Map(attributedLeads.map((l) => [l.id, l.campaign_id]));
     for (const row of (quotesData ?? []) as { lead_id: string; status: string; total_lkr: number }[]) {
@@ -369,11 +397,18 @@ export interface CampaignLeadRow {
 
 /** A campaign's attributed leads, for its own Leads tab. */
 export async function listCampaignLeads(client: Db, campaignId: string): Promise<CampaignLeadRow[]> {
-  const { data, error } = await client
-    .from("leads")
-    .select("id, reference, full_name, stage, attribution_type, created_at")
-    .eq("campaign_id", campaignId)
-    .order("created_at", { ascending: false });
+  const { data, error } = await fetchAllRows<
+    { id: string; reference: string; full_name: string; stage: string; attribution_type: string; created_at: string },
+    unknown
+  >((from, to) =>
+    client
+      .from("leads")
+      .select("id, reference, full_name, stage, attribution_type, created_at")
+      .eq("campaign_id", campaignId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new CampaignPersistenceError("leads", "select", error);
   return (data ?? []).map((row) => ({
     id: row.id,
@@ -405,24 +440,38 @@ export interface CampaignQuoteRow {
  * listCampaignsWithMetrics).
  */
 export async function listCampaignQuotes(client: Db, campaignId: string): Promise<CampaignQuoteRow[]> {
-  const { data: leadRows, error: leadError } = await client
-    .from("leads")
-    .select("id, full_name")
-    .eq("campaign_id", campaignId);
+  const { data: leadRows, error: leadError } = await fetchAllRows<{ id: string; full_name: string }, unknown>((from, to) =>
+    client.from("leads").select("id, full_name").eq("campaign_id", campaignId).order("id").range(from, to),
+  );
   if (leadError) throw new CampaignPersistenceError("leads", "select", leadError);
 
   const leads = (leadRows ?? []) as { id: string; full_name: string }[];
   if (leads.length === 0) return [];
 
-  const { data: quoteRows, error: quoteError } = await client
-    .from("lead_quotes")
-    .select("id, reference, lead_id, status, total_lkr, deposit_lkr, discount_amount, room_preference, valid_until, created_at")
-    .in("lead_id", leads.map((l) => l.id))
-    .order("created_at", { ascending: false });
+  const { data: quoteRows, error: quoteError } = await fetchRowsByIds<{
+    id: string;
+    reference: string;
+    lead_id: string;
+    status: string;
+    total_lkr: number;
+    deposit_lkr: number;
+    discount_amount: number;
+    room_preference: string;
+    valid_until: string;
+    created_at: string;
+  }>(leads.map((l) => l.id), (part, from, to) =>
+    client
+      .from("lead_quotes")
+      .select("id, reference, lead_id, status, total_lkr, deposit_lkr, discount_amount, room_preference, valid_until, created_at")
+      .in("lead_id", part)
+      .order("id")
+      .range(from, to),
+  );
   if (quoteError) throw new CampaignPersistenceError("lead_quotes", "select", quoteError);
 
   const nameByLeadId = new Map(leads.map((l) => [l.id, l.full_name]));
-  return (quoteRows ?? []).map((row) => ({
+  // Sorted here because the parts above come back one at a time.
+  return (quoteRows ?? []).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((row) => ({
     id: row.id,
     reference: row.reference,
     leadId: row.lead_id,
@@ -450,13 +499,29 @@ export interface CampaignBookingRow {
 
 /** A campaign's attributed bookings, for its own Bookings tab. */
 export async function listCampaignBookings(client: Db, campaignId: string): Promise<CampaignBookingRow[]> {
-  const { data, error } = await client
-    .from("departure_group_bookings")
-    .select(
-      "id, departure_group_id, booking_reference, primary_contact_name, booking_status, total_booking_value, amount_paid, attribution_type",
-    )
-    .eq("campaign_id", campaignId)
-    .order("created_at", { ascending: false });
+  const { data, error } = await fetchAllRows<
+    {
+      id: string;
+      departure_group_id: string;
+      booking_reference: string;
+      primary_contact_name: string;
+      booking_status: string;
+      total_booking_value: number;
+      amount_paid: number;
+      attribution_type: string;
+    },
+    unknown
+  >((from, to) =>
+    client
+      .from("departure_group_bookings")
+      .select(
+        "id, departure_group_id, booking_reference, primary_contact_name, booking_status, total_booking_value, amount_paid, attribution_type",
+      )
+      .eq("campaign_id", campaignId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
   if (error) throw new CampaignPersistenceError("departure_group_bookings", "select", error);
   return (data ?? []).map((row) => ({
     id: row.id,
@@ -687,13 +752,11 @@ export async function listCampaignTouchpoints(
   campaignId: string,
   touchType?: TouchType,
 ): Promise<CampaignTouchpointRow[]> {
-  let query = client
-    .from("campaign_touchpoints")
-    .select("*")
-    .eq("campaign_id", campaignId)
-    .order("occurred_at", { ascending: false });
-  if (touchType) query = query.eq("touch_type", touchType);
-  const { data, error } = await query;
+  const { data, error } = await fetchAllRows<CampaignTouchpointRow, unknown>((from, to) => {
+    let query = client.from("campaign_touchpoints").select("*").eq("campaign_id", campaignId);
+    if (touchType) query = query.eq("touch_type", touchType);
+    return query.order("occurred_at", { ascending: false }).order("id").range(from, to);
+  });
   if (error) throw new CampaignPersistenceError("campaign_touchpoints", "select", error);
   return (data ?? []) as CampaignTouchpointRow[];
 }
@@ -808,8 +871,17 @@ export async function listCampaignChannelsWithMetrics(client: Db, campaignId: st
   if (channels.length === 0) return [];
 
   const [touchpointsResult, spendResult] = await Promise.all([
-    client.from("campaign_touchpoints").select("channel, lead_id").eq("campaign_id", campaignId),
-    client.from("campaign_spend_entries").select("amount, note").eq("campaign_id", campaignId),
+    fetchAllRows<{ channel: string | null; lead_id: string | null }, unknown>((from, to) =>
+      client.from("campaign_touchpoints").select("channel, lead_id").eq("campaign_id", campaignId).order("id").range(from, to),
+    ),
+    fetchAllRows<ChannelSpendEntry, unknown>((from, to) =>
+      client
+        .from("campaign_spend_entries")
+        .select("amount, note, source, external_id")
+        .eq("campaign_id", campaignId)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   if (touchpointsResult.error) throw new CampaignPersistenceError("campaign_touchpoints", "select", touchpointsResult.error);
   if (spendResult.error) throw new CampaignPersistenceError("campaign_spend_entries", "select", spendResult.error);
@@ -825,22 +897,15 @@ export async function listCampaignChannelsWithMetrics(client: Db, campaignId: st
   const allLeadIds = [...new Set([...leadIdsByChannel.values()].flatMap((s) => [...s]))];
   const stageByLeadId = new Map<string, string>();
   if (allLeadIds.length > 0) {
-    const { data: leadRows, error: leadError } = await client.from("leads").select("id, stage").in("id", allLeadIds);
+    const { data: leadRows, error: leadError } = await fetchRowsByIds<{ id: string; stage: string }>(allLeadIds, (part, from, to) =>
+      client.from("leads").select("id, stage").in("id", part).order("id").range(from, to),
+    );
     if (leadError) throw new CampaignPersistenceError("leads", "select", leadError);
     for (const row of (leadRows ?? []) as { id: string; stage: string }[]) stageByLeadId.set(row.id, row.stage);
   }
   const QUALIFIED_STAGES = new Set(["QUALIFIED", "PROPOSAL_SENT", "NEGOTIATION", "DEPOSIT_PENDING", "BOOKED"]);
 
-  // Spend is only attributed per channel when its note starts with "[CHANNEL] " —
-  // there's no channel column on campaign_spend_entries (it's campaign-wide by
-  // design, see the V1 plan), so unattributed spend is simply left out of every
-  // channel's own total rather than guessed at.
-  const spendByChannel = new Map<string, number>();
-  for (const row of (spendResult.data ?? []) as { amount: number; note: string | null }[]) {
-    const match = row.note?.match(/^\[(\w+)\]/);
-    if (!match) continue;
-    spendByChannel.set(match[1], (spendByChannel.get(match[1]) ?? 0) + Number(row.amount));
-  }
+  const spendByChannelId = attributeSpendToChannels(channels, spendResult.data ?? []);
 
   return channels.map((channel) => {
     const leadIds = leadIdsByChannel.get(channel.channel) ?? new Set<string>();
@@ -857,7 +922,7 @@ export async function listCampaignChannelsWithMetrics(client: Db, campaignId: st
         leadCount: leadIds.size,
         qualifiedLeadCount: qualified,
         bookingCount: booked,
-        spend: spendByChannel.get(channel.channel) ?? 0,
+        spend: spendByChannelId.get(channel.id) ?? 0,
       },
     } satisfies CampaignChannelWithMetrics;
   });
@@ -990,10 +1055,16 @@ export async function getCampaignAudienceEligibility(client: Db, campaignId: str
   const table = resolved.subjectType === "LEAD" ? "leads" : "pilgrims";
   const nameCol = "full_name";
   const contactCol = resolved.subjectType === "LEAD" ? "mobile" : "whatsapp_number";
-  const { data: subjectRows, error: subjectError } = await client
-    .from(table)
-    .select(`id, ${nameCol}, ${contactCol}, do_not_contact, contactable_channels`)
-    .in("id", resolved.subjectIds);
+  const { data: subjectRows, error: subjectError } = await fetchRowsByIds<Record<string, unknown>>(
+    resolved.subjectIds,
+    (part, from, to) =>
+      client
+        .from(table)
+        .select(`id, ${nameCol}, ${contactCol}, do_not_contact, contactable_channels`)
+        .in("id", part)
+        .order("id")
+        .range(from, to) as unknown as PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown }>,
+  );
   if (subjectError) throw new CampaignPersistenceError(table, "select", subjectError);
 
   // "Already booked this departure" — only meaningful when the campaign
@@ -1002,30 +1073,43 @@ export async function getCampaignAudienceEligibility(client: Db, campaignId: str
   const alreadyBookedIds = new Set<string>();
   if (campaignRow.linked_departure_group_id) {
     if (resolved.subjectType === "LEAD") {
-      const { data: bookedLeads, error: bookedError } = await client
-        .from("leads")
-        .select("id, booking_id")
-        .in("id", resolved.subjectIds)
-        .not("booking_id", "is", null);
+      const { data: bookedLeads, error: bookedError } = await fetchRowsByIds<{ id: string; booking_id: string }>(
+        resolved.subjectIds,
+        (part, from, to) =>
+          client.from("leads").select("id, booking_id").in("id", part).not("booking_id", "is", null).order("id").range(from, to),
+      );
       if (bookedError) throw new CampaignPersistenceError("leads", "select", bookedError);
       const bookingIds = ((bookedLeads ?? []) as { id: string; booking_id: string }[]).map((r) => r.booking_id);
       if (bookingIds.length > 0) {
-        const { data: bookingsInGroup } = await client
-          .from("departure_group_bookings")
-          .select("id")
-          .in("id", bookingIds)
-          .eq("departure_group_id", campaignRow.linked_departure_group_id);
+        const { data: bookingsInGroup, error: groupError } = await fetchRowsByIds<{ id: string }>(bookingIds, (part, from, to) =>
+          client
+            .from("departure_group_bookings")
+            .select("id")
+            .in("id", part)
+            .eq("departure_group_id", campaignRow.linked_departure_group_id)
+            .order("id")
+            .range(from, to),
+        );
+        if (groupError) throw new CampaignPersistenceError("departure_group_bookings", "select", groupError);
         const bookingIdsInGroup = new Set(((bookingsInGroup ?? []) as { id: string }[]).map((r) => r.id));
         for (const row of (bookedLeads ?? []) as { id: string; booking_id: string }[]) {
           if (bookingIdsInGroup.has(row.booking_id)) alreadyBookedIds.add(row.id);
         }
       }
     } else {
-      const { data: pilgrimsInGroup } = await client
-        .from("departure_group_pilgrims")
-        .select("pilgrim_id")
-        .eq("departure_group_id", campaignRow.linked_departure_group_id)
-        .in("pilgrim_id", resolved.subjectIds);
+      const { data: pilgrimsInGroup, error: groupError } = await fetchRowsByIds<{ pilgrim_id: string }>(
+        resolved.subjectIds,
+        (part, from, to) =>
+          client
+            .from("departure_group_pilgrims")
+            .select("pilgrim_id")
+            .eq("departure_group_id", campaignRow.linked_departure_group_id)
+            .in("pilgrim_id", part)
+            .order("id")
+            .range(from, to),
+      );
+      // An unread exclusion list would count people as eligible who must not be messaged.
+      if (groupError) throw new CampaignPersistenceError("departure_group_pilgrims", "select", groupError);
       for (const row of (pilgrimsInGroup ?? []) as { pilgrim_id: string }[]) alreadyBookedIds.add(row.pilgrim_id);
     }
   }
@@ -1036,12 +1120,17 @@ export async function getCampaignAudienceEligibility(client: Db, campaignId: str
   const recentTouchIds = new Set<string>();
   if (resolved.subjectType === "LEAD") {
     const since = new Date(Date.now() - RECENT_TOUCH_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
-    const { data: recentTouches } = await client
-      .from("campaign_touchpoints")
-      .select("lead_id")
-      .neq("campaign_id", campaignId)
-      .in("lead_id", resolved.subjectIds)
-      .gte("occurred_at", since);
+    const { data: recentTouches, error: touchError } = await fetchRowsByIds<{ lead_id: string }>(resolved.subjectIds, (part, from, to) =>
+      client
+        .from("campaign_touchpoints")
+        .select("lead_id")
+        .neq("campaign_id", campaignId)
+        .in("lead_id", part)
+        .gte("occurred_at", since)
+        .order("id")
+        .range(from, to),
+    );
+    if (touchError) throw new CampaignPersistenceError("campaign_touchpoints", "select", touchError);
     for (const row of (recentTouches ?? []) as { lead_id: string }[]) recentTouchIds.add(row.lead_id);
   }
 
@@ -1183,21 +1272,27 @@ export async function getCampaignWeightedAttribution(
   campaignId: string,
   halfLifeDays = 7,
 ): Promise<WeightedAttributionRow[]> {
-  const { data: touchRows, error: touchError } = await client
-    .from("campaign_touchpoints")
-    .select("booking_id, channel, occurred_at")
-    .eq("campaign_id", campaignId)
-    .not("booking_id", "is", null);
+  const { data: touchRows, error: touchError } = await fetchAllRows<{ booking_id: string; channel: string | null; occurred_at: string }, unknown>(
+    (from, to) =>
+      client
+        .from("campaign_touchpoints")
+        .select("booking_id, channel, occurred_at")
+        .eq("campaign_id", campaignId)
+        .not("booking_id", "is", null)
+        .order("id")
+        .range(from, to),
+  );
   if (touchError) throw new CampaignPersistenceError("campaign_touchpoints", "select", touchError);
 
   const touches = (touchRows ?? []) as { booking_id: string; channel: string | null; occurred_at: string }[];
   if (touches.length === 0) return [];
 
   const bookingIds = [...new Set(touches.map((t) => t.booking_id))];
-  const { data: bookingRows, error: bookingError } = await client
-    .from("departure_group_bookings")
-    .select("id, amount_paid, created_at, booking_status")
-    .in("id", bookingIds);
+  const { data: bookingRows, error: bookingError } = await fetchRowsByIds<{ id: string; amount_paid: number; created_at: string; booking_status: string }>(
+    bookingIds,
+    (part, from, to) =>
+      client.from("departure_group_bookings").select("id, amount_paid, created_at, booking_status").in("id", part).order("id").range(from, to),
+  );
   if (bookingError) throw new CampaignPersistenceError("departure_group_bookings", "select", bookingError);
 
   const bookingById = new Map(

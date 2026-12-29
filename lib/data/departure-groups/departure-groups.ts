@@ -15,10 +15,12 @@
  *     leaves this module.
  */
 
+import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
 import { colomboDayKey } from "@/lib/date";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
 import { verifyStoredTravellerFile, TRAVELLER_FILE_BUCKET } from "@/lib/data/departure-groups/departure-groups-uploads";
 import {
@@ -68,6 +70,7 @@ import {
   setBookingPayerInStore,
   updateBookingContactInStore,
   validateBookingRequest,
+  SALES_TRAIL_ACTIONS,
   type AddTravellerRelationshipInput,
   type AddTravellerRelationshipOutcome,
   type CancelBookingInput,
@@ -235,6 +238,7 @@ import {
 import {
   AUTO_SOURCE_HINTS,
   deriveReadinessStatuses,
+  hasRoomForEveryStay,
   updateReadinessItemInStore,
   type UpdateReadinessItemInput,
   type UpdateReadinessItemOutcome,
@@ -257,6 +261,7 @@ import {
   concurrencyConflictMessage,
   DeparturePartialWriteError,
   emptyStore,
+  loadSalesTrail,
   loadStore,
   persistStore,
   persistStoreAtomic,
@@ -343,6 +348,7 @@ const MUTABLE_COLLECTIONS = [
   "pilgrimDocuments",
   "pilgrimCharges",
   "pilgrimDeviations",
+  "travellerRelationships",
   "readinessItems",
   "tasks",
 ] as const;
@@ -353,6 +359,8 @@ const MUTABLE_COLLECTIONS = [
  * Flights and transports are here because the derived readiness items read them
  * — the list's readiness badge is now computed from the same rows the detail
  * page shows, rather than from a checklist that could disagree with both.
+ * Room assignments and deviations are here for the same reason: rooming and
+ * unarranged customisations count on the detail page, so they count here.
  */
 const LIST_COLLECTIONS = [
   "groups",
@@ -360,7 +368,10 @@ const LIST_COLLECTIONS = [
   "pricing",
   "readinessItems",
   "pilgrims",
+  "pilgrimDeviations",
   "accommodations",
+  "rooms",
+  "roomAssignments",
   "transports",
   "flights",
   "bookings",
@@ -677,6 +688,7 @@ export async function mutate<T extends { ok: boolean }>(
     includeArchived: true,
     agencyId: actor.agencyId ?? undefined,
   });
+  await loadSalesTrail(supabase, store, SALES_TRAIL_ACTIONS);
   const before = snapshotStore(store);
 
   // A signed-in person's write, as opposed to the agent or a cron sweep (which
@@ -1443,9 +1455,7 @@ export function buildBlockers(
     });
   }
 
-  const assigned = pilgrims.filter(
-    (p) => p.room_assignment_status !== "UNASSIGNED",
-  ).length;
+  const assigned = pilgrims.filter((p) => hasRoomForEveryStay(store, p)).length;
   if (pilgrims.length > 0 && assigned < pilgrims.length) {
     blockers.push({
       id: "rooming-incomplete",
@@ -1645,7 +1655,7 @@ export const listGroupBranches = cache(async (): Promise<string[]> => {
 export const listMoveTargetGroups = cache(
   async (excludeGroupId: string): Promise<MoveTargetGroupOption[]> => {
     const data = await loadStore(await db(), {
-      only: ["groups", "snapshots"],
+      only: ["groups", "snapshots", "pricing"],
     });
 
     return data.groups
@@ -1659,7 +1669,11 @@ export const listMoveTargetGroups = cache(
       )
       .map((row) => {
         const snapshot = snapshotFor(row.id, data);
-        const pricing = snapshot?.pricing_snapshot;
+        // The group's own live prices, the same ones its bookings are sold at.
+        const pricing = groupPrice(
+          data.pricing.find((p) => p.departure_group_id === row.id),
+          snapshot?.pricing_snapshot,
+        );
 
         return {
           id: row.id,
@@ -1674,12 +1688,12 @@ export const listMoveTargetGroups = cache(
           capacity: row.capacity,
           availableSeats: row.available_seats,
           waitlistEnabled: row.waitlist_enabled,
-          currency: pricing?.currency ?? "LKR",
+          currency: pricing.currency,
           priceByRoomType: {
-            QUAD: pricing?.quad_price ?? null,
-            TRIPLE: pricing?.triple_price ?? null,
-            DOUBLE: pricing?.double_price ?? null,
-            SINGLE: pricing?.single_price ?? null,
+            QUAD: pricing.quadPrice,
+            TRIPLE: pricing.triplePrice,
+            DOUBLE: pricing.doublePrice,
+            SINGLE: pricing.singlePrice,
             OTHER: null,
           },
         };
@@ -2835,7 +2849,7 @@ export async function createGroupBooking(
   // module with profiles for a booking that was never going to succeed.
   let groupQuery = supabase
     .from("departure_groups")
-    .select("group_name, group_status, sales_status, available_seats, waitlist_enabled")
+    .select("group_name, group_code, group_status, sales_status, available_seats, waitlist_enabled")
     .eq("id", input.departureGroupId);
   if (options?.agencyId) groupQuery = groupQuery.eq("agency_id", options.agencyId);
   const { data: groupRow, error: groupError } = await groupQuery.maybeSingle();
@@ -2877,9 +2891,11 @@ export async function createGroupBooking(
     resolvedTravellers.push({ ...traveller, fullName, pilgrimPersonId });
   }
 
+  const takenReferences = await loadTakenReferences(supabase, groupRow.group_code, options?.agencyId);
   const outcome = await mutate(
     [input.departureGroupId],
-    (data, actor) => createGroupBookingInStore(data, { ...input, travellers: resolvedTravellers }, actor),
+    (data, actor) =>
+      createGroupBookingInStore(data, { ...input, travellers: resolvedTravellers }, actor, undefined, takenReferences),
     { ...options, atomic: true },
   );
 
@@ -2888,15 +2904,42 @@ export async function createGroupBooking(
     // Finance's booking-grain schedule is a separate projection from the
     // per-traveller Pilgrims schedule. Ensure it exists before the booking is
     // visible to payment plans, receivables and reminders.
-    const { ensureBookingPaymentMilestones, recordOpeningBalance } = await import("@/lib/data/finance/finance-repository");
-    await ensureBookingPaymentMilestones(supabase, outcome.result.bookingId);
-    await recordOpeningBalance(supabase, outcome.result.bookingId, {
-      id: options?.actor?.id ?? null,
-      name: options?.actor?.name ?? "System",
-    });
+    // The booking is already saved here, so a failure is logged, not thrown: an
+    // error message would tell the person to add the same booking again.
+    try {
+      const { ensureBookingPaymentMilestones, recordOpeningBalance } = await import("@/lib/data/finance/finance-repository");
+      await ensureBookingPaymentMilestones(supabase, outcome.result.bookingId);
+      await recordOpeningBalance(supabase, outcome.result.bookingId, {
+        id: options?.actor?.id ?? null,
+        name: options?.actor?.name ?? "System",
+      });
+    } catch (error) {
+      console.error(
+        `[departure-groups] Booking ${outcome.result.bookingId} was saved but its finance schedule or opening balance was not:`,
+        error,
+      );
+    }
   }
 
   return outcome;
+}
+
+/**
+ * Every reference in the agency that a new `${CODE}-BK###` could collide with.
+ * A booking moved to another group can keep its reference, so the group's own
+ * bookings do not show the numbers it has used.
+ */
+async function loadTakenReferences(supabase: Db, groupCode: string, agencyId?: string): Promise<string[]> {
+  const { data, error } = await fetchAllRows<{ booking_reference: string }, unknown>((from, to) => {
+    let query = supabase
+      .from("departure_group_bookings")
+      .select("booking_reference")
+      .ilike("booking_reference", `${groupCode}-BK%`);
+    if (agencyId) query = query.eq("agency_id", agencyId);
+    return query.order("id", { ascending: true }).range(from, to);
+  });
+  if (error) throw error;
+  return (data ?? []).map((row) => row.booking_reference);
 }
 
 /**
@@ -3391,11 +3434,23 @@ export function updateGroupBookingContact(
  * unit of work — the seats leaving one and arriving in the other have to be
  * written together or not at all.
  */
-export function moveBookingToGroup(
+export async function moveBookingToGroup(
   input: MoveBookingInput,
 ): Promise<MoveBookingOutcome> {
+  let takenReferences: string[] = [];
+  if (input.reissueReference) {
+    const supabase = await db();
+    const { data: target, error } = await supabase
+      .from("departure_groups")
+      .select("group_code")
+      .eq("id", input.toGroupId)
+      .maybeSingle();
+    if (error) throw error;
+    // A missing target is the mutator's own "no longer exists" error.
+    if (target) takenReferences = await loadTakenReferences(supabase, target.group_code as string);
+  }
   return mutate([input.fromGroupId, input.toGroupId], (data, actor) =>
-    moveBookingToGroupInStore(data, input, actor),
+    moveBookingToGroupInStore(data, input, actor, undefined, takenReferences),
   );
 }
 
@@ -3913,11 +3968,14 @@ export async function matchAndFileGroupTicket(
   const extension = stagingPath.split(".").pop() ?? "pdf";
 
   const matched: BulkTicketMatchResult["matched"] = [];
-  for (const pilgrimId of matchedPilgrimIds) {
+  const notFiled: string[] = [];
+  for (const pilgrimId of new Set(matchedPilgrimIds)) {
     const pilgrim = data.pilgrims.find((p) => p.id === pilgrimId);
     if (!pilgrim) continue;
 
-    const finalFileName = `ticket.${extension}`;
+    // A name of its own each time: a copy onto an existing file is refused, which
+    // used to lose every replacement ticket.
+    const finalFileName = `ticket-${randomUUID()}.${extension}`;
     const finalPath = `${actor.agencyId}/${departureGroupId}/${pilgrimId}/${finalFileName}`;
     // A copy, not a move — a single e-ticket sometimes covers several
     // travellers on one PNR, so the same staged file may be filed to more
@@ -3926,17 +3984,22 @@ export async function matchAndFileGroupTicket(
       .from("pilgrim-documents")
       .copy(stagingPath, finalPath);
     if (copyError) {
-      matched.push({ pilgrimId, fullName: pilgrim.full_name_snapshot, issues: [] });
+      notFiled.push(pilgrim.full_name_snapshot);
       continue;
     }
 
-    await mutate([departureGroupId], (data2, actor2) =>
+    const recorded = await mutate([departureGroupId], (data2, actor2) =>
       recordTicketUploadInStore(
         data2,
         { departureGroupId, pilgrimId, filePath: finalPath, fileName: finalFileName },
         actor2,
       ),
     );
+    if (!recorded.ok) {
+      await supabase.storage.from("pilgrim-documents").remove([finalPath]);
+      notFiled.push(pilgrim.full_name_snapshot);
+      continue;
+    }
 
     let reviewIssues: AiReviewIssue[];
     let reviewExtracted: Record<string, string>;
@@ -4010,6 +4073,20 @@ export async function matchAndFileGroupTicket(
     }
 
     matched.push({ pilgrimId, fullName: pilgrim.full_name_snapshot, issues: reviewIssues });
+  }
+
+  // The staged original is the only copy of a ticket that could not be filed,
+  // so it is kept until every match has its own.
+  if (notFiled.length > 0) {
+    const filed = matched.map((m) => m.fullName);
+    return {
+      ok: false,
+      matched,
+      unmatchedNames,
+      error: `The ticket could not be saved for ${notFiled.join(", ")}. Try again, or use Upload Ticket on their row.${
+        filed.length > 0 ? ` It was saved for ${filed.join(", ")}.` : ""
+      }`,
+    };
   }
 
   // The staged original is never left behind once every match has been

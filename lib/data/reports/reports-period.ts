@@ -11,24 +11,9 @@
  * against Ramadan Umrah.
  */
 
-import {
-  addDays,
-  addMonths,
-  addYears,
-  differenceInCalendarDays,
-  endOfDay,
-  endOfMonth,
-  endOfQuarter,
-  endOfWeek,
-  startOfDay,
-  startOfMonth,
-  startOfQuarter,
-  startOfWeek,
-  startOfYear,
-  subMonths,
-  subQuarters,
-} from "date-fns";
+import { addMonths } from "date-fns";
 
+import { colomboDayKey } from "@/lib/date";
 import type { ComparisonMode, ReportPeriod, ResolvedPeriod } from "@/app/(main)/reports/types";
 
 const PERIOD_LABELS: Record<ReportPeriod, string> = {
@@ -46,58 +31,79 @@ export function periodLabel(period: ReportPeriod): string {
   return PERIOD_LABELS[period];
 }
 
-/** Resolves the active period into an inclusive `[fromIso, toIso)` window. */
+/*
+ * Every boundary is a Colombo calendar boundary, whatever zone the server runs in. A "wall" date is a `Date` whose UTC fields read as the
+ * Colombo clock, so plain UTC arithmetic works on it; Sri Lanka has no daylight saving, so the offset is constant.
+ */
+const COLOMBO_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function toColomboWall(instant: Date | string): Date {
+  return new Date(new Date(instant).getTime() + COLOMBO_OFFSET_MS);
+}
+
+/** The instant at which the given Colombo day begins. Month and day may overflow, as in `Date.UTC`. */
+export function colomboDayStart(year: number, month: number, day: number): Date {
+  return new Date(Date.UTC(year, month, day) - COLOMBO_OFFSET_MS);
+}
+
+/** From the start of the first day to the last millisecond before `next` begins. */
+function range(from: Date, next: Date, label: string): ResolvedPeriod {
+  return { fromIso: from.toISOString(), toIso: new Date(next.getTime() - 1).toISOString(), label };
+}
+
+/** Resolves the active period into an inclusive `[fromIso, toIso]` window of Colombo days. */
 export function resolvePeriod(
   period: ReportPeriod,
   customFrom: string | null,
   customTo: string | null,
   nowIso: string,
 ): ResolvedPeriod {
-  const now = new Date(nowIso);
+  const wall = toColomboWall(nowIso);
+  const y = wall.getUTCFullYear();
+  const m = wall.getUTCMonth();
+  const d = wall.getUTCDate();
+  const monday = d - ((wall.getUTCDay() + 6) % 7);
+  const quarter = m - (m % 3);
+  const tomorrow = colomboDayStart(y, m, d + 1);
+  const thisMonth = () => range(colomboDayStart(y, m, 1), tomorrow, "This Month");
+  const dayOf = (value: string) => {
+    const [year, month, day] = colomboDayKey(value).split("-").map(Number);
+    return { year, month: month - 1, day };
+  };
 
   switch (period) {
     case "TODAY":
-      return { fromIso: startOfDay(now).toISOString(), toIso: endOfDay(now).toISOString(), label: "Today" };
+      return range(colomboDayStart(y, m, d), tomorrow, "Today");
     case "THIS_WEEK":
-      return {
-        fromIso: startOfWeek(now, { weekStartsOn: 1 }).toISOString(),
-        toIso: endOfWeek(now, { weekStartsOn: 1 }).toISOString(),
-        label: "This Week",
-      };
+      return range(colomboDayStart(y, m, monday), colomboDayStart(y, m, monday + 7), "This Week");
     case "THIS_MONTH":
-      return { fromIso: startOfMonth(now).toISOString(), toIso: endOfDay(now).toISOString(), label: "This Month" };
+      return thisMonth();
     case "THIS_QUARTER":
-      return {
-        fromIso: startOfQuarter(now).toISOString(),
-        toIso: endOfDay(now).toISOString(),
-        label: "This Quarter",
-      };
+      return range(colomboDayStart(y, quarter, 1), tomorrow, "This Quarter");
     case "THIS_YEAR":
-      return { fromIso: startOfYear(now).toISOString(), toIso: endOfDay(now).toISOString(), label: "This Year" };
-    case "LAST_MONTH": {
-      const lastMonth = subMonths(now, 1);
-      return {
-        fromIso: startOfMonth(lastMonth).toISOString(),
-        toIso: endOfMonth(lastMonth).toISOString(),
-        label: "Last Month",
-      };
-    }
-    case "LAST_QUARTER": {
-      const lastQuarter = subQuarters(now, 1);
-      return {
-        fromIso: startOfQuarter(lastQuarter).toISOString(),
-        toIso: endOfQuarter(lastQuarter).toISOString(),
-        label: "Last Quarter",
-      };
-    }
+      return range(colomboDayStart(y, 0, 1), tomorrow, "This Year");
+    case "LAST_MONTH":
+      return range(colomboDayStart(y, m - 1, 1), colomboDayStart(y, m, 1), "Last Month");
+    case "LAST_QUARTER":
+      return range(colomboDayStart(y, quarter - 3, 1), colomboDayStart(y, quarter, 1), "Last Quarter");
     case "CUSTOM": {
-      const from = customFrom ? startOfDay(new Date(customFrom)) : startOfMonth(now);
-      const to = customTo ? endOfDay(new Date(customTo)) : endOfDay(now);
-      return { fromIso: from.toISOString(), toIso: to.toISOString(), label: "Custom Range" };
+      const from = customFrom ? dayOf(customFrom) : { year: y, month: m, day: 1 };
+      const to = customTo ? dayOf(customTo) : { year: y, month: m, day: d };
+      return range(colomboDayStart(from.year, from.month, from.day), colomboDayStart(to.year, to.month, to.day + 1), "Custom Range");
     }
     default:
-      return { fromIso: startOfMonth(now).toISOString(), toIso: endOfDay(now).toISOString(), label: "This Month" };
+      return thisMonth();
   }
+}
+
+/** Same Colombo wall time one year earlier; 29 February becomes 28 February. */
+function yearBefore(iso: string): string {
+  const wall = toColomboWall(iso);
+  const month = wall.getUTCMonth();
+  wall.setUTCFullYear(wall.getUTCFullYear() - 1);
+  if (wall.getUTCMonth() !== month) wall.setUTCDate(0);
+  return new Date(wall.getTime() - COLOMBO_OFFSET_MS).toISOString();
 }
 
 /**
@@ -110,27 +116,16 @@ export function resolveComparison(
 ): (ResolvedPeriod & { label: string }) | null {
   if (mode === "NONE") return null;
 
-  const from = new Date(resolved.fromIso);
-  const to = new Date(resolved.toIso);
-
   if (mode === "SAME_PERIOD_LAST_YEAR") {
-    return {
-      fromIso: addYears(from, -1).toISOString(),
-      toIso: addYears(to, -1).toISOString(),
-      label: "Same Period Last Year",
-    };
+    return { fromIso: yearBefore(resolved.fromIso), toIso: yearBefore(resolved.toIso), label: "Same Period Last Year" };
   }
 
-  // PREVIOUS_PERIOD: shift the whole window back by its own length, so a
+  // PREVIOUS_PERIOD: shift the whole window back by its own number of days, so a
   // partial "This Month" never gets compared against a full prior month.
-  const lengthDays = Math.max(differenceInCalendarDays(to, from), 0);
-  const previousTo = addDays(from, -1);
-  const previousFrom = addDays(previousTo, -lengthDays);
-  return {
-    fromIso: startOfDay(previousFrom).toISOString(),
-    toIso: endOfDay(previousTo).toISOString(),
-    label: "Previous Period",
-  };
+  const from = new Date(resolved.fromIso).getTime();
+  const dayNumber = (iso: string) => Math.floor(toColomboWall(iso).getTime() / DAY_MS);
+  const days = Math.max(dayNumber(resolved.toIso) - dayNumber(resolved.fromIso), 0) + 1;
+  return range(new Date(from - days * DAY_MS), new Date(from), "Previous Period");
 }
 
 /** `+14%` / `−8%` / `—` when the baseline is zero or comparison is off. */

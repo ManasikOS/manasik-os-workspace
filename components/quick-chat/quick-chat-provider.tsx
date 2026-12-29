@@ -12,6 +12,7 @@ import { QuickChatPanel, type QuickChatPanelState } from "@/components/quick-cha
 import { useQuickChatLive } from "@/components/quick-chat/use-quick-chat-live";
 import { stageQuickChatAttachment } from "@/components/quick-chat/stage-attachment";
 import { toast } from "@/components/ui/toast";
+import { settleAction } from "@/lib/inbox/settle-action";
 import { canSendQuickChat, type QuickChatAttachmentState } from "@/lib/inbox/quick-chat/attachment";
 import { popupTakesSendButtons, type QuickChatSendMode } from "@/lib/inbox/quick-chat/access";
 import { countUnreadInbound, latestMessageTime } from "@/lib/inbox/quick-chat/live";
@@ -27,6 +28,8 @@ import type { QuickChatMessage } from "@/lib/inbox/quick-chat/thread";
 interface Session {
   /** Changes on every open request, so a slow answer for an earlier request is ignored. */
   id: number;
+  /** Changes only when another chat is opened or the popup closes, not on a re-check of the same one. */
+  chat: number;
   detail: OpenQuickChatDetail;
 }
 
@@ -52,6 +55,11 @@ export function QuickChatProvider({
   const [sending, setSending] = useState(false);
   const sessionId = useRef(0);
   const sendKey = useRef<string | null>(null);
+  // Anything that answers late compares against this, so one customer's messages never land in another's chat.
+  const chatRef = useRef(0);
+  // The conversation being watched. It is kept while the screen is worked out again (the state briefly has no conversation), so the
+  // subscription is not torn down and re-made on every re-check, which would trigger another re-check.
+  const [watchedId, setWatchedId] = useState<string | null>(null);
   // The page's file, staged for the open conversation. `attachmentDone` is set once it was sent or removed, so a re-check of the screen
   // never stages (and could never send) the same file again.
   const [attachment, setAttachmentState] = useState<QuickChatAttachmentState>({ status: "none" });
@@ -78,9 +86,9 @@ export function QuickChatProvider({
     return () => setQuickChatAvailable(false);
   }, [enabled, sendMode]);
 
-  const loadThread = useCallback(async (conversationId: string) => {
-    const result = await loadQuickChatThreadAction({ conversationId });
-    if (result.ok) setMessages(result.messages);
+  const loadThread = useCallback(async (conversationId: string, chat: number) => {
+    const result = await settleAction(() => loadQuickChatThreadAction({ conversationId }));
+    if (result.ok && chat === chatRef.current) setMessages(result.messages);
     return result.ok;
   }, []);
 
@@ -88,11 +96,11 @@ export function QuickChatProvider({
    * The newest messages of the open conversation, one read at a time. Signals that arrive while a read runs fold into one follow-up
    * (the Inbox's own single-flight rule), so an older snapshot can never overwrite a newer delivery status.
    */
-  const threadRunner = useRef<ReturnType<typeof createSingleFlightRunner<string>> | null>(null);
+  const threadRunner = useRef<ReturnType<typeof createSingleFlightRunner<{ conversationId: string; chat: number }>> | null>(null);
   useEffect(() => {
-    threadRunner.current = createSingleFlightRunner<string>(
-      async (conversationId) => {
-        await loadThread(conversationId);
+    threadRunner.current = createSingleFlightRunner<{ conversationId: string; chat: number }>(
+      async ({ conversationId, chat }) => {
+        await loadThread(conversationId, chat);
       },
       (_queued, incoming) => incoming,
     );
@@ -111,16 +119,20 @@ export function QuickChatProvider({
   const start = useCallback(
     async (detail: OpenQuickChatDetail, options?: { keepDraft?: boolean }) => {
       const id = ++sessionId.current;
-      sendKey.current = null;
       if (!options?.keepDraft) {
         // A different chat: nothing about the previous one has been seen or marked read yet.
+        chatRef.current += 1;
+        sendKey.current = null;
+        setSending(false);
+        setWatchedId(null);
         markedReadThrough.current = null;
         setSeenAt(null);
         stageRun.current += 1;
         markAttachmentDone(false);
         setAttachment({ status: "none" });
       }
-      setSession({ id, detail });
+      const chat = chatRef.current;
+      setSession({ id, chat, detail });
       setMinimised(false);
       // A re-check keeps what is on screen, so the thread does not blink while the screen is worked out again.
       if (!options?.keepDraft) {
@@ -129,7 +141,7 @@ export function QuickChatProvider({
       }
       setState({ phase: "resolving" });
 
-      const resolved = await resolveQuickChatTargetAction({ channel: detail.channel, to: detail.to });
+      const resolved = await settleAction(() => resolveQuickChatTargetAction({ channel: detail.channel, to: detail.to }));
       if (id !== sessionId.current) return;
       if (!resolved.ok) {
         setState({ phase: "error", message: resolved.error });
@@ -151,14 +163,14 @@ export function QuickChatProvider({
             void stage(target.conversationId, detail.attachment);
           }
         }
-        const loaded = await loadThread(target.conversationId);
+        const loaded = await loadThread(target.conversationId, chat);
         if (id === sessionId.current && !loaded) {
           setState({ phase: "error", message: "The messages could not be loaded. Please try again." });
         }
         return;
       }
       setState({ phase: "unavailable", target, digits: resolved.digits });
-      if (target.conversationId) void loadThread(target.conversationId);
+      if (target.conversationId) void loadThread(target.conversationId, chat);
     },
     [loadThread, markAttachmentDone, sendMode, setAttachment, stage],
   );
@@ -180,25 +192,34 @@ export function QuickChatProvider({
     // One key per attempt: a double click or a retry of the same text can never send twice.
     const key = sendKey.current ?? crypto.randomUUID();
     sendKey.current = key;
+    const { chat, detail } = session;
     setSending(true);
-    const result =
-      sendMode === "RECORD"
-        ? await sendQuickChatRecordMessageAction({ conversationId: state.conversationId, body, clientIdempotencyKey: key })
-        : await sendStaffMessage(state.conversationId, body, null, key, file);
-    setSending(false);
+    // A rejected call may still have reached the server, so the key is kept: pressing send again cannot send twice.
+    const result = await settleAction(
+      async () =>
+        sendMode === "RECORD"
+          ? await sendQuickChatRecordMessageAction({ conversationId: state.conversationId, body, clientIdempotencyKey: key })
+          : await sendStaffMessage(state.conversationId, body, null, key, file),
+      "The server did not answer. Press send again; the same message will not be sent twice.",
+    );
+    // Another chat may have been opened while this one was sending: only this chat's own screen is changed.
+    const stillOpen = chat === chatRef.current;
+    if (stillOpen) setSending(false);
     if (!result.ok) {
-      toast.add({ title: "Message not sent", description: result.error });
+      toast.add({ title: `Message to ${detail.contactName} not sent`, description: result.error });
       return;
     }
-    sendKey.current = null;
-    setDraft("");
-    if (file) {
-      markAttachmentDone(true);
-      setAttachment({ status: "none" });
+    if (stillOpen) {
+      sendKey.current = null;
+      setDraft("");
+      if (file) {
+        markAttachmentDone(true);
+        setAttachment({ status: "none" });
+      }
+      void loadThread(state.conversationId, chat);
     }
-    void loadThread(state.conversationId);
     try {
-      await session.detail.onSent?.({ conversationId: state.conversationId, messageId: result.messageId ?? null });
+      await detail.onSent?.({ conversationId: state.conversationId, messageId: result.messageId ?? null });
     } catch (cause) {
       console.error("Quick Chat onSent failed", cause instanceof Error ? cause.message : cause);
       toast.add({
@@ -220,9 +241,10 @@ export function QuickChatProvider({
   }, [markAttachmentDone, setAttachment]);
 
   const onTemplateSent = useCallback(
-    (conversationId: string) => {
+    (chat: number, conversationId: string) => {
+      if (chat !== chatRef.current) return;
       setState({ phase: "template-sent", conversationId });
-      void loadThread(conversationId);
+      void loadThread(conversationId, chat);
     },
     [loadThread],
   );
@@ -242,9 +264,6 @@ export function QuickChatProvider({
     state.phase === "template-sent" ||
     (state.phase === "unavailable" && state.target.kind === "NEEDS_TEMPLATE" && state.target.reason === "WINDOW_CLOSED");
 
-  // The conversation being watched. It is kept while the screen is worked out again (the state briefly has no conversation), so the
-  // subscription is not torn down and re-made on every re-check, which would trigger another re-check.
-  const [watchedId, setWatchedId] = useState<string | null>(null);
   if (conversationId && conversationId !== watchedId) setWatchedId(conversationId);
 
   const onLiveChange = useCallback(() => {
@@ -253,7 +272,7 @@ export function QuickChatProvider({
       void start(session.detail, { keepDraft: true });
       return;
     }
-    threadRunner.current?.submit(watchedId);
+    threadRunner.current?.submit({ conversationId: watchedId, chat: chatRef.current });
   }, [watchedId, session, start, waitingForCustomer]);
 
   useQuickChatLive({ agencyId, conversationId: session ? watchedId : null, onChange: onLiveChange });
@@ -268,7 +287,7 @@ export function QuickChatProvider({
     if (!session || minimised || !conversationId || sendMode === "RECORD") return;
     if (countUnreadInbound(messages, markedReadThrough.current) > 0) {
       markedReadThrough.current = latestMessageTime(messages);
-      void markConversationRead(conversationId);
+      void settleAction(() => markConversationRead(conversationId));
     }
   }, [messages, minimised, session, conversationId, sendMode]);
 
@@ -279,6 +298,9 @@ export function QuickChatProvider({
     setSeenAt(null);
     setWatchedId(null);
     sessionId.current += 1;
+    chatRef.current += 1;
+    sendKey.current = null;
+    setSending(false);
     stageRun.current += 1;
     markAttachmentDone(false);
     setAttachment({ status: "none" });
@@ -312,7 +334,7 @@ export function QuickChatProvider({
         setDraft(next);
       }}
       onSend={() => void send()}
-      onTemplateSent={onTemplateSent}
+      onTemplateSent={(sentConversationId) => onTemplateSent(session.chat, sentConversationId)}
       onRecheck={recheck}
       onToggleMinimised={() => setMinimised((value) => !value)}
       onClose={close}

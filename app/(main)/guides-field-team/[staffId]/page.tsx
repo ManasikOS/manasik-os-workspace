@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
-import { loadStaffProfile } from "@/lib/data/team/team-repository";
+import { loadActiveStaffByRole, loadStaffProfile } from "@/lib/data/team/team-repository";
 import {
   getGuideProfile,
   listActiveAssignedGroups,
@@ -35,12 +35,13 @@ export default async function GuideFieldTeamDetailPage({
   const staffProfile = await loadStaffProfile(supabase, staffId);
   if (!staffProfile) notFound();
 
-  const [guideProfile, briefings, handovers, checkins, assignedGroups] = await Promise.all([
+  const [guideProfile, briefings, handovers, checkins, assignedGroups, activeGuides] = await Promise.all([
     getGuideProfile(supabase, staffId),
     listBriefingsForGuide(supabase, staffId),
     listHandoversForGuide(supabase, staffId),
     listCheckinsForGuide(supabase, staffId),
     listActiveAssignedGroups(supabase, staffId),
+    canManageAny ? loadActiveStaffByRole(supabase, "GUIDE") : Promise.resolve([]),
   ]);
 
   return (
@@ -52,6 +53,7 @@ export default async function GuideFieldTeamDetailPage({
       handovers={handovers}
       checkins={checkins}
       assignedGroups={assignedGroups}
+      otherGuides={activeGuides.filter((guide) => guide.id !== staffId)}
       isOwnRecord={staffId === currentStaffId}
       canManage={canManageAny}
     />

@@ -3,6 +3,7 @@
  * fact rows — no Supabase import (same convention as `lib/data/reports/reports.ts`).
  */
 
+import { totalsByCurrency } from "@/lib/finance/currency-totals";
 import { AGING_BUCKETS, PAYMENT_METHOD_LABELS } from "@/lib/data/reports/reports-copy";
 import type { ReportBookingFact, ReportGroupFact, ReportMilestoneFact, ReportPaymentFact } from "@/lib/types/reports";
 
@@ -73,57 +74,45 @@ export function buildCollectionsSummary(
 export interface BreakdownRow {
   key: string;
   label: string;
+  currency: string;
   expected: number;
   collected: number;
 }
 
-export function buildCollectionsByBranch(bookings: ReportBookingFact[], payments: ReportPaymentFact[]): BreakdownRow[] {
-  return groupCollections(
-    bookings,
-    payments,
-    (b) => b.branch,
-    (p) => p.branch,
-  );
+function currencyOfGroups(groups: ReportGroupFact[]): (departureGroupId: string) => string {
+  const byGroup = new Map(groups.map((g) => [g.departure_group_id, g.currency ?? "LKR"]));
+  return (id) => byGroup.get(id) ?? "LKR";
+}
+
+/** One row per branch and currency: nothing here converts, so currencies are never added together. */
+export function buildCollectionsByBranch(
+  bookings: ReportBookingFact[],
+  payments: ReportPaymentFact[],
+  groups: ReportGroupFact[],
+): BreakdownRow[] {
+  const currencyOf = currencyOfGroups(groups);
+  const rows = new Map<string, BreakdownRow>();
+  const rowFor = (branch: string, currency: string) => {
+    const key = `${branch}:${currency}`;
+    const row = rows.get(key) ?? { key, label: branch || "—", currency, expected: 0, collected: 0 };
+    rows.set(key, row);
+    return row;
+  };
+  for (const b of bookings.filter(isLive)) rowFor(b.branch, currencyOf(b.departure_group_id)).expected += b.total_booking_value;
+  for (const p of payments) rowFor(p.branch, p.currency).collected += p.amount;
+  return Array.from(rows.values()).sort((a, b) => b.expected - a.expected);
 }
 
 export function buildCollectionsByMethod(payments: ReportPaymentFact[]): BreakdownRow[] {
-  const byMethod = new Map<string, number>();
-  for (const p of payments) byMethod.set(p.method, (byMethod.get(p.method) ?? 0) + p.amount);
-  return Array.from(byMethod.entries())
-    .map(([method, collected]) => ({
-      key: method,
-      label: PAYMENT_METHOD_LABELS[method] ?? method,
-      expected: 0,
-      collected,
-    }))
-    .sort((a, b) => b.collected - a.collected);
-}
-
-function groupCollections(
-  bookings: ReportBookingFact[],
-  payments: ReportPaymentFact[],
-  bookingKey: (b: ReportBookingFact) => string,
-  paymentKey: (p: ReportPaymentFact) => string,
-): BreakdownRow[] {
-  const expectedByKey = new Map<string, number>();
-  for (const b of bookings.filter(isLive)) {
-    const key = bookingKey(b);
-    expectedByKey.set(key, (expectedByKey.get(key) ?? 0) + b.total_booking_value);
-  }
-  const collectedByKey = new Map<string, number>();
+  const rows = new Map<string, BreakdownRow>();
   for (const p of payments) {
-    const key = paymentKey(p);
-    collectedByKey.set(key, (collectedByKey.get(key) ?? 0) + p.amount);
+    const key = `${p.method}:${p.currency}`;
+    const label = PAYMENT_METHOD_LABELS[p.method] ?? p.method;
+    const row = rows.get(key) ?? { key, label, currency: p.currency, expected: 0, collected: 0 };
+    row.collected += p.amount;
+    rows.set(key, row);
   }
-  const keys = new Set([...expectedByKey.keys(), ...collectedByKey.keys()]);
-  return Array.from(keys)
-    .map((key) => ({
-      key,
-      label: key || "—",
-      expected: expectedByKey.get(key) ?? 0,
-      collected: collectedByKey.get(key) ?? 0,
-    }))
-    .sort((a, b) => b.expected - a.expected);
+  return Array.from(rows.values()).sort((a, b) => b.collected - a.collected);
 }
 
 /* ── Receivables aging ────────────────────────────────────────────────────── */
@@ -131,7 +120,9 @@ function groupCollections(
 export interface AgingBucketRow {
   key: string;
   label: string;
+  /** All currencies added together: only for a single-currency view. Prefer `amountByCurrency`. */
   amount: number;
+  amountByCurrency: Record<string, number>;
   milestoneCount: number;
 }
 
@@ -143,7 +134,12 @@ function daysOverdue(dueAtIso: string | null, nowIso: string): number {
   return Math.floor((new Date(nowIso).getTime() - new Date(dueAtIso).getTime()) / (1000 * 60 * 60 * 24));
 }
 
-export function buildReceivablesAging(milestones: ReportMilestoneFact[], nowIso: string): AgingBucketRow[] {
+export function buildReceivablesAging(
+  milestones: ReportMilestoneFact[],
+  nowIso: string,
+  groups: ReportGroupFact[] = [],
+): AgingBucketRow[] {
+  const currencyOf = currencyOfGroups(groups);
   return AGING_BUCKETS.map((bucket) => {
     const matches = milestones.filter((m) => {
       const overdue = daysOverdue(m.due_at, nowIso);
@@ -153,6 +149,7 @@ export function buildReceivablesAging(milestones: ReportMilestoneFact[], nowIso:
       key: bucket.key,
       label: bucket.label,
       amount: sum(matches, (m) => m.outstanding_amount),
+      amountByCurrency: totalsByCurrency(matches, (m) => currencyOf(m.departure_group_id), (m) => m.outstanding_amount),
       milestoneCount: matches.length,
     };
   });

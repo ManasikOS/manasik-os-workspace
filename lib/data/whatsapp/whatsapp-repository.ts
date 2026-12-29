@@ -61,7 +61,8 @@ export async function resolveAgencyForPhoneNumberId(
     .from("whatsapp_integrations")
     .select("*")
     .eq("phone_number_id", phoneNumberId)
-    .eq("status", "CONNECTED")
+    // An unfunded or errored number can still receive: only a deliberate disconnect stops inbound messages being stored.
+    .neq("status", "DISCONNECTED")
     .maybeSingle();
 
   if (error) throw new WhatsAppPersistenceError("whatsapp_integrations", "select", error);
@@ -568,8 +569,17 @@ export async function claimJobs(db: Db, workerId: string, limit: number): Promis
   return (data ?? []) as AgentJobRow[];
 }
 
-export async function completeJob(db: Db, jobId: string): Promise<void> {
-  const { error } = await db.from("agent_jobs").update({ status: "DONE", locked_at: null, locked_by: null }).eq("id", jobId);
+/** `last_error` of a job whose worker vanished mid-run: what it did before that is unknown. */
+export const STALE_JOB_ERROR = "The worker running this job stopped before finishing it.";
+
+/** Only the worker still holding the job may finish it: after a stale-lock release it can belong to another worker. */
+export async function completeJob(db: Db, job: Pick<AgentJobRow, "id" | "locked_by">): Promise<void> {
+  const { error } = await db
+    .from("agent_jobs")
+    .update({ status: "DONE", locked_at: null, locked_by: null })
+    .eq("id", job.id)
+    .eq("status", "RUNNING")
+    .eq("locked_by", job.locked_by ?? "");
   if (error) throw new WhatsAppPersistenceError("agent_jobs", "update", error);
 }
 
@@ -588,11 +598,12 @@ export async function failJob(db: Db, job: AgentJobRow, errorMessage: string): P
       // Backoff before the next attempt: 30s, 2min, 8min…
       run_after: new Date(Date.now() + 30_000 * 4 ** attempts).toISOString(),
     })
-    .eq("id", job.id);
+    .eq("id", job.id)
+    .eq("status", "RUNNING")
+    .eq("locked_by", job.locked_by ?? "");
   if (error) throw new WhatsAppPersistenceError("agent_jobs", "update", error);
 }
 
-/** Releases jobs a crashed worker never completed, so they can be re-claimed. */
 /**
  * Hands back jobs this worker claimed but did not reach before its time budget ran out. `claim_agent_jobs` marks a
  * whole batch RUNNING up front; without this, whatever the loop did not get to stayed locked until the stale-lock
@@ -610,11 +621,33 @@ export async function releaseClaimedJobs(db: Db, workerId: string, jobIds: strin
   if (error) throw new WhatsAppPersistenceError("agent_jobs", "release_claimed", error);
 }
 
+/**
+ * Releases jobs a crashed worker never completed, so they can be re-claimed. The lost run counts as an attempt: a job that
+ * keeps killing its worker would otherwise be retried (and its model call paid for) forever.
+ */
 export async function releaseStaleLocks(db: Db, olderThanMs = 5 * 60_000): Promise<void> {
-  const { error } = await db
+  const { data, error } = await db
     .from("agent_jobs")
-    .update({ status: "QUEUED", locked_at: null, locked_by: null })
+    .select("id, attempts, max_attempts, locked_at")
     .eq("status", "RUNNING")
     .lt("locked_at", new Date(Date.now() - olderThanMs).toISOString());
   if (error) throw new WhatsAppPersistenceError("agent_jobs", "release_stale_locks", error);
+
+  for (const job of (data ?? []) as Pick<AgentJobRow, "id" | "attempts" | "max_attempts" | "locked_at">[]) {
+    const attempts = job.attempts + 1;
+    const { error: releaseError } = await db
+      .from("agent_jobs")
+      .update({
+        status: attempts >= job.max_attempts ? "DEAD" : "QUEUED",
+        attempts,
+        last_error: STALE_JOB_ERROR,
+        locked_at: null,
+        locked_by: null,
+      })
+      .eq("id", job.id)
+      .eq("status", "RUNNING")
+      // Two sweeps can overlap; the claim time stops the second from releasing a job that was claimed again meanwhile.
+      .eq("locked_at", job.locked_at ?? "");
+    if (releaseError) throw new WhatsAppPersistenceError("agent_jobs", "release_stale_locks", releaseError);
+  }
 }

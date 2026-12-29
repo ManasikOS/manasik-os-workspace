@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
+import { createDocumentDownloadUrl } from "@/app/(main)/departure-groups/document-storage";
 import { capabilitiesForDocuments } from "@/lib/access/documents-access";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
@@ -375,11 +376,12 @@ export async function assignReviewerAction(input: unknown): Promise<ActionResult
 
 /* ── Reminders ────────────────────────────────────────────────────────────── */
 
+/** Records that a reminder was given. It sends nothing itself: the message goes out through WhatsApp, by hand. */
 export async function sendBulkReminderAction(input: unknown): Promise<ActionResult> {
   await requireUser();
   const { role } = await getCurrentStaffRole();
   const can = capabilitiesForDocuments(role);
-  if (!can.sendReminders) return { ok: false, error: "Your role cannot send reminders." };
+  if (!can.sendReminders) return { ok: false, error: "Your role cannot log reminders." };
 
   const parsed = bulkReminderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid request." };
@@ -429,19 +431,19 @@ export async function getReviewHistoryAction(documentId: string) {
   return loadReviewHistory(supabase, documentId);
 }
 
-export async function createReviewDownloadUrlAction(filePath: string) {
+/** Takes the document id, never a path: the file opened is always the one on a record this person can read, and the opening is logged. */
+export async function createReviewDownloadUrlAction(documentId: string) {
   await requireUser();
   const { role } = await getCurrentStaffRole();
-  if (!capabilitiesForDocuments(role).viewDocumentFile) {
+  const can = capabilitiesForDocuments(role);
+  if (!can.viewDocumentFile) {
     return { ok: false as const, error: "Your role cannot view this document." };
   }
-  if (!filePath.trim() || filePath.includes("..")) {
-    return { ok: false as const, error: "That document reference is invalid." };
+  const row = await findQueueRow(await db(), documentId);
+  if (!row?.file_path || (can.scopedToPaymentProof && row.document_type !== "PAYMENT_PROOF")) {
+    return { ok: false as const, error: "That document could not be found." };
   }
-  const supabase = await db();
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(filePath, 120);
-  if (error || !data) return { ok: false as const, error: error?.message ?? "That document could not be opened." };
-  return { ok: true as const, url: data.signedUrl };
+  return createDocumentDownloadUrl(row.file_path);
 }
 
 /* ── Visa gate helper reused from the group tab ──────────────────────────── */

@@ -36,7 +36,9 @@ export async function GET(request: NextRequest) {
 
   // The three channel_jobs lanes (MI1.2) run alongside the two existing drains; their budgets sum to under BUDGET_MS.
   // Buffered delivery ticks (Q4): the safety net for the worker's own loop, so a tick is never left waiting because no worker is up.
-  const [agent, outbox, lanes, deliveries, reconciled] = await Promise.all([
+  // allSettled: one drain failing must not end the response, and with it the function, while the others are still working.
+  const names = ["agent", "outbox", "lanes", "deliveries", "reconciled"] as const;
+  const settled = await Promise.allSettled([
     processDueJobs({ budgetMs: BUDGET_MS }),
     processDueInboxOutbox({ budgetMs: BUDGET_MS }),
     processAllLanes({ totalBudgetMs: BUDGET_MS }),
@@ -51,5 +53,14 @@ export async function GET(request: NextRequest) {
       return { checked: 0, landed: 0, replayed: 0, failed: 0 };
     }),
   ]);
-  return NextResponse.json({ agent, outbox, lanes, deliveries, reconciled }, { status: 200 });
+  let failed = false;
+  const body = Object.fromEntries(
+    settled.map((result, index) => {
+      if (result.status === "fulfilled") return [names[index], result.value];
+      failed = true;
+      console.error(`${names[index]} drain failed:`, result.reason instanceof Error ? result.reason.message : result.reason);
+      return [names[index], { error: "failed" }];
+    }),
+  );
+  return NextResponse.json(body, { status: failed ? 500 : 200 });
 }

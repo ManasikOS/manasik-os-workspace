@@ -50,18 +50,27 @@ const AMOUNT_HEADERS = new Set(["amount"]);
 const CREDIT_HEADERS = new Set(["credit", "credit amount", "deposit"]);
 const DEBIT_HEADERS = new Set(["debit", "debit amount", "withdrawal"]);
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/**
+ * Sri Lankan banks write the day first. Only shapes that cannot be read two ways are accepted: `new Date()` would read 03-04-2026 as
+ * 4 March, so anything else is reported to the user instead of guessed.
+ */
 function toIsoDate(raw: string): string | null {
   const trimmed = raw.trim();
-  // yyyy-mm-dd passes straight through; dd/mm/yyyy (the common bank export
-  // shape) is the one other format worth handling without a date library.
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
-  const slash = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (slash) {
-    const [, d, m, y] = slash;
-    return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  let parts: [number, number, number] | null = null;
+  let match = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (match) parts = [Number(match[1]), Number(match[2]), Number(match[3])];
+  else if ((match = trimmed.match(/^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/))) {
+    parts = [Number(match[4]), Number(match[3]), Number(match[1])];
+  } else if ((match = trimmed.match(/^(\d{1,2})[- ]([A-Za-z]{3,9})[- ](\d{4})$/))) {
+    parts = [Number(match[3]), MONTHS.indexOf(match[2].slice(0, 3).toLowerCase()) + 1, Number(match[1])];
   }
-  const parsed = new Date(trimmed);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+  if (!parts) return null;
+  const [year, month, day] = parts;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date.toISOString().slice(0, 10);
 }
 
 function toAmount(raw: string): number | null {

@@ -41,6 +41,7 @@ import {
   formatDate,
   formatExactCurrency,
 } from "@/app/(main)/departure-groups/utils";
+import { formatTotals, totalsByCurrency } from "@/lib/finance/currency-totals";
 import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
 import type {
   CrossGroupBookingRow,
@@ -124,8 +125,8 @@ export default function BookingsListView({
   ).length;
   const atRiskCount = bookings.filter(isAtRisk).length;
   const outstandingTotal = can.viewFinance
-    ? bookings.reduce((sum, b) => sum + (b.outstandingBalance ?? 0), 0)
-    : 0;
+    ? totalsByCurrency(bookings, (b) => b.currency, (b) => b.outstandingBalance ?? 0)
+    : {};
 
   const filteredGroups = useMemo(() => {
     const needle = groupSearch.trim().toLowerCase();
@@ -172,7 +173,7 @@ export default function BookingsListView({
         {can.viewFinance && (
           <KpiCard
             title="Outstanding balance"
-            value={formatExactCurrency(outstandingTotal)}
+            value={formatTotals(outstandingTotal, formatExactCurrency)}
           />
         )}
       </div>

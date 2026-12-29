@@ -41,7 +41,7 @@ function toneInstruction(tone: AiSettingsRow["tone"]): string {
 
 export async function buildSystemPrompt(ctx: AgentContext): Promise<string> {
   const [agencySettings, aiSettingsResult, knowledgeBaseAvailable] = await Promise.all([
-    getAgencySettings(ctx.db),
+    getAgencySettings(ctx.db, ctx.agencyId),
     ctx.db
       .from("ai_settings")
       .select(

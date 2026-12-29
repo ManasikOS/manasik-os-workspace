@@ -53,8 +53,10 @@ export function describeMetaError(body: unknown): string | undefined {
   return metaError?.error_user_msg || metaError?.message;
 }
 
+const GRAPH_TIMEOUT_MS = 30_000;
+
 export interface MetaGraphFetchOptions extends RequestInit {
-  /** Extra attempts on 429/5xx, with exponential backoff. Default 2. */
+  /** Extra attempts, with exponential backoff: on 429 for any request, on 5xx for reads only. Default 2. */
   retries?: number;
   /** Lets a caller keep its own error class (e.g. WhatsAppSendError) so existing `instanceof` checks still hold. */
   errorClass?: new (message: string, status: number, body: unknown) => MetaGraphError;
@@ -73,6 +75,7 @@ export async function metaGraphFetch(
 
   for (let attempt = 0; ; attempt++) {
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS),
       ...requestInit,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -84,7 +87,9 @@ export async function metaGraphFetch(
     if (response.ok) return response.json();
 
     const body = await response.json().catch(() => null);
-    const retryable = response.status === 429 || response.status >= 500;
+    // A 5xx on a write may come after Meta already accepted it (a message already sent), so only reads are repeated then.
+    const isRead = (requestInit.method ?? "GET").toUpperCase() === "GET";
+    const retryable = response.status === 429 || (isRead && response.status >= 500);
 
     if (retryable && attempt < retries) {
       await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));

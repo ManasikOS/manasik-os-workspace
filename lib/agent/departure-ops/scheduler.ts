@@ -157,7 +157,7 @@ export async function reviewGroupIfDue(
     return { kind: "NOOP", runId, fingerprint: snapshot.fingerprint, tier: snapshot.group.tier };
   }
 
-  const agencySettings = await getAgencySettings(ctx.db);
+  const agencySettings = await getAgencySettings(ctx.db, ctx.agencyId);
   const result = await executeDepartureOpsTurn(ctx, {
     snapshot,
     guardrailConfig,
@@ -165,6 +165,15 @@ export async function reviewGroupIfDue(
     agencyTimezone: agencySettings.timezone,
     jobId,
   });
+
+  // A failed run reviewed nothing: keeping the old fingerprint makes the next scheduled run try again instead of skipping as unchanged.
+  if (result.status !== "OK") {
+    await upsertState(ctx, {
+      last_run_at: now.toISOString(),
+      next_run_at: nextRunAtFor(snapshot.group.tier, now).toISOString(),
+    });
+    return { kind: "RAN", result };
+  }
 
   await upsertState(ctx, {
     last_run_at: now.toISOString(),

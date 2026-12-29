@@ -30,6 +30,22 @@ import type {
   GroupSalesStatus,
 } from "@/app/(main)/departure-groups/types";
 
+/**
+ * Whose departures to read, for a caller with no signed-in session. The service-role client skips row-level security, so
+ * the agency is part of the same required object: a client can never be passed without saying which agency it acts for.
+ */
+export interface AiAgencyScope {
+  client: Db;
+  agencyId: string;
+}
+
+/** Fails closed: an empty agency id would otherwise read every agency's departures. */
+function listGroupsInScope(scope?: AiAgencyScope): Promise<DepartureGroupListItem[]> {
+  if (!scope) return listDepartureGroups();
+  if (!scope.agencyId) throw new Error("An agency is required to read departures with a service client.");
+  return listDepartureGroups({ client: scope.client, agencyId: scope.agencyId });
+}
+
 export interface AiOccupancyOption {
   roomType: "QUAD" | "TRIPLE" | "DOUBLE" | "SINGLE";
   pricePerPerson: number;
@@ -115,16 +131,17 @@ function readinessSummaryFor(
  * @param requestedTravellers seats the customer needs; groups without capacity
  *   for the whole party are excluded rather than partially offered.
  * @param packageTemplateId optional filter once the agent has matched a package.
- * @param client admin client for callers with no session (the WhatsApp
- *   agent). Omit to use the signed-in staff session, as every UI call site
+ * @param scope admin client and agency for callers with no session (the
+ *   WhatsApp agent). Omit to use the signed-in staff session, as every UI call site
  *   already does — see docs/modules/whatsapp-ai-agent-implementation-plan.md F3.
  */
 export async function listSellableGroupsForAi(
   requestedTravellers = 1,
   packageTemplateId?: string,
-  client?: Db,
+  scope?: AiAgencyScope,
 ): Promise<AiGroupAvailability[]> {
-  const groups = await listDepartureGroups({ client });
+  const client = scope?.client;
+  const groups = await listGroupsInScope(scope);
 
   const eligible = groups
     .filter((group) => isGroupEligible(group, requestedTravellers))
@@ -210,9 +227,9 @@ export async function listSellableGroupsForAi(
 export async function getSellableGroupForAi(
   groupId: string,
   requestedTravellers = 1,
-  client?: Db,
+  scope?: AiAgencyScope,
 ): Promise<AiGroupAvailability | null> {
-  const groups = await listSellableGroupsForAi(requestedTravellers, undefined, client);
+  const groups = await listSellableGroupsForAi(requestedTravellers, undefined, scope);
   return groups.find((group) => group.groupId === groupId) ?? null;
 }
 
@@ -223,9 +240,9 @@ export async function getSellableGroupForAi(
 export async function canHoldSeats(
   groupId: string,
   travellers: number,
-  client?: Db,
+  scope?: AiAgencyScope,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const groups = await listDepartureGroups({ client });
+  const groups = await listGroupsInScope(scope);
   const group = groups.find((g) => g.id === groupId);
 
   if (!group) return { ok: false, reason: "That departure group no longer exists." };

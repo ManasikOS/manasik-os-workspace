@@ -38,8 +38,6 @@ export default function Pipeline({ data }: { data: PipelineData }) {
           description="Current lead funnel and top sources by volume."
         />
       </div>
-      <PipelineChart pipelineData={data} />
-
       {data.funnel.every((s) => s.count === 0) ? (
         <EmptyState
           title="No leads yet"
@@ -47,6 +45,8 @@ export default function Pipeline({ data }: { data: PipelineData }) {
         />
       ) : (
         <>
+          <PipelineChart sources={data.topSources} />
+
           <div className="flex flex-col gap-2">
             {data.funnel.map((stage) => (
               <div

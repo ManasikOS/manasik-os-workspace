@@ -74,7 +74,7 @@ vi.mock("@/lib/supabase/admin", () => ({
             return chain;
           },
           insert: async () => ({ error: null }),
-          then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
+          then: (resolve: (value: { data: Array<{ id: string }>; error: null }) => void) => resolve({ data: [{ id: "outbox-1" }], error: null }),
         };
         return chain;
       },
@@ -102,7 +102,7 @@ beforeEach(() => {
   });
 });
 
-const outboxUpdate = () => updates.find((entry) => entry.table === "outbox_messages")?.values;
+const outboxUpdate = () => updates.find((entry) => entry.table === "outbox_messages" && !("provider_started_at" in entry.values))?.values;
 const messageUpdate = () => updates.find((entry) => entry.table === "conversation_messages")?.values;
 
 describe("outbox drain: a staff file", () => {

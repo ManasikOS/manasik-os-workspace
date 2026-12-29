@@ -13,6 +13,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { capabilitiesForTeam } from "@/lib/access/team-access";
+import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
+import { requireUser } from "@/lib/dal";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   BASE_ROLES,
@@ -50,16 +52,14 @@ function revalidateRoles() {
 }
 
 /**
- * Same guard as every Team Server Action: only Admin manages roles and
- * permissions. Not `capabilitiesForTeam(role).changeRole` — role/permission
- * MANAGEMENT is a distinct, agency-wide administrative capability from
- * changing one person's assignment, so it is gated on `viewFullDirectory`
- * (Admin-only in practice today) rather than reusing a Team-specific flag.
+ * Managing roles and permissions needs the same capability as changing someone's role, resolved with this person's saved
+ * permissions like every other Team action. `viewFullDirectory` is not enough: the CEO has it, read-only.
  */
-async function requireAdmin(): Promise<{ ok: true; agencyId: string } | { ok: false; error: string }> {
-  const { role, agencyId } = await getCurrentStaffRole();
-  const can = capabilitiesForTeam(role);
-  if (!can.viewFullDirectory || !agencyId) {
+async function requireRoleManager(): Promise<{ ok: true; agencyId: string } | { ok: false; error: string }> {
+  await requireUser();
+  const { role, roleId, agencyId } = await getCurrentStaffRole();
+  const can = await loadDynamicCapabilities(await db(), roleId, "team", capabilitiesForTeam(role));
+  if (!can.changeRole || !agencyId) {
     return { ok: false, error: "Your role cannot manage roles and permissions." };
   }
   return { ok: true, agencyId };
@@ -105,7 +105,7 @@ async function runRoleAction<T extends RoleActionResult>(fn: () => Promise<T>): 
 
 export async function listRolesAction(): Promise<{ ok: true; roles: StaffRoleRow[] } | { ok: false; error: string }> {
   return runRoleAction(async () => {
-    const guard = await requireAdmin();
+    const guard = await requireRoleManager();
     if (!guard.ok) return guard;
     const supabase = await db();
     const roles = await loadRoles(supabase);
@@ -117,7 +117,7 @@ export async function listRolePermissionsAction(
   roleId: string,
 ): Promise<{ ok: true; permissions: RolePermissionRow[] } | { ok: false; error: string }> {
   return runRoleAction(async () => {
-    const guard = await requireAdmin();
+    const guard = await requireRoleManager();
     if (!guard.ok) return guard;
     const supabase = await db();
     const permissions = await loadRolePermissions(supabase, roleId);
@@ -139,7 +139,7 @@ export interface CreateRoleResult extends RoleActionResult {
 
 export async function createRoleAction(input: unknown): Promise<CreateRoleResult> {
   return runRoleAction(async () => {
-    const guard = await requireAdmin();
+    const guard = await requireRoleManager();
     if (!guard.ok) return guard;
 
     const parsed = createRoleSchema.safeParse(input);
@@ -164,7 +164,7 @@ const updateRoleSchema = z.object({
 
 export async function updateRoleAction(input: unknown): Promise<RoleActionResult> {
   return runRoleAction(async () => {
-    const guard = await requireAdmin();
+    const guard = await requireRoleManager();
     if (!guard.ok) return guard;
 
     const parsed = updateRoleSchema.safeParse(input);
@@ -186,7 +186,7 @@ const deleteRoleSchema = z.object({ roleId: z.string().trim().min(1) });
 
 export async function deleteRoleAction(input: unknown): Promise<RoleActionResult> {
   return runRoleAction(async () => {
-    const guard = await requireAdmin();
+    const guard = await requireRoleManager();
     if (!guard.ok) return guard;
 
     const parsed = deleteRoleSchema.safeParse(input);
@@ -213,13 +213,21 @@ const updatePermissionsSchema = z.object({
 
 export async function updateRolePermissionsAction(input: unknown): Promise<RoleActionResult> {
   return runRoleAction(async () => {
-    const guard = await requireAdmin();
+    const guard = await requireRoleManager();
     if (!guard.ok) return guard;
 
     const parsed = updatePermissionsSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Invalid request." };
 
     const supabase = await db();
+    // This capability is what opens this screen, so taking it from the built-in Admin role would lock everyone out for good.
+    if (parsed.data.module === "team" && parsed.data.capabilities.changeRole === false) {
+      const target = await loadRole(supabase, parsed.data.roleId);
+      if (target?.is_system && target.base_role === "ADMIN") {
+        return { ok: false, error: "The Admin role must keep Change Role, or nobody could manage roles again." };
+      }
+    }
+
     const result = await updateRolePermissions(supabase, parsed.data.roleId, parsed.data.module as PermissionModule, parsed.data.capabilities);
     if (!result.ok) return result;
 
@@ -233,7 +241,7 @@ export async function getRolePermissionAction(
   module: PermissionModule,
 ): Promise<{ ok: true; capabilities: Record<string, boolean> | null } | { ok: false; error: string }> {
   return runRoleAction(async () => {
-    const guard = await requireAdmin();
+    const guard = await requireRoleManager();
     if (!guard.ok) return guard;
     const supabase = await db();
     const capabilities = await loadRolePermission(supabase, roleId, module);
@@ -250,7 +258,7 @@ const assignRoleSchema = z.object({
 
 export async function assignStaffRoleAction(input: unknown): Promise<RoleActionResult> {
   return runRoleAction(async () => {
-    const guard = await requireAdmin();
+    const guard = await requireRoleManager();
     if (!guard.ok) return guard;
 
     const parsed = assignRoleSchema.safeParse(input);

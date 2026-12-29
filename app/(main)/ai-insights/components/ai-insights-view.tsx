@@ -68,11 +68,13 @@ type FilterKey = "OPEN" | "ALL";
 interface AiInsightsViewProps {
   insights: InsightWithEvidence[];
   canManage: boolean;
+  loadFailed: boolean;
 }
 
 export default function AiInsightsView({
   insights,
   canManage,
+  loadFailed,
 }: AiInsightsViewProps) {
   const router = useRouter();
   const [filter, setFilter] = useState<FilterKey>("OPEN");
@@ -94,6 +96,8 @@ export default function AiInsightsView({
     (i) => i.status === "OPEN" && i.severity === "CRITICAL",
   ).length;
   const resolvedCount = insights.filter((i) => i.status === "RESOLVED").length;
+
+  const count = (value: number) => (loadFailed ? "—" : String(value));
 
   const refresh = async () => {
     setRefreshing(true);
@@ -130,10 +134,10 @@ export default function AiInsightsView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Open insights" value={String(openCount)} />
-        <KpiCard title="Critical" value={String(criticalCount)} />
-        <KpiCard title="Resolved" value={String(resolvedCount)} />
-        <KpiCard title="Total tracked" value={String(insights.length)} />
+        <KpiCard title="Open insights" value={count(openCount)} />
+        <KpiCard title="Critical" value={count(criticalCount)} />
+        <KpiCard title="Resolved" value={count(resolvedCount)} />
+        <KpiCard title="Total tracked" value={count(insights.length)} />
       </div>
 
       <div className="flex flex-wrap gap-1.5">
@@ -152,9 +156,11 @@ export default function AiInsightsView({
       {filtered.length === 0 ? (
         <EmptyState
           icon={<BrainCircuit className="size-8" />}
-          title="No insights right now"
+          title={loadFailed ? "Insights could not be loaded" : "No insights right now"}
           description={
-            canManage
+            loadFailed
+              ? "Refresh the page to try again."
+              : canManage
               ? 'Click "Refresh insights" to run the generators against current data.'
               : undefined
           }

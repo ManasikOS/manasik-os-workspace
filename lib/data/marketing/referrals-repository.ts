@@ -12,6 +12,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+
 import type {
   ReferralRow,
   ReferralStatus,
@@ -51,9 +53,9 @@ function randomCode(): string {
 
 export async function listReferrersWithMetrics(client: Db): Promise<ReferrerWithMetrics[]> {
   const [referrersResult, referralsResult, accrualsResult] = await Promise.all([
-    client.from("referrers").select("*").order("created_at", { ascending: false }),
-    client.from("referrals").select("id, referrer_id, status"),
-    client.from("reward_accruals").select("referral_id, amount, status"),
+    fetchAllRows((from, to) => client.from("referrers").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => client.from("referrals").select("id, referrer_id, status").order("id").range(from, to)),
+    fetchAllRows((from, to) => client.from("reward_accruals").select("referral_id, amount, status").order("id").range(from, to)),
   ]);
   if (referrersResult.error) throw new ReferralPersistenceError("referrers", "select", referrersResult.error);
   if (referralsResult.error) throw new ReferralPersistenceError("referrals", "select", referralsResult.error);
@@ -79,8 +81,8 @@ export async function listReferrersWithMetrics(client: Db): Promise<ReferrerWith
 
 export async function listReferralsWithReferrer(client: Db): Promise<ReferralWithReferrer[]> {
   const [referralsResult, referrersResult] = await Promise.all([
-    client.from("referrals").select("*").order("created_at", { ascending: false }),
-    client.from("referrers").select("id, name, referral_code"),
+    fetchAllRows((from, to) => client.from("referrals").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => client.from("referrers").select("id, name, referral_code").order("id").range(from, to)),
   ]);
   if (referralsResult.error) throw new ReferralPersistenceError("referrals", "select", referralsResult.error);
   if (referrersResult.error) throw new ReferralPersistenceError("referrers", "select", referrersResult.error);
@@ -107,9 +109,9 @@ export async function listRewardRules(client: Db): Promise<RewardRuleRow[]> {
 
 export async function listRewardAccrualsWithContext(client: Db): Promise<RewardAccrualWithContext[]> {
   const [accrualsResult, referralsResult, referrersResult, rulesResult] = await Promise.all([
-    client.from("reward_accruals").select("*").order("created_at", { ascending: false }),
-    client.from("referrals").select("id, referred_name, referrer_id"),
-    client.from("referrers").select("id, name"),
+    fetchAllRows((from, to) => client.from("reward_accruals").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
+    fetchAllRows((from, to) => client.from("referrals").select("id, referred_name, referrer_id").order("id").range(from, to)),
+    fetchAllRows((from, to) => client.from("referrers").select("id, name").order("id").range(from, to)),
     client.from("reward_rules").select("id, name"),
   ]);
   if (accrualsResult.error) throw new ReferralPersistenceError("reward_accruals", "select", accrualsResult.error);

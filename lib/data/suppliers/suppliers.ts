@@ -8,6 +8,7 @@
  * the only file that touches Supabase for this module.
  */
 
+import { colomboDayKey } from "@/lib/date";
 import { PAYMENT_DUE_WINDOW_DAYS } from "@/lib/data/suppliers/suppliers-copy";
 import type { Tone } from "@/lib/ui/tone";
 import type {
@@ -155,6 +156,11 @@ export function confirmationHealthTone(item: Pick<SupplierListItem, "issueCount"
   return "success";
 }
 
+/** A due date is a calendar day in Colombo: a payment due today is not overdue until tomorrow. */
+export function isPastDueDate(dueDate: string, nowIso: string): boolean {
+  return dueDate.slice(0, 10) < colomboDayKey(nowIso);
+}
+
 /* ── Commitment payment status — derived, never stored (see migration D) ────── */
 
 export function commitmentPaymentStatus(
@@ -166,7 +172,7 @@ export function commitmentPaymentStatus(
   if (commitment.amount_paid >= amount) return "PAID";
   if (
     commitment.payment_due_at &&
-    Date.parse(commitment.payment_due_at) < Date.parse(nowIso) &&
+    isPastDueDate(commitment.payment_due_at, nowIso) &&
     commitment.status !== "CANCELLED" &&
     commitment.status !== "COMPLETED"
   ) {

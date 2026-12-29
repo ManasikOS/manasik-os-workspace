@@ -106,6 +106,11 @@ function matchesQuickFilter(
   }
 }
 
+/** What a partly successful bulk action left behind, if anything. */
+function notChanged(result: { failed?: number; error?: string }): string | undefined {
+  return result.failed ? `${result.failed} not changed: ${result.error ?? "unknown reason"}` : undefined;
+}
+
 const LeadsList = () => {
   const {
     leads,
@@ -281,7 +286,7 @@ const LeadsList = () => {
     setLostLeadIds(null);
     toast.add({
       title: `${result.changed} lead${result.changed === 1 ? "" : "s"} marked lost`,
-      description: targets.map((lead) => lead.reference).join(", "),
+      description: notChanged(result) ?? targets.map((lead) => lead.reference).join(", "),
     });
   };
 
@@ -694,6 +699,7 @@ const LeadsList = () => {
                                     title: `${result.changed} lead${
                                       result.changed === 1 ? "" : "s"
                                     } moved to ${STAGE_LABELS[stage]}`,
+                                    description: notChanged(result),
                                   });
                                 }}
                               >
@@ -734,6 +740,7 @@ const LeadsList = () => {
                                     title: `${result.changed} lead${
                                       result.changed === 1 ? "" : "s"
                                     } reassigned to ${staff.name}`,
+                                    description: notChanged(result),
                                   });
                                 }}
                               >

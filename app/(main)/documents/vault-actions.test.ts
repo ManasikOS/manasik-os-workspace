@@ -7,7 +7,8 @@ const DOCUMENT = "22222222-2222-4222-8222-222222222222";
 
 const listVaultDocuments = vi.fn(async () => [{ id: DOCUMENT, category: "Passport" }]);
 const createVaultDocument = vi.fn(async (_client: unknown, input: { id: string }) => ({ id: input.id }));
-const deleteVaultDocument = vi.fn(async () => undefined);
+const deleteVaultDocument = vi.fn(async (): Promise<string | null> => "a/passport/x.jpg");
+const removeVaultFile = vi.fn(async () => undefined);
 const createVaultUploadUrl = vi.fn(async () => ({ ok: true, path: "a/passport/x.jpg", token: "tok", filename: "passport.jpg" }));
 const verifyVaultUpload = vi.fn(async () => ({ ok: true, path: "a/passport/x.jpg", mimeType: "image/jpeg", byteSize: 1024 }));
 const resolveVaultFileSignedUrl = vi.fn(async () => "https://signed.example/file");
@@ -26,6 +27,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: () => ({ from: (...args:
 vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ ...session }) }));
 vi.mock("@/lib/content/vault-storage", () => ({
   createVaultUploadUrl: (...args: unknown[]) => createVaultUploadUrl(...(args as [])),
+  removeVaultFile: (...args: unknown[]) => removeVaultFile(...(args as [])),
   verifyVaultUpload: (...args: unknown[]) => verifyVaultUpload(...(args as [])),
   resolveVaultFileSignedUrl: (...args: unknown[]) => resolveVaultFileSignedUrl(...(args as [])),
 }));
@@ -44,7 +46,7 @@ const {
 } = await import("./vault-actions");
 
 beforeEach(() => {
-  for (const fn of [listVaultDocuments, createVaultDocument, deleteVaultDocument, createVaultUploadUrl, verifyVaultUpload, resolveVaultFileSignedUrl, maybeSingle, eqChain, selectChain, fromChain]) {
+  for (const fn of [removeVaultFile, listVaultDocuments, createVaultDocument, deleteVaultDocument, createVaultUploadUrl, verifyVaultUpload, resolveVaultFileSignedUrl, maybeSingle, eqChain, selectChain, fromChain]) {
     fn.mockClear();
   }
   session.role = "ADMIN";
@@ -121,6 +123,14 @@ describe("deleteVaultDocumentAction", () => {
     const result = await deleteVaultDocumentAction({ id: DOCUMENT });
     expect(result).toEqual({ ok: true });
     expect(deleteVaultDocument).toHaveBeenCalled();
+    expect(removeVaultFile).toHaveBeenCalledWith(expect.anything(), { agencyId: session.agencyId, storagePath: "a/passport/x.jpg" });
+  });
+
+  it("removes no file when no record was deleted", async () => {
+    deleteVaultDocument.mockResolvedValueOnce(null);
+    const result = await deleteVaultDocumentAction({ id: DOCUMENT });
+    expect(result.ok).toBe(false);
+    expect(removeVaultFile).not.toHaveBeenCalled();
   });
 });
 

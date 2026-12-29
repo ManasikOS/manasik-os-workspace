@@ -15,6 +15,7 @@
  * not own — they are always loaded fresh and never appear in the diff.
  */
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type {
@@ -86,11 +87,18 @@ export function emptyLeadStore(): LeadStore {
 /** Narrows a read to one lead: `column` is `id` on `leads` and `lead_id` on the tables that hang off it. */
 interface LeadScope { column: string; value: string }
 
+/** Every row, page by page. `unique` breaks ties so no row is skipped or repeated between pages. */
+function selectPaged(db: Db, table: string, order?: string, scope?: LeadScope, unique = "id") {
+  return fetchAllRows((from, to) => {
+    let query = db.from(table).select("*");
+    if (scope) query = query.eq(scope.column, scope.value);
+    if (order) query = query.order(order, { ascending: false });
+    return query.order(unique).range(from, to);
+  });
+}
+
 async function selectAll(db: Db, table: string, order?: string, scope?: LeadScope): Promise<Row[]> {
-  let query = db.from(table).select("*");
-  if (scope) query = query.eq(scope.column, scope.value);
-  if (order) query = query.order(order, { ascending: false });
-  const { data, error } = await query;
+  const { data, error } = await selectPaged(db, table, order, scope);
   if (error) throw new LeadPersistenceError(table, "select", error);
   return (data ?? []) as Row[];
 }
@@ -101,11 +109,8 @@ async function selectAll(db: Db, table: string, order?: string, scope?: LeadScop
  * cache has not caught up) reads as empty instead of taking the whole Leads
  * page down. Writes to it still fail loudly.
  */
-async function selectOptional(db: Db, table: string, order?: string, scope?: LeadScope): Promise<Row[]> {
-  let query = db.from(table).select("*");
-  if (scope) query = query.eq(scope.column, scope.value);
-  if (order) query = query.order(order, { ascending: false });
-  const { data, error } = await query;
+async function selectOptional(db: Db, table: string, order?: string, scope?: LeadScope, unique?: string): Promise<Row[]> {
+  const { data, error } = await selectPaged(db, table, order, scope, unique);
   if (error) {
     if (error.code === "42P01" || error.code === "PGRST205") return [];
     throw new LeadPersistenceError(table, "select", error);
@@ -363,7 +368,7 @@ export async function loadLeadStore(
       wanted.has("activity") ? selectAll(db, "lead_activity", undefined, ownRows("lead_id")) : Promise.resolve([]),
       wanted.has("notes") ? selectAll(db, "lead_notes", undefined, ownRows("lead_id")) : Promise.resolve([]),
       wanted.has("quotes") ? selectAll(db, "lead_quotes", undefined, ownRows("lead_id")) : Promise.resolve([]),
-      wanted.has("copilotContexts") ? selectOptional(db, "lead_copilot_context", undefined, ownRows("lead_id")) : Promise.resolve([]),
+      wanted.has("copilotContexts") ? selectOptional(db, "lead_copilot_context", undefined, ownRows("lead_id"), "lead_id") : Promise.resolve([]),
       wanted.has("copilotDismissals") ? selectOptional(db, "lead_copilot_dismissals", undefined, ownRows("lead_id")) : Promise.resolve([]),
       wanted.has("communicationDrafts")
         ? selectOptional(db, "lead_communication_drafts", "created_at", ownRows("lead_id"))
@@ -494,6 +499,25 @@ function withoutGeneratedColumns(row: Row): Row {
   return copy;
 }
 
+/**
+ * Patches only the changed columns of one quote, and only while its status is still the one that was read: a decision a colleague made in the
+ * meantime (accepted, declined, cancelled) is reported as a conflict rather than overwritten.
+ */
+async function writeQuoteChange(db: Db, old: Row, next: Row): Promise<void> {
+  const patch: Row = {};
+  for (const key of new Set([...Object.keys(old), ...Object.keys(next)])) {
+    if (!sameValue(old[key], next[key])) patch[key] = next[key] ?? null;
+  }
+  delete patch.id;
+  if (Object.keys(patch).length === 0) return;
+
+  let query = db.from("lead_quotes").update(patch).eq("id", next.id);
+  if (old.status) query = query.eq("status", old.status);
+  const { data, error } = await query.select("id");
+  if (error) throw new LeadPersistenceError("lead_quotes", "update", error);
+  if (!data || data.length === 0) throw new LeadConflictError(String(next.lead_id));
+}
+
 async function writeLeadRows(db: Db, previous: Map<string, Row>, pending: Row[]): Promise<void> {
   const inserts: Row[] = [];
 
@@ -556,6 +580,19 @@ export async function persistLeadStore(
 
     if (spec.key === "leads") {
       await writeLeadRows(db, previous, pending);
+      continue;
+    }
+    if (spec.key === "quotes") {
+      const inserts = pending.filter((row) => !previous.has(String(row.id)));
+      for (const row of pending) {
+        const old = previous.get(String(row.id));
+        if (old) await writeQuoteChange(db, old, row);
+      }
+      for (const batch of chunked(inserts)) {
+        if (batch.length === 0) continue;
+        const { error } = await db.from(spec.table).insert(batch);
+        if (error) throw new LeadPersistenceError(spec.table, "insert", error);
+      }
       continue;
     }
 
@@ -640,14 +677,7 @@ export async function persistSingleLeadChange(db: Db, before: LeadStore, after: 
       if (error) throw new LeadPersistenceError("lead_quotes", "insert", error);
       continue;
     }
-    const quotePatch: Row = {};
-    for (const key of new Set([...Object.keys(old), ...Object.keys(quote)])) {
-      if (!sameValue(old[key], quote[key])) quotePatch[key] = quote[key] ?? null;
-    }
-    delete quotePatch.id;
-    if (Object.keys(quotePatch).length === 0) continue;
-    const { error } = await db.from("lead_quotes").update(quotePatch).eq("id", quote.id);
-    if (error) throw new LeadPersistenceError("lead_quotes", "update", error);
+    await writeQuoteChange(db, old, quote);
   }
 
   const knownActivity = new Set(before.activity.map((row) => row.id));

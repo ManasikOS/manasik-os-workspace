@@ -9,6 +9,7 @@ import {
 } from "@/lib/validations/packages";
 import type { PackageListRow, PackageRow } from "@/lib/types/database";
 import type { PackageActivityLog, PackageListItem } from "@/lib/types/packages";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -86,16 +87,33 @@ export const listPackages = cache(
     await requireUser();
     const supabase = createClient(await cookies());
 
-    const { data, error } = await supabase.rpc("list_packages_with_usage", {
-      p_role: role,
-      p_current_user_id: currentUserId,
-    });
+    const { data, error } = await fetchAllRows<PackageListWithUsageRow, { message: string }>((from, to) =>
+      supabase
+        .rpc("list_packages_with_usage", { p_role: role, p_current_user_id: currentUserId })
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
     if (error) throw new Error(`Could not load packages: ${error.message}`);
 
-    const rows = (data ?? []) as unknown as PackageListWithUsageRow[];
+    const rows = data ?? [];
     return rows.map(toPackageListItem);
   },
 );
+
+export interface PackageFromPrice {
+  amount: number;
+  currency: string;
+}
+
+/** The cheapest price in each currency, in currency order. */
+export function cheapestPerCurrency(prices: readonly PackageFromPrice[]): PackageFromPrice[] {
+  const cheapest = new Map<string, number>();
+  for (const { amount, currency } of prices) {
+    cheapest.set(currency, Math.min(amount, cheapest.get(currency) ?? amount));
+  }
+  return [...cheapest].map(([currency, amount]) => ({ amount, currency })).sort((a, b) => a.currency.localeCompare(b.currency));
+}
 
 export interface PackageUsageSummary {
   groupCount: number;
@@ -104,7 +122,8 @@ export interface PackageUsageSummary {
   seatsCapacity: number;
   /**
    * The cheapest quad-occupancy price across this package's LIVE departure
-   * groups (`departure_group_pricing`), or null when none are priced yet.
+   * groups (`departure_group_pricing`), one per currency because amounts in
+   * different currencies cannot be compared. Empty when none are priced yet.
    * Replaces reading `packages.quad_price`/`packages.currency` directly —
    * those columns have been deprecated and null for every package created
    * since pricing moved to the departure-group level (see
@@ -114,7 +133,7 @@ export interface PackageUsageSummary {
    * the same "cheapest live departure wins" rule `loadLeadPackages()` in
    * lib/data/leads/leads-repository.ts already applies.
    */
-  fromPrice: { amount: number; currency: string } | null;
+  fromPrices: PackageFromPrice[];
 }
 
 export const getPackageUsage = cache(
@@ -135,7 +154,7 @@ export const getPackageUsage = cache(
         .not("group_status", "in", "(CANCELLED,COMPLETED,CLOSED)"),
     ]);
 
-    let fromPrice: { amount: number; currency: string } | null = null;
+    const prices: PackageFromPrice[] = [];
     for (const row of (groupRows ?? []) as Record<string, unknown>[]) {
       const pricing = (
         Array.isArray(row.departure_group_pricing)
@@ -143,18 +162,17 @@ export const getPackageUsage = cache(
           : row.departure_group_pricing
       ) as { quad_price: number | null; currency: string } | null | undefined;
       if (!pricing || pricing.quad_price === null) continue;
-      if (fromPrice === null || pricing.quad_price < fromPrice.amount) {
-        fromPrice = { amount: Number(pricing.quad_price), currency: pricing.currency };
-      }
+      prices.push({ amount: Number(pricing.quad_price), currency: pricing.currency });
     }
+    const fromPrices = cheapestPerCurrency(prices);
 
-    if (!data) return { groupCount: 0, liveGroupCount: 0, seatsBooked: 0, seatsCapacity: 0, fromPrice };
+    if (!data) return { groupCount: 0, liveGroupCount: 0, seatsBooked: 0, seatsCapacity: 0, fromPrices };
     return {
       groupCount: data.group_count,
       liveGroupCount: data.live_group_count,
       seatsBooked: data.seats_booked,
       seatsCapacity: data.seats_capacity,
-      fromPrice,
+      fromPrices,
     };
   },
 );

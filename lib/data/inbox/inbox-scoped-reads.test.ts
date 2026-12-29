@@ -254,3 +254,24 @@ describe("scoped request schemas", () => {
     expect(validations.inboxNotesDeltaRequestSchema.safeParse({ conversationId: CONVERSATION, after: { createdAt: "2026-09-24T10:00:00.123456+00:00", id: uuid(1) } }).success).toBe(true);
   });
 });
+
+describe("conversation reads", () => {
+  it("does not show a failed message read as an empty chat", async () => {
+    currentDb = fakeDb({ conversation_messages: { data: null, error: { message: "boom" } } });
+    await expect(repository.loadInboxConversationData(CONVERSATION)).rejects.toThrow("boom");
+  });
+
+  it("reads again for chats a busy chat crowded out of the shared preview limit", async () => {
+    const chat = (n: number) => ({ id: uuid(n), contact_name: "Amina", last_activity_at: "2026-09-24T10:00:00Z", leads: null });
+    const busy = Array.from({ length: 10 }, () => ({ conversation_id: uuid(1), content: "busy", role: "user", message_type: "TEXT" }));
+    let read = 0;
+    currentDb = fakeDb({
+      leads: { data: [] },
+      conversations: { data: [chat(1), chat(2)] },
+      conversation_messages: () => ({ data: read++ === 0 ? busy : [{ conversation_id: uuid(2), content: "quiet", role: "user", message_type: "TEXT" }] }),
+      conversation_interventions: { data: [] },
+    });
+    const rows = await repository.searchInboxConversations("Amina");
+    expect(rows?.map((row) => row.last_message_content)).toEqual(["busy", "quiet"]);
+  });
+});

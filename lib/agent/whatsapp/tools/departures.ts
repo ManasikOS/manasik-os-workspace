@@ -22,6 +22,8 @@ import {
 } from "@/lib/data/departure-groups/departure-groups-ai";
 
 export function createDepartureTools(ctx: AgentContext) {
+  const scope = { client: ctx.db, agencyId: ctx.agencyId };
+
   const getUpcomingDepartures = betaTool({
     name: "get_upcoming_departures",
     description:
@@ -39,7 +41,7 @@ export function createDepartureTools(ctx: AgentContext) {
       additionalProperties: false,
     } as const,
     run: async (args) => {
-      const groups = await listSellableGroupsForAi(args.travellers ?? 1, undefined, ctx.db);
+      const groups = await listSellableGroupsForAi(args.travellers ?? 1, undefined, scope);
       return JSON.stringify(groups.slice(0, 10));
     },
   });
@@ -59,7 +61,7 @@ export function createDepartureTools(ctx: AgentContext) {
       additionalProperties: false,
     } as const,
     run: async (args) => {
-      const groups = await listSellableGroupsForAi(args.travellers ?? 1, args.packageTemplateId, ctx.db);
+      const groups = await listSellableGroupsForAi(args.travellers ?? 1, args.packageTemplateId, scope);
       return JSON.stringify(groups);
     },
   });
@@ -79,7 +81,7 @@ export function createDepartureTools(ctx: AgentContext) {
       additionalProperties: false,
     } as const,
     run: async (args) => {
-      const group = await getSellableGroupForAi(args.groupId, args.travellers ?? 1, ctx.db);
+      const group = await getSellableGroupForAi(args.groupId, args.travellers ?? 1, scope);
       if (!group) {
         return JSON.stringify({ error: "That departure is no longer available for booking." });
       }
@@ -103,7 +105,7 @@ export function createDepartureTools(ctx: AgentContext) {
       additionalProperties: false,
     } as const,
     run: async (args) => {
-      const result = await canHoldSeats(args.groupId, args.travellers, ctx.db);
+      const result = await canHoldSeats(args.groupId, args.travellers, scope);
       return JSON.stringify(result);
     },
   });
