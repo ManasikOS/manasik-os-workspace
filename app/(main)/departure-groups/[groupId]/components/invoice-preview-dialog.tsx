@@ -16,7 +16,6 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { FileText, Loader2, MessageSquare } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useEffect, useMemo, useState, useTransition } from "react";
 
 import {
@@ -57,6 +56,8 @@ interface InvoicePreviewDialogProps {
   currency: string;
   open: boolean;
   onClose: () => void;
+  /** Called only after something was saved, so callers can reload just then. */
+  onSaved?: () => void;
   accommodations: DepartureGroupAccommodation[];
   flights: DepartureGroupFlight[];
   transports: DepartureGroupTransport[];
@@ -97,13 +98,13 @@ const InvoicePreviewDialog = ({
   currency,
   open,
   onClose,
+  onSaved,
   accommodations,
   flights,
   transports,
   serviceAddons,
   itinerary,
 }: InvoicePreviewDialogProps) => {
-  const router = useRouter();
   const can = capabilitiesForFinance(role);
   const [isPending, startTransition] = useTransition();
   const [letterhead, setLetterhead] = useState<InvoiceLetterhead | null>(null);
@@ -177,6 +178,7 @@ const InvoicePreviewDialog = ({
           title: "Invoice created but not issued",
           description: issueResult.error,
         });
+        onSaved?.();
         // Do not present a draft as a completed invoice or generate a
         // customer-facing PDF until the server has confirmed issuance.
         // The draft remains available under Finance → Invoices for review.
@@ -221,7 +223,7 @@ const InvoicePreviewDialog = ({
         number: createResult.invoiceNumber,
         pdf: builtPdf,
       });
-      router.refresh();
+      onSaved?.();
     });
   };
 
@@ -241,6 +243,7 @@ const InvoicePreviewDialog = ({
         return false;
       }
       toast.add({ title: "Marked as sent via WhatsApp" });
+      onSaved?.();
       return true;
     };
 

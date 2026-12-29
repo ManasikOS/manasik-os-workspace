@@ -29,7 +29,10 @@ import { setGroupAgentSuppressionAction } from "../../../agent-proposal-actions"
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import { proposalStatusTone, riskTone, severityTone } from "../../../components/agent-tone";
 import { formatDateTime, relativeTimestamp } from "../../../utils";
-import ProposalDecisionDialog from "../proposal-decision-dialog";
+import dynamic from "next/dynamic";
+import MountWhenOpened from "../../../components/mount-when-opened";
+
+const ProposalDecisionDialog = dynamic(() => import("../proposal-decision-dialog"));
 
 interface AgentTabProps {
   groupId: string;
@@ -95,7 +98,9 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
 
   return (
     <>
-      <ProposalDecisionDialog proposal={reviewing} role={role} open={!!reviewing} onClose={() => setReviewing(null)} />
+      <MountWhenOpened open={!!reviewing}>
+        <ProposalDecisionDialog proposal={reviewing} role={role} open={!!reviewing} onClose={() => setReviewing(null)} />
+      </MountWhenOpened>
 
       <div className="flex flex-col gap-6">
         {/* Header strip */}

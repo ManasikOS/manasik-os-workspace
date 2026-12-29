@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { AlertTriangle, Eye, Loader2, Upload } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useRef, useState, useTransition } from "react";
 
 import {
@@ -37,7 +36,6 @@ const PilgrimTicketCell = ({
   row,
   canManage,
 }: PilgrimTicketCellProps) => {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isReviewing, setIsReviewing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -101,7 +99,6 @@ const PilgrimTicketCell = ({
           title: "Ticket uploaded",
           description: `Reviewing ${recorded.fullName}'s ticket…`,
         });
-        router.refresh();
 
         setIsReviewing(true);
         const review = await analysePilgrimTicketAction(
@@ -123,7 +120,6 @@ const PilgrimTicketCell = ({
         } else {
           toast.add({ title: "AI review found no issues" });
         }
-        router.refresh();
       } catch {
         toast.add({
           title: "Upload failed",

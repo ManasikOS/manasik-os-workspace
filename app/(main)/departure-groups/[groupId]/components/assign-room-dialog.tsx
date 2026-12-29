@@ -63,8 +63,8 @@ interface RoomOption {
 /**
  * Assigns pilgrims to rooms one at a time, staying open between assignments
  * so an operator can work through the whole unassigned list in one sitting.
- * Each successful assignment refreshes the underlying manifest/room data via
- * `router.refresh()`, which flows back down into this dialog's props.
+ * Each successful assignment refreshes the underlying manifest/room data through the
+ * action's revalidation, which flows back down into this dialog's props.
  */
 const AssignRoomDialog = ({
   accommodations,

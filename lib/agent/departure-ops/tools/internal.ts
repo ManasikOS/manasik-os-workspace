@@ -17,6 +17,7 @@ import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 
 import type { DepartureOpsContext } from "@/lib/agent/departure-ops/context";
 import type { StagedBuffer } from "@/lib/agent/departure-ops/buffer";
+import { escapeLikePattern } from "@/lib/supabase/escape-like";
 
 /**
  * F10: an agent-created task with no resolvable owner is a task nobody
@@ -33,7 +34,7 @@ async function resolveOwner(
     .select("id, full_name")
     .eq("agency_id", ctx.agencyId)
     .eq("status", "ACTIVE")
-    .ilike("full_name", ownerName.trim())
+    .ilike("full_name", escapeLikePattern(ownerName.trim()))
     .maybeSingle();
 
   if (!data) return null;

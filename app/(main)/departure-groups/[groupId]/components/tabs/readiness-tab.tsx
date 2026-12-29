@@ -58,7 +58,10 @@ import {
   percentTone,
   readinessTone,
 } from "../../../utils";
-import ReadinessItemDrawer from "../readiness-item-drawer";
+import dynamic from "next/dynamic";
+import MountWhenOpened from "../../../components/mount-when-opened";
+
+const ReadinessItemDrawer = dynamic(() => import("../readiness-item-drawer"));
 
 interface ReadinessTabProps {
   items: DepartureGroupReadinessItem[];
@@ -156,12 +159,14 @@ const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
 
   return (
     <div className="flex flex-col gap-5">
-      <ReadinessItemDrawer
-        item={selected}
-        canEdit={can.manageReadiness}
-        open={selected !== null}
-        onClose={() => setSelected(null)}
-      />
+      <MountWhenOpened open={selected !== null}>
+        <ReadinessItemDrawer
+          item={selected}
+          canEdit={can.manageReadiness}
+          open={selected !== null}
+          onClose={() => setSelected(null)}
+        />
+      </MountWhenOpened>
 
       {/* Score header */}
       <Card className="gap-4">

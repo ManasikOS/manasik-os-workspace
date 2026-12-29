@@ -27,7 +27,6 @@ import { toast } from "@/components/ui/toast";
 import { uploadVisaSchema } from "@/lib/validations/departure-groups";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Loader2, Paperclip, TriangleAlert, Upload } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useRef, useState, useTransition } from "react";
 
 import { analysePilgrimVisaAction, uploadVisaAction } from "../../actions";
@@ -54,7 +53,6 @@ const UploadVisaDialog = ({
   open,
   onClose,
 }: UploadVisaDialogProps) => {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -144,7 +142,6 @@ const UploadVisaDialog = ({
         description: `${result.fullName}'s visa marked issued.`,
       });
       onClose();
-      router.refresh();
 
       if (filePath) {
         const review = await analysePilgrimVisaAction(departureGroupId, selected.id);
@@ -161,7 +158,6 @@ const UploadVisaDialog = ({
         } else {
           toast.add({ title: "AI review found no issues" });
         }
-        router.refresh();
       }
     });
   };

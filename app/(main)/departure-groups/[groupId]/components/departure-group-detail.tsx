@@ -36,11 +36,11 @@ import {
   Users,
 } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import dynamic from "next/dynamic";
 import React, { useCallback, useState, useTransition } from "react";
 
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
-import AddBookingSheet from "../../components/add-booking-sheet";
 import ConfirmActionDialog, {
   type PendingGroupAction,
 } from "../../components/confirm-action-dialog";
@@ -62,20 +62,57 @@ import {
   setGroupLifecycleAction,
 } from "../../actions";
 import { createDepartureGroupBrochureAction } from "../brochure-actions";
-import EditGroupDetailsSheet from "./edit-group-details-sheet";
-import TemplateComparisonDialog from "./template-comparison-dialog";
-import ActivityTab from "./tabs/activity-tab";
-import AgentTab from "./tabs/agent-tab";
-import DocumentsVisaTab from "./tabs/documents-visa-tab";
-import FlightsTab from "./tabs/flights-tab";
-import GuideOperationsTab from "./tabs/guide-operations-tab";
-import HotelsRoomsTab from "./tabs/hotels-rooms-tab";
 import OverviewTab from "./tabs/overview-tab";
-import PaymentsTab from "./tabs/payments-tab";
-import PilgrimsBookingsTab from "./tabs/pilgrims-bookings-tab";
-import ReadinessTab from "./tabs/readiness-tab";
-import TransportTab from "./tabs/transport-tab";
+import MountWhenOpened from "../../components/mount-when-opened";
 import type { GroupAgentPanel } from "@/lib/data/departure-groups/departure-groups-agent";
+
+// Only one tab is ever mounted, so each one (with its dialogs and drawers) is downloaded when first
+// opened. Overview stays in the page's own bundle: it is where the page lands.
+const tabLoading = () => (
+  <p className="text-sm text-muted-foreground">Loading…</p>
+);
+const ActivityTab = dynamic(() => import("./tabs/activity-tab"), {
+  loading: tabLoading,
+});
+const AgentTab = dynamic(() => import("./tabs/agent-tab"), {
+  loading: tabLoading,
+});
+const DocumentsVisaTab = dynamic(() => import("./tabs/documents-visa-tab"), {
+  loading: tabLoading,
+});
+const FlightsTab = dynamic(() => import("./tabs/flights-tab"), {
+  loading: tabLoading,
+});
+const GuideOperationsTab = dynamic(
+  () => import("./tabs/guide-operations-tab"),
+  { loading: tabLoading },
+);
+const HotelsRoomsTab = dynamic(() => import("./tabs/hotels-rooms-tab"), {
+  loading: tabLoading,
+});
+const PaymentsTab = dynamic(() => import("./tabs/payments-tab"), {
+  loading: tabLoading,
+});
+const PilgrimsBookingsTab = dynamic(
+  () => import("./tabs/pilgrims-bookings-tab"),
+  { loading: tabLoading },
+);
+const ReadinessTab = dynamic(() => import("./tabs/readiness-tab"), {
+  loading: tabLoading,
+});
+const TransportTab = dynamic(() => import("./tabs/transport-tab"), {
+  loading: tabLoading,
+});
+
+const AddBookingSheet = dynamic(
+  () => import("../../components/add-booking-sheet"),
+);
+const EditGroupDetailsSheet = dynamic(
+  () => import("./edit-group-details-sheet"),
+);
+const TemplateComparisonDialog = dynamic(
+  () => import("./template-comparison-dialog"),
+);
 
 interface DepartureGroupDetailViewProps {
   detail: DepartureGroupDetail;
@@ -223,7 +260,6 @@ const DepartureGroupDetailView = ({
               } withdrawn.`
             : result.groupName,
       });
-      router.refresh();
     });
   };
 
@@ -365,37 +401,43 @@ const DepartureGroupDetailView = ({
         onConfirmed={runGroupAction}
       />
       {can.addBookings && (
-        <AddBookingSheet
-          open={addBookingOpen}
-          onOpenChange={setAddBookingOpen}
-          group={group}
-          pricing={detail.pricing}
-          existingBookingCount={detail.bookings.length}
-          role={role}
-        />
+        <MountWhenOpened open={addBookingOpen}>
+          <AddBookingSheet
+            open={addBookingOpen}
+            onOpenChange={setAddBookingOpen}
+            group={group}
+            pricing={detail.pricing}
+            existingBookingCount={detail.bookings.length}
+            role={role}
+          />
+        </MountWhenOpened>
       )}
       {can.editGroupDetails && (
-        <EditGroupDetailsSheet
-          group={group}
-          pricing={detail.pricing}
-          costing={detail.costing}
-          branches={branches}
-          role={role}
-          open={editOpen}
-          onClose={() => setEditOpen(false)}
-        />
+        <MountWhenOpened open={editOpen}>
+          <EditGroupDetailsSheet
+            group={group}
+            pricing={detail.pricing}
+            costing={detail.costing}
+            branches={branches}
+            role={role}
+            open={editOpen}
+            onClose={() => setEditOpen(false)}
+          />
+        </MountWhenOpened>
       )}
-      <TemplateComparisonDialog
-        group={group}
-        snapshot={detail.snapshot}
-        pricing={detail.pricing}
-        accommodations={detail.accommodations}
-        transports={detail.transports}
-        readinessItems={detail.readinessItems}
-        role={role}
-        open={compareOpen}
-        onClose={() => setCompareOpen(false)}
-      />
+      <MountWhenOpened open={compareOpen}>
+        <TemplateComparisonDialog
+          group={group}
+          snapshot={detail.snapshot}
+          pricing={detail.pricing}
+          accommodations={detail.accommodations}
+          transports={detail.transports}
+          readinessItems={detail.readinessItems}
+          role={role}
+          open={compareOpen}
+          onClose={() => setCompareOpen(false)}
+        />
+      </MountWhenOpened>
 
       <div className="mx-auto flex w-full flex-col gap-8 pb-10">
         <div>

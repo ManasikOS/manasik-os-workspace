@@ -29,7 +29,6 @@ import { toast } from "@/components/ui/toast";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Info, Loader2, TriangleAlert } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useState, useTransition } from "react";
 
 import { updateGroupDetailsAction } from "../../actions";
@@ -88,7 +87,6 @@ const EditGroupDetailsSheet = ({
   onClose,
 }: EditGroupDetailsSheetProps) => {
   const can = useDepartureCapabilities(role);
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const [groupName, setGroupName] = useState(group.groupName);
@@ -325,7 +323,6 @@ const EditGroupDetailsSheet = ({
               }`,
       });
       onClose();
-      router.refresh();
     });
   };
 

@@ -43,11 +43,6 @@ import {
 } from "../../../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
-import AddEditFlightDialog from "../add-edit-flight-dialog";
-import BulkUploadTicketsDialog from "../bulk-upload-tickets-dialog";
-import FlightItineraryDialog from "../flight-itinerary-dialog";
-import FlightTicketingDialog from "../flight-ticketing-dialog";
-import MarkTicketsIssuedDialog from "../mark-tickets-issued-dialog";
 import { buildFlightTicketingColumns } from "./flight-ticketing-columns";
 import {
   DropdownMenu,
@@ -55,6 +50,22 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import dynamic from "next/dynamic";
+import MountWhenOpened from "../../../components/mount-when-opened";
+
+const AddEditFlightDialog = dynamic(() => import("../add-edit-flight-dialog"));
+const BulkUploadTicketsDialog = dynamic(
+  () => import("../bulk-upload-tickets-dialog"),
+);
+const FlightItineraryDialog = dynamic(
+  () => import("../flight-itinerary-dialog"),
+);
+const FlightTicketingDialog = dynamic(
+  () => import("../flight-ticketing-dialog"),
+);
+const MarkTicketsIssuedDialog = dynamic(
+  () => import("../mark-tickets-issued-dialog"),
+);
 
 interface FlightsTabProps {
   groupId: string;
@@ -334,13 +345,20 @@ const FlightsTab = ({
 }: FlightsTabProps) => {
   const can = useDepartureCapabilities(role);
   const outbound = flights.find((flight) => flight.direction === "OUTBOUND");
-  const ticketed = manifest.filter((row) => row.flightStatus === "TICKETED");
-  const withDocument = manifest.filter((row) => !!row.ticketFilePath);
-  const exceptions = manifest.filter(
-    (row) =>
-      row.flightStatus !== "TICKETED" && row.flightStatus !== "CANCELLED",
+  // Memoised so the search below only recomputes when the manifest or the search changes.
+  const ticketed = useMemo(
+    () => manifest.filter((row) => row.flightStatus === "TICKETED"),
+    [manifest],
   );
-
+  const withDocument = manifest.filter((row) => !!row.ticketFilePath);
+  const exceptions = useMemo(
+    () =>
+      manifest.filter(
+        (row) =>
+          row.flightStatus !== "TICKETED" && row.flightStatus !== "CANCELLED",
+      ),
+    [manifest],
+  );
   const ticketedPercent =
     manifest.length === 0
       ? 0
@@ -386,47 +404,57 @@ const FlightsTab = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <AddEditFlightDialog
-        flight={flightDialog?.mode === "edit" ? flightDialog.flight : null}
-        departureGroupId={groupId}
-        existingDirections={existingDirections}
-        groupDepartureDate={groupDepartureDate}
-        groupReturnDate={groupReturnDate}
-        otherDirectionFlight={
-          flightDialog?.mode === "edit"
-            ? (flights.find(
-                (f) =>
-                  f.direction !== flightDialog.flight.direction &&
-                  f.status !== "CANCELLED",
-              ) ?? null)
-            : (flights.find((f) => f.status !== "CANCELLED") ?? null)
-        }
-        open={flightDialog !== null}
-        onClose={() => setFlightDialog(null)}
-      />
-      <FlightItineraryDialog
-        flight={itineraryFlight}
-        open={itineraryFlight !== null}
-        onClose={() => setItineraryFlight(null)}
-      />
-      <FlightTicketingDialog
-        flights={flights}
-        departureGroupId={groupId}
-        open={ticketingOpen}
-        onClose={() => setTicketingOpen(false)}
-      />
-      <MarkTicketsIssuedDialog
-        flights={flights}
-        manifest={manifest}
-        departureGroupId={groupId}
-        open={markIssuedOpen}
-        onClose={() => setMarkIssuedOpen(false)}
-      />
-      <BulkUploadTicketsDialog
-        departureGroupId={groupId}
-        open={bulkUploadOpen}
-        onClose={() => setBulkUploadOpen(false)}
-      />
+      <MountWhenOpened open={flightDialog !== null}>
+        <AddEditFlightDialog
+          flight={flightDialog?.mode === "edit" ? flightDialog.flight : null}
+          departureGroupId={groupId}
+          existingDirections={existingDirections}
+          groupDepartureDate={groupDepartureDate}
+          groupReturnDate={groupReturnDate}
+          otherDirectionFlight={
+            flightDialog?.mode === "edit"
+              ? (flights.find(
+                  (f) =>
+                    f.direction !== flightDialog.flight.direction &&
+                    f.status !== "CANCELLED",
+                ) ?? null)
+              : (flights.find((f) => f.status !== "CANCELLED") ?? null)
+          }
+          open={flightDialog !== null}
+          onClose={() => setFlightDialog(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={itineraryFlight !== null}>
+        <FlightItineraryDialog
+          flight={itineraryFlight}
+          open={itineraryFlight !== null}
+          onClose={() => setItineraryFlight(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={ticketingOpen}>
+        <FlightTicketingDialog
+          flights={flights}
+          departureGroupId={groupId}
+          open={ticketingOpen}
+          onClose={() => setTicketingOpen(false)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={markIssuedOpen}>
+        <MarkTicketsIssuedDialog
+          flights={flights}
+          manifest={manifest}
+          departureGroupId={groupId}
+          open={markIssuedOpen}
+          onClose={() => setMarkIssuedOpen(false)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={bulkUploadOpen}>
+        <BulkUploadTicketsDialog
+          departureGroupId={groupId}
+          open={bulkUploadOpen}
+          onClose={() => setBulkUploadOpen(false)}
+        />
+      </MountWhenOpened>
 
       {/* Top summary */}
       <Card className="gap-4">
@@ -571,10 +599,9 @@ const FlightsTab = ({
         const excludedCount = manifest.filter((r) =>
           r.deviations.some(
             (d) =>
-              ((d.deviationType === "OWN_FLIGHT" ||
+              (d.deviationType === "OWN_FLIGHT" ||
                 d.deviationType === "LAND_ONLY") &&
-                d.status === "APPROVED") ||
-              d.status === "ARRANGED",
+              (d.status === "APPROVED" || d.status === "ARRANGED"),
           ),
         ).length;
 

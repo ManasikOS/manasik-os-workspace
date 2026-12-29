@@ -80,6 +80,7 @@ const OPERATIONS_COLLECTIONS = [
   "bookings",
   "tasks",
   "activity",
+  "pilgrimDeviations",
 ] as const;
 
 const CRITICAL_DEPARTURE_WINDOW_DAYS = 14;

@@ -32,10 +32,19 @@ import type {
 } from "../../../types";
 import { formatDateTime, formatExactCurrency } from "../../../utils";
 import { markTransportConfirmedAction } from "../../../actions";
-import AddEditTransportDialog from "../add-edit-transport-dialog";
-import TransportConfirmationDialog from "../transport-confirmation-dialog";
-import TransportReferenceDialog from "../transport-reference-dialog";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import dynamic from "next/dynamic";
+import MountWhenOpened from "../../../components/mount-when-opened";
+
+const AddEditTransportDialog = dynamic(
+  () => import("../add-edit-transport-dialog"),
+);
+const TransportConfirmationDialog = dynamic(
+  () => import("../transport-confirmation-dialog"),
+);
+const TransportReferenceDialog = dynamic(
+  () => import("../transport-reference-dialog"),
+);
 
 interface TransportTabProps {
   groupId: string;
@@ -127,29 +136,35 @@ const TransportTab = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <AddEditTransportDialog
-        transport={
-          transportDialog?.mode === "edit" ? transportDialog.transport : null
-        }
-        departureGroupId={groupId}
-        role={role}
-        open={transportDialog !== null}
-        onOpenChange={(open) => {
-          if (!open) setTransportDialog(null);
-        }}
-      />
-      <TransportReferenceDialog
-        transport={referenceTransport}
-        departureGroupId={groupId}
-        open={referenceTransport !== null}
-        onClose={() => setReferenceTransport(null)}
-      />
-      <TransportConfirmationDialog
-        transport={confirmationTransport}
-        departureGroupId={groupId}
-        open={confirmationTransport !== null}
-        onClose={() => setConfirmationTransport(null)}
-      />
+      <MountWhenOpened open={transportDialog !== null}>
+        <AddEditTransportDialog
+          transport={
+            transportDialog?.mode === "edit" ? transportDialog.transport : null
+          }
+          departureGroupId={groupId}
+          role={role}
+          open={transportDialog !== null}
+          onOpenChange={(open) => {
+            if (!open) setTransportDialog(null);
+          }}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={referenceTransport !== null}>
+        <TransportReferenceDialog
+          transport={referenceTransport}
+          departureGroupId={groupId}
+          open={referenceTransport !== null}
+          onClose={() => setReferenceTransport(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={confirmationTransport !== null}>
+        <TransportConfirmationDialog
+          transport={confirmationTransport}
+          departureGroupId={groupId}
+          open={confirmationTransport !== null}
+          onClose={() => setConfirmationTransport(null)}
+        />
+      </MountWhenOpened>
 
       <Card className="gap-3">
         <SectionHeading

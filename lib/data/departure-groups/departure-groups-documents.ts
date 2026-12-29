@@ -19,6 +19,7 @@
  * exactly how an incomplete file reached a consulate.
  */
 
+import { groupRowsBy } from "@/lib/data/departure-groups/departure-groups-slices";
 import { newId } from "@/lib/data/departure-groups/departure-groups-ids";
 import { refuseFileOutsidePilgrimFolder } from "@/lib/data/departure-groups/departure-groups-upload-guard";
 import { groupPrice } from "@/lib/data/departure-groups/departure-groups-money";
@@ -345,10 +346,13 @@ export function syncGroupDerivedState(
   departureGroupId: string,
   now: string = new Date().toISOString(),
 ): void {
+  // Indexed once: filtering every document per traveller is quadratic on a large group.
+  const documents = groupRowsBy(data.pilgrimDocuments, (d) => d.pilgrim_id);
   for (const pilgrim of data.pilgrims) {
     if (pilgrim.departure_group_id !== departureGroupId) continue;
     if (pilgrim.seat_status === "CANCELLED") continue;
-    syncPilgrimDerivedState(data, pilgrim, now);
+    // Same row objects, so the changes land in `data`.
+    syncPilgrimDerivedState({ ...data, pilgrimDocuments: documents.get(pilgrim.id) ?? [] }, pilgrim, now);
   }
 }
 

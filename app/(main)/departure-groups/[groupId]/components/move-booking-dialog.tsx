@@ -32,7 +32,6 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useMemo, useState, useTransition } from "react";
 
 import { moveBookingToGroupAction } from "../../actions";
@@ -57,6 +56,8 @@ interface MoveBookingDialogProps {
   role: StaffRole;
   open: boolean;
   onClose: () => void;
+  /** Called only after something was saved, so callers can reload just then. */
+  onSaved?: () => void;
 }
 
 /**
@@ -76,9 +77,9 @@ const MoveBookingDialog = ({
   role,
   open,
   onClose,
+  onSaved,
 }: MoveBookingDialogProps) => {
   const can = useDepartureCapabilities(role);
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const [step, setStep] = useState<1 | 2>(1);
@@ -235,7 +236,7 @@ const MoveBookingDialog = ({
         description: parts.join(" "),
       });
       onClose();
-      router.refresh();
+      onSaved?.();
     });
   };
 
@@ -466,7 +467,11 @@ const MoveBookingDialog = ({
                             </InputGroupText>
                           </InputGroupAddon>
                           <CurrencyInput
-                            value={parseInt(priceOverride ?? "") ?? rate}
+                            value={
+                              priceOverride === null
+                                ? rate
+                                : parseInt(priceOverride)
+                            }
                             onValueChange={(val) => {
                               setPriceOverride(String(val));
                               setError(null);

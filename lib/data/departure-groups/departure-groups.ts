@@ -229,6 +229,10 @@ import {
   type WaiveDocumentInput,
 } from "@/lib/data/departure-groups/departure-groups-documents";
 import {
+  groupRowsBy,
+  splitStoreByGroup,
+} from "@/lib/data/departure-groups/departure-groups-slices";
+import {
   setGroupLifecycleInStore,
   updateGroupDetailsInStore,
   type GroupLifecycleAction,
@@ -370,7 +374,6 @@ const LIST_COLLECTIONS = [
   "pilgrims",
   "pilgrimDeviations",
   "accommodations",
-  "rooms",
   "roomAssignments",
   "transports",
   "flights",
@@ -761,15 +764,12 @@ export async function mutate<T extends { ok: boolean }>(
  * Overview used to exhibit against each other.
  */
 function syncDerivedColumns(store: DepartureGroupStore): void {
-  for (const group of store.groups) {
-    syncGroupDerivedState(store, group.id);
-    deriveReadinessStatuses(store, group.id);
+  for (const [groupId, slice] of splitStoreByGroup(store)) {
+    syncGroupDerivedState(slice, groupId);
+    deriveReadinessStatuses(slice, groupId);
 
-    const summary = scoreReadiness(
-      store.readinessItems.filter(
-        (item) => item.departure_group_id === group.id,
-      ),
-    );
+    const [group] = slice.groups;
+    const summary = scoreReadiness(slice.readinessItems);
     group.readiness_score = summary.score;
     group.readiness_status = summary.status;
   }
@@ -1583,25 +1583,22 @@ export const listDepartureGroups = cache(
       agencyId: options?.agencyId,
     });
 
+    const slices = splitStoreByGroup(data);
+
     return data.groups
       .map((row) => {
+        const slice = slices.get(row.id)!;
         // Derived items are recomputed on read as well as on write, so a hotel
         // confirmed in another session moves this row's badge immediately
         // rather than at the next mutation of this group.
-        deriveReadinessStatuses(data, row.id);
-        const items = data.readinessItems.filter(
-          (item) => item.departure_group_id === row.id,
-        );
-        const readiness = scoreReadiness(items);
-        const pilgrims = data.pilgrims.filter(
-          (p) => p.departure_group_id === row.id,
-        );
-        const blockers = buildBlockers(row, data, items, pilgrims);
+        deriveReadinessStatuses(slice, row.id);
+        const readiness = scoreReadiness(slice.readinessItems);
+        const blockers = buildBlockers(row, slice, slice.readinessItems, slice.pilgrims);
 
         return toGroup(
           row,
           readiness,
-          snapshotFor(row.id, data),
+          slice.snapshots[0],
           primaryBlockerLabel(blockers),
         );
       })
@@ -1852,6 +1849,10 @@ export const getDepartureGroupDetail = cache(
     // stay a simple "do they have a room" rollup while the per-city detail
     // lives in `roomAssignments`. See `departure_group_room_assignments`'s
     // `unique (pilgrim_id, accommodation_id)` constraint.
+    const documentsByPilgrim = groupRowsBy(data.pilgrimDocuments, (d) => d.pilgrim_id);
+    const chargesByPilgrim = groupRowsBy(data.pilgrimCharges, (c) => c.group_pilgrim_id);
+    const deviationsByPilgrim = groupRowsBy(data.pilgrimDeviations, (d) => d.group_pilgrim_id);
+
     const roomAssignmentsByPilgrim = new Map<
       string,
       { accommodationId: string; city: AccommodationCity; roomId: string; roomLabel: string }[]
@@ -1899,7 +1900,7 @@ export const getDepartureGroupDetail = cache(
         // The checklist itself, not just its length — this is what makes
         // "4 / 8" answerable on screen.
         documents: (can.viewSensitiveTravellerData
-          ? data.pilgrimDocuments.filter((d) => d.pilgrim_id === p.id)
+          ? (documentsByPilgrim.get(p.id) ?? [])
           : []
         ).map((d) => ({
           id: d.id,
@@ -1961,16 +1962,14 @@ export const getDepartureGroupDetail = cache(
         roomOccupancyType:
           p.room_occupancy_type ?? booking?.room_occupancy_preference ?? null,
         totalPrice: can.viewPilgrimPricing
-          ? sumChargeLines(data.pilgrimCharges.filter((c) => c.group_pilgrim_id === p.id))
+          ? sumChargeLines(chargesByPilgrim.get(p.id) ?? [])
           : null,
         charges: can.viewPilgrimPricing
-          ? data.pilgrimCharges
-              .filter((c) => c.group_pilgrim_id === p.id)
+          ? [...(chargesByPilgrim.get(p.id) ?? [])]
               .sort((a, b) => a.created_at.localeCompare(b.created_at))
               .map(toPilgrimCharge)
           : [],
-        deviations: data.pilgrimDeviations
-          .filter((d) => d.group_pilgrim_id === p.id)
+        deviations: [...(deviationsByPilgrim.get(p.id) ?? [])]
           .sort((a, b) => a.requested_at.localeCompare(b.requested_at))
           .map(toPilgrimDeviation),
         hasCustomisations: p.has_customisations,
@@ -3048,14 +3047,17 @@ async function seedPilgrimPaymentMilestones(
         { bookingId, amount: booking.amount_paid, recordedByName: "System" },
         now,
       );
-      for (const row of rows) {
-        if (row.paid_amount > 0) {
-          await supabase
-            .from("pilgrim_payment_milestones")
-            .update({ paid_amount: row.paid_amount, paid_at: row.paid_at })
-            .eq("id", row.id);
-        }
-      }
+      await Promise.all(
+        rows
+          .filter((row) => row.paid_amount > 0)
+          .map(async (row) => {
+            const { error } = await supabase
+              .from("pilgrim_payment_milestones")
+              .update({ paid_amount: row.paid_amount, paid_at: row.paid_at })
+              .eq("id", row.id);
+            if (error) throw error;
+          }),
+      );
     }
   } catch (error) {
     // Milestones are a convenience projection of the booking's own money
@@ -3125,6 +3127,7 @@ async function reconcilePilgrimPaymentMilestones(
     };
     const now = new Date().toISOString();
     const input = { bookingId, amount: Math.abs(signedAmount), recordedByName };
+    const paidBefore = new Map(store.paymentMilestones.map((row) => [row.id, row.paid_amount]));
 
     if (signedAmount > 0) {
       allocatePaymentToMilestonesInStore(store, input, now);
@@ -3132,12 +3135,18 @@ async function reconcilePilgrimPaymentMilestones(
       deallocatePaymentFromMilestonesInStore(store, input, now);
     }
 
-    for (const row of store.paymentMilestones) {
-      await supabase
-        .from("pilgrim_payment_milestones")
-        .update({ paid_amount: row.paid_amount, paid_at: row.paid_at, note: row.note, recorded_by_name: row.recorded_by_name })
-        .eq("id", row.id);
-    }
+    // Allocation only ever changes a row by moving money on it, so the rest need no write.
+    await Promise.all(
+      store.paymentMilestones
+        .filter((row) => row.paid_amount !== paidBefore.get(row.id))
+        .map(async (row) => {
+          const { error } = await supabase
+            .from("pilgrim_payment_milestones")
+            .update({ paid_amount: row.paid_amount, paid_at: row.paid_at, note: row.note, recorded_by_name: row.recorded_by_name })
+            .eq("id", row.id);
+          if (error) throw error;
+        }),
+    );
   } catch (error) {
     console.error(
       `[departure-groups] reconcilePilgrimPaymentMilestones failed for booking ${bookingId}:`,

@@ -18,10 +18,12 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
+import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
   groupBookingSchema,
+  MAX_BOOKING_TRAVELLERS,
   toDepartureGroupFieldErrors,
   type DepartureGroupFieldErrors,
 } from "@/lib/validations/departure-groups";
@@ -206,7 +208,9 @@ const AddBookingSheet = ({
   const setTravellerCount = (value: string) => {
     setField("travellerCount", value);
     const count = Math.max(0, Math.floor(Number(value) || 0));
-    const needed = Math.max(count - 1, 0);
+    // Capped so a mistyped count cannot render thousands of rows. The schema
+    // still rejects the count itself.
+    const needed = Math.max(Math.min(count, MAX_BOOKING_TRAVELLERS) - 1, 0);
     setAdditional((prev) => {
       if (prev.length === needed) return prev;
       if (prev.length < needed) {
@@ -260,6 +264,10 @@ const AddBookingSheet = ({
       amountPaid: startingAmountPaid,
     });
   };
+
+  // The sheet stays mounted once opened, so re-seed on each open to pick up
+  // group pricing and sales status edited since.
+  useResetOnOpen(open, group.id, reset);
 
   /** Selecting an occupancy re-prices the booking to that tier's current rate. */
   const chooseOccupancy = (occupancy: RoomType) => {

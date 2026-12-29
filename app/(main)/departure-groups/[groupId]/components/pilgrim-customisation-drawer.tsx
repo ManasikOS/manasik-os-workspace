@@ -44,7 +44,6 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useState, useTransition } from "react";
 
 import {
@@ -131,7 +130,6 @@ const PilgrimCustomisationDrawer = ({
   addons,
 }: PilgrimCustomisationDrawerProps) => {
   const can = useDepartureCapabilities(role);
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [view, setView] = useState<View>("detail");
@@ -183,7 +181,6 @@ const PilgrimCustomisationDrawer = ({
         }
         toast.add({ title: successTitle, description: row?.fullName });
         onSuccess?.();
-        router.refresh();
       } catch {
         toast.add({
           title: "Could not update",

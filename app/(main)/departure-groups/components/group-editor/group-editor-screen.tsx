@@ -49,7 +49,6 @@ export default function GroupEditorScreen({
         onClose={() => router.push("/departure-groups")}
         onCreated={(groupId) => {
           router.push(`/departure-groups/${groupId}`);
-          router.refresh();
         }}
       />
     </div>

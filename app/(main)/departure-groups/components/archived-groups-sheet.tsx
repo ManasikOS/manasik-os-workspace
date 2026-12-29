@@ -69,7 +69,6 @@ const ArchivedGroupsSheet = ({
       // The list underneath re-reads from the store; if that empties the
       // archive, close the sheet.
       if (groups.length <= 1) onOpenChange(false);
-      router.refresh();
     });
   };
 

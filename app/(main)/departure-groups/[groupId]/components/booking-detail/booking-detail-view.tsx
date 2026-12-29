@@ -1068,7 +1068,8 @@ export default function BookingDetailView({
         booking={booking}
         currency={currency}
         open={paymentOpen}
-        onClose={() => { setPaymentOpen(false); onChanged(); }}
+        onClose={() => setPaymentOpen(false)}
+          onSaved={onChanged}
       />
 
       {can.editGroupDetails && (
@@ -1078,7 +1079,8 @@ export default function BookingDetailView({
           targets={moveTargets}
           role={role}
           open={moveOpen}
-          onClose={() => { setMoveOpen(false); onChanged(); }}
+          onClose={() => setMoveOpen(false)}
+          onSaved={onChanged}
         />
       )}
 
@@ -1092,7 +1094,8 @@ export default function BookingDetailView({
           role={role}
           currency={currency}
           open={reminder !== null}
-          onClose={() => { setReminder(null); onChanged(); }}
+          onClose={() => setReminder(null)}
+          onSaved={onChanged}
         />
       )}
 
@@ -1100,7 +1103,8 @@ export default function BookingDetailView({
         <EditBookingDialog
           booking={booking}
           open={editOpen}
-          onClose={() => { setEditOpen(false); onChanged(); }}
+          onClose={() => setEditOpen(false)}
+          onSaved={onChanged}
         />
       )}
 
@@ -1111,7 +1115,8 @@ export default function BookingDetailView({
           role={role}
           currency={currency}
           open={cancelOpen}
-          onClose={() => { setCancelOpen(false); onChanged(); }}
+          onClose={() => setCancelOpen(false)}
+          onSaved={onChanged}
         />
       )}
 
@@ -1227,7 +1232,8 @@ export default function BookingDetailView({
           role={role}
           currency={currency}
           open={invoiceOpen}
-          onClose={() => { setInvoiceOpen(false); onChanged(); }}
+          onClose={() => setInvoiceOpen(false)}
+          onSaved={onChanged}
           accommodations={accommodations}
           flights={flights}
           transports={transports}

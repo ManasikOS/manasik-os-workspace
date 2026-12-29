@@ -19,7 +19,6 @@ import {
   TriangleAlert,
   Upload,
 } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useRef, useState, useTransition } from "react";
 
 import { matchAndFileTicketAction } from "../../actions";
@@ -57,7 +56,6 @@ const BulkUploadTicketsDialog = ({
   open,
   onClose,
 }: BulkUploadTicketsDialogProps) => {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [files, setFiles] = useState<FileState[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -146,7 +144,6 @@ const BulkUploadTicketsDialog = ({
         }
       }
 
-      router.refresh();
       toast.add({
         title: "Batch complete",
         description: `${filed} of ${files.length} ticket file${files.length === 1 ? "" : "s"} filed.`,
@@ -154,7 +151,11 @@ const BulkUploadTicketsDialog = ({
     });
   };
 
-  const canRun = files.some((f) => f.status === "queued" || f.status === "failed");
+  // Filed files are skipped on a re-run, so they are not counted.
+  const pendingCount = files.filter(
+    (f) => f.status === "queued" || f.status === "failed",
+  ).length;
+  const canRun = pendingCount > 0;
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !isPending && onClose()}>
@@ -263,7 +264,7 @@ const BulkUploadTicketsDialog = ({
           {canRun && (
             <Button disabled={isPending} onClick={run}>
               {isPending && <Loader2 className="animate-spin" />}
-              Upload &amp; Match {files.length} file{files.length === 1 ? "" : "s"}
+              Upload &amp; Match {pendingCount} file{pendingCount === 1 ? "" : "s"}
             </Button>
           )}
         </DialogFooter>

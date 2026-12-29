@@ -576,6 +576,9 @@ export const releaseExpiredHoldsSchema = z.object({
   departureGroupId: entityId(),
 });
 
+/** The largest party one booking can hold. */
+export const MAX_BOOKING_TRAVELLERS = 50;
+
 export const groupBookingSchema = z
   .object({
     id: z.string().trim().optional(),
@@ -604,7 +607,9 @@ export const groupBookingSchema = z
       .number()
       .int()
       .positive({ error: "A booking needs at least one traveller." })
-      .max(50, { error: "Split bookings larger than 50 travellers." }),
+      .max(MAX_BOOKING_TRAVELLERS, {
+        error: `Split bookings larger than ${MAX_BOOKING_TRAVELLERS} travellers.`,
+      }),
     roomOccupancyPreference: roomTypeSchema,
     packagePricePerPerson: z.number().min(0).max(MAX_MONEY, { error: "That amount looks too large." }),
     amountPaid: z.number().min(0).max(MAX_MONEY, { error: "That amount looks too large." }),

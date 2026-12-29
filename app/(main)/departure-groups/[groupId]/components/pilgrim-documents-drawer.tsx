@@ -27,7 +27,6 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useState, useTransition } from "react";
 
 import {
@@ -85,7 +84,6 @@ const PilgrimDocumentsDrawer = ({
   onClose,
 }: PilgrimDocumentsDrawerProps) => {
   const can = useDepartureCapabilities(role);
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<PilgrimDocument | null>(null);
@@ -130,7 +128,6 @@ const PilgrimDocumentsDrawer = ({
           return;
         }
         toast.add({ title: successTitle, description: row?.fullName });
-        router.refresh();
       } catch {
         // A dropped connection must not leave the row spinning with no way back.
         toast.add({
@@ -199,7 +196,6 @@ const PilgrimDocumentsDrawer = ({
           title: "Document received",
           description: `${document.name} — awaiting ${ROLE_LABELS[document.verifiedByRole as StaffRole] ?? document.verifiedByRole} verification.`,
         });
-        router.refresh();
       } catch {
         // The PUT to storage is a plain fetch: a dropped connection rejects here
         // rather than returning, and would otherwise leave the row spinning.

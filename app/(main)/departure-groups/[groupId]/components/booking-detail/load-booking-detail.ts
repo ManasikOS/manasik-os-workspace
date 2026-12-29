@@ -41,9 +41,9 @@ export async function loadBookingDetailData(groupId: string, bookingId: string) 
   const travellerRelationships = detail.travellerRelationships.filter(
     (r) => r.bookingId === bookingId,
   );
-  const moveTargets = can.editGroupDetails ? await listMoveTargetGroups(groupId) : [];
   const canInvoice = capabilitiesForFinance(role).createInvoices;
-  const [campaignAttribution, campaignOptions] = await Promise.all([
+  const [moveTargets, campaignAttribution, campaignOptions] = await Promise.all([
+    can.editGroupDetails ? listMoveTargetGroups(groupId) : [],
     getBookingCampaignAttribution(supabase, bookingId).catch(() => ({ campaignId: null, attributionType: "UNKNOWN" as const })),
     listCampaignOptions(supabase).catch(() => []),
   ]);

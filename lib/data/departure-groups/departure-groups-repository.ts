@@ -456,56 +456,59 @@ export async function loadStore(
       name !== "activity",
   );
 
-  const results = await Promise.all(
-    groupScoped.map((name) => {
-      const spec = COLLECTIONS[name];
-      return selectRows(
-        db,
-        spec.table,
-        spec.pk,
-        (query) => {
-          const q = scopeTo(query, spec.groupColumn!);
-          return name === "groups" && !options.includeArchived
-            ? q.eq("archived", false)
-            : q;
-        },
-        options.columns?.[name],
-      );
-    }),
-  );
+  const loadActivity = async (): Promise<Row[] | null> => {
+    if (!wanted.has("activity")) return null;
+    const newestFirst = (query: any) => // eslint-disable-line @typescript-eslint/no-explicit-any
+      scopeTo(query, "departure_group_id").order("created_at", { ascending: false });
+    if (!options.activityLimit) {
+      return selectRows(db, COLLECTIONS.activity.table, COLLECTIONS.activity.pk, newestFirst);
+    }
+    const { data, error } = await newestFirst(db.from(COLLECTIONS.activity.table).select("*")).limit(options.activityLimit);
+    if (error) throw new DepartureGroupPersistenceError(COLLECTIONS.activity.table, "select", error);
+    return (data ?? []) as Row[];
+  };
+
+  const [results, activityRows] = await Promise.all([
+    Promise.all(
+      groupScoped.map((name) => {
+        const spec = COLLECTIONS[name];
+        return selectRows(
+          db,
+          spec.table,
+          spec.pk,
+          (query) => {
+            const q = scopeTo(query, spec.groupColumn!);
+            return name === "groups" && !options.includeArchived
+              ? q.eq("archived", false)
+              : q;
+          },
+          options.columns?.[name],
+        );
+      }),
+    ),
+    loadActivity(),
+  ]);
 
   groupScoped.forEach((name, index) => {
     assignCollection(store, name, results[index]);
   });
+  if (activityRows) assignCollection(store, "activity", activityRows);
 
-  if (wanted.has("activity")) {
-    const newestFirst = (query: any) => // eslint-disable-line @typescript-eslint/no-explicit-any
-      scopeTo(query, "departure_group_id").order("created_at", { ascending: false });
-    if (options.activityLimit) {
-      const { data, error } = await newestFirst(db.from(COLLECTIONS.activity.table).select("*")).limit(options.activityLimit);
-      if (error) throw new DepartureGroupPersistenceError(COLLECTIONS.activity.table, "select", error);
-      assignCollection(store, "activity", (data ?? []) as Row[]);
-    } else {
-      assignCollection(store, "activity", await selectRows(db, COLLECTIONS.activity.table, COLLECTIONS.activity.pk, newestFirst));
-    }
-  }
-
-  // Children keyed on a parent rather than the group.
+  // Children keyed on a parent rather than the group. Room assignments carry
+  // their accommodation id too, so they do not have to wait for the rooms.
   const flightIds = store.flights.map((f) => f.id);
   const accommodationIds = store.accommodations.map((a) => a.id);
 
-  if (wanted.has("flightLegs") && flightIds.length > 0) {
-    assignCollection(store, "flightLegs", await selectChildRows(db, "flightLegs", "flight_id", flightIds));
-  }
+  const loadChildren = async (name: CollectionName, column: string, parentIds: string[]) => {
+    if (!wanted.has(name) || parentIds.length === 0) return;
+    assignCollection(store, name, await selectChildRows(db, name, column, parentIds));
+  };
 
-  if (wanted.has("rooms") && accommodationIds.length > 0) {
-    assignCollection(store, "rooms", await selectChildRows(db, "rooms", "accommodation_id", accommodationIds));
-  }
-
-  const roomIds = store.rooms.map((r) => r.id);
-  if (wanted.has("roomAssignments") && roomIds.length > 0) {
-    assignCollection(store, "roomAssignments", await selectChildRows(db, "roomAssignments", "room_id", roomIds));
-  }
+  await Promise.all([
+    loadChildren("flightLegs", "flight_id", flightIds),
+    loadChildren("rooms", "accommodation_id", accommodationIds),
+    loadChildren("roomAssignments", "accommodation_id", accommodationIds),
+  ]);
 
   return store;
 }

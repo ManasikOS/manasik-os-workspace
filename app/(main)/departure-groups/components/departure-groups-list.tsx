@@ -78,7 +78,10 @@ import DepartureGroupsKPI from "./departure-groups-kpi-cards/departure-groups-kp
  */
 const ArchivedGroupsSheet = dynamic(() => import("./archived-groups-sheet"));
 const ImportGroupsDialog = dynamic(() => import("./import-groups-dialog"));
-import { buildGroupColumns } from "./groups-table/groups-columns";
+import {
+  buildGroupColumns,
+  GROUP_COLUMN_SORT_FIELDS,
+} from "./groups-table/groups-columns";
 import { DataTable } from "@/components/data-table/data-table";
 import {
   GroupActionMenuItems,
@@ -255,7 +258,6 @@ const DepartureGroupsList = ({
         title: "Group archived",
         description: `${result.groupName} moved to archived groups.`,
       });
-      router.refresh();
       return;
     }
 
@@ -508,12 +510,7 @@ const DepartureGroupsList = ({
             getRowId={(item) => item.id}
             resetPageToken={`${list.resetPageToken}|${savedView}`}
             sort={{ field: sort.field, direction: sort.direction }}
-            sortFieldByColumnId={{
-              teamMember: "fullName",
-              role: "role",
-              openTasks: "openTaskCount",
-              lastActive: "lastActiveAt",
-            }}
+            sortFieldByColumnId={GROUP_COLUMN_SORT_FIELDS}
             contextMenuContents={(item) => (
               <GroupActionMenuItems
                 group={item}
