@@ -15,8 +15,8 @@
 
 import "server-only";
 
-import type { Db } from "@/lib/data/whatsapp-repository";
-import { insertMessage, markConversationHandledFromBusinessApp, messageExistsByExternalId } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
+import { insertMessage, markConversationHandledFromBusinessApp, messageExistsByExternalId } from "@/lib/data/whatsapp/whatsapp-repository";
 import type { PageMessagingChannel } from "@/lib/channels/messenger/webhook";
 import type { MessageType } from "@/lib/types/whatsapp";
 

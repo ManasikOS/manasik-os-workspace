@@ -11,7 +11,7 @@ vi.mock("@/lib/ai/embeddings", () => ({
   toPgVector: (vector: number[]) => `[${vector.join(",")}]`,
 }));
 
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import { EMBED_STEP_CHUNKS, embedKnowledgeChunkRange, finalizeKnowledgeDocument, markKnowledgeDocumentEmbedding } from "./ingest";
 
 const AGENCY = "0b8e7c3a-1f4d-4e6a-9d2b-7a1c5e3f9b10";

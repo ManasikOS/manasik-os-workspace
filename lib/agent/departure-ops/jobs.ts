@@ -1,6 +1,6 @@
 /**
  * `departure_ops_jobs` queue operations — mirrors
- * `lib/data/whatsapp-repository.ts`'s `claimJobs`/`completeJob`/`failJob`/
+ * `lib/data/whatsapp/whatsapp-repository.ts`'s `claimJobs`/`completeJob`/`failJob`/
  * `releaseStaleLocks` exactly, scoped to this agent's own queue table (see
  * F-DRIFT in docs/modules/departure-operations-agent-implementation-plan.md for
  * why it's a separate table rather than `agent_jobs`).
@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import type { Db } from "@/lib/data/departure-groups-repository";
+import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
 
 export type DepartureOpsJobKind = "DEPARTURE_OPS_SWEEP" | "DEPARTURE_OPS_REVIEW";
 export type DepartureOpsJobStatus = "QUEUED" | "RUNNING" | "DONE" | "FAILED" | "DEAD";

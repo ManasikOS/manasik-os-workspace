@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToneBadge } from "@/components/ui/tone-badge";
 import { Card } from "@/components/ui/card";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import type { Tone } from "@/lib/ui/tone";
 
 import { loadAgencyDetail, loadAgencyPlanAssignment } from "../actions";

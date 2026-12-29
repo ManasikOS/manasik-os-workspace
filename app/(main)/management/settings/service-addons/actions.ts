@@ -2,13 +2,13 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import {
   upsertServiceAddon,
   toggleAddonActive,
   deleteServiceAddon,
   type UpsertAddonInput,
-} from "@/lib/data/service-addons";
+} from "@/lib/data/settings/service-addons";
 
 export async function upsertServiceAddonAction(input: UpsertAddonInput) {
   const supabase = createClient(await cookies());

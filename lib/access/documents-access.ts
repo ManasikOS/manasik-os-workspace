@@ -7,7 +7,7 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
  * string, usable from Server and Client Components. Capabilities decide what
  * is *fetched*, not merely what is rendered — Finance's scope to payment-proof
  * documents and Marketing's exclusion from sensitive files are query filters
- * in `lib/data/documents-repository.ts`, not UI conditionals.
+ * in `lib/data/documents/documents-repository.ts`, not UI conditionals.
  */
 
 export interface DocumentCapabilities {

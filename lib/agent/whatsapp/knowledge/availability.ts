@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 
 /**
  * The assistant only gets the knowledge tool when the agency switched it on AND there is at least

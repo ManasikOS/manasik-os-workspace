@@ -6,9 +6,9 @@ import React, { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/tone-badge";
-import { VISA_NO_UPDATE_CHASE_DAYS } from "@/lib/data/visa-copy";
+import { VISA_NO_UPDATE_CHASE_DAYS } from "@/lib/data/visa/visa-copy";
 
-import { computeGroupVisaBoards } from "@/lib/data/visa";
+import { computeGroupVisaBoards } from "@/lib/data/visa/visa";
 import type { VisaListItem, VisaQueue } from "../types";
 
 interface AiVisaPanelProps {

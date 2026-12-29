@@ -1,18 +1,18 @@
 import { cookies } from "next/headers";
 
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   listLoyaltyPilgrimSummaries,
   listLoyaltyTiers,
   listRedemptionsWithPilgrim,
-} from "@/lib/data/loyalty-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/marketing/loyalty-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import LoyaltyView from "./components/loyalty-view";
 
 /**
  * Loyalty & Repeat Umrah (Phase C9). "Repeat" status, points balance and
- * tier are all computed live — see lib/data/loyalty-repository.ts. Only
+ * tier are all computed live — see lib/data/marketing/loyalty-repository.ts. Only
  * tiers, the points ledger, and redemption requests are actually stored.
  */
 export default async function LoyaltyPage() {

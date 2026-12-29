@@ -25,7 +25,7 @@ vi.mock("@/lib/inbox/retention/housekeeping", () => ({ runInboxHousekeeping: wor
 vi.mock("@/lib/channels/email/imap-poll", () => ({ pollAgencyMailbox: work.pollAgencyMailbox }));
 
 const agencyIds = ["a", "b", "c", "d"];
-vi.mock("@/utils/supabase/admin", () => ({
+vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       const builder: Record<string, unknown> = { select: () => builder, eq: () => builder, order: () => builder };

@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
-import { getPortalItinerary, listPortalDocuments, listPortalVouchers } from "@/lib/data/pilgrim-portal-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getPortalItinerary, listPortalDocuments, listPortalVouchers } from "@/lib/data/portals/pilgrim-portal-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import PortalGroupView from "./components/portal-group-view";
 

@@ -61,7 +61,7 @@ Browser
                                              │
                               ┌──────────────┴──────────────┐
                               │                             │
-                    utils/supabase/server.ts      utils/supabase/admin.ts
+                    lib/supabase/server.ts      lib/supabase/admin.ts
                     (cookie session, RLS ON)      (service role, RLS BYPASSED)
                               │                             │
                               │                    agency_id passed BY HAND
@@ -131,7 +131,7 @@ all, because `getPublicUrl()` bypasses policies by construction.
 | `agency_service_addons_code_unique` | `agency_service_addons(code)` | Agency #2 cannot be seeded with the standard add-on catalogue at all |
 
 The finance case is the nastiest. `nextReferenceNumber()`
-([finance-repository.ts:90](lib/data/finance-repository.ts:90)) computes the next number **through
+([finance-repository.ts:90](lib/data/finance/finance-repository.ts:90)) computes the next number **through
 RLS** — correctly seeing only its own agency's rows — produces `PMT-2026-0001`, and the *globally*
 unique index rejects it because agency A already holds that number. The user gets an opaque
 duplicate-key error and the payment is lost.
@@ -160,7 +160,7 @@ A complete chicken-and-egg:
   `null` on a service-role connection → an admin-client insert of the *first* staff member of a *new*
   agency violates `not null` unless `agency_id` is supplied explicitly.
 - The only code that creates a `staff_profiles` row is `inviteStaff()`
-  ([team-repository.ts:236](lib/data/team-repository.ts:236)), which requires an already-signed-in
+  ([team-repository.ts:236](lib/data/team/team-repository.ts:236)), which requires an already-signed-in
   actor **inside an existing agency**.
 - `sendMagicLinkAction` sets `shouldCreateUser: false`, and the README instructs disabling public
   sign-ups ([app/(auth)/README.md](app/(auth)/README.md) §4).
@@ -182,7 +182,7 @@ Every default row was seeded once, unconditionally, for the single pre-existing 
 | `ai_settings` | [20260826090000_ai_agent.sql:50](supabase/migrations/20260826090000_ai_agent.sql:50) — per-agency, but only for agencies that existed when it ran |
 
 Agency #2 lands in the app with **no settings row**, and `getAgencySettings()`
-([settings-repository.ts:94](lib/data/settings-repository.ts:94)) *throws* when it is missing, which
+([settings-repository.ts:94](lib/data/settings/settings-repository.ts:94)) *throws* when it is missing, which
 cascades into most of Settings and anything reading agency defaults.
 
 ### F6 — Identity is global, membership is a scalar · **MEDIUM — needs a decision**
@@ -244,7 +244,7 @@ writes a cross-tenant row that no constraint rejects.
 ### F12 — Tenant-agnostic surfaces still hardcode one tenant · **LOW**
 
 - [app/layout.tsx:45](app/layout.tsx:45) — `title.template: "%s · Royal Al-Fathima Travels"`.
-- [team-repository.ts:296](lib/data/team-repository.ts:296) — invite WhatsApp copy hardcodes the
+- [team-repository.ts:296](lib/data/team/team-repository.ts:296) — invite WhatsApp copy hardcodes the
   agency name.
 - Auth emails come from Supabase's project-level templates: every agency's staff receive the same
   branded invite regardless of `agency_settings.agency_name` / logo.
@@ -320,7 +320,7 @@ hardens it. **Phases 1 and 2 depend on no product decision and should start imme
 | [logo-upload.tsx](app/(main)/management/settings/branding/logo-upload.tsx), [branding-form.tsx](app/(main)/management/settings/branding/branding-form.tsx), header/sidebar logo consumers | consume the signed URL |
 
 > **The agency id must come from `getCurrentStaffRole().agencyId`
-> ([departure-groups.ts:337](lib/data/departure-groups.ts:337)) — never from a Server Action
+> ([departure-groups.ts:337](lib/data/departure-groups/departure-groups.ts:337)) — never from a Server Action
 > parameter.** A caller-supplied `agencyId` on a Server Action is a public POST parameter and would
 > re-open the hole from the other side. This is the same rule
 > [lib/agent/context.ts](lib/agent/context.ts) already documents for the AI tools.
@@ -463,11 +463,11 @@ on the composite FK.
 
 | File | Change |
 |---|---|
-| [lib/data/departure-groups.ts:337](lib/data/departure-groups.ts:337) | `getCurrentStaffRole()` additionally returns `memberships: {agencyId, agencyName, role}[]` |
+| [lib/data/departure-groups/departure-groups.ts:337](lib/data/departure-groups/departure-groups.ts:337) | `getCurrentStaffRole()` additionally returns `memberships: {agencyId, agencyName, role}[]` |
 | `lib/tenancy.ts` **(new)** | `getActiveAgency()`, `listMemberships()`, `switchAgencyAction()` — sets the active-agency cookie only after verifying membership server-side |
 | [proxy.ts](proxy.ts) | read the active-agency cookie; drop it when it names an agency the user is not an ACTIVE member of |
-| `components/agency-switcher.tsx` **(new)** | rendered from [components/app-sidebar.tsx](components/app-sidebar.tsx); hidden entirely when `memberships.length === 1` |
-| [team-repository.ts:236](lib/data/team-repository.ts:236) | `inviteStaff()` — scope the duplicate check to the agency, and handle "user already exists on the platform" by adding an `agency_members` row and sending an *add-to-workspace* invite instead of failing (F6) |
+| `components/app-shell/agency-switcher.tsx` **(new)** | rendered from [components/app-shell/app-sidebar.tsx](components/app-shell/app-sidebar.tsx); hidden entirely when `memberships.length === 1` |
+| [team-repository.ts:236](lib/data/team/team-repository.ts:236) | `inviteStaff()` — scope the duplicate check to the agency, and handle "user already exists on the platform" by adding an `agency_members` row and sending an *add-to-workspace* invite instead of failing (F6) |
 | [lib/dal.ts:41](lib/dal.ts:41) | `touchLastActive()` also flips `agency_members.status` from `INVITED` to `ACTIVE` |
 
 **Acceptance:** one user with memberships in two agencies switches between them and sees two disjoint
@@ -535,7 +535,7 @@ log. A non-operator hitting `/platform` gets a 404, not a 403.
 4. **De-hardcode the brand (F12):**
    - [app/layout.tsx:45](app/layout.tsx:45) → a generic platform name; the per-agency title moves to
      `app/(main)/layout.tsx` via `generateMetadata()` reading `agency_settings.agency_name`.
-   - [team-repository.ts:296](lib/data/team-repository.ts:296) → interpolate the agency name.
+   - [team-repository.ts:296](lib/data/team/team-repository.ts:296) → interpolate the agency name.
    - Auth emails: move invite/reset delivery off Supabase's project-level templates onto an app-owned
      sender so the agency's own name and logo appear. *If that is too large for this phase, at
      minimum make the templates agency-neutral* — a Royal Al-Fathima–branded email arriving at
@@ -587,14 +587,14 @@ create table public.agency_usage_daily (
 
 ### Phase 7 — Hardening, tests, operations · *~1 week* · fixes **F13**, locks in everything above
 
-1. **`createTenantAdminClient(agencyId)`** in [utils/supabase/admin.ts](utils/supabase/admin.ts)
+1. **`createTenantAdminClient(agencyId)`** in [lib/supabase/admin.ts](lib/supabase/admin.ts)
    (D11), stamping `agency_id` on writes and asserting it on reads. Migrate every service-role call
    site: [lib/agent/context.ts:34](lib/agent/context.ts:34),
    [lib/agent/drain.ts:39](lib/agent/drain.ts:39),
    [app/api/webhooks/whatsapp/route.ts:84](app/api/webhooks/whatsapp/route.ts:84),
    [app/inbox/actions.ts:104](app/inbox/actions.ts:104),
    [whatsapp-actions.ts](app/(main)/management/settings/integrations/whatsapp-actions.ts) (5 sites).
-   The 4 sites in [team-repository.ts](lib/data/team-repository.ts) are `auth.admin.*` only and may
+   The 4 sites in [team-repository.ts](lib/data/team/team-repository.ts) are `auth.admin.*` only and may
    keep the raw client — but annotate them so the exception is deliberate rather than accidental.
 
 2. **A tenant-isolation test suite** — the deliverable that stops all of this regressing:

@@ -3,9 +3,9 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Signed upload to the private `agency-assets` bucket. Same shape as

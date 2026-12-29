@@ -5,8 +5,8 @@
 
 import { countryForWaId, waIdToMobile } from "@/lib/agent/whatsapp/phone";
 import { VOICE_DISABLED_TEXT, voiceMediaFromWebhook } from "@/lib/inbox/media/voice-note";
-import { upsertMessageCharge } from "@/lib/data/whatsapp-billing-repository";
-import type { Db } from "@/lib/data/whatsapp-repository";
+import { upsertMessageCharge } from "@/lib/data/whatsapp/whatsapp-billing-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import { ingestInboundMessage } from "@/lib/inbox/ingest";
 import { isUnsupportedWhatsAppMessage } from "@/lib/inbox/media/unsupported-notice";
 import { resolveCampaignAttributionFromMessageText } from "@/lib/whatsapp/campaign-attribution";

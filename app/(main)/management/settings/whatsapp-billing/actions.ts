@@ -9,10 +9,10 @@
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { upsertBillingBudget } from "@/lib/data/whatsapp-billing-repository";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { upsertBillingBudget } from "@/lib/data/whatsapp/whatsapp-billing-repository";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type BudgetActionResult = { ok: true } | { ok: false; error: string };
 

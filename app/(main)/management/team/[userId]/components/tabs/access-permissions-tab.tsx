@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 import { describeRoleAccess } from "@/lib/access/team-access";
-import type { TeamMemberProfile } from "@/lib/data/team";
+import type { TeamMemberProfile } from "@/lib/data/team/team";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import type { TeamCapabilities } from "../../../types";
 import ChangeRoleDialog from "../../../components/change-role-dialog";

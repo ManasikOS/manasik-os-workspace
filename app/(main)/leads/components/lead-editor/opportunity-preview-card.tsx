@@ -1,6 +1,6 @@
 "use client";
 
-import { packageById, pricePerPerson } from "@/lib/data/leads";
+import { packageById, pricePerPerson } from "@/lib/data/leads/leads";
 import { TrendingUp, Users } from "lucide-react";
 import React from "react";
 

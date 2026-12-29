@@ -19,7 +19,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import type { AgentContext } from "@/lib/agent/whatsapp/context";
 import { checkOutboundReply, usedNumberBackingTool } from "@/lib/agent/whatsapp/guardrails";
-import { loadProtectionContext } from "@/lib/data/inbox-risk-repository";
+import { loadProtectionContext } from "@/lib/data/inbox/inbox-risk-repository";
 import {
   canRetryOnPaidModel,
   FREE_ATTEMPT_TIMEOUT_MS,
@@ -33,7 +33,7 @@ import { chooseQuickReplies, type QuickReply } from "@/lib/agent/whatsapp/quick-
 import { buildToolSet, loadAiCapabilities } from "@/lib/agent/whatsapp/tools/registry";
 import { getClient, isAiConfigured, MODEL_ID } from "@/lib/agent/kernel/runner";
 import type { ToolTelemetry } from "@/lib/agent/kernel/telemetry";
-import { listMessages } from "@/lib/data/whatsapp-repository";
+import { listMessages } from "@/lib/data/whatsapp/whatsapp-repository";
 import type { ConversationMessageRow, ConversationRow } from "@/lib/types/whatsapp";
 
 export { MODEL_ID, isAiConfigured };

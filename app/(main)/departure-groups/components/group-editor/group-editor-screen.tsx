@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { useProgressRouter } from "@/hooks/use-progress-router";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 

@@ -4,7 +4,7 @@
  * These mirror the `leads` / `lead_activity` / `lead_notes` / `lead_quotes` /
  * `lead_sources` tables created by
  * `supabase/migrations/20260812100000_create_leads.sql`. Components never see
- * them — `lib/data/leads.ts` maps rows to the view models in
+ * them — `lib/data/leads/leads.ts` maps rows to the view models in
  * `app/(main)/leads/types.ts`.
  *
  * Everything that a screen might want to sort, filter or total is stored as a
@@ -59,7 +59,7 @@ export const CLOSED_STAGES: readonly LeadStage[] = [
 /**
  * The one set of display labels for `LeadStage`, shared by the Leads module
  * (`app/(main)/leads/utils.ts` re-exports this as `STAGE_LABELS`) and the
- * Sales & Leads report (`lib/data/reports-sales.ts`) — the two used to carry
+ * Sales & Leads report (`lib/data/reports/reports-sales.ts`) — the two used to carry
  * separate copies that disagreed ("New Lead" vs "New Leads").
  */
 export const LEAD_STAGE_LABELS: Record<LeadStage, string> = {
@@ -119,7 +119,7 @@ export type LeadLostReason =
 
 /**
  * Derived, never stored: comparing a stored status against the clock is how
- * lists go stale. `lib/data/leads.ts` computes this from `next_follow_up_at`.
+ * lists go stale. `lib/data/leads/leads.ts` computes this from `next_follow_up_at`.
  */
 export type FollowUpStatus =
   | "OVERDUE"

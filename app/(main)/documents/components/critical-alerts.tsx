@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 
 import type { CriticalAlert, DocumentQueue } from "../types";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 interface CriticalAlertsProps {
   alerts: CriticalAlert[];

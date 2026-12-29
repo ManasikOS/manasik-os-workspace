@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * T13 to T15 (tasks/plan.md): Inngest is removed (decision R9). pg_cron and the Postgres sweep do everything it did. This keeps it that way:
+ * T13 to T15 (docs/plans/supabase-scheduling-plan.md): Inngest is removed (decision R9). pg_cron and the Postgres sweep do everything it did. This keeps it that way:
  * nothing may import it, depend on it, serve its route, or call the database objects that only it used.
  */
 
 const root = process.cwd();
-const SOURCE_DIRECTORIES = ["app", "lib", "worker", "components", "utils", "scripts"];
+const SOURCE_DIRECTORIES = ["app", "lib", "worker", "components", "scripts"];
 const SKIP = new Set(["node_modules", ".next", ".git"]);
 
 function sourceFiles(directory: string): string[] {

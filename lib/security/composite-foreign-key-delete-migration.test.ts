@@ -32,7 +32,7 @@ describe("composite foreign key delete behaviour migration", () => {
 
 describe("the Inbox lead embed", () => {
   it("names the agency-scoped foreign key, never the single-column one a fresh database does not have", () => {
-    const repository = read("lib/data/inbox-repository.ts");
+    const repository = read("lib/data/inbox/inbox-repository.ts");
     expect(repository).toContain("leads!conversations_lead_agency_fkey(");
     expect(repository).not.toContain("conversations_lead_id_fkey");
   });

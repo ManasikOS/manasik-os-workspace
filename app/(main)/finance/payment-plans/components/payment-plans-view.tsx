@@ -31,7 +31,7 @@ import {
   isRescheduledPlan,
   PAYMENT_PLAN_STATUS_LABEL,
   PAYMENT_PLAN_STATUS_TONE,
-} from "@/lib/data/finance";
+} from "@/lib/data/finance/finance";
 import { computeCollectionRisk } from "@/lib/finance/collection-risk";
 import type { FinanceCapabilities } from "@/lib/access/finance-access";
 import type {

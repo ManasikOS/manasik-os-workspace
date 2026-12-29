@@ -1,6 +1,6 @@
 # Spec: Quick Chat popup (send WhatsApp / Email from any page)
 
-Status: **Approved with recommended defaults 2026-10-12; plan in `tasks/quick-chat-plan.md`.** No code written.
+Status: **Approved with recommended defaults 2026-10-12; plan in `docs/plans/quick-chat-plan.md`.** No code written.
 
 ## Objective
 
@@ -134,7 +134,7 @@ Coverage expectation: every branch of `quick-chat-state` and `resolve-target` ha
 
 ## Next phases (after you approve)
 
-PLAN (`tasks/plan.md` is currently used by the Supabase-scheduling initiative, so this will go to `tasks/quick-chat-plan.md` / `tasks/quick-chat-todo.md`) → thin vertical slices:
+PLAN (`docs/plans/supabase-scheduling-plan.md` is currently used by the Supabase-scheduling initiative, so this will go to `docs/plans/quick-chat-plan.md` / `docs/plans/quick-chat-todo.md`) → thin vertical slices:
 1. `openQuickChat` event + provider + empty launcher (mounted, no behaviour).
 2. Resolve target + send text for an existing conversation (one call site: Leads quote).
 3. Realtime thread + unread badge.

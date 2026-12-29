@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import {
   Tabs,
   TabsList,
@@ -48,9 +48,9 @@ import { usePackageLifecycle } from "../../use-package-lifecycle";
 import type {
   DepartureGroupUsingPackage,
   PackageUsageSummary,
-} from "@/lib/data/packages-repository";
+} from "@/lib/data/packages/packages-repository";
 import type { PackageActivityLog } from "@/lib/types/packages";
-import type { PackageChangeRequest } from "@/lib/data/packages-repository";
+import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import PackageChangeRequestsPanel from "../../components/package-change-requests-panel";
 import ActivityTab from "./tabs/activity-tab";
 import GroupDefaultsTab from "./tabs/group-defaults-tab";

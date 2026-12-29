@@ -3,7 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 import { hasLiveChannel, loadConnectorStatuses } from "./connector-statuses";
 import { deriveSetupProgress, type SetupProgress, type SetupStateRow } from "./setup-steps";

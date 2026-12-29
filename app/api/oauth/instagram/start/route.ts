@@ -10,7 +10,7 @@ import { NextResponse } from "next/server";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
 import { buildInstagramLoginUrl, INSTAGRAM_OAUTH_STATE_COOKIE, INSTAGRAM_OAUTH_STATE_PREFIX } from "@/lib/channels/instagram/oauth-redirect";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import { getSiteUrl } from "@/lib/site-url";
 import { signupRedirectUri } from "@/lib/whatsapp/embedded-signup-redirect";

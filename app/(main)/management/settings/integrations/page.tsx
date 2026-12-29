@@ -2,13 +2,13 @@ import { cookies } from "next/headers";
 import type { ComponentProps } from "react";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listIntegrations } from "@/lib/data/settings-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listIntegrations } from "@/lib/data/settings/settings-repository";
 import { resolveConnectorAvailability } from "@/lib/setup/connector-availability";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 
-import { getGoogleAdsIntegration, getMetaAdsIntegration } from "@/lib/data/ads-integrations-repository";
+import { getGoogleAdsIntegration, getMetaAdsIntegration } from "@/lib/data/marketing/ads-integrations-repository";
 
 import { SectionShell } from "../components/section-shell";
 import { GoogleAdsConnectCard } from "./google-ads-connect-card";

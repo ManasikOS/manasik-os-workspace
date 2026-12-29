@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { CheckCircle2, Loader2, PackageCheck } from "lucide-react";
 import React, { useState } from "react";
 
-import { pricePerPerson, QUOTE_DEPOSIT_RATE } from "@/lib/data/leads";
+import { pricePerPerson, QUOTE_DEPOSIT_RATE } from "@/lib/data/leads/leads";
 import type { LeadPackageRow } from "@/lib/types/leads";
 import { convertLeadToBookingAction } from "../actions";
 import { useLeads } from "../leads-store";

@@ -2,14 +2,14 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesFor } from "@/lib/access/departure-groups-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   getFlight,
   listFlightManifest,
   listUnassignedForFlight,
-} from "@/lib/data/flights-repository";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/operations/flights-repository";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import FlightManifestView from "./components/flight-manifest-view";
 

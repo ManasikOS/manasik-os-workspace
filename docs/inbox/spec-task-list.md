@@ -202,7 +202,7 @@ checklist; unchecked boxes preserve the proposed task sequence.
 
 - `lib/inbox/lead-completeness.ts`
 - `lib/inbox/lead-completeness.test.ts`
-- `lib/data/conversation-intelligence-repository.ts`
+- `lib/data/inbox/conversation-intelligence-repository.ts`
 
 **Acceptance criteria:**
 
@@ -311,8 +311,8 @@ checklist; unchecked boxes preserve the proposed task sequence.
 
 - `lib/finance/finance-evidence.ts`
 - `lib/finance/finance-evidence.test.ts`
-- `lib/data/finance-evidence-repository.ts`
-- `lib/data/finance-evidence-repository.test.ts`
+- `lib/data/finance/finance-evidence-repository.ts`
+- `lib/data/finance/finance-evidence-repository.test.ts`
 - `app/inbox/actions.ts`
 
 **Acceptance criteria:**
@@ -355,8 +355,8 @@ checklist; unchecked boxes preserve the proposed task sequence.
 
 - `lib/finance/evidence-matching.ts`
 - `lib/finance/evidence-matching.test.ts`
-- `lib/data/finance-evidence-repository.ts`
-- `lib/data/finance-evidence-repository.test.ts`
+- `lib/data/finance/finance-evidence-repository.ts`
+- `lib/data/finance/finance-evidence-repository.test.ts`
 
 **Acceptance criteria:**
 
@@ -443,7 +443,7 @@ checklist; unchecked boxes preserve the proposed task sequence.
 
 - `app/inbox/components/voice-transcript-panel.tsx`
 - `app/inbox/components/conversation-panel.tsx`
-- `lib/data/inbox-repository.ts`
+- `lib/data/inbox/inbox-repository.ts`
 - `lib/inbox/media/voice-transcript.test.ts`
 
 **Acceptance criteria:**
@@ -560,7 +560,7 @@ checklist; unchecked boxes preserve the proposed task sequence.
 - `lib/metrics/inbox-outcomes.test.ts`
 - `lib/metrics/registry.ts`
 - `lib/metrics/registry.test.ts`
-- `lib/data/inbox-commercial-repository.ts`
+- `lib/data/inbox/inbox-commercial-repository.ts`
 
 **Acceptance criteria:**
 
@@ -580,8 +580,8 @@ checklist; unchecked boxes preserve the proposed task sequence.
 
 - `app/inbox/components/inbox-outcome-metrics.tsx`
 - `app/inbox/components/inbox-view-rail.tsx`
-- `lib/data/inbox-commercial-repository.ts`
-- `lib/data/inbox-commercial-repository.test.ts`
+- `lib/data/inbox/inbox-commercial-repository.ts`
+- `lib/data/inbox/inbox-commercial-repository.test.ts`
 
 **Acceptance criteria:**
 
@@ -599,7 +599,7 @@ checklist; unchecked boxes preserve the proposed task sequence.
 
 **Likely files (5):**
 
-- `docs/usages/inbox/usage-guide.md`
+- `docs/product/inbox/usage-guide.md`
 - `docs/inbox/staff-guide.md`
 - `docs/inbox/admin-guide.md`
 - `docs/inbox/finance-evidence-guide.md`

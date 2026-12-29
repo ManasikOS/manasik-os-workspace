@@ -11,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DASHBOARD_PERIODS, dashboardPeriodLabel, type DashboardPeriod } from "@/lib/data/dashboard";
+import { DASHBOARD_PERIODS, dashboardPeriodLabel, type DashboardPeriod } from "@/lib/data/dashboard/dashboard";
 
 /**
  * Drives L1 KPI deltas and (from Phase 3 onward) L3 trend charts only —

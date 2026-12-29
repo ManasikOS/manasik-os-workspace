@@ -25,7 +25,7 @@ import {
   formatDate,
   formatExactCurrency,
 } from "@/app/(main)/departure-groups/utils";
-import type { GroupProfitabilityRow } from "@/lib/data/profitability-repository";
+import type { GroupProfitabilityRow } from "@/lib/data/finance/profitability-repository";
 import { TONE_TEXT } from "@/lib/ui/tone";
 
 type Filter = "ALL" | "UPCOMING" | "NEGATIVE_MARGIN" | "CASH_NEGATIVE";

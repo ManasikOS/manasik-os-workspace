@@ -1,5 +1,5 @@
 import { toCsv } from "@/lib/csv";
-import { AUDIT_SOURCE_LABELS } from "@/lib/data/settings-copy";
+import { AUDIT_SOURCE_LABELS } from "@/lib/data/settings/settings-copy";
 import type { AuditLogRow } from "@/lib/types/settings";
 
 /** Export column definitions for the Data & Audit section (§5.9). */

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForReports } from "@/lib/access/reports-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   loadReportsFinanceSnapshot,
   loadReportsGroupsSnapshot,
@@ -11,8 +11,8 @@ import {
   loadReportsPilgrimsSnapshot,
   loadReportsSalesSnapshot,
   loadReportsSuppliersSnapshot,
-} from "@/lib/data/reports-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/reports/reports-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import ReportsWorkspace from "./components/reports-workspace";
 import { ReportsProvider } from "./reports-store";

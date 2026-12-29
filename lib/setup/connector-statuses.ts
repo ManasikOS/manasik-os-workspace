@@ -3,10 +3,10 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
-import { getGoogleAdsIntegration, getMetaAdsIntegration } from "@/lib/data/ads-integrations-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { getGoogleAdsIntegration, getMetaAdsIntegration } from "@/lib/data/marketing/ads-integrations-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 /** What one connector looks like right now, in its own status vocabulary. No secret is ever selected. */
 export interface ConnectorStatusSnapshot {

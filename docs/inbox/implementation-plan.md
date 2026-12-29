@@ -241,10 +241,10 @@ The scale prerequisite. Everything after this rides on it.
   `conversations` and `conversation_messages`. All RLS'd in this
   migration; composite FKs to `(id, agency_id)`; indexes for every access
   path named in the Architecture.
-- **Create.** `lib/data/conversation-intelligence-repository.ts` —
+- **Create.** `lib/data/inbox/conversation-intelligence-repository.ts` —
   `upsertIntelligence`, `loadIntelligence`, `recordSignals`,
   `supersedeSignals`, `openIntervention`, `resolveIntervention`,
-  `listInterventions`. `lib/data/conversation-intelligence-repository.test.ts`.
+  `listInterventions`. `lib/data/inbox/conversation-intelligence-repository.test.ts`.
 - **Modify.** None.
 - **Tests.** Upsert is idempotent on `input_fingerprint`; an intervention
   cannot be opened for another agency's conversation; RLS blocks
@@ -270,7 +270,7 @@ The scale prerequisite. Everything after this rides on it.
 - **Modify.** `lib/inbox/views.ts` — keep the existing nine views as the
   fallback when `inbox_queues_v2` is off, and map each onto its new queue
   code so there is one predicate, not two.
-  `lib/data/inbox-repository.ts` — replace the `VIEW_SCAN_LIMIT = 5000`
+  `lib/data/inbox/inbox-repository.ts` — replace the `VIEW_SCAN_LIMIT = 5000`
   in-memory count path with per-queue `count(*)`; cursor-paginate the list
   on `(last_activity_at desc, id desc)`.
   `app/inbox/components/inbox-view-rail.tsx` — render grouped
@@ -340,7 +340,7 @@ The scale prerequisite. Everything after this rides on it.
   to its source message).
 - **Modify.** `app/inbox/components/customer-context-panel.tsx` —
   compose the new rail above the existing lead block, never replacing it.
-  `lib/data/inbox-repository.ts` — add `loadInboxIntelligence()` as a
+  `lib/data/inbox/inbox-repository.ts` — add `loadInboxIntelligence()` as a
   **fourth** independent loader so a slow projection read cannot delay the
   transcript. `app/inbox/types.ts` — extend with the intelligence
   shape.
@@ -612,7 +612,7 @@ merely clever.
   `20260916081405_inbox_realtime_broadcast.sql`'s presence policy is
   already in place, so this rides the existing topic.
 - **As built.** The lease is implemented in
-  `lib/data/inbox-composer-presence-repository.ts`: a conditional,
+  `lib/data/inbox/inbox-composer-presence-repository.ts`: a conditional,
   agency-scoped update refuses to overwrite another staff member's fresh
   60-second heartbeat; a claim becomes stale after two minutes. Claim and
   release synchronise the transient `CONCURRENT_COMPOSER` signal on the
@@ -873,7 +873,7 @@ merely clever.
   over `conversation_queue_membership` and `conversation_interventions`.
 - **Create.** `app/(main)/dashboard/components/inbox-intelligence-panel.tsx`
   — each number a link to `/inbox?queue=<code>`.
-- **Modify.** `lib/data/dashboard-repository.ts`;
+- **Modify.** `lib/data/dashboard/dashboard-repository.ts`;
   `lib/access/insights-access.ts`.
 - **Create (cont.)** `lib/inbox/pipeline-value.ts` — R6's per-currency
   bucketing: sums `matched_offer` values into one figure **per currency**,

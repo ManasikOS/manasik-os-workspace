@@ -4,7 +4,7 @@
  * written by this file. In this slice they are SHADOW signals only: no intervention is opened until MI4.2.
  */
 
-import type { RecordSignalInput } from "@/lib/data/conversation-intelligence-repository";
+import type { RecordSignalInput } from "@/lib/data/inbox/conversation-intelligence-repository";
 
 import { RISK_DETECTORS } from "./registry";
 import type { RiskDetector, RiskFacts, RiskFinding } from "./types";

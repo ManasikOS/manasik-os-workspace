@@ -27,7 +27,7 @@ import { runWithLoadingToast, toast } from "@/components/ui/toast";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import type { PackageCapabilities } from "@/lib/access/packages-access";
 import { PACKAGE_TIER_LABELS } from "@/lib/access/package-field-tiers";
-import type { PackageChangeRequest } from "@/lib/data/packages-repository";
+import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import { PACKAGE_COLUMN_LABELS } from "@/lib/packages/change-diff";
 import type { PackageContentColumn } from "@/lib/access/package-field-tiers";
 

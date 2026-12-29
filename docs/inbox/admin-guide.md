@@ -1,6 +1,6 @@
 # Inbox admin and manager guide
 
-For Admins, the CEO and team leads. Setup is in the [Inbox usage guide](../usages/inbox/usage-guide.md) §3 and §17; this page
+For Admins, the CEO and team leads. Setup is in the [Inbox usage guide](../product/inbox/usage-guide.md) §3 and §17; this page
 covers what is new for measuring and controlling the Inbox.
 
 ## Reading the Outcomes panel

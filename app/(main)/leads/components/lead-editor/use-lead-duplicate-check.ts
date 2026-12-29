@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { normaliseMobile } from "@/lib/data/leads";
-import type { DuplicateLeadSummary } from "@/lib/data/leads-repository";
+import { normaliseMobile } from "@/lib/data/leads/leads";
+import type { DuplicateLeadSummary } from "@/lib/data/leads/leads-repository";
 
 import { checkLeadDuplicateAction } from "../../actions";
 

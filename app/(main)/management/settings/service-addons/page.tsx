@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listServiceAddons } from "@/lib/data/service-addons";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listServiceAddons } from "@/lib/data/settings/service-addons";
+import { createClient } from "@/lib/supabase/server";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 
 import ServiceAddonsManager from "./service-addons-manager";

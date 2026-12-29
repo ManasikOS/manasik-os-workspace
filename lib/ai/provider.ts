@@ -5,7 +5,7 @@
  * Generalises `lib/agent/kernel/runner.ts` (Anthropic client, model id,
  * `isAiConfigured()`) with model tiering, a structured-output helper that
  * matches the JSON-schema pattern already used by
- * `lib/data/documents-ai.ts`, and a budget check before every call. Every
+ * `lib/data/documents/documents-ai.ts`, and a budget check before every call. Every
  * surface's workflow module should call `generateStructured()` here rather
  * than opening its own Anthropic client or `fetch`ing OpenRouter directly —
  * that is what makes one telemetry table and one cost ledger possible.

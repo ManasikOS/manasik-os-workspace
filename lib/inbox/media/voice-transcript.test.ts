@@ -270,7 +270,7 @@ describe("voice transcript containment", () => {
     };
     for (const directory of ["app", "lib"]) visit(directory);
     expect(offenders.sort()).toEqual([
-      "lib/data/inbox-repository.ts",
+      "lib/data/inbox/inbox-repository.ts",
       "lib/inbox/media/voice-transcript-worker.ts",
       "lib/metrics/inbox-intelligence-metrics.ts",
     ]);

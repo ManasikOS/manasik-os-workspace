@@ -1,14 +1,14 @@
 import { cookies } from "next/headers";
 
-import { getCurrentStaffRole, listPackageTemplateOptions } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole, listPackageTemplateOptions } from "@/lib/data/departure-groups/departure-groups";
 import {
   listAgentSubmissionsWithAgent,
   listAllSettlementsWithContext,
   listCommissionAccrualsWithContext,
   listCommissionRules,
   listSalesAgentsWithMetrics,
-} from "@/lib/data/agent-portal-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/portals/agent-portal-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import AgentPortalView from "./components/agent-portal-view";
 

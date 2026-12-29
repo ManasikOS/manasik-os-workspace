@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ after: () => undefined, NextResponse: class {} }));
 vi.mock("@/lib/agent/whatsapp/drain", () => ({ processDueJobs: async () => ({ processed: 0, failed: 0 }) }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
-import type { ChannelConnectionRecord } from "@/lib/data/channel-connection-repository";
+import type { ChannelConnectionRecord } from "@/lib/data/whatsapp/channel-connection-repository";
 import type { ParsedMessengerEvent } from "@/lib/channels/messenger/webhook";
 
 const { processMessengerEvents } = await import("@/lib/channels/messenger/webhook-handler");

@@ -21,7 +21,6 @@ RUN npm ci
 COPY tsconfig.json ./
 COPY worker ./worker
 COPY lib ./lib
-COPY utils ./utils
 COPY app ./app
 
 RUN npm run worker:build

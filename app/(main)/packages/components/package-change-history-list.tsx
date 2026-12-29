@@ -9,7 +9,7 @@ import type { PackageContentColumn } from "@/lib/access/package-field-tiers";
 import type {
   PackageChangeRequest,
   PackageChangeRequestStatus,
-} from "@/lib/data/packages-repository";
+} from "@/lib/data/packages/packages-repository";
 import { PACKAGE_COLUMN_LABELS } from "@/lib/packages/change-diff";
 
 import PackageChangeDiffView from "./package-change-diff-view";

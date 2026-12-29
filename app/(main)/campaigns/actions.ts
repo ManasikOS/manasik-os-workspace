@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 import { fetchCampaignDailyInsights, listAdAccountCampaigns, MetaAdsError } from "@/lib/ads/meta-client";
-import { countDynamicAudience, createAudience } from "@/lib/data/audiences-repository";
+import { countDynamicAudience, createAudience } from "@/lib/data/marketing/audiences-repository";
 import { getMarketingReasoningProvider } from "@/lib/copilot/marketing/llm/openrouter-provider";
 import type { AudienceProposalFilters } from "@/lib/copilot/marketing/types";
 import { fetchCampaignDailyMetrics, GoogleAdsError, listCustomerCampaigns, refreshGoogleAdsAccessToken } from "@/lib/ads/google-client";
@@ -19,7 +19,7 @@ import {
   markGoogleAdsSynced,
   markMetaAdsError,
   markMetaAdsSynced,
-} from "@/lib/data/ads-integrations-repository";
+} from "@/lib/data/marketing/ads-integrations-repository";
 import {
   addCampaignAsset,
   addCampaignChannel,
@@ -38,14 +38,14 @@ import {
   type AddCampaignChannelInput,
   type CreateCampaignExperimentInput,
   type CreateCampaignInput,
-} from "@/lib/data/campaigns-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { recordInsightOutcome } from "@/lib/data/insights-repository";
+} from "@/lib/data/marketing/campaigns-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { recordInsightOutcome } from "@/lib/data/ai/insights-repository";
 import { requireUser } from "@/lib/dal";
 import type { AttributionType, CampaignChannelStatus, CampaignExperimentStatus, CampaignStatus } from "@/lib/types/campaigns";
 import type { InsightOutcomeType } from "@/lib/types/insights";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;
@@ -573,7 +573,7 @@ export async function setBookingCampaignAction(input: {
 /**
  * Acts on a CAMPAIGN insight from the campaign's own AI Analysis tab — the
  * same deterministic insights engine as /ai-insights
- * (lib/data/insights-repository.ts), just revalidating this campaign's page
+ * (lib/data/ai/insights-repository.ts), just revalidating this campaign's page
  * too so the diagnosis card reflects the outcome immediately.
  */
 export async function recordCampaignInsightOutcomeAction(input: {

@@ -22,7 +22,7 @@ import {
   useDeviationSubmit,
 } from "./common";
 import { SelectMenu } from "@/app/(main)/departure-groups/components/add-booking-sheet";
-import { DatePicker } from "@/components/date-time-picker";
+import { DatePicker } from "@/components/shared/date-time-picker";
 import { InputGroupInput } from "@/components/ui/input-group";
 
 interface ExtendedStayDialogProps {

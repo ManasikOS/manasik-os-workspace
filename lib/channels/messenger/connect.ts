@@ -18,7 +18,7 @@ import "server-only";
 
 import type { GrantedPage, PageSubscription } from "@/lib/channels/messenger/client";
 import { isSubscribedToMessages } from "@/lib/channels/messenger/client";
-import type { SaveChannelConnectionInput, SaveChannelConnectionResult } from "@/lib/data/channel-connection-repository";
+import type { SaveChannelConnectionInput, SaveChannelConnectionResult } from "@/lib/data/whatsapp/channel-connection-repository";
 
 export interface MessengerConnectDeps {
   ownedByAnotherAgency: (pageId: string) => Promise<boolean>;

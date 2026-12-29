@@ -20,7 +20,7 @@ import {
 import { ToneBadge } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 
-import { invitationStatusTone } from "@/lib/data/team";
+import { invitationStatusTone } from "@/lib/data/team/team";
 import { useTeam } from "../team-store";
 import { branchLabel, EMPLOYMENT_TYPE_LABELS, ROLE_LABELS } from "../utils";
 import { Card } from "@/components/ui/card";

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { capabilitiesForTeam, type TeamCapabilities } from "@/lib/access/team-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   TeamPersistenceError,
   assignGroupToStaff,
@@ -21,7 +21,7 @@ import {
   unassignGroupFromStaff,
   updateStaffProfile,
   type TeamActor,
-} from "@/lib/data/team-repository";
+} from "@/lib/data/team/team-repository";
 import { requireUser } from "@/lib/dal";
 import {
   assignGroupSchema,
@@ -38,7 +38,7 @@ import {
   unassignGroupSchema,
   updateStaffProfileSchema,
 } from "@/lib/validations/team";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export interface TeamActionResult {
   ok: boolean;

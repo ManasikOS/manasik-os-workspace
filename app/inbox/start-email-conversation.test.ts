@@ -20,9 +20,9 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 
 const role = { value: "MARKETING" as string, agencyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as string | null };
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: role.agencyId, staffId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Test" }), createGroupBooking: vi.fn() }));
-vi.mock("@/lib/data/leads", () => ({ markLeadBookedInStore: vi.fn(), pricePerPerson: vi.fn(), selectDepartureGroupInStore: vi.fn(), setFollowUpInStore: vi.fn() }));
-vi.mock("@/lib/data/leads-repository", () => ({ loadLeadStore: vi.fn(), persistLeadStore: vi.fn(), snapshotLeadStore: vi.fn() }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: role.agencyId, staffId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Test" }), createGroupBooking: vi.fn() }));
+vi.mock("@/lib/data/leads/leads", () => ({ markLeadBookedInStore: vi.fn(), pricePerPerson: vi.fn(), selectDepartureGroupInStore: vi.fn(), setFollowUpInStore: vi.fn() }));
+vi.mock("@/lib/data/leads/leads-repository", () => ({ loadLeadStore: vi.fn(), persistLeadStore: vi.fn(), snapshotLeadStore: vi.fn() }));
 vi.mock("@/lib/whatsapp/send-template-message", () => ({ sendApprovedTemplate: vi.fn() }));
 vi.mock("@/lib/inbox/outbox/drain", () => ({ processDueInboxOutbox: vi.fn(async () => undefined) }));
 vi.mock("@/lib/channels/profile", () => ({ getChannelProfile: () => ({ displayName: "Email" }) }));
@@ -33,19 +33,19 @@ vi.mock("@/lib/ai/surfaces/inbox/workflows", () => ({ suggestConversationReply: 
 vi.mock("@/lib/ai/trust/consent-gate", () => ({ checkConsent: vi.fn() }));
 vi.mock("@/lib/agent/whatsapp/phone", () => ({ waIdToMobile: vi.fn() }));
 vi.mock("@/lib/copilot/sales/knowledge-context", () => ({ loadCopilotKnowledgeContext: vi.fn() }));
-vi.mock("@/lib/data/inbox-offer-repository", () => ({ checkStoredOffer: vi.fn() }));
-vi.mock("@/lib/data/identity-graph-repository", () => ({ confirmIdentityLink: vi.fn(), rejectIdentityLinks: vi.fn(), unlinkIdentityLink: vi.fn() }));
+vi.mock("@/lib/data/inbox/inbox-offer-repository", () => ({ checkStoredOffer: vi.fn() }));
+vi.mock("@/lib/data/inbox/identity-graph-repository", () => ({ confirmIdentityLink: vi.fn(), rejectIdentityLinks: vi.fn(), unlinkIdentityLink: vi.fn() }));
 vi.mock("@/app/(main)/leads/copilot-actions", () => ({ saveQuoteDraftAction: vi.fn() }));
 const loadProtectionContext = vi.fn();
-vi.mock("@/lib/data/inbox-risk-repository", () => ({ loadProtectionContext: (...args: unknown[]) => loadProtectionContext(...args) }));
-vi.mock("@/lib/data/inbox-composer-presence-repository", () => ({ claimComposerPresence: vi.fn(), releaseComposerPresence: vi.fn(), syncConcurrentComposerSignal: vi.fn() }));
-vi.mock("@/lib/data/conversation-handoff-repository", () => ({
+vi.mock("@/lib/data/inbox/inbox-risk-repository", () => ({ loadProtectionContext: (...args: unknown[]) => loadProtectionContext(...args) }));
+vi.mock("@/lib/data/inbox/inbox-composer-presence-repository", () => ({ claimComposerPresence: vi.fn(), releaseComposerPresence: vi.fn(), syncConcurrentComposerSignal: vi.fn() }));
+vi.mock("@/lib/data/inbox/conversation-handoff-repository", () => ({
   acknowledgeConversationHandoff: vi.fn(), buildHandoffForConversation: vi.fn(), createConversationHandoff: vi.fn(),
   loadConversationHandoff: vi.fn(async () => null), attachHandoffNarration: vi.fn(), handoffNeedsNarration: () => false,
 }));
-vi.mock("@/lib/data/staff-notifications", () => ({ notifyConversationWaiting: vi.fn(async () => ({ ok: true, notified: 0 })), listActiveStaffIdsByRole: async () => [] }));
+vi.mock("@/lib/data/team/staff-notifications", () => ({ notifyConversationWaiting: vi.fn(async () => ({ ok: true, notified: 0 })), listActiveStaffIdsByRole: async () => [] }));
 vi.mock("@/lib/ai/surfaces/inbox/handoff-narrate", () => ({ narrateHandoffExpectations: vi.fn() }));
-vi.mock("@/lib/data/conversation-intelligence-repository", () => ({ loadIntelligence: vi.fn(), listInterventions: vi.fn(), acknowledgeIntervention: vi.fn(), resolveIntervention: vi.fn() }));
+vi.mock("@/lib/data/inbox/conversation-intelligence-repository", () => ({ loadIntelligence: vi.fn(), listInterventions: vi.fn(), acknowledgeIntervention: vi.fn(), resolveIntervention: vi.fn() }));
 vi.mock("@/lib/inbox/attachments/staged-file", () => ({ verifyStagedAttachment: vi.fn(), createStaffAttachmentUpload: vi.fn() }));
 
 const linkConversationToLead = vi.fn();
@@ -57,7 +57,7 @@ let conversationError: { message: string } | null = null;
 let existingConversation: { id: string; state: string; assigned_to_id: string | null; assigned_to_name: string | null; contact_name: string | null } | null = null;
 const writeSpy = vi.fn();
 let updateMatches = true;
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     from: () => ({
       select: () => {
@@ -91,7 +91,7 @@ let connectionRow: { id: string; status: string; provider_metadata?: Record<stri
   status: "CONNECTED",
   provider_metadata: { imapHost: "imap.example.com", imapPort: 993, imapSecurity: "TLS" },
 };
-vi.mock("@/utils/supabase/admin", () => ({
+vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: () => ({
       select: () => ({

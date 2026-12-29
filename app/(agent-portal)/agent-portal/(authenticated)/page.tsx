@@ -1,12 +1,12 @@
 import { cookies } from "next/headers";
 
-import { getPortalAgentSession } from "@/lib/data/agent-portal-auth";
+import { getPortalAgentSession } from "@/lib/data/portals/agent-portal-auth";
 import {
   listCommissionAccrualsForAgent,
   listPortalAllocations,
   listSubmissionsForAgent,
-} from "@/lib/data/agent-portal-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/portals/agent-portal-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import AgentPortalDashboardView from "./components/agent-portal-dashboard-view";
 

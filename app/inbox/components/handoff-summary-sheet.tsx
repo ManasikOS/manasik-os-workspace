@@ -13,7 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { ConversationHandoffRecord } from "@/lib/data/conversation-handoff-repository";
+import type { ConversationHandoffRecord } from "@/lib/data/inbox/conversation-handoff-repository";
 import { handoffItemSentence } from "@/lib/inbox/handoff/build";
 import { createConversationHandoffAction } from "../actions";
 import { useInboxRefresh } from "./inbox-refresh-context";

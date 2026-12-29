@@ -25,19 +25,19 @@ import "@/lib/inbox/intelligence/register-handlers";
 import { drainRealtimeLaneAfterWebhook } from "@/lib/inbox/jobs/drain";
 import { isInboxWorkerActive } from "@/lib/inbox/worker/mode";
 import { countryForWaId, waIdToMobile } from "@/lib/agent/whatsapp/phone";
-import { markWebhookVerified, recordConnectionEvent } from "@/lib/data/whatsapp-connection-repository";
-import { findMessageAttribution, upsertMessageCharge, upsertVolumeTierIfEarlier, syncTemplateStatus } from "@/lib/data/whatsapp-billing-repository";
+import { markWebhookVerified, recordConnectionEvent } from "@/lib/data/whatsapp/whatsapp-connection-repository";
+import { findMessageAttribution, upsertMessageCharge, upsertVolumeTierIfEarlier, syncTemplateStatus } from "@/lib/data/whatsapp/whatsapp-billing-repository";
 import {
   insertMessage,
   markConversationHandledFromBusinessApp,
   recordWebhookEvent,
   resolveAgencyForPhoneNumberId,
-} from "@/lib/data/whatsapp-repository";
+} from "@/lib/data/whatsapp/whatsapp-repository";
 import { recordMessageDelivery } from "@/lib/inbox/delivery/delivery-updates";
 import { isValidMetaHandshake } from "@/lib/meta/signature";
 import { verifyWhatsAppSignature } from "@/lib/whatsapp/signature";
 import type { WhatsAppTemplateStatus, WhatsAppWebhookPayload } from "@/lib/types/whatsapp";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { readBoundedWebhookBody } from "@/lib/security/webhook-body";
 import { mayRecordUnsignedEvent } from "@/lib/security/unsigned-event-throttle";
 import { extractMessageText, extractMessageType, ingestWhatsAppInboundMessages, isReactionMessage, storableInboundMessageIds } from "@/lib/whatsapp/inbound-ingest";

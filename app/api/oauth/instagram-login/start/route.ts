@@ -16,7 +16,7 @@ import {
   INSTAGRAM_LOGIN_STATE_PREFIX,
   instagramLoginRedirectUri,
 } from "@/lib/channels/instagram/login/oauth";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import { getSiteUrl } from "@/lib/site-url";
 

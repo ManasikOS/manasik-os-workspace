@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { getAgencySettings } from "@/lib/data/settings-repository";
-import { listPortalPilgrimSummaries } from "@/lib/data/portal-access-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
+import { listPortalPilgrimSummaries } from "@/lib/data/portals/portal-access-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import PilgrimPortalView from "./components/pilgrim-portal-view";
 

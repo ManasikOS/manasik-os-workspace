@@ -1,7 +1,7 @@
 /**
  * Per-booking blockers — plan §4.5 Copilot "identifyBlockers": code builds
  * this list (same posture as the group-level `buildBlockers` in
- * `lib/data/departure-groups.ts`, but scoped to one booking's own
+ * `lib/data/departure-groups/departure-groups.ts`, but scoped to one booking's own
  * travellers instead of a whole group's manifest); the AI layer
  * (`lib/ai/surfaces/bookings/workflows.ts`) only ever orders these into a
  * resolution sequence and narrates impact — it never invents a blocker.

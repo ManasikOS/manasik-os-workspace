@@ -41,7 +41,7 @@ Three rules carried into every section below:
 | File | Lines | State |
 |---|---|---|
 | [app/(main)/dashboard/page.tsx](app/(main)/dashboard/page.tsx) | 69 | Server Component, `force-dynamic`. Single-column stack of 7 sections. No role branching, no period filter. |
-| [lib/data/dashboard-repository.ts](lib/data/dashboard-repository.ts) | 396 | Assembles from `buildOperationsSnapshot()`, `loadLeadStore()`, `loadFinanceReceivables()`, `loadFinancePayments()`, `loadRefundsPendingSummary()`. Capability-gated correctly. |
+| [lib/data/dashboard/dashboard-repository.ts](lib/data/dashboard/dashboard-repository.ts) | 396 | Assembles from `buildOperationsSnapshot()`, `loadLeadStore()`, `loadFinanceReceivables()`, `loadFinancePayments()`, `loadRefundsPendingSummary()`. Capability-gated correctly. |
 | [lib/types/dashboard.ts](lib/types/dashboard.ts) | 137 | View models. Already carries a comment admitting three interfaces are rendered by nothing. |
 | `app/(main)/dashboard/components/` | 18 files | 6 wired, 4 orphaned, **3 render fabricated data**. |
 
@@ -101,16 +101,16 @@ This is the reason the rebuild is cheap. Everything the fabricated charts preten
 
 | Need | Already exists | File |
 |---|---|---|
-| Revenue, bookings, margin, collection rate, readiness avg, at-risk count — **with period-over-period deltas** | `computeExecutiveSummary()` | [lib/data/reports.ts:50](lib/data/reports.ts) |
-| Revenue / cash-collected time series, bucketed by month or week | `buildRevenueTrend()` | [lib/data/reports.ts:104](lib/data/reports.ts) |
-| Period + comparison-window resolution, `percentDelta()` | `resolvePeriod()`, `resolveComparison()`, `percentDelta()` | [lib/data/reports-period.ts](lib/data/reports-period.ts) |
-| Lead funnel with stage-to-stage conversion | `buildLeadFunnel()` | [lib/data/reports-sales.ts:33](lib/data/reports-sales.ts) |
-| Lead source performance, real sales-team performance | `buildLeadSourcePerformance()`, `buildSalesTeamPerformance()` | [lib/data/reports-sales.ts](lib/data/reports-sales.ts) |
-| Receivables aging buckets | `buildReceivablesAging()` | [lib/data/reports-finance.ts](lib/data/reports-finance.ts) |
-| Package profitability / margin | `buildPackageProfitability()` | [lib/data/reports-finance.ts](lib/data/reports-finance.ts) |
-| Groups, blockers, tasks, flights, suppliers, activity, readiness | `buildOperationsSnapshot()` | [lib/data/operations-repository.ts:239](lib/data/operations-repository.ts) |
-| Agent proposals awaiting a human decision | `listAgencyOpenProposals()` | [lib/data/departure-groups-agent.ts:210](lib/data/departure-groups-agent.ts) |
-| Per-staff task list, merged activity feed | `loadTasksForStaff()`, `loadMergedActivityFeed()` | [lib/data/team-repository.ts](lib/data/team-repository.ts) |
+| Revenue, bookings, margin, collection rate, readiness avg, at-risk count — **with period-over-period deltas** | `computeExecutiveSummary()` | [lib/data/reports/reports.ts:50](lib/data/reports/reports.ts) |
+| Revenue / cash-collected time series, bucketed by month or week | `buildRevenueTrend()` | [lib/data/reports/reports.ts:104](lib/data/reports/reports.ts) |
+| Period + comparison-window resolution, `percentDelta()` | `resolvePeriod()`, `resolveComparison()`, `percentDelta()` | [lib/data/reports/reports-period.ts](lib/data/reports/reports-period.ts) |
+| Lead funnel with stage-to-stage conversion | `buildLeadFunnel()` | [lib/data/reports/reports-sales.ts:33](lib/data/reports/reports-sales.ts) |
+| Lead source performance, real sales-team performance | `buildLeadSourcePerformance()`, `buildSalesTeamPerformance()` | [lib/data/reports/reports-sales.ts](lib/data/reports/reports-sales.ts) |
+| Receivables aging buckets | `buildReceivablesAging()` | [lib/data/reports/reports-finance.ts](lib/data/reports/reports-finance.ts) |
+| Package profitability / margin | `buildPackageProfitability()` | [lib/data/reports/reports-finance.ts](lib/data/reports/reports-finance.ts) |
+| Groups, blockers, tasks, flights, suppliers, activity, readiness | `buildOperationsSnapshot()` | [lib/data/operations/operations-repository.ts:239](lib/data/operations/operations-repository.ts) |
+| Agent proposals awaiting a human decision | `listAgencyOpenProposals()` | [lib/data/departure-groups/departure-groups-agent.ts:210](lib/data/departure-groups/departure-groups-agent.ts) |
+| Per-staff task list, merged activity feed | `loadTasksForStaff()`, `loadMergedActivityFeed()` | [lib/data/team/team-repository.ts](lib/data/team/team-repository.ts) |
 | Shared status colour vocabulary | `Tone`, `TONE_CLASS`, `percentTone()` | [lib/ui/tone.ts](lib/ui/tone.ts) |
 | Postgres-side aggregation surface | 8 `report_*_facts` views | [supabase/migrations/20260819090000_reports.sql](supabase/migrations/20260819090000_reports.sql) |
 
@@ -190,7 +190,7 @@ One page, one repository, one component set. What changes per role is **which pa
 in what order**, expressed as data:
 
 ```ts
-// lib/data/dashboard-layout.ts  (new, client-safe, pure)
+// lib/data/dashboard/dashboard-layout.ts  (new, client-safe, pure)
 export type DashboardPanelId =
   | "status-line" | "kpis" | "my-day" | "attention-rail" | "approvals"
   | "upcoming-departures" | "business-health" | "seat-fill-pace"
@@ -325,7 +325,7 @@ guide, capacity, blocker reason. Three changes only:
 - Add a **seat-fill bar** (`bookedSeats / capacity`) beside the readiness bar — the commercial
   half of the story is currently missing
 - `GUIDE` role sees only `loadAssignedGroupIds()` groups, which
-  [dashboard-repository.ts:317](lib/data/dashboard-repository.ts) already resolves but only uses
+  [dashboard-repository.ts:317](lib/data/dashboard/dashboard-repository.ts) already resolves but only uses
   to scope the snapshot
 
 ### 5.6 Seat Fill Pace — L3, the one new derivation
@@ -338,7 +338,7 @@ departure**. Groups below the pace line are the ones that will either under-fill
 discount decision — while there is still time to make it.
 
 ```ts
-// lib/data/dashboard-pace.ts (new, pure, client-safe)
+// lib/data/dashboard/dashboard-pace.ts (new, pure, client-safe)
 export interface SeatPacePoint {
   groupId: string; groupName: string; groupCode: string;
   daysUntilDeparture: number;
@@ -428,10 +428,10 @@ options from settings, and `ReportFilters` already models branch scoping when we
 ### 7.1 Shape
 
 ```
-lib/data/dashboard-repository.ts   server-only. Assembles. One entry point.
-lib/data/dashboard.ts              NEW. Pure, client-safe derivations (ranking, tones).
-lib/data/dashboard-layout.ts       NEW. Pure. Role → panel list. No I/O.
-lib/data/dashboard-pace.ts         NEW. Pure. Seat-fill pace curve (§5.6).
+lib/data/dashboard/dashboard-repository.ts   server-only. Assembles. One entry point.
+lib/data/dashboard/dashboard.ts              NEW. Pure, client-safe derivations (ranking, tones).
+lib/data/dashboard/dashboard-layout.ts       NEW. Pure. Role → panel list. No I/O.
+lib/data/dashboard/dashboard-pace.ts         NEW. Pure. Seat-fill pace curve (§5.6).
 lib/types/dashboard.ts             View models. Delete the three dead interfaces.
 ```
 
@@ -592,7 +592,7 @@ that adoption failures trace to skipping this.
 2. **CEO and My Day** — the layout above omits it for CEO on the assumption executives do not
    work a task queue. Worth confirming with the actual user before Phase 2.
 3. **Attention-rail proximity weights** — `≤7d ×3 / ≤14d ×2 / ≤30d ×1.5` is a first guess.
-   It should be a named constant in `lib/data/dashboard.ts` and tuned against real ranking
+   It should be a named constant in `lib/data/dashboard/dashboard.ts` and tuned against real ranking
    complaints, not fixed by argument.
 4. **`loadFinancePayments(db, 500)`** — the 500-row cap silently truncates for a large agency,
    which would understate collected-this-month. §7.4 option 1 removes the dependency entirely;

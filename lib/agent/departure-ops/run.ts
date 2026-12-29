@@ -10,14 +10,14 @@
 
 import "server-only";
 
-import { mutate } from "@/lib/data/departure-groups";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
 import {
   createGroupTaskInStore,
   reassignGroupTaskInStore,
   updateGroupTaskStatusInStore,
-} from "@/lib/data/departure-groups-tasks";
-import { updateReadinessItemInStore } from "@/lib/data/departure-groups-readiness";
-import { getAgencySettings } from "@/lib/data/settings-repository";
+} from "@/lib/data/departure-groups/departure-groups-tasks";
+import { updateReadinessItemInStore } from "@/lib/data/departure-groups/departure-groups-readiness";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
 import type { GroupActor } from "@/lib/types/departure-groups";
 
 import { COPILOT_NAME } from "@/lib/agent/identity";

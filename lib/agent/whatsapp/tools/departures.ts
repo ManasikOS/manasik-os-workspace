@@ -1,7 +1,7 @@
 /**
  * Departure availability tools — the agent's read surface for "what trips do
  * you have", "is X still open", "how many seats are left". Every one of
- * these is a thin wrapper over `lib/data/departure-groups-ai.ts`, which is
+ * these is a thin wrapper over `lib/data/departure-groups/departure-groups-ai.ts`, which is
  * already the customer-safe read model (no cost, no margin, no unconfirmed
  * hotel/flight names, no PII) — this file adds nothing to what that module
  * already strips; it only turns it into tool schemas the model can call.
@@ -19,7 +19,7 @@ import {
   canHoldSeats,
   getSellableGroupForAi,
   listSellableGroupsForAi,
-} from "@/lib/data/departure-groups-ai";
+} from "@/lib/data/departure-groups/departure-groups-ai";
 
 export function createDepartureTools(ctx: AgentContext) {
   const getUpcomingDepartures = betaTool({

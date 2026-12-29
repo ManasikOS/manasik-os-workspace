@@ -5,12 +5,12 @@ import { revalidatePath } from "next/cache";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { saveSlaPolicy } from "@/lib/data/inbox-sla-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { saveSlaPolicy } from "@/lib/data/inbox/inbox-sla-repository";
 import { WEEKDAY_KEYS } from "@/lib/inbox/sla/business-hours";
 import { formTextToWorkingHours } from "@/lib/inbox/sla/working-hours-form";
 import { slaPolicyInputSchema } from "@/lib/inbox/sla/policies";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
 
 const workingHoursFormSchema = z.object({

@@ -4,11 +4,11 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
-import { createGroupBooking } from "@/lib/data/departure-groups";
-import { describeLeadFailure } from "@/lib/data/lead-errors";
-import { allocateReferences } from "@/lib/data/lead-references";
-import { consumeLeadRateLimit } from "@/lib/data/lead-rate-limits";
-import { getLeadActor } from "@/lib/data/leads-actor";
+import { createGroupBooking } from "@/lib/data/departure-groups/departure-groups";
+import { describeLeadFailure } from "@/lib/data/leads/lead-errors";
+import { allocateReferences } from "@/lib/data/leads/lead-references";
+import { consumeLeadRateLimit } from "@/lib/data/leads/lead-rate-limits";
+import { getLeadActor } from "@/lib/data/leads/leads-actor";
 import {
   addLeadNoteInStore,
   assignLeadInStore,
@@ -27,11 +27,11 @@ import {
   updateQuoteStatusInStore,
   type CreateLeadInput,
   type MutationOutcome,
-} from "@/lib/data/leads";
+} from "@/lib/data/leads/leads";
 import {
   isLeadDuplicateResolved,
   LEAD_DUPLICATE_BLOCKED_MESSAGE,
-} from "@/lib/data/lead-duplicate-gate";
+} from "@/lib/data/leads/lead-duplicate-gate";
 import {
   changeOneLead,
   findDuplicateLeadSummary,
@@ -42,7 +42,7 @@ import {
   snapshotLeadStore,
   type DuplicateLeadSummary,
   type LeadStore,
-} from "@/lib/data/leads-repository";
+} from "@/lib/data/leads/leads-repository";
 import { requireUser } from "@/lib/dal";
 import { formatShortDate } from "@/lib/copilot/sales/format";
 import type { LeadQuotePricingSnapshot } from "@/lib/types/leads";
@@ -65,7 +65,7 @@ import {
   updateQuoteStatusActionSchema,
   type CreateLeadFormInput,
 } from "@/lib/validations/leads";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import type { FollowUpType, LeadLostReason, LeadStage } from "@/lib/types/leads";
 import type { QuoteStatus } from "@/lib/copilot/sales/types";
 import type { ConsentChannel, ConsentStatus } from "@/lib/types/consent";
@@ -678,7 +678,7 @@ export async function findAvailableGroupsAction(input: {
   // editable price — never from `departure_group_package_snapshots
   // .pricing_snapshot`, which is a placeholder frozen at creation time and
   // never updated after (`emptyPricingSnapshot()` in
-  // lib/data/departure-groups-copy.ts always seeds it null; the group's
+  // lib/data/departure-groups/departure-groups-copy.ts always seeds it null; the group's
   // real price has lived in `departure_group_pricing` since
   // `20260908090000_departure_group_pricing.sql`). Reading the snapshot
   // here meant every quoted price in this picker was null regardless of
@@ -1065,7 +1065,7 @@ const NOT_CONVERTIBLE_STAGES: LeadStage[] = ["LOST", "SPAM", "DUPLICATE"];
 /**
  * Runs the spec's ten conversion steps. Seat holding, pilgrim placeholders and
  * document/payment-milestone copying are already implemented and tested in
- * `createGroupBooking` (`lib/data/departure-groups.ts`) — this delegates to it
+ * `createGroupBooking` (`lib/data/departure-groups/departure-groups.ts`) — this delegates to it
  * rather than re-deriving that logic, then links the result back onto the lead.
  *
  * Two steps cannot share a transaction (the booking is written by the Departure Groups module), so the action is built to be safe to repeat:

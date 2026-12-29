@@ -14,9 +14,9 @@ import {
   sendAnnouncement,
   updateAnnouncementStatus,
   type CreateAnnouncementInput,
-} from "@/lib/data/announcements-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { normaliseMobile } from "@/lib/data/leads";
+} from "@/lib/data/marketing/announcements-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { normaliseMobile } from "@/lib/data/leads/leads";
 import { requireUser } from "@/lib/dal";
 import type { AnnouncementStatus } from "@/lib/types/announcements";
 import { classifyWhatsAppError, sendTemplate } from "@/lib/whatsapp/client";
@@ -24,8 +24,8 @@ import { buildTemplateSendComponents } from "@/lib/whatsapp/template-params";
 import { testAgencySendRefusal } from "@/lib/inbox/outbound/test-agency-send-guard";
 import { outboundRecipientRefusal } from "@/lib/inbox/outbound/outbound-allowlist";
 import { readWhatsAppToken } from "@/lib/whatsapp/vault";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

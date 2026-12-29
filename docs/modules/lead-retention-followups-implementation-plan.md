@@ -53,7 +53,7 @@ Everything below was checked in the code or the live database (project `klognjpw
   `lost_reason` (10 reasons), `campaign_id`, `utm_*`.
 - `LeadStage`: `NEW_LEAD, CONTACTED, QUALIFIED, PROPOSAL_SENT, NEGOTIATION, DEPOSIT_PENDING, BOOKED, LOST, POSTPONED, DUPLICATE, SPAM`.
   `CLOSED_STAGES` (exported from `lib/types/leads.ts`) = `BOOKED, LOST, POSTPONED, DUPLICATE, SPAM`. Use it; do not re-list.
-- `leads.first_response_at` is only set when staff log a contact manually (`lib/data/leads.ts` ~line 760). It is **not** derived from Inbox messages, so it cannot be
+- `leads.first_response_at` is only set when staff log a contact manually (`lib/data/leads/leads.ts` ~line 760). It is **not** derived from Inbox messages, so it cannot be
   used for Phase 3 as is.
 - Lead ↔ conversation linking already exists and handles cross-channel duplicates (`lib/inbox/lead-linking.ts`, `lead-link-decision.ts`): exact provider identity, then a single exact phone match.
 
@@ -84,8 +84,8 @@ Everything below was checked in the code or the live database (project `klognjpw
 
 ### 2.5 Staff notifications
 - Table `staff_notifications` (migration `20261001090000_staff_notifications.sql`): `kind` is constrained live to **only** `PROPOSAL_PENDING`; columns are group/proposal-shaped (`departure_group_id`, `proposal_id`). RLS: each person reads/updates only their own rows;
-  **no client insert policy**; rows are written server-side with the admin client (`lib/data/staff-notifications.ts`, `notifyProposalPending`, which also shows how recipients are chosen by role, e.g. `["ADMIN","CEO"]`).
-- The bell UI is `components/notification-bell.tsx` / `header-notification-bell.tsx`; the list is read in `app/(main)/layout.tsx` via `lib/data/staff-notifications.ts`. Mark-read actions: `app/(main)/notifications-actions.ts`.
+  **no client insert policy**; rows are written server-side with the admin client (`lib/data/team/staff-notifications.ts`, `notifyProposalPending`, which also shows how recipients are chosen by role, e.g. `["ADMIN","CEO"]`).
+- The bell UI is `components/app-shell/notification-bell.tsx` / `header-notification-bell.tsx`; the list is read in `app/(main)/layout.tsx` via `lib/data/team/staff-notifications.ts`. Mark-read actions: `app/(main)/notifications-actions.ts`.
   The bell currently links to a departure group / proposal, so it needs a conversation link (§4.3).
 
 ### 2.6 Settings
@@ -95,7 +95,7 @@ Everything below was checked in the code or the live database (project `klognjpw
 - Existing consent helper: `lib/ai/trust/consent-gate.ts` (pure; `ConsentFacts` = `consentStatus`, `doNotContact`, `contactableChannels`). Outbound marketing-style nudges must pass it.
 
 ### 2.7 Already present (do not rebuild)
-Lost reasons and Mark Lost dialog; funnel / source / team / lost-analysis reports (`lib/data/reports-sales.ts`); campaign attribution on leads; the "Follow-up Today" and "Overdue" Inbox views driven by `next_follow_up_at` (`lib/inbox/lead-defaults.ts`);
+Lost reasons and Mark Lost dialog; funnel / source / team / lost-analysis reports (`lib/data/reports/reports-sales.ts`); campaign attribution on leads; the "Follow-up Today" and "Overdue" Inbox views driven by `next_follow_up_at` (`lib/inbox/lead-defaults.ts`);
 the stalled-lead **insight** (`lib/insights/generators/stalled-leads.ts`, 7 days, dashboard only, sends nothing); the handoff tool (`lib/agent/whatsapp/tools/handoff.ts`); channel analytics (`lib/agent/whatsapp/analytics.ts`).
 
 ---
@@ -181,7 +181,7 @@ alter table public.staff_notifications
   add column conversation_id uuid references public.conversations (id) on delete cascade;
 ```
 (Confirm the live constraint name with `select conname from pg_constraint where conrelid = 'public.staff_notifications'::regclass;` — it was `staff_notifications_kind_check`.)
-Notification rows for conversations have `departure_group_id`/`proposal_id` null. Update `StaffNotificationRow`, the bell components and `lib/data/staff-notifications.ts` so a conversation notification links to the Inbox conversation
+Notification rows for conversations have `departure_group_id`/`proposal_id` null. Update `StaffNotificationRow`, the bell components and `lib/data/team/staff-notifications.ts` so a conversation notification links to the Inbox conversation
 (check how the Inbox selects a conversation from the URL before building the link).
 
 ### 4.4 Cron
@@ -205,8 +205,8 @@ In the same migration: `create or replace function public.invoke_cron_route` wit
 
 **Files to create/change**
 - `lib/followups/handoff-waiting.ts` — pure: `findWaitingConversations(rows, now, thresholds)` and `recipientsFor(...)`; unit tested.
-- `lib/data/conversation-followups-repository.ts` — claim/complete ledger rows (admin client).
-- `lib/data/staff-notifications.ts` — add `notifyConversationWaiting(...)`; extend the row type and reader.
+- `lib/data/inbox/conversation-followups-repository.ts` — claim/complete ledger rows (admin client).
+- `lib/data/team/staff-notifications.ts` — add `notifyConversationWaiting(...)`; extend the row type and reader.
 - `app/api/cron/lead-followups/route.ts` — auth like `agent-jobs`; loops **per agency** (never one cross-tenant query), runs Phase 1 then Phase 2, returns a small summary JSON. Budget ≤ 50 s.
 - Bell components: render the new kinds and link to the conversation.
 - Settings UI: two number inputs (alert / escalation minutes) on the AI Agent settings page.
@@ -339,7 +339,7 @@ Add an index if the plan shows a scan (`conversations (agency_id, state, last_in
 - **`deliverAgentReply`** gained an optional `metadata` field (used for `source: "quiet_followup"`).
 - **Skips:** only terminal skips (`WINDOW_CLOSED`, `NO_TEMPLATE`, `CONSENT`, `CONVERSATION_CHANGED`) are written to the ledger; the rest (staff owns, lead closed…) are silent waits.
 - **Alerts** only look at conversations whose last customer message is within 7 days (the longest escalation time the settings allow).
-- **Response time (Phase 3):** `lib/inbox/response-time.ts` + `lib/data/response-time.ts`, shown as a card under "Assistant performance". The optional Reports → team performance column was not built.
+- **Response time (Phase 3):** `lib/inbox/response-time.ts` + `lib/data/ai/response-time.ts`, shown as a card under "Assistant performance". The optional Reports → team performance column was not built.
 - **Indexes added:** `conversations (agency_id, state, last_inbound_at)` (partial, AI states) and `conversation_messages (agency_id, created_at desc)`; not yet justified by `explain` on production-sized data.
 - **Not verified in a browser:** the settings form, response-time card and bell rendering were type-checked and built but not exercised in the browser (login required). Do the checks in §10 before enabling.
 - Operations: [`docs/runbooks/lead-followups-operations.md`](../runbooks/lead-followups-operations.md).

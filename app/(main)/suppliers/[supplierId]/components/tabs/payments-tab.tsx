@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import React, { useMemo, useState } from "react";
 
-import { commitmentPaymentStatus, paymentStatusTone } from "@/lib/data/suppliers";
+import { commitmentPaymentStatus, paymentStatusTone } from "@/lib/data/suppliers/suppliers";
 import { formatMoney, PAYMENT_STATUS_LABELS } from "../../../utils";
 import type { SupplierCommitmentRow, SupplierProfile } from "../../../types";
 import RecordPaymentDialog from "../record-payment-dialog";

@@ -5,8 +5,8 @@
 
 import "server-only";
 
-import type { Db } from "@/lib/data/whatsapp-repository";
-import { enqueueJob } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
+import { enqueueJob } from "@/lib/data/whatsapp/whatsapp-repository";
 
 /** Queues the document for reading and embedding. The caller kicks the drain afterwards so the job starts without waiting for the next tick. */
 export async function queueKnowledgeIngest(db: Db, input: { agencyId: string; documentId: string }): Promise<void> {

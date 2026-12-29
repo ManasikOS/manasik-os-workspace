@@ -12,9 +12,9 @@ const session = vi.hoisted(() => ({ role: "ADMIN" as string, agencyId: "agency-a
 const loader = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "user-1" }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: session.role, agencyId: session.agencyId }) }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({ marker: "admin-db" }) }));
-vi.mock("@/lib/data/inbox-commercial-repository", () => ({ loadInboxOutcomeCardsForRole: loader }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: session.role, agencyId: session.agencyId }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ marker: "admin-db" }) }));
+vi.mock("@/lib/data/inbox/inbox-commercial-repository", () => ({ loadInboxOutcomeCardsForRole: loader }));
 
 import { loadInboxOutcomeCardsAction } from "./outcome-actions";
 

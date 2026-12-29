@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 import { capabilitiesForLeads } from "@/lib/access/leads-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import {
   createReferral,
@@ -17,9 +17,9 @@ import {
   type CreateReferrerInput,
   type CreateRewardRuleInput,
   type GrantRewardInput,
-} from "@/lib/data/referrals-repository";
+} from "@/lib/data/marketing/referrals-repository";
 import type { ReferralStatus, RewardAccrualStatus } from "@/lib/types/referrals";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

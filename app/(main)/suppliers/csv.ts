@@ -6,7 +6,7 @@ import {
   RELIABILITY_LABELS,
   SERVICE_CATEGORY_LABELS,
   SUPPLIER_TYPE_LABELS,
-} from "@/lib/data/suppliers-copy";
+} from "@/lib/data/suppliers/suppliers-copy";
 import type { CreateSupplierInput } from "@/lib/validations/suppliers";
 import type { SupplierListItem } from "./types";
 

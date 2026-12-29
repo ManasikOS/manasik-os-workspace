@@ -1,8 +1,8 @@
 import "server-only";
 
 import type { Db } from "@/lib/ai/db";
-import { checkStoredOffer } from "@/lib/data/inbox-offer-repository";
-import { loadProtectionContext } from "@/lib/data/inbox-risk-repository";
+import { checkStoredOffer } from "@/lib/data/inbox/inbox-offer-repository";
+import { loadProtectionContext } from "@/lib/data/inbox/inbox-risk-repository";
 import {
   authorizeAutomatedInboxSend,
   type AutomatedReplyAction,

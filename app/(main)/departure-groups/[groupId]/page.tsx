@@ -11,10 +11,10 @@ import {
   getDepartureGroupDetail,
   listGroupBranches,
   listMoveTargetGroups,
-} from "@/lib/data/departure-groups";
-import { getGroupAgentPanel } from "@/lib/data/departure-groups-agent";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/departure-groups/departure-groups";
+import { getGroupAgentPanel } from "@/lib/data/departure-groups/departure-groups-agent";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import DepartureGroupDetailView from "./components/departure-group-detail";
 import { DepartureCapabilitiesProvider } from "../capabilities-context";

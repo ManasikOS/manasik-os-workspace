@@ -4,7 +4,7 @@ import React from "react";
 import { FileText, Info } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
-import type { PackageUsageSummary } from "@/lib/data/packages-repository";
+import type { PackageUsageSummary } from "@/lib/data/packages/packages-repository";
 import { DetailSection, Field, FieldGrid } from "../detail-field";
 import type { PackageDetailTabId } from "../package-detail";
 import { Button } from "@/components/ui/button";

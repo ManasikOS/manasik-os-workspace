@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/tone-badge";
 
 import type { TeamTabId } from "@/lib/access/team-access";
-import type { TeamMemberProfile } from "@/lib/data/team";
+import type { TeamMemberProfile } from "@/lib/data/team/team";
 import { RESPONSIBILITY_LABELS, WORKLOAD_BAND_LABELS, formatLastActive, workloadBand, workloadTone } from "../../../utils";
 import type { TeamCapabilities } from "../../../types";
 

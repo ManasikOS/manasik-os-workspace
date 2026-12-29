@@ -6,7 +6,7 @@ import { EmptyState, PermissionDenied, ToneBadge } from "@/components/ui/tone-ba
 import { Plus } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
-import { SEASON_LABELS, SERVICE_CATEGORY_LABELS } from "@/lib/data/suppliers-copy";
+import { SEASON_LABELS, SERVICE_CATEGORY_LABELS } from "@/lib/data/suppliers/suppliers-copy";
 import { formatMoney } from "../../../utils";
 import type { SupplierCapabilities, SupplierProfile, SupplierServiceRow } from "../../../types";
 import AddEditServiceDialog from "../add-edit-service-dialog";

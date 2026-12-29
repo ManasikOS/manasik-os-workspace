@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { INTERVENTION_KINDS, RULE_ONLY_SIGNAL_CODES } from "@/lib/inbox/intelligence/contracts";
-import { openInterventionInputSchema } from "@/lib/data/conversation-intelligence-repository";
+import { openInterventionInputSchema } from "@/lib/data/inbox/conversation-intelligence-repository";
 
 import { canCloseIntervention, closingCapability, INTERVENTION_FOR_SIGNAL, interventionForSignal } from "./interventions";
 

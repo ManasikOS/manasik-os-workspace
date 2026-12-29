@@ -11,11 +11,11 @@ import {
   type AddPointEntryInput,
   type CreateRedemptionInput,
   type CreateTierInput,
-} from "@/lib/data/loyalty-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/marketing/loyalty-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import type { LoyaltyRedemptionStatus } from "@/lib/types/loyalty";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

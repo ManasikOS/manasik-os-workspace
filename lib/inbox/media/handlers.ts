@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { MODEL_FOR_TIER, generateStructured } from "@/lib/ai/provider";
 import { getChannelAdapterForAgency } from "@/lib/inbox/simulator/adapter-for-agency";
-import { openIntervention, recordSignals } from "@/lib/data/conversation-intelligence-repository";
+import { openIntervention, recordSignals } from "@/lib/data/inbox/conversation-intelligence-repository";
 import type { ChannelProvider } from "@/lib/inbox/contracts";
 import type { LaneJobContext, LaneJobHandler } from "@/lib/inbox/jobs/drain";
 import type { ClaimedChannelJob } from "@/lib/inbox/jobs/queue";

@@ -2,12 +2,12 @@ import { ToneBadge } from "@/components/ui/tone-badge";
 import {
   CRITICAL_FLAG_LABELS,
   type ReadinessBand,
-} from "@/lib/data/settings-copy";
+} from "@/lib/data/settings/settings-copy";
 import type { CriticalFlags } from "@/lib/types/settings";
 
 import { Field } from "../components/field";
 import { SettingToggleRow } from "../components/setting-toggle-row";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { InputGroupInput } from "@/components/ui/input-group";
 
 const READINESS_TONE: Record<ReadinessBand, "success" | "warning" | "danger"> =

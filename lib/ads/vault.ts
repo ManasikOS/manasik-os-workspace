@@ -14,7 +14,7 @@ type Db = SupabaseClient<any, any, any>;
  * Google Ads credentials, mirroring `lib/whatsapp/vault.ts` exactly. Every
  * RPC here is revoked from every role except `service_role`, so `db` must
  * always be the admin client (see `createAdminClient` in
- * `utils/supabase/admin.ts`).
+ * `lib/supabase/admin.ts`).
  */
 export type AdsSecretPurpose = "meta_access_token" | "google_refresh_token";
 

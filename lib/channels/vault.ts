@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 
 /**
  * Provider-neutral wrapper over the `channel_*_token` SQL functions

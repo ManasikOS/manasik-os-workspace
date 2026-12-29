@@ -2,7 +2,7 @@
  * View models and UI-only types for the Pilgrims module.
  *
  * Row shapes live in `lib/types/pilgrims.ts`; the view models components
- * render come from `lib/data/pilgrims.ts` and are re-exported here, so no
+ * render come from `lib/data/pilgrims/pilgrims.ts` and are re-exported here, so no
  * component reaches past this file into the data layer — same convention as
  * `app/(main)/leads/types.ts`.
  */
@@ -12,8 +12,8 @@ export type {
   PilgrimListItem,
   PilgrimListKpis,
   PilgrimProfile,
-} from "@/lib/data/pilgrims";
-export type { NextAction } from "@/lib/data/pilgrims-readiness";
+} from "@/lib/data/pilgrims/pilgrims";
+export type { NextAction } from "@/lib/data/pilgrims/pilgrims-readiness";
 export type {
   PilgrimContactChannel,
   PilgrimGender,

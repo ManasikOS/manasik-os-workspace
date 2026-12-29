@@ -14,10 +14,10 @@
 
 import "server-only";
 
-import { daysBetween } from "@/lib/data/departure-groups-copy";
+import { daysBetween } from "@/lib/data/departure-groups/departure-groups-copy";
 import { colomboDayKey } from "@/lib/date";
-import type { Db } from "@/lib/data/departure-groups-repository";
-import { getAgencySettings } from "@/lib/data/settings-repository";
+import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
 
 import type { DepartureGroupAgentStateRow, DepartureOpsAgencyMode } from "@/lib/agent/kernel/proposals/types";
 import { recordDepartureOpsRun } from "@/lib/agent/departure-ops/telemetry";

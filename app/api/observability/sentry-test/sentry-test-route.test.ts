@@ -11,7 +11,7 @@ const sentry = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/dal", () => ({ getUser: async () => session.user }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: session.role }) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: session.role }) }));
 vi.mock("@sentry/nextjs", () => ({
   getClient: () => ({ getOptions: () => sentry.options }),
   captureException: sentry.captureException,

@@ -3,7 +3,7 @@
  * `subjectType: "QUOTE"`, backed by `loadQuotePack()` (`../quote-pack.ts`).
  *
  * Each executor calls exactly one existing pure store mutator from
- * `lib/data/leads.ts` — the same load-whole-store/mutate/persist shape
+ * `lib/data/leads/leads.ts` — the same load-whole-store/mutate/persist shape
  * `app/(main)/leads/actions.ts` and `app/(main)/quotes/[quoteId]/actions.ts`
  * use for a human-initiated version of the same change. None of these
  * finalises a decision, discounts, or reserves capacity — per plan §4.4
@@ -16,8 +16,8 @@ import {
   extendQuoteValidityInStore,
   createQuoteRevisionInStore,
   setFollowUpInStore,
-} from "@/lib/data/leads";
-import { loadLeadStore, persistLeadStore, snapshotLeadStore } from "@/lib/data/leads-repository";
+} from "@/lib/data/leads/leads";
+import { loadLeadStore, persistLeadStore, snapshotLeadStore } from "@/lib/data/leads/leads-repository";
 import { loadQuotePack, type QuoteContextPack } from "@/lib/agent/kernel/proposals/quote-pack";
 import type { ProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 

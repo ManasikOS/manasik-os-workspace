@@ -28,7 +28,7 @@ Never called: `airline`, `departureAirport`, `arrivalAirport`, `departureTime`, 
 `airline: "Sri Lankan Airlines"`, `departureTime: "14:30"`, `arrivalAirport: "Jeddah (JED)"` — and because nothing in
 the UI can change them, **every package ever created through the wizard carries these exact same values**, verbatim,
 regardless of what the package actually is. `mappers.ts` round-trips them (DB → form → DB) on every save, but no
-screen reads them as authoritative — `lib/data/packages-template.ts` (the Phase 1 fix) never selects them, and a
+screen reads them as authoritative — `lib/data/packages/packages-template.ts` (the Phase 1 fix) never selects them, and a
 repo-wide search found no other consumer of `packages.airline` / `.departure_airport` / `.flight_legs` etc. outside
 the wizard's own mapper.
 

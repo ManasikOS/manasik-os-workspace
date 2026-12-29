@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -34,7 +34,7 @@ import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import type {
   CrossGroupFlightRow,
   FlightManifestPassenger,
-} from "@/lib/data/flights-repository";
+} from "@/lib/data/operations/flights-repository";
 
 import {
   assignPassengerToFlightAction,

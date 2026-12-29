@@ -10,7 +10,7 @@ import {
   markGroupVisasUnderReview,
   rejectGroupPilgrimVisa,
   uploadGroupPilgrimVisa,
-} from "@/lib/data/departure-groups";
+} from "@/lib/data/departure-groups/departure-groups";
 import {
   findVisaRow,
   insertBatch,
@@ -22,7 +22,7 @@ import {
   updateBatch,
   updateVisaFields,
   type Db,
-} from "@/lib/data/visa-repository";
+} from "@/lib/data/visa/visa-repository";
 import { requireUser } from "@/lib/dal";
 import {
   assignOfficerSchema,
@@ -34,7 +34,7 @@ import {
   toVisaFieldErrors,
   verifyIssueSchema,
 } from "@/lib/validations/visa";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "pilgrim-documents";
 

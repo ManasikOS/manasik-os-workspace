@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,7 +27,7 @@ import {
   type PackageSavedView,
 } from "@/lib/types/packages";
 import { Archive, Download, MoreVertical, Plus, ShieldAlert } from "lucide-react";
-import type { PackageChangeRequest } from "@/lib/data/packages-repository";
+import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useMemo, useState } from "react";
 

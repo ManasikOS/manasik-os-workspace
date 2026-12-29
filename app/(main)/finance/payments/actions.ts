@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   changeMilestoneDueDate,
   createCreditNote,
@@ -20,7 +20,7 @@ import {
   verifyPayment,
   voidInvoice,
   type FinanceActor,
-} from "@/lib/data/finance-repository";
+} from "@/lib/data/finance/finance-repository";
 import {
   closeReconciliationPeriod,
   confirmMatch,
@@ -42,7 +42,7 @@ import {
   type ReconciliationMatchLineRow,
   type ReconciliationMatchRow,
   type ReconciliationPeriodRow,
-} from "@/lib/data/reconciliation-repository";
+} from "@/lib/data/finance/reconciliation-repository";
 import { rankCandidatesWithNarration } from "@/lib/ai/surfaces/reconciliation/workflows";
 import type { RankedCandidate } from "@/lib/finance/reconciliation-candidates";
 import type { BookingPaymentMilestoneRow } from "@/lib/types/finance";
@@ -69,9 +69,9 @@ import {
   verifyPaymentSchema,
   voidInvoiceSchema,
 } from "@/lib/validations/finance";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { capabilitiesForInbox } from "@/lib/access/inbox-access";
-import { createSupabaseFinanceEvidenceRepository } from "@/lib/data/finance-evidence-repository";
+import { createSupabaseFinanceEvidenceRepository } from "@/lib/data/finance/finance-evidence-repository";
 import {
   canDecideFinanceEvidence,
   canReviewFinanceEvidence,

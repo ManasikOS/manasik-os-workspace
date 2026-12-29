@@ -10,11 +10,11 @@ import type { SupplierTabId } from "@/lib/access/suppliers-access";
 import {
   OVERVIEW_LIST_CAP,
   SERVICE_CATEGORY_LABELS,
-} from "@/lib/data/suppliers-copy";
-import { commitmentStatusTone } from "@/lib/data/suppliers";
+} from "@/lib/data/suppliers/suppliers-copy";
+import { commitmentStatusTone } from "@/lib/data/suppliers/suppliers";
 import { COMMITMENT_STATUS_LABELS } from "../../../utils";
 import type { SupplierCapabilities, SupplierProfile } from "../../../types";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 interface OverviewTabProps {
   profile: SupplierProfile;

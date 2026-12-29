@@ -12,7 +12,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
 
 import { sweepFinanceOpsAgencies } from "@/lib/ai/surfaces/finance/agent/scheduler";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const CRON_SECRET = process.env.CRON_SECRET;
 

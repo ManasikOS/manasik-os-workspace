@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { getBillingSummary } from "@/lib/data/whatsapp-billing-view";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { getBillingSummary } from "@/lib/data/whatsapp/whatsapp-billing-view";
+import { createClient } from "@/lib/supabase/server";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 
 import { SectionShell } from "../components/section-shell";

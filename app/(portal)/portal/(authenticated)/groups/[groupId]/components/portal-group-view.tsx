@@ -16,7 +16,7 @@ import type {
   PortalDocument,
   PortalItineraryEvent,
   PortalVoucher,
-} from "@/lib/data/pilgrim-portal-repository";
+} from "@/lib/data/portals/pilgrim-portal-repository";
 
 const DOCUMENT_STATUS_LABELS: Record<string, string> = {
   NOT_SUBMITTED: "Not submitted",

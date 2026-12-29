@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import {
   Tabs,
   TabsList,
@@ -32,8 +32,8 @@ import type { SupplierTabId } from "@/lib/access/suppliers-access";
 import {
   RELIABILITY_LABELS,
   SUPPLIER_TYPE_LABELS,
-} from "@/lib/data/suppliers-copy";
-import { reliabilityTone } from "@/lib/data/suppliers";
+} from "@/lib/data/suppliers/suppliers-copy";
+import { reliabilityTone } from "@/lib/data/suppliers/suppliers";
 import { formatMoney, whatsappLink } from "../../utils";
 import type { GroupPickerOption } from "../../suppliers-store";
 import type { SupplierCapabilities, SupplierProfile } from "../../types";

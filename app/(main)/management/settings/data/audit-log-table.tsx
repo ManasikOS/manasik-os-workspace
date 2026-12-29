@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { ALL_FILTER_VALUE, FilterSelect } from "@/components/data-table/filter-select";
 import { DataTable } from "@/components/data-table/data-table";
-import { AUDIT_SOURCE_LABELS } from "@/lib/data/settings-copy";
+import { AUDIT_SOURCE_LABELS } from "@/lib/data/settings/settings-copy";
 import type { AuditLogRow } from "@/lib/types/settings";
 
 import { auditLogColumns } from "./audit-columns";

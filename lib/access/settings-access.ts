@@ -13,7 +13,7 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
  * lets a role change *whether the margin-visibility switch for another role
  * is on*, but the switch can only ever narrow `capabilitiesForFinance` /
  * `capabilitiesForSuppliers` `viewCosts`, never widen it — see
- * `lib/data/settings.ts#intersectMarginVisibleRoles()`.
+ * `lib/data/settings/settings.ts#intersectMarginVisibleRoles()`.
  */
 
 export interface SettingsCapabilities {

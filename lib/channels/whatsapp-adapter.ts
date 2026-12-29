@@ -10,8 +10,8 @@ import "server-only";
 import { BOOK_NOW_REPLY } from "@/lib/agent/whatsapp/quick-replies";
 import type { ChannelRuntimeAdapter, ResolvedChannelConnection } from "@/lib/channels/adapter";
 import { getChannelProfile } from "@/lib/channels/profile";
-import { getIntegrationByAgency } from "@/lib/data/whatsapp-repository";
-import { recordConnectionEvent } from "@/lib/data/whatsapp-connection-repository";
+import { getIntegrationByAgency } from "@/lib/data/whatsapp/whatsapp-repository";
+import { recordConnectionEvent } from "@/lib/data/whatsapp/whatsapp-connection-repository";
 import type { WhatsAppIntegrationRow } from "@/lib/types/whatsapp";
 import {
   classifyWhatsAppError,

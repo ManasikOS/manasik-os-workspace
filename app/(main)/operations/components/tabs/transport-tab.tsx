@@ -11,7 +11,7 @@ import { ToneBadge } from "@/components/ui/tone-badge";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 import { TriangleAlert } from "lucide-react";
 
-import { supplierStatusTone } from "@/lib/data/operations";
+import { supplierStatusTone } from "@/lib/data/operations/operations";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 

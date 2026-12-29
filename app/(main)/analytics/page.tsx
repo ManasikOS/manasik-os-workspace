@@ -2,14 +2,14 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForReports } from "@/lib/access/reports-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listCampaignsWithMetrics } from "@/lib/data/campaigns-repository";
-import { listAudiences } from "@/lib/data/audiences-repository";
-import { listReferrersWithMetrics, listReferralsWithReferrer } from "@/lib/data/referrals-repository";
-import { listLoyaltyPilgrimSummaries } from "@/lib/data/loyalty-repository";
-import { listSalesAgentsWithMetrics } from "@/lib/data/agent-portal-repository";
-import { listSurveysWithStats } from "@/lib/data/feedback-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listCampaignsWithMetrics } from "@/lib/data/marketing/campaigns-repository";
+import { listAudiences } from "@/lib/data/marketing/audiences-repository";
+import { listReferrersWithMetrics, listReferralsWithReferrer } from "@/lib/data/marketing/referrals-repository";
+import { listLoyaltyPilgrimSummaries } from "@/lib/data/marketing/loyalty-repository";
+import { listSalesAgentsWithMetrics } from "@/lib/data/portals/agent-portal-repository";
+import { listSurveysWithStats } from "@/lib/data/marketing/feedback-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import AnalyticsView from "./components/analytics-view";
 

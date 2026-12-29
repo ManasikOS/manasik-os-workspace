@@ -1,16 +1,16 @@
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { loadStaffProfile } from "@/lib/data/team-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { loadStaffProfile } from "@/lib/data/team/team-repository";
 import {
   getGuideProfile,
   listActiveAssignedGroups,
   listBriefingsForGuide,
   listCheckinsForGuide,
   listHandoversForGuide,
-} from "@/lib/data/guide-field-team-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/operations/guide-field-team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import GuideFieldTeamDetailView from "./components/guide-field-team-detail-view";
 

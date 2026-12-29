@@ -4,15 +4,15 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForDocuments } from "@/lib/access/documents-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   markGroupVisasUnderReview,
   rejectGroupPilgrimDocument,
   submitGroupPilgrimDocument,
   verifyGroupPilgrimDocument,
   waiveGroupPilgrimDocument,
-} from "@/lib/data/departure-groups";
-import { analyseDocument, isAiConfigured, MAX_BULK_SCAN } from "@/lib/data/documents-ai";
+} from "@/lib/data/departure-groups/departure-groups";
+import { analyseDocument, isAiConfigured, MAX_BULK_SCAN } from "@/lib/data/documents/documents-ai";
 import {
   insertReviewEvent,
   loadDocumentQueue,
@@ -20,7 +20,7 @@ import {
   loadReviewHistory,
   updateDocumentFields,
   type Db,
-} from "@/lib/data/documents-repository";
+} from "@/lib/data/documents/documents-repository";
 import { requireUser } from "@/lib/dal";
 import {
   assignReviewerSchema,
@@ -33,7 +33,7 @@ import {
   uploadOnBehalfSchema,
   verifyDocumentSchema,
 } from "@/lib/validations/documents";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "pilgrim-documents";
 

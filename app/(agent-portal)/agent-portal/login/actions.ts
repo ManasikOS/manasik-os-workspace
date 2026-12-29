@@ -3,8 +3,8 @@
 import { cookies } from "next/headers";
 
 import { getSiteUrl } from "@/lib/site-url";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;
@@ -24,7 +24,7 @@ interface ActionResult {
  * access on its own — every RLS policy in
  * 20261030090000_agent_portal_auth.sql requires sales_agents.portal_user_id
  * to already be linked, which only happens for an email that was actually
- * invited (see lib/data/agent-portal-auth.ts's linkPortalAgentIfNeeded).
+ * invited (see lib/data/portals/agent-portal-auth.ts's linkPortalAgentIfNeeded).
  */
 export async function requestAgentPortalMagicLinkAction(email: string): Promise<ActionResult> {
   const trimmed = email.trim().toLowerCase();

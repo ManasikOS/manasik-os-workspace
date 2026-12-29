@@ -20,7 +20,7 @@ import { header } from "@/components/data-table/sortable-header";
 import { ToneBadge } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 
-import { supplierStatusTone } from "@/lib/data/operations";
+import { supplierStatusTone } from "@/lib/data/operations/operations";
 
 import { autoAssignRoomsAction } from "../../actions";
 import RoomingBoardPanel from "./rooming-board-panel";

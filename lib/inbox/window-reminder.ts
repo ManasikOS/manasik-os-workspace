@@ -10,9 +10,9 @@
 
 import "server-only";
 
-import { claimFollowup, completeFollowup } from "@/lib/data/conversation-followups-repository";
-import { listActiveStaffIdsByRole, notifyConversationWaiting } from "@/lib/data/staff-notifications";
-import type { Db } from "@/lib/data/whatsapp-repository";
+import { claimFollowup, completeFollowup } from "@/lib/data/inbox/conversation-followups-repository";
+import { listActiveStaffIdsByRole, notifyConversationWaiting } from "@/lib/data/team/staff-notifications";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import { channelDisplayName } from "@/lib/inbox/composer-state";
 
 /** How long before the window closes the owner is told. */

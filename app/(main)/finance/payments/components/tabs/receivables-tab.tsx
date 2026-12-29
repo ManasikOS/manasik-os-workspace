@@ -8,7 +8,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useDeferredValue, useMemo, useState } from "react";
 
-import { MILESTONE_TYPE_LABELS, FINANCE_SAVED_VIEWS } from "@/lib/data/finance-copy";
+import { MILESTONE_TYPE_LABELS, FINANCE_SAVED_VIEWS } from "@/lib/data/finance/finance-copy";
 import type { FinanceReceivableRow } from "@/lib/types/finance";
 
 import { useFinance } from "../../finance-store";

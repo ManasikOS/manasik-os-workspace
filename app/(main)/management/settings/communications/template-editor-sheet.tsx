@@ -26,7 +26,7 @@ import {
   TEMPLATE_CATEGORY_LABELS,
   TEMPLATE_CHANNEL_LABELS,
   TEMPLATE_VARIABLES,
-} from "@/lib/data/settings-copy";
+} from "@/lib/data/settings/settings-copy";
 import type { MessageTemplateRow } from "@/lib/types/settings";
 
 import { saveMessageTemplateAction } from "../actions";

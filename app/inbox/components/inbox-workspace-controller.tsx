@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { markConversationRead } from "@/app/inbox/actions";
 import { toast } from "@/components/ui/toast";
 import type { InboxView } from "@/lib/inbox/views";
-import type { QueueCursor } from "@/lib/data/inbox-queue-repository";
+import type { QueueCursor } from "@/lib/data/inbox/inbox-queue-repository";
 import {
   highestMessageSequence,
   mergeListPatch,

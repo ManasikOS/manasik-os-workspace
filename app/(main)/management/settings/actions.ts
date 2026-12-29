@@ -4,10 +4,10 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { extractTemplateTokens, TEMPLATE_VARIABLES } from "@/lib/data/settings-copy";
-import { intersectMarginVisibleRoles, isTemplateAssignedToRole } from "@/lib/data/settings";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { extractTemplateTokens, TEMPLATE_VARIABLES } from "@/lib/data/settings/settings-copy";
+import { intersectMarginVisibleRoles, isTemplateAssignedToRole } from "@/lib/data/settings/settings";
 import {
   deleteMessageTemplate,
   listMessageTemplates,
@@ -26,7 +26,7 @@ import {
   updateRetentionSettings,
   updateSecurityDefaults,
   type SettingsActor,
-} from "@/lib/data/settings-repository";
+} from "@/lib/data/settings/settings-repository";
 import type { BranchRow, MessageTemplateRow } from "@/lib/types/settings";
 import { requireUser } from "@/lib/dal";
 import {
@@ -49,7 +49,7 @@ import {
   toSettingsFieldErrors,
   updateIntegrationNotesSchema,
 } from "@/lib/validations/settings";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export interface SettingsActionResult {
   ok: boolean;

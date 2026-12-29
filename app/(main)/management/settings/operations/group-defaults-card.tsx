@@ -5,12 +5,12 @@ import InputFormCard from "@/components/ui/input-form-card";
 import {
   GROUP_STATUS_OPTIONS,
   SALES_STATUS_OPTIONS,
-} from "@/lib/data/settings-copy";
+} from "@/lib/data/settings/settings-copy";
 
 import { Field } from "../components/field";
 import { SelectDropdown } from "../components/select-dropdown";
 import { SettingToggleRow } from "../components/setting-toggle-row";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { InputGroupInput } from "@/components/ui/input-group";
 
 export interface GroupDefaultsValue {

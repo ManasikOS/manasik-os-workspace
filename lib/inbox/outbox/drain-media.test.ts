@@ -37,7 +37,7 @@ vi.mock("@/lib/channels/registry", () => ({
   }),
 }));
 
-vi.mock("@/utils/supabase/admin", () => ({
+vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => {
     let claimed = false;
     return {

@@ -25,7 +25,7 @@ checked, and where the person lands after creating the lead.
 | `useLeads()` in the form: `createLead`, `findDuplicate`, `currentStaffId`, `store.packages` | `add-new-lead.tsx:142` | `/leads/new` is outside `LeadsProvider` (provided inside `leads/page.tsx`). The screen needs its own data, see Data loading. |
 | `useLeads()` in step components, only for `staffOptions` | `lead-sales-setup.tsx:91`, `lead-next-action.tsx:52`, `lead-review-summary.tsx:79` | Change to a `staffOptions` prop. Decouples them from the provider. |
 | `findDuplicate` is a synchronous scan of every lead already in the client | `leads-store.tsx:296` | The new route must not ship every lead to the browser. Use a server check. |
-| Duplicate gate is client-only | `createLeadInStore` (`lib/data/leads.ts:488`) stores `duplicateOverrideReason` but never rejects a duplicate | Real gap: a direct action call skips the gate. Fix server-side as part of this task. |
+| Duplicate gate is client-only | `createLeadInStore` (`lib/data/leads/leads.ts:488`) stores `duplicateOverrideReason` but never rejects a duplicate | Real gap: a direct action call skips the gate. Fix server-side as part of this task. |
 | Follow-up switch off sends `nextFollowUpAt: null`, but the server returns "A next follow-up is required" (`leads.ts:509`) | form `submit` vs `createLeadInStore` | Existing mismatch. Resolve: remove the switch (follow-up is required, as the server says) or relax the server. Decide in slice 1. |
 | `createLeadAction` returns `reference` only | `actions.ts:154` | Add `leadId` so the screen can land on `/leads?open=<id>` (existing deep link). |
 | `revalidatePath("/leads")` after create | `actions.ts:75` | List is fresh when the person returns. No `router.refresh()`. |
@@ -104,7 +104,7 @@ app/(main)/leads/components/lead-editor/
   decide-lead-step-gate.ts         pure: can this step continue, and the reason (+ .test.ts)
   validate-lead-form.ts            pure: every problem by field key (+ .test.ts)
   lead-editor-payload.ts           pure: form -> createLeadAction input
-  (the duplicate rule itself is `lib/data/lead-duplicate-gate.ts`, shared with the action)
+  (the duplicate rule itself is `lib/data/leads/lead-duplicate-gate.ts`, shared with the action)
   use-lead-editor-form.ts          formData, updateField, updateSource, updateAssignedTo, isDirty
   use-lead-editor-stepper.ts       activeStep, highestReached, direction, visible errors
   use-lead-duplicate-check.ts      debounced check + status
@@ -261,7 +261,7 @@ Manual in the browser (after each slice):
 In progress. All five slices are done in code and docs. **Not Done until the browser run in `docs/runbooks/add-lead-screen-verification.md` passes.** Nothing has been exercised in a browser yet.
 
 ### Slice 1: done (code, tests, typecheck and lint pass; browser check pending)
-- `lib/data/lead-duplicate-gate.ts` (+ test): the one rule for "is this
+- `lib/data/leads/lead-duplicate-gate.ts` (+ test): the one rule for "is this
   duplicate answered", shared by the action now and the screen in slice 2.
 - `findDuplicateLeadSummary` in `leads-repository.ts`: two narrow reads
   (mobile equals, then email ilike with `%`, `_` and `\` escaped), returns a

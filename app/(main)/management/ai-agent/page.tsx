@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 
 import { capabilitiesForAiAgent } from "@/lib/access/ai-agent-access";
 import { isAgentChannel } from "@/lib/agent/whatsapp/analytics";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createClient } from "@/lib/supabase/server";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 import { TONE_BADGE_BORDER, TONE_CLASS } from "@/lib/ui/tone";
 

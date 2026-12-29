@@ -6,7 +6,7 @@ const fromMock = vi.fn(() => ({ insert: vi.fn().mockResolvedValue({ error: null 
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [] }) }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({ auth: { getClaims: getClaimsMock }, rpc: rpcMock, from: fromMock }),
 }));
 

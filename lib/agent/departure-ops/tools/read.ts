@@ -6,8 +6,8 @@
 
 import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 
-import { daysBetween } from "@/lib/data/departure-groups-copy";
-import { AUTO_SOURCE_HINTS } from "@/lib/data/departure-groups-readiness";
+import { daysBetween } from "@/lib/data/departure-groups/departure-groups-copy";
+import { AUTO_SOURCE_HINTS } from "@/lib/data/departure-groups/departure-groups-readiness";
 import { buildOpsSnapshot } from "@/lib/agent/departure-ops/snapshot";
 import type { DepartureOpsContext } from "@/lib/agent/departure-ops/context";
 

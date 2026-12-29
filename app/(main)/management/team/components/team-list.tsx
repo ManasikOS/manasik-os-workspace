@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
@@ -20,7 +20,7 @@ import { CalendarClock, Download, MoreVertical, Plus } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useCallback, useDeferredValue, useMemo, useState } from "react";
 
-import { computeTeamKpis } from "@/lib/data/team";
+import { computeTeamKpis } from "@/lib/data/team/team";
 import { useTeam } from "../team-store";
 import {
   EMPTY_TEAM_FILTERS,

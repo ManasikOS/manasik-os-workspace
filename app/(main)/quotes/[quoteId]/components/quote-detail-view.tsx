@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import Link from "next/link";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

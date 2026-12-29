@@ -182,7 +182,7 @@ export type RecordSupplierPaymentInput = z.infer<typeof recordSupplierPaymentSch
  * Records money a supplier refunded back to the agency — the mirror of
  * `recordSupplierPaymentSchema`, capped server-side at what has actually
  * been paid on the commitment (see `recordSupplierRefund` in
- * lib/data/suppliers-repository.ts).
+ * lib/data/suppliers/suppliers-repository.ts).
  */
 export const recordSupplierRefundSchema = z.object({
   commitmentId: z.string().trim().min(1),

@@ -19,7 +19,7 @@ exists in production-grade form:
 | Invoices do not exist | `invoices` + `invoice_line_items` with unique numbering, credit-note self-FK, void reason, booking XOR supplier constraint |
 | Payments / plans / refunds do not exist | `payments`, `payment_allocations`, `booking_payment_milestones`, `pilgrim_payment_milestones`, `refund_requests`, `finance_adjustments`, `finance_activity_events` |
 | Expenses / payables do not exist | `supplier_commitments`, `supplier_payments`, `supplier_services`, `supplier_activity_events` plus a full `/suppliers` module with detail tabs |
-| Readiness does not exist | `departure_group_readiness_items`, `lib/data/departure-groups-readiness.ts`, `lib/data/pilgrims-readiness.ts`, `/operations` Readiness Center |
+| Readiness does not exist | `departure_group_readiness_items`, `lib/data/departure-groups/departure-groups-readiness.ts`, `lib/data/pilgrims/pilgrims-readiness.ts`, `/operations` Readiness Center |
 | Flights / hotels / rooming / transport do not exist | `departure_group_flights`, `_flight_legs`, `_accommodations`, `_rooms`, `_room_assignments`, `_transports` — group-scoped, with capacity and per-accommodation room migrations |
 | RBAC is "basic" | 14 capability modules in `lib/access/*`, dynamic roles + `role_permissions` table, capability-driven sidebar, repository-level field redaction |
 | Tenancy is unproven | `current_agency_id()` resolver, `agency_id` on 50+ tables with FK + index, RLS hardening, tenant storage isolation, tenant uniqueness migrations |
@@ -47,7 +47,7 @@ design system, never fork an existing table into a parallel one.
 Fully built — treat as fixed integration points:
 
 - `/dashboard` — attention feed, pace, layout (`lib/data/dashboard-*.ts`)
-- `/leads` (+ `/leads/new`, copilot) — `lib/data/leads*.ts`
+- `/leads` (+ `/leads/new`, copilot) — `lib/data/leads/leads*.ts`
 - `/pilgrims`, `/pilgrims/[pilgrimId]`
 - `/packages` (+ versions, snapshots, lifecycle, `packages_list_with_usage` RPC)
 - `/departure-groups/[groupId]` — the deepest module: bookings, pilgrims,
@@ -104,7 +104,7 @@ capability-based redaction, and `lib/access/<module>-access.ts` exporting
 `departure_group_bookings` is now a misnomer — it is the agency's booking
 record, not a group's. **Do not rename the table** (50+ references, FK targets,
 RLS policies, migrations). Instead expose it through a new
-`lib/data/bookings-repository.ts` and a `Booking` domain type, and treat
+`lib/data/operations/bookings-repository.ts` and a `Booking` domain type, and treat
 `departure_group_id` as one nullable attribute of a booking rather than its
 parent. A nullable `departure_group_id` is the single most consequential schema
 change in this plan: it is what lets a booking exist before a group is assigned
@@ -399,7 +399,7 @@ Re-ordered from the brief to respect what already exists.
 
 **Phase A — Promote the spine (must come first)**
 
-- A1. Booking promotion — M1 + `lib/data/bookings-repository.ts` +
+- A1. Booking promotion — M1 + `lib/data/operations/bookings-repository.ts` +
   `lib/access/bookings-access.ts` + `/bookings` + `/bookings/[bookingId]`.
 - A1b. Nullable `departure_group_id` + booking transfer / cancellation flows.
 - A2. Quote promotion — M2 + `/quotes` + `/quotes/[quoteId]` + accepted-quote to
@@ -457,7 +457,7 @@ Files to create:
 - `supabase/migrations/2026xxxx_bookings_promotion.sql` — M1 above, minus the
   `departure_group_id` nullability change.
 - `lib/access/bookings-access.ts` — `capabilitiesForBookings(role)`.
-- `lib/data/bookings-repository.ts` — tenant-scoped list + detail, joining
+- `lib/data/operations/bookings-repository.ts` — tenant-scoped list + detail, joining
   `departure_group_bookings` to `departure_group_pilgrims` / `pilgrims`,
   `invoices`, `payments`, `booking_payment_milestones`,
   `departure_group_pilgrim_documents`, visa events, room / flight / transport
@@ -478,7 +478,7 @@ Files to modify:
 
 - `lib/access/role-permissions-shared.ts` and
   `lib/access/module-capability-keys.ts` — register the `bookings` module.
-- `components/app-sidebar.tsx` — swap `visible: true` for
+- `components/app-shell/app-sidebar.tsx` — swap `visible: true` for
   `capabilitiesForBookings(role).viewModule` on the Bookings entry.
 - `app/(main)/departure-groups/[groupId]/components/tabs/*` — link each booking
   row to `/bookings/[bookingId]` instead of only opening in place.

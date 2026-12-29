@@ -41,10 +41,10 @@ import {
 import React, { useId, useState } from "react";
 
 import type { AvailableGroupOption } from "../actions";
-import { PendingActionButton } from "@/components/pending-action-button";
+import { PendingActionButton } from "@/components/shared/pending-action-button";
 import { updateLeadConsentAction } from "../actions";
 import { setLeadCampaignAction } from "@/app/(main)/campaigns/actions";
-import ConsentCard from "@/components/consent-card";
+import ConsentCard from "@/components/shared/consent-card";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import {
   Select,

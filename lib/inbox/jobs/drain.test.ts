@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => { throw new Error("tests inject a db"); } }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => { throw new Error("tests inject a db"); } }));
 
 const { processLane, processAllLanes, CRON_LANE_BUDGETS_MS } = await import("./drain");
 const { DEFAULT_SETTLE_DELAY_SECONDS, enqueueEnrichForConversation, enrichCoalesceKey, settleDelaySeconds } = await import("./settle");

@@ -5,10 +5,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { recordSignalVerdict } from "@/lib/data/inbox-signal-review-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { recordSignalVerdict } from "@/lib/data/inbox/inbox-signal-review-repository";
 import { SIGNAL_REVIEW_ROLES } from "@/lib/inbox/risk/precision";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export interface SignalReviewActionResult {
   ok: boolean;

@@ -11,11 +11,11 @@ import {
   removeStaticMember,
   updateAudienceFilters,
   type CreateAudienceInput,
-} from "@/lib/data/audiences-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/marketing/audiences-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import type { AudienceFilters, AudienceSubjectType } from "@/lib/types/audiences";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

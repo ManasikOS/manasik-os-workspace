@@ -5,7 +5,7 @@ import React, { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PersonChip, ToneBadge } from "@/components/ui/tone-badge";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 import {
   readinessStatusTone,
@@ -13,8 +13,8 @@ import {
   taskPriorityLabel,
   taskPriorityTone,
   taskStatusTone,
-} from "@/lib/data/operations";
-import { OVERVIEW_LIST_CAP } from "@/lib/data/operations-copy";
+} from "@/lib/data/operations/operations";
+import { OVERVIEW_LIST_CAP } from "@/lib/data/operations/operations-copy";
 
 import { useOperations } from "../../operations-store";
 import type { OperationsTabId } from "../../types";

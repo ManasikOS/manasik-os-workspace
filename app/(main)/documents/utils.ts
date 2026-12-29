@@ -4,8 +4,8 @@
  */
 
 import type { Tone } from "@/lib/ui/tone";
-import { DOCUMENT_TYPE_LABELS, documentTypeLabel } from "@/lib/data/documents-copy";
-import { statusToneFor } from "@/lib/data/documents";
+import { DOCUMENT_TYPE_LABELS, documentTypeLabel } from "@/lib/data/documents/documents-copy";
+import { statusToneFor } from "@/lib/data/documents/documents";
 
 import {
   ALL,

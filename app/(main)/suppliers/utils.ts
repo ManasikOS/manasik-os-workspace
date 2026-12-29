@@ -1,7 +1,7 @@
 /**
  * Labels, formatters, sort and filter helpers for the Supplier Directory list.
  * Mirrors `app/(main)/pilgrims/utils.ts`. Status/type labels and tone
- * vocabulary live in `lib/data/suppliers-copy.ts` and `lib/data/suppliers.ts`
+ * vocabulary live in `lib/data/suppliers/suppliers-copy.ts` and `lib/data/suppliers/suppliers.ts`
  * and are re-exported here so components import from one place.
  */
 
@@ -15,7 +15,7 @@ export {
   SEASON_LABELS,
   SERVICE_CATEGORY_LABELS,
   SUPPLIER_TYPE_LABELS,
-} from "@/lib/data/suppliers-copy";
+} from "@/lib/data/suppliers/suppliers-copy";
 export {
   commitmentPaymentStatus,
   commitmentStatusTone,
@@ -23,7 +23,7 @@ export {
   largestCurrencyDue,
   paymentStatusTone,
   reliabilityTone,
-} from "@/lib/data/suppliers";
+} from "@/lib/data/suppliers/suppliers";
 
 import { ALL, type SupplierFilters, type SupplierListItem, type SupplierSavedView } from "./types";
 

@@ -14,8 +14,8 @@ actions, or a general accounting ledger.
 - Product reference: `C:/Users/moham/Downloads/The uploaded doc is about Finance Page. what about.pdf` (18 pages, reviewed 2026-09-26).
 - Current route and capability implementation: `app/(main)/finance/**`,
   `lib/access/finance-access.ts`, and `lib/finance/workspace-navigation.ts`.
-- Existing financial data and controls: `lib/data/finance-repository.ts`,
-  `lib/data/reconciliation-repository.ts`, `lib/data/profitability-repository.ts`,
+- Existing financial data and controls: `lib/data/finance/finance-repository.ts`,
+  `lib/data/finance/reconciliation-repository.ts`, `lib/data/finance/profitability-repository.ts`,
   and the Finance migrations under `supabase/migrations/`.
 - Standing architecture, security, UI, API, and testing rules in `docs/`.
 
@@ -375,7 +375,7 @@ npm run build
 | ------------------------------------------------------------ | ------------------------------------------------------------------- |
 | `app/(main)/finance/**`                                      | Finance routes, server components, UI, and actions.                 |
 | `lib/finance/**`                                             | Pure deterministic finance calculations and their unit tests.       |
-| `lib/data/finance-repository.ts`, `lib/data/*-repository.ts` | Agency-scoped Finance reads/writes and domain repositories.         |
+| `lib/data/finance/finance-repository.ts`, `lib/data/*-repository.ts` | Agency-scoped Finance reads/writes and domain repositories.         |
 | `lib/validations/finance.ts`                                 | Finance Zod schemas at action boundaries.                           |
 | `lib/access/finance-access.ts`                               | Typed Finance capability checks.                                    |
 | `supabase/migrations/**`                                     | Schema, RLS, views, RPCs, and database invariants.                  |

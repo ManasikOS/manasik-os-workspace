@@ -19,8 +19,8 @@ import {
   findConnectionOwnedByAnotherAgency,
   getActiveConnectionForAgency,
   saveChannelConnection,
-} from "@/lib/data/channel-connection-repository";
-import type { createAdminClient } from "@/utils/supabase/admin";
+} from "@/lib/data/whatsapp/channel-connection-repository";
+import type { createAdminClient } from "@/lib/supabase/admin";
 
 type Admin = ReturnType<typeof createAdminClient>;
 

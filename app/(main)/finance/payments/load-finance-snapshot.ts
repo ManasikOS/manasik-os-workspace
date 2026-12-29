@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 
 import { capabilitiesForFinance, type FinanceCapabilities } from "@/lib/access/finance-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listGroupProfitability } from "@/lib/data/profitability-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listGroupProfitability } from "@/lib/data/finance/profitability-repository";
 import {
   loadFinanceInvoices,
   loadFinancePayments,
@@ -14,8 +14,8 @@ import {
   loadRefundableBookingOptions,
   loadRefundRequests,
   loadRefundsPendingSummary,
-} from "@/lib/data/finance-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/finance/finance-repository";
+import { createClient } from "@/lib/supabase/server";
 import { buildFinanceExceptionProjection } from "@/lib/finance/finance-exception-projection";
 import { computeDepartureFinancialSafety } from "@/lib/finance/departure-financial-safety";
 

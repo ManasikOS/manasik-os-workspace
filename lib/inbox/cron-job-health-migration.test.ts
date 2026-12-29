@@ -8,7 +8,7 @@ const sql = readFileSync(join(process.cwd(), "supabase/migrations", file), "utf8
 const code = sql.replace(/^--.*$/gm, "");
 
 /**
- * T6 (tasks/plan.md): the pg_cron monitoring migration. The classification logic (OK, STALE, FAILING, PAUSED, NEVER_RUN), the collector
+ * T6 (docs/plans/supabase-scheduling-plan.md): the pg_cron monitoring migration. The classification logic (OK, STALE, FAILING, PAUSED, NEVER_RUN), the collector
  * and the cleanup were proven against Manasik OS in a rolled-back transaction with synthetic jobs; these tests guard the properties
  * that must not drift afterwards.
  */

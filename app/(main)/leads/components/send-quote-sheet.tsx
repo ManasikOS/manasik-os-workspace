@@ -12,7 +12,7 @@ import { toast } from "@/components/ui/toast";
 import { FileText, Loader2, Mail, MessageSquare } from "lucide-react";
 import React, { useState } from "react";
 
-import { pricePerPerson, QUOTE_DEPOSIT_RATE } from "@/lib/data/leads";
+import { pricePerPerson, QUOTE_DEPOSIT_RATE } from "@/lib/data/leads/leads";
 import type { LeadPackageRow } from "@/lib/types/leads";
 import { markQuoteSentAction, sendQuoteAction } from "../actions";
 import { isQuickChatAvailable, openQuickChat } from "@/lib/inbox/quick-chat/open-quick-chat-event";

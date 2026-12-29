@@ -7,7 +7,7 @@ import {
   capabilitiesForPackages,
 } from "@/lib/access/packages-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   getPackageActivity,
   getPackageDetail,
@@ -15,9 +15,9 @@ import {
   listDepartureGroupsForPackage,
   listPackageChangeHistory,
   listPendingPackageChanges,
-} from "@/lib/data/packages-repository";
+} from "@/lib/data/packages/packages-repository";
 import { isUuid } from "@/lib/utils";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 import PackageDetail from "./components/package-detail";
 import type { PackageDetailTabId } from "./components/package-detail";

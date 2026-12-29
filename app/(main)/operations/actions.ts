@@ -14,9 +14,9 @@ import {
   setGroupAccommodationReference,
   setGroupTransportReference,
   updateGroupTaskStatus,
-} from "@/lib/data/departure-groups";
-import { assignGroupToStaff, resolveStaffIdByName } from "@/lib/data/team-repository";
-import { confirmLinkedCommitmentBestEffort, syncCommitmentForLinkedEntity } from "@/lib/data/suppliers-repository";
+} from "@/lib/data/departure-groups/departure-groups";
+import { assignGroupToStaff, resolveStaffIdByName } from "@/lib/data/team/team-repository";
+import { confirmLinkedCommitmentBestEffort, syncCommitmentForLinkedEntity } from "@/lib/data/suppliers/suppliers-repository";
 import { requireUser } from "@/lib/dal";
 import {
   assignGuideSchema,
@@ -28,7 +28,7 @@ import {
   toOperationsFieldErrors,
   updateOperationsTaskStatusSchema,
 } from "@/lib/validations/operations";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 
 export interface OperationsActionResult {

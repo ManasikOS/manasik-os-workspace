@@ -36,7 +36,7 @@ vi.mock("@/lib/inbox/autonomy/runtime", () => ({ recordAutomatedSendDecision: (.
 vi.mock("@/lib/channels/registry", () => ({ getChannelAdapter: (...args: unknown[]) => getChannelAdapter(...args) }));
 vi.mock("@/lib/inbox/outbound/test-agency-send-guard", () => ({ loadAgencyIsTest: async () => agencyIsTest }));
 
-vi.mock("@/utils/supabase/admin", () => ({
+vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     rpc: async () => {
       claimCalls++;

@@ -21,7 +21,7 @@ import "server-only";
 import type { Db } from "@/lib/ai/db";
 import type { JobKind, WorkLane } from "@/lib/inbox/intelligence/contracts";
 import { claimChannelJobs, completeChannelJob, failChannelJob, nextQueuedRunAfter, releaseChannelJob, releaseStaleLocks, type ClaimedChannelJob } from "@/lib/inbox/jobs/queue";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface LaneJobContext {
   db: Db;

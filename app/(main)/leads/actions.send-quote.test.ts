@@ -9,11 +9,11 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: async () => ({}) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "user-1" }) }));
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role: "MARKETING", name: "Amina", staffId: "staff-1" }),
   createGroupBooking: vi.fn(),
 }));
-vi.mock("@/lib/data/lead-references", () => ({ allocateReferences: async () => ["QT-2030-0001"] }));
+vi.mock("@/lib/data/leads/lead-references", () => ({ allocateReferences: async () => ["QT-2030-0001"] }));
 
 const LEAD_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -31,7 +31,7 @@ interface GroupRow {
 let group: GroupRow | null = null;
 const written: Array<Record<string, unknown>> = [];
 
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     from: () => {
       const query: Record<string, unknown> = {};
@@ -63,8 +63,8 @@ function leadRow(overrides: Record<string, unknown> = {}) {
 
 let lead = leadRow();
 
-vi.mock("@/lib/data/leads-repository", async () => {
-  const real = await vi.importActual<typeof import("@/lib/data/leads-repository")>("@/lib/data/leads-repository");
+vi.mock("@/lib/data/leads/leads-repository", async () => {
+  const real = await vi.importActual<typeof import("@/lib/data/leads/leads-repository")>("@/lib/data/leads/leads-repository");
   return {
     ...real,
     loadLeadStore: async () => ({

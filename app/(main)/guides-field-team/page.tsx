@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForOperations } from "@/lib/access/operations-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { loadTeamDirectory } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { loadTeamDirectory } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import GuidesListView, { type GuideRosterRow } from "./components/guides-list-view";
 

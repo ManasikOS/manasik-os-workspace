@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
-import { riskBandTone } from "@/lib/data/visa";
+import { riskBandTone } from "@/lib/data/visa/visa";
 import { percentTone } from "@/lib/ui/tone";
 
 import type { GroupVisaBoard } from "../types";

@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
-import type { SignalForReview } from "@/lib/data/inbox-signal-review-repository";
+import type { SignalForReview } from "@/lib/data/inbox/inbox-signal-review-repository";
 import { SIGNAL_LABELS } from "@/lib/inbox/intelligence/rail-view";
 import type { SignalCode } from "@/lib/inbox/intelligence/contracts";
 import type {

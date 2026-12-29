@@ -10,7 +10,7 @@
 
 import "server-only";
 
-import { AUTO_SOURCE_HINTS } from "@/lib/data/departure-groups-readiness";
+import { AUTO_SOURCE_HINTS } from "@/lib/data/departure-groups/departure-groups-readiness";
 import type { EscalationTier, OpsSnapshot } from "@/lib/agent/departure-ops/snapshot";
 import type { GuardrailConfig } from "@/lib/agent/departure-ops/guardrails";
 

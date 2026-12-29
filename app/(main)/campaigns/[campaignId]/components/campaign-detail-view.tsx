@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import {
   Tabs,
   TabsList,
@@ -53,7 +53,7 @@ import type {
   CampaignQuoteRow,
   WhatsAppTemplateOption,
   WeightedAttributionRow,
-} from "@/lib/data/campaigns-repository";
+} from "@/lib/data/marketing/campaigns-repository";
 import type {
   CampaignAssetRow,
   CampaignAssetType,

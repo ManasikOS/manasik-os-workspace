@@ -34,7 +34,7 @@ import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { colomboDayKey } from "@/lib/date";
-import { PAYMENT_METHOD_LABELS } from "@/lib/data/finance-copy";
+import { PAYMENT_METHOD_LABELS } from "@/lib/data/finance/finance-copy";
 import type {
   BookingPaymentMilestoneRow,
   PaymentMethod,
@@ -44,7 +44,7 @@ import { getBookingMilestonesAction, recordPaymentAction } from "../actions";
 import { useFinance } from "../finance-store";
 import { formatDate, formatExactCurrency } from "../utils";
 import { createPaymentProofUploadUrl } from "../payment-proof-storage";
-import { DateTimePicker } from "@/components/date-time-picker";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 interface RecordPaymentBooking {

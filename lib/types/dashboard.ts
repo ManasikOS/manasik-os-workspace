@@ -1,19 +1,19 @@
 /**
  * View models for the Dashboard (`/dashboard`, the app's landing route).
  *
- * Built by `lib/data/dashboard-repository.ts` from the same fact sources
+ * Built by `lib/data/dashboard/dashboard-repository.ts` from the same fact sources
  * every other module already reads — `buildOperationsSnapshot()`,
  * `loadLeadStore()`, `loadFinanceReceivables()` — rather than a separate
  * query surface. Components import only the shapes they render.
  */
 
 import type { Tone } from "@/lib/ui/tone";
-import type { AgencyOpenProposal, CopilotDailySummary } from "@/lib/data/departure-groups-agent";
-import type { RevenueTrendPoint } from "@/lib/data/reports";
-import type { AgingBucketRow, CollectionsSummary, PackageProfitabilityRow } from "@/lib/data/reports-finance";
-import type { FunnelStageRow, LeadSourceRow, SalesOwnerRow } from "@/lib/data/reports-sales";
-import type { SeatPacePoint } from "@/lib/data/dashboard-pace";
-import type { DashboardPanelId } from "@/lib/data/dashboard-layout";
+import type { AgencyOpenProposal, CopilotDailySummary } from "@/lib/data/departure-groups/departure-groups-agent";
+import type { RevenueTrendPoint } from "@/lib/data/reports/reports";
+import type { AgingBucketRow, CollectionsSummary, PackageProfitabilityRow } from "@/lib/data/reports/reports-finance";
+import type { FunnelStageRow, LeadSourceRow, SalesOwnerRow } from "@/lib/data/reports/reports-sales";
+import type { SeatPacePoint } from "@/lib/data/dashboard/dashboard-pace";
+import type { DashboardPanelId } from "@/lib/data/dashboard/dashboard-layout";
 
 export interface StatusLine {
   tone: Tone;

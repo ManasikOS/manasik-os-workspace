@@ -1,7 +1,7 @@
 /**
  * View models and UI-only types for the Operations Control Center.
  *
- * Row-level derivation lives in `lib/data/operations-repository.ts` (server
+ * Row-level derivation lives in `lib/data/operations/operations-repository.ts` (server
  * only); the flat shapes it produces live in `lib/types/operations.ts` and are
  * re-exported here so no component reaches past this file — same convention
  * as `app/(main)/visa/types.ts`.
@@ -25,7 +25,7 @@ export type {
   OperationsTransportItem,
 } from "@/lib/types/operations";
 export type { OperationsCapabilities } from "@/lib/access/operations-access";
-export type { ReadinessMatrixRow } from "@/lib/data/operations";
+export type { ReadinessMatrixRow } from "@/lib/data/operations/operations";
 
 /* ── Primary tabs ─────────────────────────────────────────────────────────── */
 

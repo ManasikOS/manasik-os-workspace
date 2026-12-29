@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 
 const createGroupBooking = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 const loadOfferCandidates = vi.fn<(...args: unknown[]) => Promise<unknown[]>>();
-vi.mock("@/lib/data/departure-groups", () => ({ createGroupBooking: (...args: unknown[]) => createGroupBooking(...args) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ createGroupBooking: (...args: unknown[]) => createGroupBooking(...args) }));
 vi.mock("@/lib/copilot/sales/knowledge-context", () => ({ loadOfferCandidates: (...args: unknown[]) => loadOfferCandidates(...args) }));
 
 const { conversationPilgrimProfileExecutor, conversationTravellerRelationshipExecutor } = await import("./conversation-profile");

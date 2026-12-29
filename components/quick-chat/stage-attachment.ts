@@ -4,7 +4,7 @@ import {
   type QuickChatAttachmentInput,
   type QuickChatAttachmentState,
 } from "@/lib/inbox/quick-chat/attachment";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 const ATTACHMENT_BUCKET = "inbox-attachments";
 

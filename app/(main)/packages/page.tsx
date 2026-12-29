@@ -4,9 +4,9 @@ import { cookies } from "next/headers";
 import { getSessionUser } from "@/lib/dal";
 import { capabilitiesForPackages } from "@/lib/access/packages-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listPackages, listPendingPackageChanges } from "@/lib/data/packages-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listPackages, listPendingPackageChanges } from "@/lib/data/packages/packages-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import PackagesList from "./components/packages-list";
 

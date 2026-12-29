@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { useProgressRouter } from "@/hooks/use-progress-router";
 import type { LeadPackageRow, StaffRow } from "@/lib/types/leads";
 

@@ -15,7 +15,7 @@ zero-error `eslint .`, and a successful `next build` after every change.
   operations action gates fixed (P0-5/P0-6); security headers added (P0-7).
 - **P1 (all 8 items):** done, including the full dashboard rewire (P1-1) —
   `/dashboard` is now a Server Component backed by
-  `lib/data/dashboard-repository.ts`, reusing `buildOperationsSnapshot()`,
+  `lib/data/dashboard/dashboard-repository.ts`, reusing `buildOperationsSnapshot()`,
   `loadLeadStore()` and the Finance repository rather than a fresh query
   surface. One known gap: `NewLeadsChart`'s per-period bar values
   (`getChartData()` in `charts/leads/new-leads-chart.tsx`) are still
@@ -237,7 +237,7 @@ Every other module in the app is properly wired to Supabase. The dashboard is th
    `app/(main)/documents/page.tsx:23-48` as the template.
 2. Gate on role; decide per-KPI visibility from the existing matrices (finance KPIs behind
    `capabilitiesForFinance(role).viewLedger`, etc.).
-3. Replace `getAdminDashboardData()` with a `lib/data/dashboard-repository.ts` that reuses the
+3. Replace `getAdminDashboardData()` with a `lib/data/dashboard/dashboard-repository.ts` that reuses the
    existing fact views (`report_booking_facts`, `report_payment_facts`, `report_group_facts`,
    `report_lead_facts`, `report_task_facts`) — the aggregation SQL already exists in
    `20260819090000_reports.sql`; do not write it twice.
@@ -253,7 +253,7 @@ Every other module in the app is properly wired to Supabase. The dashboard is th
 
 ### P1-3 · HEIC uploads always fail AI analysis
 
-`lib/data/documents-ai.ts:165` returns `"image/heic"`, then casts it to
+`lib/data/documents/documents-ai.ts:165` returns `"image/heic"`, then casts it to
 `"image/jpeg" | "image/png" | "image/webp"` at `:230`. The installed SDK (`0.116.0`,
 `resources/messages/messages.d.ts:97`) only accepts `image/jpeg | image/png | image/gif | image/webp`
 — the API rejects the request with a 400, which the `catch` at `:283` records as a generic FAILED
@@ -275,10 +275,10 @@ Nine sites use `new Date().toISOString().slice(0, 10)`:
 
 | Site | Consequence |
 |---|---|
-| `lib/data/departure-groups.ts:308` | seasonal access expires 5½ h early/late — **staff locked out or left in** |
-| `lib/data/team-repository.ts:766` | same, on the extend-access path |
-| `lib/data/departure-groups.ts:637` | wrong day bucket for readiness |
-| `lib/data/departure-groups-copy.ts:253` | wrong display date |
+| `lib/data/departure-groups/departure-groups.ts:308` | seasonal access expires 5½ h early/late — **staff locked out or left in** |
+| `lib/data/team/team-repository.ts:766` | same, on the extend-access path |
+| `lib/data/departure-groups/departure-groups.ts:637` | wrong day bucket for readiness |
+| `lib/data/departure-groups/departure-groups-copy.ts:253` | wrong display date |
 | `finance/payments/…/record-payment-dialog.tsx:71,85` | payment posts to the wrong day for 5½ h nightly |
 | `operations/suppliers/…/record-payment-dialog.tsx:30,38` | same |
 
@@ -329,7 +329,7 @@ render from a ref) rather than moving the comment.
 
 ### P1-7 · Last-admin guard is a TOCTOU race
 
-`lib/data/team-repository.ts:405-415` counts active Admins, then updates. Two concurrent demotions
+`lib/data/team/team-repository.ts:405-415` counts active Admins, then updates. Two concurrent demotions
 both read `count = 2` and both proceed → zero Admins, agency locked out with no recovery path short
 of the service key.
 
@@ -401,7 +401,7 @@ Present in `.env.local`: the **first two only**.
 
 Silently non-functional as a result:
 - **Team invitations, admin-initiated password resets, session revocation** — `createAdminClient()`
-  throws (`utils/supabase/admin.ts:24`); `hasAdminClient()` hides the UI, so it fails quietly.
+  throws (`lib/supabase/admin.ts:24`); `hasAdminClient()` hides the UI, so it fails quietly.
 - **The entire AI Document Agent** — `isAiConfigured()` returns false (`documents-ai.ts:38`).
 - **Email link origins in production** — `getSiteUrl()` falls back to the `Host` header
   (`lib/site-url.ts:19`), which is attacker-controlled behind a misconfigured proxy and would send
@@ -422,7 +422,7 @@ plus `global-error.tsx` and `not-found.tsx` at the root.
 
 ### P2-8 · 147 ESLint warnings
 
-Overwhelmingly unused imports and variables — `components/header-bar.tsx` alone has ~12, including
+Overwhelmingly unused imports and variables — `components/app-shell/header-bar.tsx` alone has ~12, including
 an unused `useRouter`, `Image` and five unused icons. Each is a shipped-bytes cost and a signal that
 a component was half-refactored.
 **Fix:** clear all of them, then enforce with `--max-warnings=0`.
@@ -506,6 +506,6 @@ These looked suspect and checked out — recorded so nobody re-audits them:
   server-side from validated ids, never from the uploaded filename (`document-storage.ts:85-92`).
 - `capabilitiesForTeam` / `describeRoleAccess` (`team-access.ts:150`) — the permissions panel renders
   from the real enforcement code, so it cannot drift from behaviour. Keep this pattern.
-- Sidebar navigation is role-gated (`components/app-sidebar.tsx:104-169`).
+- Sidebar navigation is role-gated (`components/app-shell/app-sidebar.tsx:104-169`).
 - The Anthropic call in `documents-ai.ts:230` uses `thinking: adaptive` + `output_config.format`
   correctly for SDK `0.116.0`, and `claude-opus-5` is a current model id.

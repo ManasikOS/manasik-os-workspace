@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
@@ -31,7 +31,7 @@ import { useFilteredRows } from "@/hooks/use-filtered-rows";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 
-import { computePilgrimKpis } from "@/lib/data/pilgrims";
+import { computePilgrimKpis } from "@/lib/data/pilgrims/pilgrims";
 import { usePilgrims } from "../pilgrims-store";
 import {
   EMPTY_PILGRIM_FILTERS,

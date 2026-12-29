@@ -1,14 +1,14 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listRoutingStaff, listStaffAvailability, loadRoutingPolicy } from "@/lib/data/inbox-routing-repository";
-import { listSignalsForReview, loadSignalPrecision } from "@/lib/data/inbox-signal-review-repository";
-import { loadSlaSettings } from "@/lib/data/inbox-sla-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listRoutingStaff, listStaffAvailability, loadRoutingPolicy } from "@/lib/data/inbox/inbox-routing-repository";
+import { listSignalsForReview, loadSignalPrecision } from "@/lib/data/inbox/inbox-signal-review-repository";
+import { loadSlaSettings } from "@/lib/data/inbox/inbox-sla-repository";
 import { SIGNAL_REVIEW_ROLES } from "@/lib/inbox/risk/precision";
-import { getAgencySettings } from "@/lib/data/settings-repository";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
 import { workingHoursToFormText } from "@/lib/inbox/sla/working-hours-form";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 
 import { InboxRoutingForm } from "./inbox-routing-form";

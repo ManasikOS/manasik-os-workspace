@@ -14,8 +14,8 @@ import "server-only";
 import { classifyWhatsAppError, sendTemplate } from "@/lib/whatsapp/client";
 import { buildTemplateSendComponentsFromValues, countBodyVariables, renderTemplateText } from "@/lib/whatsapp/template-params";
 import { readWhatsAppToken } from "@/lib/whatsapp/vault";
-import type { Db } from "@/lib/data/whatsapp-repository";
-import { checkMarketingSendAllowed } from "@/lib/data/whatsapp-billing-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
+import { checkMarketingSendAllowed } from "@/lib/data/whatsapp/whatsapp-billing-repository";
 import { randomUUID } from "node:crypto";
 
 import { loadAgencyIsTest } from "@/lib/inbox/outbound/test-agency-send-guard";

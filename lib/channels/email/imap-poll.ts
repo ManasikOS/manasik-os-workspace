@@ -24,7 +24,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { ImapFlow } from "imapflow";
 import { simpleParser, type AddressObject, type Attachment, type ParsedMail } from "mailparser";
 
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import { ingestInboundMessage } from "@/lib/inbox/ingest";
 import { normalizeEmail } from "@/lib/inbox/identity";
 import { classifyInboundMedia, inboxAttachmentFamily, type MediaKind } from "@/lib/inbox/media/classify";

@@ -22,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { REWORK_REASON_LABELS } from "@/lib/access/documents-access";
-import { reworkMessageFor } from "@/lib/data/documents-copy";
+import { reworkMessageFor } from "@/lib/data/documents/documents-copy";
 
 import { requestReworkAction } from "../actions";
 import type { DocumentListItem } from "../types";

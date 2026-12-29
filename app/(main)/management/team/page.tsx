@@ -3,19 +3,19 @@ import { cookies } from "next/headers";
 
 import { capabilitiesForTeam } from "@/lib/access/team-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listBranches } from "@/lib/data/settings-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listBranches } from "@/lib/data/settings/settings-repository";
 import {
   toTeamInvitationListItems,
   toTeamMemberListItems,
-} from "@/lib/data/team";
+} from "@/lib/data/team/team";
 import {
   loadAssignableDepartureGroups,
   loadInvitationHistory,
   loadTeamDirectory,
   loadUnassignedTaskCount,
-} from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import TeamList from "./components/team-list";
 import { TeamProvider } from "./team-store";

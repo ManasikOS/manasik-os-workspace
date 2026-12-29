@@ -12,7 +12,7 @@ import "server-only";
 import nodemailer from "nodemailer";
 import type { ChannelErrorClass, ChannelRuntimeAdapter, ResolvedChannelConnection } from "@/lib/channels/adapter";
 import { getChannelProfile } from "@/lib/channels/profile";
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 
 interface EmailProviderMetadata {
   host?: string;

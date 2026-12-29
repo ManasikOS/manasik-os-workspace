@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForReports } from "@/lib/access/reports-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listInsightsWithEvidence } from "@/lib/data/insights-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listInsightsWithEvidence } from "@/lib/data/ai/insights-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import AiInsightsView from "./components/ai-insights-view";
 

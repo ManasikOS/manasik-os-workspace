@@ -5,12 +5,12 @@
 
 import { z } from "zod";
 
-import { mutate } from "@/lib/data/departure-groups";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
 import {
   markFlightTicketsIssuedInStore,
   recordFlightTicketingInStore,
   upsertFlightInStore,
-} from "@/lib/data/departure-groups-flights";
+} from "@/lib/data/departure-groups/departure-groups-flights";
 import type { LegacyProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 
 /* ── FLIGHT_UPSERT ─────────────────────────────────────────────────────────── */

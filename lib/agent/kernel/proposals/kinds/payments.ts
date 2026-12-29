@@ -15,8 +15,8 @@
 
 import { z } from "zod";
 
-import { mutate } from "@/lib/data/departure-groups";
-import { createGroupTaskInStore } from "@/lib/data/departure-groups-tasks";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
+import { createGroupTaskInStore } from "@/lib/data/departure-groups/departure-groups-tasks";
 import { loadBookingPack, type BookingContextPack } from "@/lib/agent/kernel/proposals/booking-pack";
 import type { ProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 

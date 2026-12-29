@@ -3,16 +3,16 @@
  * format.
  *
  * `leads.mobile` stores a normalised subscriber number with no country code
- * (see `normaliseMobile()` in `lib/data/leads.ts`) — a human typed it into a
+ * (see `normaliseMobile()` in `lib/data/leads/leads.ts`) — a human typed it into a
  * form. WhatsApp's Cloud API sends and expects `wa_id` in full E.164 with no
  * `+` (`94771234567`). `normaliseMobile()` already collapses that shape
  * correctly (it strips a leading `94` when the input is longer than nine
  * digits), so this file does not re-implement normalisation — it only adds
  * the round trip back to a dialable `wa_id` for outbound sends, which
- * `lib/data/leads.ts` has no reason to do.
+ * `lib/data/leads/leads.ts` has no reason to do.
  */
 
-import { normaliseMobile } from "@/lib/data/leads";
+import { normaliseMobile } from "@/lib/data/leads/leads";
 
 /** `94771234567` (WhatsApp's wa_id) → `771234567` (the stored subscriber number). */
 export function waIdToMobile(waId: string): string {

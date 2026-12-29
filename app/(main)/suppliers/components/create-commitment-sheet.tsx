@@ -33,13 +33,13 @@ import React, { useEffect, useState } from "react";
 import {
   CURRENCY_LABELS,
   SERVICE_CATEGORY_LABELS,
-} from "@/lib/data/suppliers-copy";
+} from "@/lib/data/suppliers/suppliers-copy";
 import {
   createCommitmentAction,
   listGroupLinkableEntitiesAction,
 } from "../actions";
 import type { GroupPickerOption } from "../suppliers-store";
-import { DateTimePicker } from "@/components/date-time-picker";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 /** Which linked-entity type (if any) a service category implies — see `loadGroupLinkableEntities()`. FLIGHT is out of scope here, matching `createCommitment()`'s own cost-sync (ACCOMMODATION/TRANSPORT only). */

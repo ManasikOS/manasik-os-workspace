@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import {
   Tabs,
   TabsList,
@@ -23,7 +23,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import {
   computeOperationsKpis,
   deriveOperationsAlerts,
-} from "@/lib/data/operations";
+} from "@/lib/data/operations/operations";
 
 import { useOperations } from "../operations-store";
 import { OPERATIONS_TABS, type OperationsTabId } from "../types";

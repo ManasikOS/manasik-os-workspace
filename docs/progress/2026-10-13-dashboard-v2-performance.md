@@ -1,7 +1,7 @@
 # Dashboard v2 — performance baseline (2026-10-13)
 
 Closes the measurement half of T17 in
-[tasks/dashboard-todo.md](../../tasks/dashboard-todo.md). Spec:
+[docs/plans/dashboard-todo.md](../plans/dashboard-todo.md). Spec:
 [dashboard-role-blocks-spec.md](../modules/dashboard-role-blocks-spec.md).
 Historical record — do not edit to match later reality; start a new dated file
 for the next round.
@@ -10,7 +10,7 @@ for the next round.
 
 | Item | Result |
 |---|---|
-| Reads per render, per role | **Measured** (below) and pinned by `lib/data/dashboard-read-budget.test.ts` |
+| Reads per render, per role | **Measured** (below) and pinned by `lib/data/dashboard/dashboard-read-budget.test.ts` |
 | Server wall-clock `dashboard.loadData` (p50 / p95) | **Not measured.** Needs a signed-in session against a seeded 20-group / 500-pilgrim agency; the repo has no seed data and no environment I could point a load at. Same constraint the [2026-09-19 baseline](2026-09-19-performance-baseline.md) recorded for every page |
 | Millisecond budget | **Deliberately not set.** The plan says to set it from a measured baseline, not to guess one |
 
@@ -97,5 +97,5 @@ node --experimental-strip-types scripts/perf/summarise-perf-log.ts dashboard.loa
 - **Wall-clock (after the round above):** budget = **1.25 × the measured p95
   for ADMIN, rounded up to the next 50 ms**; GUIDE's p95 is the floor that
   shows how much of the cost is fixed overhead (auth, role lookup, snapshot).
-  Record it here and in `tasks/dashboard-plan.md`, and re-measure whenever
+  Record it here and in `docs/plans/dashboard-plan.md`, and re-measure whenever
   `READS_PER_RENDER` changes.

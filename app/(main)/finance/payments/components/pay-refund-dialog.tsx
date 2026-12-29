@@ -27,7 +27,7 @@ import { Banknote } from "lucide-react";
 import React, { useState } from "react";
 
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
-import { PAYMENT_METHOD_LABELS } from "@/lib/data/finance-copy";
+import { PAYMENT_METHOD_LABELS } from "@/lib/data/finance/finance-copy";
 import type { FinanceRefundRequestRow, PaymentMethod } from "@/lib/types/finance";
 import { payRefundAction } from "../actions";
 import { formatExactCurrency } from "../utils";

@@ -9,10 +9,10 @@ import {
   getCurrentDepartureCapabilities,
   getCurrentStaffRole,
   getDepartureGroupDetail,
-} from "@/lib/data/departure-groups";
-import { getAgencySettings } from "@/lib/data/settings-repository";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/departure-groups/departure-groups";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import IdCardStudio, {
   type IdCardStudioData,

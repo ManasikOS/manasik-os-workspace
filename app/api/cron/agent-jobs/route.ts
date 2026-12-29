@@ -18,7 +18,7 @@ import "@/lib/inbox/intelligence/register-handlers";
 import { reconcileRawEvents } from "@/lib/inbox/reconcile/raw-events";
 import { drainDeliveryEvents } from "@/lib/inbox/delivery/delivery-updates";
 import { processDueInboxOutbox } from "@/lib/inbox/outbox/drain";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { processAllLanes } from "@/lib/inbox/jobs/drain";
 
 const CRON_SECRET = process.env.CRON_SECRET;

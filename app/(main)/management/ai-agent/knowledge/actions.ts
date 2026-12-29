@@ -19,7 +19,7 @@ import { after } from "next/server";
 import { capabilitiesForAiAgent } from "@/lib/access/ai-agent-access";
 import { processDueJobs } from "@/lib/agent/whatsapp/drain";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { queueKnowledgeIngest } from "@/lib/agent/whatsapp/knowledge/queue";
 import {
   knowledgeArticleSchema,
@@ -27,8 +27,8 @@ import {
   registerKnowledgeDocumentSchema,
   setKnowledgeDocumentActiveSchema,
 } from "@/lib/validations/knowledge-base";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 const KNOWLEDGE_BUCKET = "knowledge-base";
 const KNOWLEDGE_PAGE = "/management/ai-agent/knowledge";

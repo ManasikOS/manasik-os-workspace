@@ -6,8 +6,8 @@ import { revalidatePath } from "next/cache";
 import { capabilitiesForQuotes } from "@/lib/access/quotes-access";
 import { loadQuotePack } from "@/lib/agent/kernel/proposals/quote-pack";
 import { explainQuoteRisk } from "@/lib/ai/surfaces/quotes/workflows";
-import { createGroupBooking, getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { getLeadActor } from "@/lib/data/leads-actor";
+import { createGroupBooking, getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { getLeadActor } from "@/lib/data/leads/leads-actor";
 import {
   cancelQuoteInStore,
   createQuoteRevisionInStore,
@@ -16,15 +16,15 @@ import {
   markLeadBookedInStore,
   updateQuoteStatusInStore,
   type MutationOutcome,
-} from "@/lib/data/leads";
+} from "@/lib/data/leads/leads";
 import {
   loadLeadStore,
   persistLeadStore,
   snapshotLeadStore,
-} from "@/lib/data/leads-repository";
+} from "@/lib/data/leads/leads-repository";
 import type { QuoteStatus } from "@/lib/copilot/sales/types";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 async function db() {
   return createClient(await cookies());

@@ -30,7 +30,7 @@ import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Search } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
-import { REFUND_REASON_LABELS } from "@/lib/data/finance-copy";
+import { REFUND_REASON_LABELS } from "@/lib/data/finance/finance-copy";
 import type { RefundReason } from "@/lib/types/finance";
 
 import { createRefundRequestAction } from "../actions";

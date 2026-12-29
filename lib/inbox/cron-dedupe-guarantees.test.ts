@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 /**
- * T5 (tasks/plan.md), the other half of app/api/cron/cron-overlap.test.ts. That file proves the cron routes are safe to run at the
+ * T5 (docs/plans/supabase-scheduling-plan.md), the other half of app/api/cron/cron-overlap.test.ts. That file proves the cron routes are safe to run at the
  * same moment. This one proves the guarantees that stop two overlapping runs from doing the same thing twice once they reach the
  * same row: the ledger's unique key, the unique indexes, the skip-locked claims, and the seat-hold release being a pure function of
  * what it loaded. Where the guarantee lives in SQL, the test reads the migrations and fails if the latest definition loses it.
@@ -81,7 +81,7 @@ describe("the follow-up ledger claim under a race", () => {
   }
 
   const claim = (database: ReturnType<typeof ledgerDatabase>, overrides: Record<string, unknown> = {}) =>
-    import("@/lib/data/conversation-followups-repository").then(({ claimFollowup }) =>
+    import("@/lib/data/inbox/conversation-followups-repository").then(({ claimFollowup }) =>
       claimFollowup(database as never, {
         agencyId: "agency-a",
         conversationId: "conversation-1",
@@ -157,7 +157,7 @@ describe("seat-hold release under overlap", () => {
   }
 
   it("releases a hold once: a second run over the saved result finds nothing left to release", async () => {
-    const { releaseExpiredSeatHoldsInStore } = await import("@/lib/data/departure-groups-bookings");
+    const { releaseExpiredSeatHoldsInStore } = await import("@/lib/data/departure-groups/departure-groups-bookings");
     const store = await storeWithOneExpiredHold();
 
     const first = releaseExpiredSeatHoldsInStore(store as never, "group-1");
@@ -170,7 +170,7 @@ describe("seat-hold release under overlap", () => {
   });
 
   it("two runs that loaded the same data both write the same absolute result, so seats are never released twice", async () => {
-    const { releaseExpiredSeatHoldsInStore } = await import("@/lib/data/departure-groups-bookings");
+    const { releaseExpiredSeatHoldsInStore } = await import("@/lib/data/departure-groups/departure-groups-bookings");
     const snapshot = await storeWithOneExpiredHold();
     const runA = structuredClone(snapshot);
     const runB = structuredClone(snapshot);
@@ -187,7 +187,7 @@ describe("seat-hold release under overlap", () => {
   });
 
   it("never releases a hold that has money against it, or one that has not expired", async () => {
-    const { releaseExpiredSeatHoldsInStore } = await import("@/lib/data/departure-groups-bookings");
+    const { releaseExpiredSeatHoldsInStore } = await import("@/lib/data/departure-groups/departure-groups-bookings");
     const store = await storeWithOneExpiredHold();
     store.bookings[0].amount_paid = 100;
     store.bookings.push({ ...store.bookings[0], id: "booking-2", amount_paid: 0, seat_hold_expires_at: new Date(Date.now() + 3_600_000).toISOString() });

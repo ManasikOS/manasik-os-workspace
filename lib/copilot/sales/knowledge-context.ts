@@ -22,10 +22,10 @@ import {
   listConfirmedFlights,
   listConfirmedHotels,
   listDepartureGroups,
-} from "@/lib/data/departure-groups";
-import { groupPrice } from "@/lib/data/departure-groups-money";
-import { copilotContextFor, toLeadFacts } from "@/lib/data/leads-copilot";
-import { loadLeadStore, type Db, type LeadStore } from "@/lib/data/leads-repository";
+} from "@/lib/data/departure-groups/departure-groups";
+import { groupPrice } from "@/lib/data/departure-groups/departure-groups-money";
+import { copilotContextFor, toLeadFacts } from "@/lib/data/leads/leads-copilot";
+import { loadLeadStore, type Db, type LeadStore } from "@/lib/data/leads/leads-repository";
 import type { LeadCopilotContextRow, LeadJourneyType, LeadRow } from "@/lib/types/leads";
 
 import { parseTravelIntent } from "./schemas";

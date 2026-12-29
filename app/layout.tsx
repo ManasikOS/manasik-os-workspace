@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Noto_Kufi_Arabic, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider } from "@/components/app-shell/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toast";
-import { EnvironmentBanner } from "@/components/environment-banner";
+import { EnvironmentBanner } from "@/components/app-shell/environment-banner";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 

@@ -3,11 +3,11 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listApprovedPaymentAccounts, type ApprovedPaymentAccount } from "@/lib/data/agency-payment-accounts-repository";
-import { getAgencySettings } from "@/lib/data/settings-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listApprovedPaymentAccounts, type ApprovedPaymentAccount } from "@/lib/data/finance/agency-payment-accounts-repository";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
 import type { AgencySettingsRow } from "@/lib/types/settings";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 import type { LocaleDefaultRow } from "./locale-detection";
 import { computeSeatCapacity, type SeatCapacity } from "./seat-capacity";

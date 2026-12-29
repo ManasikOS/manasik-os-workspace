@@ -12,7 +12,7 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSettings, type SettingsSectionId } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   getAgencySettings,
   listBranches,
@@ -20,11 +20,11 @@ import {
   listMessageTemplates,
   listStaffForSessionsCard,
   loadAuditLog,
-} from "@/lib/data/settings-repository";
-import { isTemplateAssignedToRole } from "@/lib/data/settings";
-import { listServiceAddons } from "@/lib/data/service-addons";
-import { getBillingSummary } from "@/lib/data/whatsapp-billing-view";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/settings/settings-repository";
+import { isTemplateAssignedToRole } from "@/lib/data/settings/settings";
+import { listServiceAddons } from "@/lib/data/settings/service-addons";
+import { getBillingSummary } from "@/lib/data/whatsapp/whatsapp-billing-view";
+import { createClient } from "@/lib/supabase/server";
 import { agencyAssetSignedUrl } from "./branding/logo-storage";
 import type { WhatsAppBillingBudgetRow, WhatsAppVolumeTierRow, WhatsAppTemplateRow } from "@/lib/types/whatsapp";
 

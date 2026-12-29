@@ -10,18 +10,18 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   loadFinanceInvoices,
   loadFinancePayments,
   loadFinanceReceivables,
   loadFinanceSupplierPayables,
   loadRefundRequests,
-} from "@/lib/data/finance-repository";
-import { listGroupProfitability } from "@/lib/data/profitability-repository";
+} from "@/lib/data/finance/finance-repository";
+import { listGroupProfitability } from "@/lib/data/finance/profitability-repository";
 import { buildFinancePeriodPack } from "@/lib/ai/surfaces/finance/pack";
 import { cashRiskBriefing } from "@/lib/ai/surfaces/finance/workflows";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export interface CashRiskBriefingActionResult {
   ok: boolean;

@@ -3,8 +3,8 @@
 import { cookies } from "next/headers";
 
 import { getSiteUrl } from "@/lib/site-url";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;
@@ -25,7 +25,7 @@ interface ActionResult {
  * on its own — every RLS policy in 20261026090000_pilgrim_portal_auth.sql
  * requires pilgrims.portal_user_id to already be linked, which only
  * happens for an email that was actually invited (see
- * lib/data/pilgrim-portal-auth.ts's linkPortalPilgrimIfNeeded).
+ * lib/data/portals/pilgrim-portal-auth.ts's linkPortalPilgrimIfNeeded).
  */
 export async function requestPortalMagicLinkAction(email: string): Promise<ActionResult> {
   const trimmed = email.trim().toLowerCase();

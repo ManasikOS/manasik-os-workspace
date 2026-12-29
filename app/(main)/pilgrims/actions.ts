@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   rejectGroupPilgrimDocument,
   submitGroupPilgrimDocument,
@@ -15,7 +15,7 @@ import {
   uploadGroupPilgrimVisa,
   rejectGroupPilgrimVisa,
   recordBookingPayment,
-} from "@/lib/data/departure-groups";
+} from "@/lib/data/departure-groups/departure-groups";
 import {
   addSupportCaseAttachmentInStore,
   addSupportCaseCommentInStore,
@@ -30,7 +30,7 @@ import {
   updatePilgrimConsentInStore,
   updateSupportRequestStatusInStore,
   type MutationOutcome,
-} from "@/lib/data/pilgrims";
+} from "@/lib/data/pilgrims/pilgrims";
 import { deleteSupportCaseAttachmentObject } from "./attachment-storage";
 import type { ConsentChannel, ConsentStatus } from "@/lib/types/consent";
 import {
@@ -40,7 +40,7 @@ import {
   resolveOrCreatePilgrimPerson,
   updateJourneyFields,
   type PilgrimStore,
-} from "@/lib/data/pilgrims-repository";
+} from "@/lib/data/pilgrims/pilgrims-repository";
 import { requireUser } from "@/lib/dal";
 import {
   addSupportCaseCommentSchema,
@@ -53,7 +53,7 @@ import {
   updateMedicalRecordSchema,
   updatePersonalDetailsSchema,
 } from "@/lib/validations/pilgrims";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 async function db() {
   return createClient(await cookies());

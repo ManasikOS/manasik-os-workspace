@@ -25,7 +25,7 @@ import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { ChevronDown, Wrench } from "lucide-react";
 import React, { useState } from "react";
 
-import { CURRENCY_LABELS, SEASON_LABELS, SERVICE_CATEGORY_LABELS } from "@/lib/data/suppliers-copy";
+import { CURRENCY_LABELS, SEASON_LABELS, SERVICE_CATEGORY_LABELS } from "@/lib/data/suppliers/suppliers-copy";
 import { upsertServiceAction } from "../../actions";
 import type { SupplierServiceRow } from "../../types";
 

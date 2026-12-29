@@ -12,7 +12,7 @@
 
 import { baseDashboardCapabilities, visibleBlocks } from "@/lib/access/dashboard-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
-import { DASHBOARD_PANEL_IDS, resolveDashboardLayout, type DashboardPanelId } from "@/lib/data/dashboard-layout";
+import { DASHBOARD_PANEL_IDS, resolveDashboardLayout, type DashboardPanelId } from "@/lib/data/dashboard/dashboard-layout";
 
 /**
  * Visible to the role, but only rendered when the agency's plan includes the

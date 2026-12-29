@@ -2,10 +2,10 @@
 
 import React, { useMemo } from "react";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { computeFinanceKpis } from "@/lib/data/finance";
+import { computeFinanceKpis } from "@/lib/data/finance/finance";
 import type { FinanceTabId } from "@/lib/access/finance-access";
 
 import { useFinance } from "../../finance-store";

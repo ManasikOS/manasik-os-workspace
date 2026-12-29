@@ -18,12 +18,12 @@ import {
   ToneBadge,
 } from "@/components/ui/tone-badge";
 
-import { readinessTone } from "@/lib/data/reports";
+import { readinessTone } from "@/lib/data/reports/reports";
 import {
   buildCapacityRows,
   buildGroupProfitabilityRows,
   buildReadinessRows,
-} from "@/lib/data/reports-groups";
+} from "@/lib/data/reports/reports-groups";
 
 import { useReports } from "../../reports-store";
 import { formatCurrency, formatPercent } from "../../utils";

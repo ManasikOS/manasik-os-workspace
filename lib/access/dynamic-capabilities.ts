@@ -14,7 +14,7 @@
 
 import "server-only";
 
-import type { Db, PermissionModule } from "@/lib/data/role-permissions-repository";
+import type { Db, PermissionModule } from "@/lib/data/settings/role-permissions-repository";
 
 export async function loadDynamicCapabilities<T extends object>(
   db: Db,

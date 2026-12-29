@@ -33,8 +33,8 @@ import {
   failJob,
   releaseClaimedJobs,
   releaseStaleLocks,
-} from "@/lib/data/whatsapp-repository";
-import { createAdminClient } from "@/utils/supabase/admin";
+} from "@/lib/data/whatsapp/whatsapp-repository";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { AgentContext } from "@/lib/agent/whatsapp/context";
 import type { AgentJobRow, ConversationRow } from "@/lib/types/whatsapp";
 import { runBoundedInboxIntake } from "@/lib/inbox/autonomy/intake-runtime";

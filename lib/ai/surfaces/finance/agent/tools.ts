@@ -26,10 +26,10 @@ import type { BetaRunnableTool } from "@anthropic-ai/sdk/lib/tools/BetaRunnableT
 
 import { wrapWithTelemetryAndRedaction, type ToolTelemetry } from "@/lib/agent/kernel/telemetry";
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
-import { derivePlanStatus } from "@/lib/data/finance";
-import { loadFinanceSupplierPayables, loadPaymentPlanMilestones, type Db } from "@/lib/data/finance-repository";
-import { listBankTransactions } from "@/lib/data/reconciliation-repository";
-import { listGroupProfitability } from "@/lib/data/profitability-repository";
+import { derivePlanStatus } from "@/lib/data/finance/finance";
+import { loadFinanceSupplierPayables, loadPaymentPlanMilestones, type Db } from "@/lib/data/finance/finance-repository";
+import { listBankTransactions } from "@/lib/data/finance/reconciliation-repository";
+import { listGroupProfitability } from "@/lib/data/finance/profitability-repository";
 import { PROPOSAL_KINDS } from "@/lib/agent/kernel/proposals/registry";
 
 /**

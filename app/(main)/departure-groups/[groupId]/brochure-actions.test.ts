@@ -17,8 +17,8 @@ const createVaultDocument = vi.fn(async (_client: unknown, input: { id: string }
 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "staff-1" }) }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({ admin: true }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ ...session }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ admin: true }) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ ...session }) }));
 vi.mock("@/lib/content/brochure-source", () => ({ loadBrochureSource: (...args: unknown[]) => loadBrochureSource(...(args as [])) }));
 vi.mock("@/lib/content/brochure-view-model", () => ({ buildBrochureViewModel: (...args: unknown[]) => buildBrochureViewModel(...(args as [])) }));
 vi.mock("@/lib/content/brochure-pdf", () => ({ renderBrochurePdf: (...args: unknown[]) => renderBrochurePdf(...(args as [])) }));
@@ -26,7 +26,7 @@ vi.mock("@/lib/content/vault-storage", () => ({
   uploadVaultFile: (...args: unknown[]) => uploadVaultFile(...(args as [])),
   vaultBrochurePath: (...args: unknown[]) => vaultBrochurePath(...(args as [])),
 }));
-vi.mock("@/lib/data/vault-repository", () => ({
+vi.mock("@/lib/data/documents/vault-repository", () => ({
   createVaultDocument: (...args: unknown[]) => createVaultDocument(...(args as [unknown, { id: string }])),
 }));
 

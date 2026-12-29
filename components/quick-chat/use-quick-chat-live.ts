@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 
 import { shouldRefreshThread } from "@/lib/inbox/quick-chat/live";
 import { INBOX_REALTIME_EVENT_NAME, inboxConversationTopic } from "@/lib/inbox/realtime/contracts";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 /**
  * Keeps the popup's thread current. Realtime is an invalidation signal only (docs/inbox/scaling.md §6): an event names a conversation,

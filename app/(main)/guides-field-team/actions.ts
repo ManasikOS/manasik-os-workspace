@@ -14,10 +14,10 @@ import {
   type CreateCheckinInput,
   type CreateHandoverInput,
   type UpsertGuideProfileInput,
-} from "@/lib/data/guide-field-team-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/operations/guide-field-team-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

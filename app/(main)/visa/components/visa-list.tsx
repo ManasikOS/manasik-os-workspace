@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/data-table/filter-select";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
@@ -27,8 +27,8 @@ import React, { useMemo, useState } from "react";
 import { useFilteredRows } from "@/hooks/use-filtered-rows";
 import { cn } from "@/lib/utils";
 
-import { allVisaTypes } from "@/lib/data/visa-copy";
-import { computeGroupVisaBoards, computeVisaKpis, deriveVisaAlerts, scoreVisaApplication } from "@/lib/data/visa";
+import { allVisaTypes } from "@/lib/data/visa/visa-copy";
+import { computeGroupVisaBoards, computeVisaKpis, deriveVisaAlerts, scoreVisaApplication } from "@/lib/data/visa/visa";
 
 import { useVisa } from "../visa-store";
 import {

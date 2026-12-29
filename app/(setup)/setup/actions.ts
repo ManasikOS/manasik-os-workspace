@@ -16,7 +16,7 @@ import { requireSetupAdmin } from "@/lib/setup/setup-guard";
 import { recordOnboardingEvent } from "@/lib/setup/setup-events-server";
 import { withSetupStepSkipped } from "@/lib/setup/setup-steps";
 import { agencyBasicsSchema, setupPasswordSchema, setupStepSkipSchema, setupTeamInviteSchema } from "@/lib/validations/setup";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * "Do this later". Records the skip (never a warning, never a confirmation),

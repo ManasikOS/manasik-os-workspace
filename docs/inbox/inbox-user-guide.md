@@ -6,7 +6,7 @@
 >
 > **Last checked against the system:** 5 October 2026. If your screen ever looks different from this guide, trust your screen and tell your administrator.
 >
-> Want every tiny detail? The long version is [`../usages/inbox/everyday-user-guide.md`](../usages/inbox/everyday-user-guide.md). Engineers: see [`inbox-technical-documentation.md`](./inbox-technical-documentation.md).
+> Want every tiny detail? The long version is [`../usages/inbox/everyday-user-guide.md`](../product/inbox/everyday-user-guide.md). Engineers: see [`inbox-technical-documentation.md`](./inbox-technical-documentation.md).
 
 ## What is in this guide
 

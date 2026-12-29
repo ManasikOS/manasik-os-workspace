@@ -26,7 +26,7 @@ The data layer has three distinct quantities and the UI uses one word for all of
 | Travellers on the manifest | `pilgrims` rows | Every non-cancelled traveller, **including waitlist**. |
 
 `booked_seats` is incremented by `traveller_count`
-(`lib/data/departure-groups-bookings.ts:379`), so 2 bookings of 2 travellers
+(`lib/data/departure-groups/departure-groups-bookings.ts:379`), so 2 bookings of 2 travellers
 correctly produces `booked_seats = 4`. The count is right. The word "Bookings"
 on top of it is wrong.
 
@@ -88,10 +88,10 @@ which already guards it) and render the bar as two stacked segments: booked
 even though `consumesSeats` is false, so those travellers:
 
 - appear in the Pilgrims & Bookings manifest count (`pilgrims-bookings-tab.tsx:370`),
-- are counted by `deriveReadinessFromData` (`lib/data/departure-groups-readiness.ts:51`
+- are counted by `deriveReadinessFromData` (`lib/data/departure-groups/departure-groups-readiness.ts:51`
   filters only on `seat_status !== "CANCELLED"`),
-- generate blockers in `buildBlockers` (`lib/data/departure-groups.ts:1116`, same filter),
-- are picked up by auto-room-assignment (`lib/data/departure-groups-rooming.ts:573`),
+- generate blockers in `buildBlockers` (`lib/data/departure-groups/departure-groups.ts:1116`, same filter),
+- are picked up by auto-room-assignment (`lib/data/departure-groups/departure-groups-rooming.ts:573`),
 
 …while contributing zero to `booked_seats`. A group can therefore report
 "4 booked of 40" beside a manifest of 8 people, a readiness score dragged down by
@@ -120,7 +120,7 @@ manifest table (they should be), but badge them and exclude them from the
 ## B. Customisation money exists but is never shown as itself
 
 The money **is** recorded: `requestPilgrimCustomisation`
-(`lib/data/departure-groups.ts:2557`) creates the charge first, then the
+(`lib/data/departure-groups/departure-groups.ts:2557`) creates the charge first, then the
 deviation pointing at it, and `addChargeInStore` calls
 `recomputeBookingTotalsInStore`, which re-derives `total_booking_value` from
 live charge lines. So the amount reaches the database and the booking total.
@@ -129,7 +129,7 @@ It then disappears at every point a person actually looks.
 
 ### B1 — The extra amount is absorbed into "Package price / person" — **the reported bug**
 
-`lib/data/departure-groups-charges.ts:73-76`
+`lib/data/departure-groups/departure-groups-charges.ts:73-76`
 
 ```ts
 if (pilgrims.length > 0) {
@@ -306,7 +306,7 @@ Cancel a booking on a sold-out group and it stays closed forever.
 seat counter:
 
 ```ts
-// lib/data/departure-groups-bookings.ts
+// lib/data/departure-groups/departure-groups-bookings.ts
 export function syncSalesStatusToSeats(group: DepartureGroupRow): void {
   // Never override a cancelled group.
   if (group.sales_status === "CANCELLED") return;

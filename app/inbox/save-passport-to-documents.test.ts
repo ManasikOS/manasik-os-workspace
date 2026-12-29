@@ -23,15 +23,15 @@ const role = { value: "ADMIN" as string };
 let adminCalls = 0;
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: ME }) }));
 const submitGroupPilgrimDocument = vi.fn();
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role: role.value, agencyId: AGENCY, staffId: ME, name: "Me" }),
   createGroupBooking: vi.fn(),
   updateGroupPilgrimRecord: vi.fn(),
   submitGroupPilgrimDocument: (...args: unknown[]) => submitGroupPilgrimDocument(...args),
 }));
-vi.mock("@/lib/data/documents-repository", () => ({ insertReviewEvent: vi.fn(async () => undefined) }));
+vi.mock("@/lib/data/documents/documents-repository", () => ({ insertReviewEvent: vi.fn(async () => undefined) }));
 vi.mock("@/lib/inbox/media/context", () => ({ loadInboxMediaContext: async () => ({ travellers: [{ id: PILGRIM }], departureGroupId: GROUP }) }));
-vi.mock("@/utils/supabase/server", () => ({ createClient: () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => ({}) }));
 
 interface Attachment { id: string; message_id: string; storage_path: string; mime_type: string; promoted_document_id: string | null; expires_at: string | null }
 let attachment: Attachment;
@@ -56,7 +56,7 @@ function query(result: (filters: Record<string, unknown>) => unknown) {
   return q;
 }
 
-vi.mock("@/utils/supabase/admin", () => ({
+vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       adminCalls += 1;

@@ -2,7 +2,7 @@
 
 import { Cell, Pie, PieChart } from "recharts";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Card } from "@/components/ui/card";
 import {
   ChartContainer,
@@ -14,7 +14,7 @@ import type { BusinessHealthData } from "@/lib/types/dashboard";
 
 /**
  * Aging-bucket colour, by the fixed `AGING_BUCKETS` key order
- * (lib/data/reports-copy.ts) — these buckets *are* a severity signal (how
+ * (lib/data/reports/reports-copy.ts) — these buckets *are* a severity signal (how
  * overdue a receivable is), so they route through the same tone hues
  * `TONE_BAR` uses elsewhere, just as literal values because Recharts' `Pie`
  * needs a CSS colour rather than a Tailwind class (same convention

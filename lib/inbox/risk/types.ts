@@ -1,7 +1,7 @@
 /**
  * The facts every S4 detector reads, and what a detector returns — MI4.1 of docs/inbox/implementation-plan.md
  * (Architecture §6 S4). Pure and client-safe. A detector never touches the database: the caller loads `RiskFacts` once
- * (lib/data/inbox-risk-repository.ts) and every detector is a plain function of it, so each is tested with no setup.
+ * (lib/data/inbox/inbox-risk-repository.ts) and every detector is a plain function of it, so each is tested with no setup.
  */
 
 import type { Evidence, MatchedOfferSnapshot, OfferCheckState, SignalCode } from "@/lib/inbox/intelligence/contracts";

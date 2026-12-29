@@ -42,7 +42,7 @@ module only. The other 13 modules still read their old hardcoded matrix — see 
 | File | Role |
 | --- | --- |
 | `supabase/migrations/20260924090000_dynamic_roles_permissions.sql` | Schema, RLS, sync triggers, seed data |
-| `lib/data/role-permissions-repository.ts` | Server-only CRUD for `staff_roles` / `role_permissions` |
+| `lib/data/settings/role-permissions-repository.ts` | Server-only CRUD for `staff_roles` / `role_permissions` |
 | `lib/access/dynamic-capabilities.ts` | `loadDynamicCapabilities(db, roleId, module, fallback)` — the generic runtime resolver |
 | `lib/access/module-capability-keys.ts` | Generated: every module's full capability key list + display labels, for the editor UI |
 | `app/(main)/management/team/role-actions.ts` | Server Actions: create/rename/delete role, edit permissions, assign a role to a staff member |

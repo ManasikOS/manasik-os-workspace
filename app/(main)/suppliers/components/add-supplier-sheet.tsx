@@ -37,9 +37,9 @@ import {
   PREFERRED_CHANNEL_LABELS,
   SERVICE_CATEGORY_LABELS,
   SUPPLIER_TYPE_LABELS,
-} from "@/lib/data/suppliers-copy";
+} from "@/lib/data/suppliers/suppliers-copy";
 import { useSuppliers } from "../suppliers-store";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Card } from "@/components/ui/card";
 import { TONE_TEXT } from "@/lib/ui/tone";

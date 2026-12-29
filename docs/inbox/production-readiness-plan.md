@@ -3,7 +3,7 @@
 > **Status:** open · **Written:** 17 October 2026 · **Branch:** `UI-update`
 > **Owners:** **[C]** = Claude (code, tests, docs) · **[Y]** = you (accounts, machines, decisions) · **[C+Y]** = Claude prepares, you run or approve.
 > **Read with:** [analysis report](../progress/2026-10-17-inbox-page-analysis-report.md) · [baseline checks](../progress/2026-10-17-inbox-baseline.md) ·
-> [task list](../../tasks/inbox-production-todo.md) (task ids T1–T23) · [plan](../../tasks/inbox-production-plan.md) ·
+> [task list](../plans/inbox-production-todo.md) (task ids T1–T23) · [plan](../plans/inbox-production-plan.md) ·
 > [TASK-032](../tasks/TASK-032-inbox-production-buildout-and-go-live-gate.md) (the go-live gate this finishes).
 > Where this file and the code disagree, the code wins. Tick boxes here and in the task list together.
 

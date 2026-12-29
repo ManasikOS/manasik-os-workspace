@@ -1,4 +1,4 @@
-import type { AgencyMembership } from "@/lib/data/departure-groups";
+import type { AgencyMembership } from "@/lib/data/departure-groups/departure-groups";
 
 /**
  * True when a signed-in user belongs to no agency at all: no staff profile

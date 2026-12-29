@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -40,7 +40,7 @@ import type {
   ItineraryEventType,
   ItineraryRow,
   VoucherWithPilgrim,
-} from "@/lib/data/itinerary-repository";
+} from "@/lib/data/operations/itinerary-repository";
 
 import {
   addItineraryDayAction,

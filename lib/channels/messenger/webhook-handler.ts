@@ -37,10 +37,10 @@ import {
   resolveConnectionByAccountId,
   touchConnectionInbound,
   type ChannelConnectionRecord,
-} from "@/lib/data/channel-connection-repository";
+} from "@/lib/data/whatsapp/channel-connection-repository";
 import { isValidMetaHandshake, verifyMetaSignature } from "@/lib/meta/signature";
 import { readChannelToken } from "@/lib/channels/vault";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { readBoundedWebhookBody } from "@/lib/security/webhook-body";
 import { mayRecordUnsignedEvent } from "@/lib/security/unsigned-event-throttle";
 import { processMessengerEvents } from "@/lib/channels/messenger/process-events";

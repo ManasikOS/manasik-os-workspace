@@ -4,7 +4,7 @@
  * over counts the caller already has (unmatched/ignored bank lines for the
  * period's account + date range, pending-verification payments) — the
  * actual CLOSED/OPEN state transition and its trigger-enforced lock live in
- * `lib/data/reconciliation-repository.ts` and the migration.
+ * `lib/data/finance/reconciliation-repository.ts` and the migration.
  */
 
 export interface PeriodCloseInput {

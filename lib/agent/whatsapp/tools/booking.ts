@@ -15,8 +15,8 @@ import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 import { COPILOT_NAME } from "@/lib/agent/identity";
 import { resolveBookingContactPhone } from "@/lib/agent/whatsapp/contact-number";
 import type { AgentContext } from "@/lib/agent/whatsapp/context";
-import { canHoldSeats, getSellableGroupForAi } from "@/lib/data/departure-groups-ai";
-import { createGroupBooking } from "@/lib/data/departure-groups";
+import { canHoldSeats, getSellableGroupForAi } from "@/lib/data/departure-groups/departure-groups-ai";
+import { createGroupBooking } from "@/lib/data/departure-groups/departure-groups";
 import type { CreateGroupBookingInput } from "@/app/(main)/departure-groups/types";
 import type { GroupActor, RoomType } from "@/lib/types/departure-groups";
 

@@ -26,7 +26,7 @@ import {
   sendPaymentReminderAction,
 } from "../../../actions";
 import { formatExactLKR } from "../../../utils";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 export default function PaymentsTab({
   profile,

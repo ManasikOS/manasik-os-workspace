@@ -20,20 +20,20 @@ import { cookies } from "next/headers";
 
 import { canRoleActOnGroup } from "@/lib/access/departure-groups-access";
 import { requireUser } from "@/lib/dal";
-import { getCurrentDepartureCapabilities, getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
+import { getCurrentDepartureCapabilities, getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
 import {
   approveAgentProposalSchema,
   muteAgentOnGroupSchema,
   rejectAgentProposalSchema,
 } from "@/lib/validations/departure-groups";
-import { setGroupAgentSuppression } from "@/lib/data/departure-groups-agent";
+import { setGroupAgentSuppression } from "@/lib/data/departure-groups/departure-groups-agent";
 import {
   approveProposal,
   rejectProposal,
   type DecisionActor,
 } from "@/lib/agent/kernel/proposals/service";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export type AgentProposalActionResult =
   | { ok: true }

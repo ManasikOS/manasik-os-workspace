@@ -25,7 +25,7 @@ import { PassportVisaOfficerControl } from "./passport-visa-officer-control";
 import { announceComposerDraft } from "./composer-draft-event";
 import { paymentAcknowledgementDraft } from "@/lib/inbox/payment-acknowledgement";
 import { Card } from "@/components/ui/card";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 export interface AttachmentIntelligenceField {
   label: string;

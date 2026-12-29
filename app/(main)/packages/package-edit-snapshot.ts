@@ -3,8 +3,8 @@ import { z } from "zod";
 
 import { canRoleViewPackage } from "@/lib/access/packages-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
-import { listPendingPackageChanges } from "@/lib/data/packages-repository";
-import { createClient } from "@/utils/supabase/server";
+import { listPendingPackageChanges } from "@/lib/data/packages/packages-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import { rowToFormData } from "./create-package/mappers";
 

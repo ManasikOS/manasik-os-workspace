@@ -2,19 +2,19 @@ import "../globals.css";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/app-sidebar";
+import { AppSidebar } from "@/components/app-shell/app-sidebar";
 import { Suspense } from "react";
-import HeaderBar from "@/components/header-bar";
-import RouteProgressBar from "@/components/route-progress-bar";
-import RouteLoadingSkeleton from "@/components/route-loading-skeleton";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import HeaderBar from "@/components/app-shell/header-bar";
+import RouteProgressBar from "@/components/app-shell/route-progress-bar";
+import RouteLoadingSkeleton from "@/components/shared/route-loading-skeleton";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { redirect } from "next/navigation";
 import { getSessionUser, touchSessionActivity } from "@/lib/dal";
 import SuspendedPage from "@/app/(main)/suspended/page";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import HeaderNotificationBell, {
   HeaderNotificationBellPlaceholder,
-} from "@/components/header-notification-bell";
+} from "@/components/app-shell/header-notification-bell";
 import { capabilitiesForInbox } from "@/lib/access/inbox-access";
 import { QuickChatProvider } from "@/components/quick-chat/quick-chat-provider";
 import { quickChatSendMode } from "@/lib/inbox/quick-chat/access";

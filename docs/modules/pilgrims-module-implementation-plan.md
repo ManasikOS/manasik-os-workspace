@@ -26,7 +26,7 @@ Lead (interested person) → Booking (commercial reservation)
 | File | Lines | State |
 |---|---|---|
 | `app/(main)/pilgrims/page.tsx` | 6 | `<div>PilgrimsPage</div>`. Placeholder only. |
-| `components/app-sidebar.tsx` | — | Nav entry for `/pilgrims` already exists under CRM. |
+| `components/app-shell/app-sidebar.tsx` | — | Nav entry for `/pilgrims` already exists under CRM. |
 
 Nothing else in `app/(main)/pilgrims/` exists.
 
@@ -40,13 +40,13 @@ the Departure Groups schema and data layer. The gap is that there is no **person
 | Enrolment / seat row | `public.departure_group_pilgrims` | Seat, flight, room, visa, payment, document counters, emergency contact, passport expiry/DOB |
 | Per-document checklist | `public.departure_group_pilgrim_documents` | One row per requirement per pilgrim, copied from the group's frozen traveller-requirements snapshot |
 | Secure file storage | `pilgrim-documents` bucket + `app/(main)/departure-groups/document-storage.ts` | Private bucket, signed one-shot upload/download URLs, MIME allowlist, server-composed object keys |
-| Document lifecycle rules | `lib/data/departure-groups-documents.ts` (1,325 lines) | Submit / verify / reject / not-applicable, plus `syncPilgrimDerivedState()` which recomputes counters, percent and visa gating |
-| Booking → pilgrim creation | `lib/data/departure-groups-bookings.ts:105`–`305` | Already creates one `departure_group_pilgrims` row **per traveller** and expands the document checklist for each |
-| Money | `lib/data/departure-groups-money.ts` | `money()` 2-dp rounding, `derivePaymentStatus()` — the single source of truth for a traveller's payment status |
+| Document lifecycle rules | `lib/data/departure-groups/departure-groups-documents.ts` (1,325 lines) | Submit / verify / reject / not-applicable, plus `syncPilgrimDerivedState()` which recomputes counters, percent and visa gating |
+| Booking → pilgrim creation | `lib/data/departure-groups/departure-groups-bookings.ts:105`–`305` | Already creates one `departure_group_pilgrims` row **per traveller** and expands the document checklist for each |
+| Money | `lib/data/departure-groups/departure-groups-money.ts` | `money()` 2-dp rounding, `derivePaymentStatus()` — the single source of truth for a traveller's payment status |
 | Rooming | `departure_group_rooms`, `departure_group_room_assignments` | One bed per pilgrim, enforced by a unique constraint |
 | Group activity log | `public.departure_group_activity_logs` | Already has `entity_type = 'PILGRIM' \| 'DOCUMENT' \| 'VISA' \| 'PAYMENT'` and `entity_id` |
 | Role model | `lib/access/departure-groups-access.ts` | `STAFF_ROLES` = ADMIN, CEO, FINANCE, MARKETING, OPERATIONS, VISA, GUIDE — exactly the roles the spec's access table names |
-| Role resolution | `getCurrentStaffRole()` in `lib/data/departure-groups.ts:256` | Reads `user_metadata.staff_role`, defaults ADMIN. One place to swap when a profiles table lands |
+| Role resolution | `getCurrentStaffRole()` in `lib/data/departure-groups/departure-groups.ts:256` | Reads `user_metadata.staff_role`, defaults ADMIN. One place to swap when a profiles table lands |
 
 ### 1.3 The UI vocabulary to reuse — no new components
 
@@ -55,7 +55,7 @@ Everything the spec draws already has a component. **The plan adds zero new file
 
 | Spec element | Existing component |
 |---|---|
-| Breadcrumb + title + subtitle + actions | `components/page-header.tsx` |
+| Breadcrumb + title + subtitle + actions | `components/shared/page-header.tsx` |
 | KPI cards row | `components/data-table/kpi-card.tsx` — `KpiCard`, `KpiRow` |
 | Saved views pill bar | `components/data-table/saved-view-bar.tsx` — `SavedViewBar` |
 | Filter chips | `components/data-table/filter-select.tsx` — `FilterSelect`, `ALL_FILTER_VALUE` |
@@ -375,11 +375,11 @@ write — with two deliberate exceptions:
 
 ```text
 lib/types/pilgrims.ts               snake_case row types (mirrors lib/types/leads.ts)
-lib/data/pilgrims.ts                view models + PURE mutators returning { ok, error }
-lib/data/pilgrims-repository.ts     load / persist by diff (mirrors leads-repository.ts)
-lib/data/pilgrims-readiness.ts      journey_status derivation + next-actions engine
+lib/data/pilgrims/pilgrims.ts                view models + PURE mutators returning { ok, error }
+lib/data/pilgrims/pilgrims-repository.ts     load / persist by diff (mirrors leads-repository.ts)
+lib/data/pilgrims/pilgrims-readiness.ts      journey_status derivation + next-actions engine
 lib/data/pilgrims-payments.ts       milestone expansion from the booking's payment schedule
-lib/data/pilgrims-ids.ts            nextPilgrimReference() → PL-YYYY-NNNN (from max, not random)
+lib/data/pilgrims/pilgrims-ids.ts            nextPilgrimReference() → PL-YYYY-NNNN (from max, not random)
 lib/access/pilgrims-access.ts       PilgrimCapabilities per StaffRole
 lib/validations/pilgrims.ts         zod schemas for every action input
 ```
@@ -513,7 +513,7 @@ app/(main)/pilgrims/[pilgrimId]/components/*-dialog.tsx   (actions, see §4.3)
   Finance), and `PermissionDenied` covers partial sections inside a visible tab.
 - **Readiness strip** — four `Card`s: Documents / Visa / Payments / Travel Setup, each a value line
   plus a `ToneBadge`. Clicking one jumps to its tab.
-- **Next actions** (Overview) — generated by `lib/data/pilgrims-readiness.ts`, each with a tone dot,
+- **Next actions** (Overview) — generated by `lib/data/pilgrims/pilgrims-readiness.ts`, each with a tone dot,
   due date and a single primary button wired to the matching action. This is the feature that makes
   the module *operational* rather than a form; it deserves its own reviewed rules table.
 

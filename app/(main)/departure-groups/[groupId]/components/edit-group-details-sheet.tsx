@@ -41,10 +41,10 @@ import type {
   NusukStatus,
 } from "../../types";
 import { SALES_STATUS_LABELS, formatExactCurrency } from "../../utils";
-import { DatePicker } from "@/components/date-time-picker";
+import { DatePicker } from "@/components/shared/date-time-picker";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 
 interface EditGroupDetailsSheetProps {

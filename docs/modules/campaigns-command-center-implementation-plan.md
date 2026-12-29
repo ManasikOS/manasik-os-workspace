@@ -12,11 +12,11 @@ click-to-chat leads (both flagged as follow-up tasks — see git history for det
 
 **V3 implemented, with one real caveat**: weighted/time-decay attribution + a new Attribution tab (first/last/assisted
 touchpoint lists, and a channel-level weighted-collected-revenue breakdown —
-`getCampaignWeightedAttribution` in `lib/data/campaigns-repository.ts`); AI-assisted audience proposals and content
+`getCampaignWeightedAttribution` in `lib/data/marketing/campaigns-repository.ts`); AI-assisted audience proposals and content
 drafting via a new `lib/copilot/marketing/*` module reusing the existing OpenRouter client
 (`lib/copilot/sales/llm/openrouter.ts`) — draft-only, gated behind `manageCampaigns`, never writes anything without an
 explicit human click; and full Meta Ads / Google Ads OAuth connection scaffolding (`lib/ads/*`,
-`lib/data/ads-integrations-repository.ts`, `supabase/migrations/20261029090000_campaigns_ad_platform_integrations.sql`,
+`lib/data/marketing/ads-integrations-repository.ts`, `supabase/migrations/20261029090000_campaigns_ad_platform_integrations.sql`,
 connect cards under Settings → Integrations, `/api/oauth/{meta-ads,google-ads}/{start,callback}`) plus a per-channel spend
 sync (`syncCampaignChannelSpendAction`) that pulls daily spend into `campaign_spend_entries` tagged by source. **The
 caveat**: none of the ad-platform code can actually connect to anything until real credentials are supplied —
@@ -51,7 +51,7 @@ Audiences + Announcements (targeting/consent), AI Insights (deterministic diagno
 | Actions | `app/(main)/campaigns/actions.ts` | Create/update campaign, log spend, `setLeadCampaignAction` |
 | List UI | `app/(main)/campaigns/components/campaigns-list-view.tsx` | Flat table + create dialog |
 | Detail UI | `app/(main)/campaigns/[campaignId]/components/campaign-detail-view.tsx` | Tabs |
-| Data layer | `lib/data/campaigns-repository.ts` | `listCampaignsWithMetrics`, live-joined metrics |
+| Data layer | `lib/data/marketing/campaigns-repository.ts` | `listCampaignsWithMetrics`, live-joined metrics |
 | Types | `lib/types/campaigns.ts` | `CampaignRow`, `AttributionType`, `CampaignChannel` |
 | Schema | `supabase/migrations/20261013090000_campaigns.sql` | `campaigns`, `campaign_spend_entries`, adds `campaign_id`/`utm_*`/`attribution_type` to `leads` and `departure_group_bookings` |
 
@@ -93,7 +93,7 @@ brief (§ Example 1) is structurally impossible.
 the campaign has no idea which group it's selling.
 
 **F3 — No Audience link.** A campaign today has no concept of *who* it's targeting beyond a free-text
-`utm_source`. The Audiences module (`lib/data/audiences-repository.ts`, `audiences` /
+`utm_source`. The Audiences module (`lib/data/marketing/audiences-repository.ts`, `audiences` /
 `audience_members`) already exists and is already consumed by Announcements for consent-safe broadcast —
 Campaigns should reference it (`campaigns.audience_id`), not reimplement targeting.
 
@@ -336,7 +336,7 @@ since that's a Leads-side mutation, not a Campaigns-side one — don't conflate 
 
 ---
 
-## 5. Repository changes (`lib/data/campaigns-repository.ts`)
+## 5. Repository changes (`lib/data/marketing/campaigns-repository.ts`)
 
 1. **Fix the quote gap (F1).** Add a join: `lead_quotes` inner-joined on `leads.id = lead_quotes.lead_id`
    filtered by `leads.campaign_id = campaign.id`, to populate real `quoteCount`, `acceptedQuoteCount`,
@@ -487,7 +487,7 @@ checks enforced at write time in `app/(main)/campaigns/actions.ts`:
   `DRAFT` to `SCHEDULED`/`ACTIVE` ("no eligible audience" / "no linked content" from the brief's alert list).
 
 These are plain `if` checks returning `{ ok: false, error }` from the existing pure-mutator pattern
-(`lib/data/leads.ts` mutators are the reference shape) — they are not insights, do not need evidence
+(`lib/data/leads/leads.ts` mutators are the reference shape) — they are not insights, do not need evidence
 rows, and must not be implemented as a fifth AI-adjacent system.
 
 ---

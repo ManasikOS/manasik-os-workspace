@@ -30,7 +30,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
-import { DateTimePicker } from "@/components/date-time-picker";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 
 interface OwnFlightDialogProps {
   row: DepartureGroupManifestRow | null;

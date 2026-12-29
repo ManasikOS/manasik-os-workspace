@@ -37,7 +37,7 @@ import {
   TONE_TEXT,
   type Tone,
 } from "@/lib/ui/tone";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 const WARNING_TONE: Record<"warning" | "check", Tone> = {
   warning: "warning",

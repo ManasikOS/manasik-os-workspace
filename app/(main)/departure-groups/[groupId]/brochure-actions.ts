@@ -9,11 +9,11 @@ import { buildBrochureViewModel } from "@/lib/content/brochure-view-model";
 import { renderBrochurePdf } from "@/lib/content/brochure-pdf";
 import { loadBrochureSource } from "@/lib/content/brochure-source";
 import { uploadVaultFile, vaultBrochurePath } from "@/lib/content/vault-storage";
-import { createVaultDocument } from "@/lib/data/vault-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { createVaultDocument } from "@/lib/data/documents/vault-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import { createDepartureGroupBrochureInputSchema } from "@/lib/validations/vault";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type CreateDepartureGroupBrochureResult =
   | { ok: true; documentId: string }

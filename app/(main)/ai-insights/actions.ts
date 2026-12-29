@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
-import { recordInsightOutcome, runInsightGenerators } from "@/lib/data/insights-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { recordInsightOutcome, runInsightGenerators } from "@/lib/data/ai/insights-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import type { InsightOutcomeType } from "@/lib/types/insights";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

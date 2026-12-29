@@ -20,8 +20,8 @@ import {
   buildPassportRiskRows,
   buildVisaStatusRows,
   passportRiskTone,
-} from "@/lib/data/reports-pilgrims";
-import { VISA_STATUS_GROUP_LABELS } from "@/lib/data/reports-copy";
+} from "@/lib/data/reports/reports-pilgrims";
+import { VISA_STATUS_GROUP_LABELS } from "@/lib/data/reports/reports-copy";
 
 import { useReports } from "../../reports-store";
 import { formatShortDate } from "../../utils";

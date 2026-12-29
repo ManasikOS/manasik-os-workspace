@@ -59,7 +59,7 @@ import {
   listActiveSuppliersAction,
   type ActiveSupplierOption,
 } from "@/app/(main)/departure-groups/actions";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import {
   InputGroup,

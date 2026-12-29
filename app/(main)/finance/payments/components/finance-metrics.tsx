@@ -3,7 +3,7 @@
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import React from "react";
 
-import { largestCurrencyDue, type FinanceKpis } from "@/lib/data/finance";
+import { largestCurrencyDue, type FinanceKpis } from "@/lib/data/finance/finance";
 import type { FinanceCapabilities } from "@/lib/access/finance-access";
 import type { FinanceTabId } from "@/lib/access/finance-access";
 import { formatExactCurrency } from "../utils";

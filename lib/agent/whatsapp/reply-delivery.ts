@@ -18,7 +18,7 @@ import "server-only";
 import type { ChannelRuntimeAdapter } from "@/lib/channels/adapter";
 import type { QuickReply } from "@/lib/agent/whatsapp/quick-replies";
 import { explainSendFailure } from "@/lib/channels/send-failure-explanation";
-import { insertMessage, type Db } from "@/lib/data/whatsapp-repository";
+import { insertMessage, type Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import type { ConversationRow } from "@/lib/types/whatsapp";
 import { recordAutomatedSendDecision, type AutomatedReplyAction, type AutomatedReplySource } from "@/lib/inbox/autonomy/runtime";
 import { authorizeProviderSend } from "@/lib/inbox/outbound/authorize-provider-send";

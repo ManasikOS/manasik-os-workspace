@@ -3,7 +3,7 @@
 /**
  * Server Actions for the dynamic Roles & Permissions system — see
  * `supabase/migrations/20260924090000_dynamic_roles_permissions.sql` and
- * `lib/data/role-permissions-repository.ts`. Kept separate from
+ * `lib/data/settings/role-permissions-repository.ts`. Kept separate from
  * `actions.ts` (Team member CRUD) since roles are consumed by every module,
  * not just Team, even though the editor UI lives on the Team page.
  */
@@ -13,7 +13,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { capabilitiesForTeam } from "@/lib/access/team-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   BASE_ROLES,
   KNOWN_MODULES,
@@ -32,8 +32,8 @@ import {
   type PermissionModule,
   type RolePermissionRow,
   type StaffRoleRow,
-} from "@/lib/data/role-permissions-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/settings/role-permissions-repository";
+import { createClient } from "@/lib/supabase/server";
 
 export interface RoleActionResult {
   ok: boolean;

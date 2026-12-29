@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * TASK-045 slice 1: the server is the gate for duplicate leads. The Add Lead
  * form warns, but a direct call to the action must not be able to skip the
  * answer. These tests cover that gate and the narrow duplicate check; the
- * lead-building rules themselves are in `lib/data/leads`.
+ * lead-building rules themselves are in `lib/data/leads/leads`.
  */
 
 vi.mock("server-only", () => ({}));
@@ -13,14 +13,14 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 let role = "ADMIN";
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "user-1" }) }));
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role, name: "Amina", staffId: "staff-1" }),
   createGroupBooking: vi.fn(),
 }));
-vi.mock("@/utils/supabase/server", () => ({ createClient: () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => ({}) }));
 // The reference comes from the database counter (`allocate_references`); there is no database here.
 let nextReference = 1;
-vi.mock("@/lib/data/lead-references", () => ({
+vi.mock("@/lib/data/leads/lead-references", () => ({
   allocateReferences: async (_db: unknown, _kind: string, count: number) =>
     Array.from({ length: count }, () => `LD-2030-${String(nextReference++).padStart(4, "0")}`),
 }));
@@ -40,7 +40,7 @@ let duplicate: { lead: typeof EXISTING; matchedOn: "mobile" | "email" } | null =
 const duplicateLookups: Array<{ mobile: string; email: string }> = [];
 const persisted: unknown[] = [];
 
-vi.mock("@/lib/data/leads-repository", () => ({
+vi.mock("@/lib/data/leads/leads-repository", () => ({
   findDuplicateLeadSummary: async (_db: unknown, mobile: string, email: string) => {
     duplicateLookups.push({ mobile, email });
     return duplicate;

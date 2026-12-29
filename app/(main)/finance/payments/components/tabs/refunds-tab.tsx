@@ -14,11 +14,11 @@ import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import { Banknote, CheckCircle2, PlusCircle, XCircle } from "lucide-react";
 import React, { useState } from "react";
 
-import { REFUND_STATUS_TONE } from "@/lib/data/finance";
+import { REFUND_STATUS_TONE } from "@/lib/data/finance/finance";
 import {
   REFUND_REASON_LABELS,
   REFUND_STATUS_LABELS,
-} from "@/lib/data/finance-copy";
+} from "@/lib/data/finance/finance-copy";
 import type { FinanceRefundRequestRow } from "@/lib/types/finance";
 
 import { useFinance } from "../../finance-store";

@@ -14,8 +14,8 @@ import {
 import { header } from "@/components/data-table/sortable-header";
 import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 
-import { supplierStatusTone } from "@/lib/data/operations";
-import { SERVICE_KIND_LABELS } from "@/lib/data/operations-copy";
+import { supplierStatusTone } from "@/lib/data/operations/operations";
+import { SERVICE_KIND_LABELS } from "@/lib/data/operations/operations-copy";
 import type { OperationsSupplierRow } from "../types";
 import { SUPPLIER_STATUS_LABELS, daysRemainingLabel, formatDate } from "../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";

@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import BookingDetailDialog from "@/app/(main)/departure-groups/[groupId]/components/booking-detail/booking-detail-dialog";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTableSurface } from "@/components/data-table/data-table-surface";
@@ -45,7 +45,7 @@ import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-a
 import type {
   CrossGroupBookingRow,
   GroupPickerOption,
-} from "@/lib/data/bookings-repository";
+} from "@/lib/data/operations/bookings-repository";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 

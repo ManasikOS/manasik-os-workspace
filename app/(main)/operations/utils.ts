@@ -10,13 +10,13 @@ import {
   taskPriorityLabel,
   taskPriorityTone,
   taskStatusTone,
-} from "@/lib/data/operations";
+} from "@/lib/data/operations/operations";
 import {
   SUPPLIER_STATUS_LABELS,
   TASK_CATEGORY_LABELS,
   TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
-} from "@/lib/data/operations-copy";
+} from "@/lib/data/operations/operations-copy";
 
 import {
   ALL,

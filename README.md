@@ -8,7 +8,7 @@ Built on Next.js (App Router) with Supabase for auth, database and storage.
 
 - **Next.js 16** (App Router, Server Components, Server Actions)
 - **Supabase** — Postgres with Row Level Security, Auth, Storage
-- **Anthropic API** — the AI Document Agent (`lib/data/documents-ai.ts`)
+- **Anthropic API** — the AI Document Agent (`lib/data/documents/documents-ai.ts`)
 - **Tailwind CSS v4**, shadcn-derived UI components
 
 ## Production DB
@@ -66,7 +66,7 @@ supabase link --project-ref klognjpwmqwlgeibvanf # IMPORTANT: point back at stag
 
 Every module gates access through a per-role capability matrix in
 `lib/access/*-access.ts`, resolved server-side from `staff_profiles.role`
-(`getCurrentStaffRole()` in `lib/data/departure-groups.ts`). The same role
+(`getCurrentStaffRole()` in `lib/data/departure-groups/departure-groups.ts`). The same role
 set is enforced again in the database via Row Level Security
 (`supabase/migrations/20260822090000_rls_hardening.sql`) — the application
 layer decides what's _rendered_, RLS decides what's ever _fetchable_, so

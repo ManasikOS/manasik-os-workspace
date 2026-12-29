@@ -28,15 +28,15 @@ import "server-only";
 
 import { hashObject } from "@/lib/agent/kernel/hash";
 import { colomboDayKey } from "@/lib/date";
-import { buildBlockers, scoreReadiness } from "@/lib/data/departure-groups";
-import { isTravellingPilgrim } from "@/lib/data/departure-groups-bookings";
-import { daysBetween } from "@/lib/data/departure-groups-copy";
-import { syncGroupDerivedState } from "@/lib/data/departure-groups-documents";
+import { buildBlockers, scoreReadiness } from "@/lib/data/departure-groups/departure-groups";
+import { isTravellingPilgrim } from "@/lib/data/departure-groups/departure-groups-bookings";
+import { daysBetween } from "@/lib/data/departure-groups/departure-groups-copy";
+import { syncGroupDerivedState } from "@/lib/data/departure-groups/departure-groups-documents";
 import {
   AUTO_SOURCE_HINTS,
   deriveReadinessStatuses,
-} from "@/lib/data/departure-groups-readiness";
-import { loadStore, type Db } from "@/lib/data/departure-groups-repository";
+} from "@/lib/data/departure-groups/departure-groups-readiness";
+import { loadStore, type Db } from "@/lib/data/departure-groups/departure-groups-repository";
 import type {
   DepartureGroupBlocker,
   DepartureGroupReadinessSummary,

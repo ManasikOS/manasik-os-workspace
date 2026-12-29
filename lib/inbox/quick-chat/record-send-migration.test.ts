@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * T4 of tasks/quick-chat-todo.md: Finance and Visa send one narrow kind of message from a record page. The function must stay narrow:
+ * T4 of docs/plans/quick-chat-todo.md: Finance and Visa send one narrow kind of message from a record page. The function must stay narrow:
  * these checks fail if someone widens it, and if the existing Inbox send gates are touched by the same migration.
  */
 const migration = readFileSync(join(process.cwd(), "supabase/migrations/20270215090000_quick_chat_record_send.sql"), "utf8");

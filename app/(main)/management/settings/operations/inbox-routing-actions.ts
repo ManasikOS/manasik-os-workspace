@@ -6,11 +6,11 @@ import { z } from "zod";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createStaffAvailability, deleteStaffAvailability, saveRoutingPolicy } from "@/lib/data/inbox-routing-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createStaffAvailability, deleteStaffAvailability, saveRoutingPolicy } from "@/lib/data/inbox/inbox-routing-repository";
 import { staffAvailabilityInputSchema } from "@/lib/inbox/routing/availability";
 import { routingPolicyInputSchema } from "@/lib/inbox/routing/policy";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export interface InboxRoutingActionResult {
   ok: boolean;

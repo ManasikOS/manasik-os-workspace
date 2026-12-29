@@ -1,8 +1,8 @@
-import { normaliseMobile } from "@/lib/data/leads";
+import { normaliseMobile } from "@/lib/data/leads/leads";
 import {
   isLeadDuplicateResolved,
   LEAD_DUPLICATE_BLOCKED_MESSAGE,
-} from "@/lib/data/lead-duplicate-gate";
+} from "@/lib/data/leads/lead-duplicate-gate";
 
 import type { AddLeadFormData } from "../../types";
 import { localInputToIso } from "../../utils";

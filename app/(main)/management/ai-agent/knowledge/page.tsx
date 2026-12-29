@@ -2,11 +2,11 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 import { capabilitiesForAiAgent } from "@/lib/access/ai-agent-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createClient } from "@/lib/supabase/server";
 
 import { KnowledgeArticleSheet } from "./knowledge-article-sheet";
 import { KnowledgeBaseSwitch } from "./knowledge-base-switch";

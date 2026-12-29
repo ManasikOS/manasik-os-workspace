@@ -7,7 +7,7 @@ vi.mock("server-only", () => ({}));
 const recordSignals = vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1);
 const supersedeSignals = vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1);
 const openIntervention = vi.fn<(...args: unknown[]) => Promise<{ intervention: object; created: boolean }>>(async () => ({ intervention: {}, created: true }));
-vi.mock("@/lib/data/conversation-intelligence-repository", () => ({
+vi.mock("@/lib/data/inbox/conversation-intelligence-repository", () => ({
   recordSignals: (...args: unknown[]) => recordSignals(...args),
   supersedeSignals: (...args: unknown[]) => supersedeSignals(...args),
   openIntervention: (...args: unknown[]) => openIntervention(...args),
@@ -16,7 +16,7 @@ vi.mock("@/lib/data/conversation-intelligence-repository", () => ({
 const { DEFAULT_SLA_POLICIES } = await import("./policies");
 const { parseWorkingHours } = await import("./business-hours");
 const loadSlaSettings = vi.fn();
-vi.mock("@/lib/data/inbox-sla-repository", () => ({ loadSlaSettings: (...args: unknown[]) => loadSlaSettings(...args) }));
+vi.mock("@/lib/data/inbox/inbox-sla-repository", () => ({ loadSlaSettings: (...args: unknown[]) => loadSlaSettings(...args) }));
 
 const { planSlaSweep, runSlaSweepForAgency } = await import("./sweep");
 import type { SweepConversation } from "./sweep";

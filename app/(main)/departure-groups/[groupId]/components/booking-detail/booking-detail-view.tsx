@@ -49,7 +49,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
@@ -114,14 +114,14 @@ import { setBookingCampaignAction } from "@/app/(main)/campaigns/actions";
 import type {
   BookingCampaignAttribution,
   CampaignOption,
-} from "@/lib/data/campaigns-repository";
+} from "@/lib/data/marketing/campaigns-repository";
 import type { AttributionType } from "@/lib/types/campaigns";
 import {
   addTravellerRelationshipAction,
   removeTravellerRelationshipAction,
   setBookingPayerAction,
 } from "../../../actions";
-import type { TravellerRelationshipType } from "@/lib/data/departure-groups-bookings";
+import type { TravellerRelationshipType } from "@/lib/data/departure-groups/departure-groups-bookings";
 
 type BookingTabId =
   | "overview"

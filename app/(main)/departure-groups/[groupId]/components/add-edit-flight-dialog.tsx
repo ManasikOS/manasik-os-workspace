@@ -62,14 +62,14 @@ import type {
   FlightStatus,
 } from "../../types";
 import { SUPPLIER_TYPES_BY_CONTEXT } from "./supplier-picker-types";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Card } from "@/components/ui/card";
 import { TONE_BAR, TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import {
   DatePicker,
   DateTimePicker,
   toLocalInputValue,
-} from "@/components/date-time-picker";
+} from "@/components/shared/date-time-picker";
 
 /* ── Labels ─────────────────────────────────────────────────────────────── */
 

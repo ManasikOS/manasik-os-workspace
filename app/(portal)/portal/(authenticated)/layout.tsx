@@ -2,9 +2,9 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 
-import { getPortalSession, isPortalActiveForAgency, linkPortalPilgrimIfNeeded } from "@/lib/data/pilgrim-portal-auth";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { getPortalSession, isPortalActiveForAgency, linkPortalPilgrimIfNeeded } from "@/lib/data/portals/pilgrim-portal-auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Guards everything under `/portal` except `/portal/login`, which is a

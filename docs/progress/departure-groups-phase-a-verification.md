@@ -22,12 +22,12 @@ The API scans are sequential, not a repeatable-read database snapshot. Re-run th
 
 | File | Purpose |
 |---|---|
-| `tests/departure-groups/fixtures.ts` | Isolated tenant A/B fixtures, LKR/USD, individual/family/mixed fares, unpaid/partial/full payment, held/waitlist, fixed/percentage/remainder schedule, Makkah/Madinah stays, group/own-flight/land-only operational states |
-| `tests/departure-groups/phase-a.test.ts` | Production pure-function/store-mutation tests, including cancellation and known-defect assertions |
-| `tests/departure-groups/reconciliation.test.ts` | Clean/corrupt fixtures verifying the diagnostic engine, reversal/refund semantics, no mutation, and fail-closed incomplete inputs |
+| `lib/data/departure-groups/departure-groups-phase-a-fixtures.ts` | Isolated tenant A/B fixtures, LKR/USD, individual/family/mixed fares, unpaid/partial/full payment, held/waitlist, fixed/percentage/remainder schedule, Makkah/Madinah stays, group/own-flight/land-only operational states |
+| `lib/data/departure-groups/departure-groups-phase-a.test.ts` | Production pure-function/store-mutation tests, including cancellation and known-defect assertions |
+| `scripts/audits/departure-reconcile.test.ts` | Clean/corrupt fixtures verifying the diagnostic engine, reversal/refund semantics, no mutation, and fail-closed incomplete inputs |
 | `scripts/audits/departure-reconcile.mjs` | Pure count-only diagnostic engine, no persistence or corrections |
 | `scripts/audits/departure-phase-a.mjs` | Bounded read-only API inventory/reconciliation and local migration checksums |
-| `docs/departure-groups-phase-a-api-inventory.json` | Captured aggregate API counts and local migration hashes; explicitly lists unverified SQL metadata |
+| `docs/progress/departure-groups-phase-a-api-inventory.json` | Captured aggregate API counts and local migration hashes; explicitly lists unverified SQL metadata |
 | `supabase/audits/departure-phase-a-inventory.sql` | Read-only transaction for actual applied migrations, columns, defaults, precision, constraints, policies, grants, triggers and view definitions/options |
 | `supabase/audits/departure-phase-a-reconciliation.sql` | Repeatable-read, read-only counts for 19 financial/operational discrepancy categories, per tenant |
 
@@ -47,7 +47,7 @@ Expose known bugs as ordinary failing tests:
 
 ```powershell
 $env:DEPARTURE_AUDIT_STRICT = '1'
-npm test -- tests/departure-groups/phase-a.test.ts
+npm test -- lib/data/departure-groups/departure-groups-phase-a.test.ts
 Remove-Item Env:DEPARTURE_AUDIT_STRICT
 ```
 

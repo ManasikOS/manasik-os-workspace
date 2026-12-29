@@ -13,8 +13,8 @@ export {
   departureCountdown,
 } from "@/app/(main)/departure-groups/utils";
 
-import { FINANCE_SAVED_VIEWS, type FinanceSavedView } from "@/lib/data/finance-copy";
-import { deriveReceivableStatus } from "@/lib/data/finance";
+import { FINANCE_SAVED_VIEWS, type FinanceSavedView } from "@/lib/data/finance/finance-copy";
+import { deriveReceivableStatus } from "@/lib/data/finance/finance";
 import type { FinanceReceivableRow } from "@/lib/types/finance";
 
 export { FINANCE_SAVED_VIEWS, type FinanceSavedView };

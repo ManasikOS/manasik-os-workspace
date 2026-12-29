@@ -11,13 +11,13 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const USER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: USER }) }));
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role: "ADMIN", roleId: null, agencyId: null }),
 }));
 vi.mock("@/lib/access/dynamic-capabilities", () => ({
   loadDynamicCapabilities: async (_db: unknown, _roleId: unknown, _module: unknown, defaults: unknown) => defaults,
 }));
-vi.mock("@/lib/data/packages-repository", () => ({ listPendingPackageChanges: async () => [] }));
+vi.mock("@/lib/data/packages/packages-repository", () => ({ listPendingPackageChanges: async () => [] }));
 
 const PACKAGE_ID = "11111111-1111-4111-8111-111111111111";
 type Row = Record<string, unknown>;
@@ -28,7 +28,7 @@ const rpcCalls: Array<{ name: string; args: Row }> = [];
 let currentRow: Row | null = null;
 let rpcResult: { data: unknown; error: { code: string; message: string } | null } = { data: null, error: null };
 
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     from: () => ({
       insert: (row: Row) => {

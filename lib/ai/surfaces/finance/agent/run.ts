@@ -13,7 +13,7 @@ import "server-only";
 import { getClient, isAiConfigured, MODEL_ID } from "@/lib/agent/kernel/runner";
 import type { ToolTelemetry } from "@/lib/agent/kernel/telemetry";
 import { createProposal } from "@/lib/agent/kernel/proposals/service";
-import { createCopilotInsight } from "@/lib/data/insights-repository";
+import { createCopilotInsight } from "@/lib/data/ai/insights-repository";
 import { hashObject } from "@/lib/agent/kernel/hash";
 import { recordAiRun, recordAiToolCalls } from "@/lib/ai/telemetry";
 import type { Db } from "@/lib/ai/db";

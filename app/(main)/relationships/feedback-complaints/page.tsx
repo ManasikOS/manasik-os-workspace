@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listAllSupportRequests } from "@/lib/data/support-repository";
-import { listSurveysWithStats } from "@/lib/data/feedback-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listAllSupportRequests } from "@/lib/data/operations/support-repository";
+import { listSurveysWithStats } from "@/lib/data/marketing/feedback-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import FeedbackComplaintsView from "./components/feedback-complaints-view";
 

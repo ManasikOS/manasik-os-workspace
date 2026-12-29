@@ -20,10 +20,10 @@ import {
   completeFollowup,
   listLedgerForConversations,
   summariseNudgeLedger,
-} from "@/lib/data/conversation-followups-repository";
-import { insertMessage, type Db } from "@/lib/data/whatsapp-repository";
+} from "@/lib/data/inbox/conversation-followups-repository";
+import { insertMessage, type Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import { decideQuietLeadNudge, firstNameForNudge, renderNudgeText, type QuietLeadDecision } from "@/lib/followups/quiet-lead-eligibility";
-import { loadSlaSettings } from "@/lib/data/inbox-sla-repository";
+import { loadSlaSettings } from "@/lib/data/inbox/inbox-sla-repository";
 import { isWithinBusinessHours } from "@/lib/inbox/sla/business-hours";
 import { sendApprovedTemplate } from "@/lib/whatsapp/send-template-message";
 import { countBodyVariables } from "@/lib/whatsapp/template-params";

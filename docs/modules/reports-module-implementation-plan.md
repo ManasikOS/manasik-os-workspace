@@ -33,8 +33,8 @@ the surface area — and replaces them with two problems no other module has sol
 Three rules carried into every section below:
 
 - **Reports never re-derives a number that a module already derives.** Collection rate comes from
-  `lib/data/finance.ts`, readiness from `lib/data/departure-groups-readiness.ts`, task priority
-  from `lib/data/operations.ts`. A second definition of "overdue" is the failure mode.
+  `lib/data/finance/finance.ts`, readiness from `lib/data/departure-groups/departure-groups-readiness.ts`, task priority
+  from `lib/data/operations/operations.ts`. A second definition of "overdue" is the failure mode.
 - **Aggregation happens in Postgres, not in the browser.** Every other module loads its whole
   store and diffs it. Reports spans nine modules and an unbounded date range; the same approach
   would load the entire database into a Server Component.
@@ -50,8 +50,8 @@ Three rules carried into every section below:
 | File | State |
 |---|---|
 | `app/(main)/reports/` | **Does not exist.** |
-| [components/app-sidebar.tsx:95](components/app-sidebar.tsx:95) | Nav entry `Reports → /reports`, icon `ChartNoAxesCombined`, `sideLinks[10]`, rendered as the sole link in the **Insights** group of `adminBar`. **It 404s today.** |
-| [components/app-sidebar.tsx:135](components/app-sidebar.tsx:135) | The `adminBar` group arrays are **index-based** (`[sideLinks[10]]`). Adding or removing a `sideLinks` entry shifts every group below it — do not reorder that array. |
+| [components/app-shell/app-sidebar.tsx:95](components/app-shell/app-sidebar.tsx:95) | Nav entry `Reports → /reports`, icon `ChartNoAxesCombined`, `sideLinks[10]`, rendered as the sole link in the **Insights** group of `adminBar`. **It 404s today.** |
+| [components/app-shell/app-sidebar.tsx:135](components/app-shell/app-sidebar.tsx:135) | The `adminBar` group arrays are **index-based** (`[sideLinks[10]]`). Adding or removing a `sideLinks` entry shifts every group below it — do not reorder that array. |
 
 So the nav promise already exists and is broken. Creating `app/(main)/reports/page.tsx` fixes the
 only dead link in the Insights group with no sidebar change at all.
@@ -64,12 +64,12 @@ by one of the nine shipped modules; what is missing is the **aggregation layer**
 
 | Report concern | Where the data already lives | Fitness |
 |---|---|---|
-| Booked revenue, collected, outstanding, overdue | `finance_receivable_rows` view + `computeFinanceKpis()` ([finance.ts:135](lib/data/finance.ts:135)) | **Correct, and the definitive definition.** Reports must call it, not restate it. See F14 for the one bug to route around |
+| Booked revenue, collected, outstanding, overdue | `finance_receivable_rows` view + `computeFinanceKpis()` ([finance.ts:135](lib/data/finance/finance.ts:135)) | **Correct, and the definitive definition.** Reports must call it, not restate it. See F14 for the one bug to route around |
 | Dated cash collection | `payments` table (`paid_at`, `status`, `amount`, `method`) ([20260818090000:184](supabase/migrations/20260818090000_finance_payments.sql:184)) | **The reason a revenue *trend* is now possible at all.** Before this table there was no date on any money |
 | Milestone-level overdue + aging | `booking_payment_milestones` (`due_at`, `amount`, `paid_amount`, `waived`) | **Exactly the grain the aging report needs.** Bucket by `due_at`, never `bookings.next_due_at` (finance plan F4) |
 | Supplier payables | `finance_supplier_payable_rows` over `supplier_commitments` | Reuse verbatim. Multi-currency — see F7 |
 | Supplier confirmation performance | `supplier_directory_rows` (`confirmed_count`, `pending_count`, `issue_count`, `active_group_count`) ([20260817090000:330](supabase/migrations/20260817090000_supplier_directory.sql:330)) | **Report #8 is nearly a `select *` from this view.** Only "confirmed on time" is missing (F12) |
-| Group readiness | `departure_groups.readiness_score` / `readiness_status` + `departure_group_readiness_items` (category `FLIGHT·HOTEL·TRANSPORT·PAYMENT·DOCUMENT·VISA·ROOMING·GUIDE·MANIFEST·CATERING·OTHER`) | **The readiness matrix is already built** — `buildReadinessMatrixRows()` ([operations.ts:204](lib/data/operations.ts:204)) is the departure-readiness report's per-category grid. Reuse it |
+| Group readiness | `departure_groups.readiness_score` / `readiness_status` + `departure_group_readiness_items` (category `FLIGHT·HOTEL·TRANSPORT·PAYMENT·DOCUMENT·VISA·ROOMING·GUIDE·MANIFEST·CATERING·OTHER`) | **The readiness matrix is already built** — `buildReadinessMatrixRows()` ([operations.ts:204](lib/data/operations/operations.ts:204)) is the departure-readiness report's per-category grid. Reuse it |
 | Capacity / occupancy | `departure_groups.capacity`, `booked_seats`, `held_seats`, generated `available_seats` | **Report #5 is a `select` with no derivation at all.** Waitlist needs the booking-status count (F9) |
 | Lead funnel stages | `leads.stage` (11 values incl. `NEW_LEAD → CONTACTED → QUALIFIED → PROPOSAL_SENT → NEGOTIATION → DEPOSIT_PENDING → BOOKED`), `source` (11 values), `lost_reason` (10 values), `assigned_to_name`, `estimated_value_lkr` | **Every axis the spec's sales reports name is a real, indexed, check-constrained column.** What is missing is *history* — see F3 |
 | Documents | `document_queue_rows` view — status, `required`, `expires_at`, `verified_at`, plus `documents_completed` / `documents_required` / `document_completion_percent` per enrolment | Report #6's document half is a group-by over this view |
@@ -78,7 +78,7 @@ by one of the nine shipped modules; what is missing is the **aggregation layer**
 | Package cost estimate | `packages.finance_estimate` jsonb — seven per-pilgrim cost components, gated by `finance_role_view` ([validations/packages.ts:59](lib/validations/packages.ts:59)) | The only *estimated* cost in the system. **Not snapshotted onto groups** — see F6 |
 | Actual supplier cost | `supplier_commitments.amount` + `departure_group_accommodations.internal_cost` + `departure_group_transports.internal_cost` | Three sources, two definitions, four currencies. See F6/F7 |
 | Branch | `departure_groups.branch`, `packages.branch` (both text, both indexed) | Covers group/package/finance reports. **Not on `leads`** — see F4 |
-| Roles | `StaffRole` (`ADMIN·CEO·OPERATIONS·VISA·FINANCE·MARKETING·GUIDE`) + `getCurrentStaffRole()` ([departure-groups.ts:264](lib/data/departure-groups.ts:264)) | All seven rows of the spec's visibility table. Still defaults everyone to ADMIN (shared limitation) |
+| Roles | `StaffRole` (`ADMIN·CEO·OPERATIONS·VISA·FINANCE·MARKETING·GUIDE`) + `getCurrentStaffRole()` ([departure-groups.ts:264](lib/data/departure-groups/departure-groups.ts:264)) | All seven rows of the spec's visibility table. Still defaults everyone to ADMIN (shared limitation) |
 | CSV export | [lib/csv.ts](lib/csv.ts) — `toCsv`, `downloadTextFile`, `timestampedFilename`, UTF-8 BOM for Sinhala/Tamil names | **Covers every CSV export in the spec with no new machinery** |
 | Excel export | [app/(main)/departure-groups/xlsx.ts](app/(main)/departure-groups/xlsx.ts) — hand-rolled, dependency-free `.xlsx` writer, client-only | **Covers "Excel export" with no new dependency.** Single sheet of string cells — enough for a report table. See D6 |
 | PDF | **Nothing.** No dependency; the only precedent is `window.print()` in [guide-operations-tab.tsx:127](app/(main)/departure-groups/[groupId]/components/tabs/guide-operations-tab.tsx:127) | PDF is a scope decision, not a line of work. See D6 |
@@ -93,14 +93,14 @@ chart palette.** New work is composition only.
 
 | Spec element | Existing component |
 |---|---|
-| `Home > Reports` + title + subtitle + header actions | [components/page-header.tsx](components/page-header.tsx) |
+| `Home > Reports` + title + subtitle + header actions | [components/shared/page-header.tsx](components/shared/page-header.tsx) |
 | Seven category tabs | [components/animate-ui/components/animate/tabs.tsx](components/animate-ui/components/animate/tabs.tsx) with `className="flex-wrap h-auto"`, as `finance-workspace.tsx` |
 | Six global filter chips (Period, Compare With, Branch, Journey, Package, Departure Group) | [components/data-table/filter-select.tsx](components/data-table/filter-select.tsx) — `FilterSelect`, `ALL_FILTER_VALUE`. **Six chips in one `flex flex-wrap gap-2` row, exactly the `pilgrims-list.tsx` filter row** |
 | Custom date range for `Period: Custom` | [components/ui/calendar.tsx](components/ui/calendar.tsx) + [popover.tsx](components/ui/popover.tsx) — the pattern in `record-payment-dialog.tsx` |
 | Executive summary tiles (6) | [components/data-table/kpi-card.tsx](components/data-table/kpi-card.tsx) — `KpiCard`, `KpiRow`. `desc` carries the `+14% vs previous period` delta. **`KpiRow` is a 4-column grid — six tiles wrap 4+2; do not change the grid** (F13) |
 | Every report table | [components/data-table/data-table.tsx](components/data-table/data-table.tsx) — search, pagination, `resetPageToken`, `aria-sort` |
 | Sortable headers | [components/data-table/sortable-header.tsx](components/data-table/sortable-header.tsx) |
-| Report-library cards inside a category tab | [components/ui/card.tsx](components/ui/card.tsx) + [section-heading.tsx](components/section-heading.tsx) |
+| Report-library cards inside a category tab | [components/ui/card.tsx](components/ui/card.tsx) + [section-heading.tsx](components/shared/section-heading.tsx) |
 | Revenue / collections trend, funnel bars | `ChartContainer` + `AreaChart` / `BarChart` / `LineChart`, config colours `var(--primary)` / `var(--accent)` only |
 | Risk, status, conversion badges | [components/ui/tone-badge.tsx](components/ui/tone-badge.tsx) — `ToneBadge`, `ProgressBar`, `PersonChip`, `EmptyState`, `PermissionDenied` |
 | Colour vocabulary | [lib/ui/tone.ts](lib/ui/tone.ts) — `Tone`, `TONE_CLASS`, `TONE_BAR`, `percentTone()`. **Every report status maps onto existing tones; no new palette** |
@@ -144,14 +144,14 @@ The spec's funnel asks for three things per stage: **count**, **stage-to-stage c
 **average time spent in stage**.
 
 `leads.stage` is a single mutable column. `changeLeadStageInStore()`
-([leads.ts:607](lib/data/leads.ts:607)) writes the new stage and pushes a `lead_activity` row whose
+([leads.ts:607](lib/data/leads/leads.ts:607)) writes the new stage and pushes a `lead_activity` row whose
 only record of the transition is an English sentence:
 
 ```ts
 `Stage moved from ${previous.replace(/_/g, " ").toLowerCase()} to ${input.stage...}`
 ```
 
-`pushActivity()` ([leads.ts:389](lib/data/leads.ts:389)) does **not** persist the `metadata` jsonb
+`pushActivity()` ([leads.ts:389](lib/data/leads/leads.ts:389)) does **not** persist the `metadata` jsonb
 column the table offers — it is dropped on the floor.
 
 So today:
@@ -208,7 +208,7 @@ The profitability reports (#7, and the group-profitability report) need `Revenue
 
 | Candidate cost source | What it is | Problem |
 |---|---|---|
-| `packages.finance_estimate` jsonb | Seven per-pilgrim planning estimates (flight, accommodation, transport, visa/insurance, catering, guide/ops, contingency) | An **estimate on the live template**. `copyPackageSnapshot()` ([departure-groups-copy.ts:324](lib/data/departure-groups-copy.ts:324)) copies pricing, schedule, itinerary, inclusions, accommodation standards and transport requirements — **not the finance estimate**. So a template repriced today silently rewrites last season's margin |
+| `packages.finance_estimate` jsonb | Seven per-pilgrim planning estimates (flight, accommodation, transport, visa/insurance, catering, guide/ops, contingency) | An **estimate on the live template**. `copyPackageSnapshot()` ([departure-groups-copy.ts:324](lib/data/departure-groups/departure-groups-copy.ts:324)) copies pricing, schedule, itinerary, inclusions, accommodation standards and transport requirements — **not the finance estimate**. So a template repriced today silently rewrites last season's margin |
 | `supplier_commitments.amount` | What suppliers actually charge, per group | **Multi-currency** (`SAR·LKR·USD·AED`), and only exists where someone created a commitment |
 | `departure_group_accommodations.internal_cost` + `departure_group_transports.internal_cost` | What `departure_group_payment_summaries.supplier_payables_due` sums | Two service kinds out of thirteen, ignores what is paid. Already flagged as wrong by the finance plan (F7) |
 
@@ -306,7 +306,7 @@ harmless: `count(bookings)`, `sum(total_booking_value)` and any conversion-rate 
 change. Reports must filter `booking_status <> 'CANCELLED'` at every aggregate, and say so in a
 comment pointing at this finding.
 
-Related: `loadFinancePayments()` ([finance-repository.ts:111](lib/data/finance-repository.ts:111))
+Related: `loadFinancePayments()` ([finance-repository.ts:111](lib/data/finance/finance-repository.ts:111))
 takes `limit = 500`. A report that reused it for a revenue trend would **silently truncate** to the
 500 most recent payments. Reports must not reuse the module loaders that carry display limits.
 
@@ -393,11 +393,11 @@ New server-only / shared modules:
 lib/types/reports.ts          Flat, JSON-safe aggregate row types + ReportFilters + Comparison
 lib/access/reports-access.ts  ReportsCapabilities, capabilitiesForReports, visibleReportTabs,
                               visibleReportIds  ← the spec's role table, encoded once
-lib/data/reports-repository.ts "server-only". Every aggregate query. The only Supabase caller
-lib/data/reports.ts           Client-safe pure derivations: deltas, funnel maths, tones,
+lib/data/reports/reports-repository.ts "server-only". Every aggregate query. The only Supabase caller
+lib/data/reports/reports.ts           Client-safe pure derivations: deltas, funnel maths, tones,
                               readiness/margin rollups, custom-report shaping
-lib/data/reports-copy.ts      REPORT_REGISTRY + every label, threshold, bucket and taxonomy
-lib/data/reports-period.ts    Period resolution + comparison windows (the F5 answer)
+lib/data/reports/reports-copy.ts      REPORT_REGISTRY + every label, threshold, bucket and taxonomy
+lib/data/reports/reports-period.ts    Period resolution + comparison windows (the F5 answer)
 lib/validations/reports.ts    zod: filters, custom report definition, saved report, schedule
 ```
 
@@ -454,7 +454,7 @@ Message parsing is a one-time migration concern and is acceptable **only** becau
 guarantees the terminal state is right regardless. `REPORTS_COPY.FUNNEL_HISTORY_BACKFILLED_AT`
 records the cutover, and the funnel report shows a footnote for windows that start before it.
 
-Also amended: [lib/data/leads.ts:607](lib/data/leads.ts:607) `changeLeadStageInStore()` and
+Also amended: [lib/data/leads/leads.ts:607](lib/data/leads/leads.ts:607) `changeLeadStageInStore()` and
 `markLeadBookedInStore()` push a `lead_stage_events` row alongside the existing activity sentence,
 and `pushActivity()` gains the `metadata` argument it already has a column for. **This is the only
 change this module makes to another module's mutators.**
@@ -505,7 +505,7 @@ filters are `.eq()` calls in the repository, not client-side array work.
 
 Per-category readiness in `report_group_facts` is computed with `filter (where category = …)`
 aggregates over `departure_group_readiness_items`, mirroring `buildReadinessMatrixRows()`
-([operations.ts:204](lib/data/operations.ts:204)) column for column. **If the two ever disagree,
+([operations.ts:204](lib/data/operations/operations.ts:204)) column for column. **If the two ever disagree,
 the TypeScript function wins** and the view is corrected — that is stated in a `comment on view`,
 exactly as `departure_group_payment_summaries` documents its lockstep with `buildPaymentSummary()`.
 
@@ -569,10 +569,10 @@ No storage bucket. No new enum types. No changes to any existing table except th
 
 | File | Responsibility |
 |---|---|
-| `lib/data/reports-repository.ts` | `"server-only"`. `loadReportsSnapshot(db, can, filters, comparison)` plus one loader per view. **Every loader takes `ReportFilters` and applies them as `.eq()`/`.gte()`/`.lt()` — never post-filters in JS** (F15). Strips supplier cost, margin and internal notes per capability before rows leave the server, the same posture `finance-repository.ts` documents. **Never imports another module's repository** |
-| `lib/data/reports-period.ts` | `resolvePeriod(period, customRange, nowIso) → { fromIso, toIso, label }` and `resolveComparison(period, mode) → { fromIso, toIso, label } \| null`. Periods: `Today · This Week · This Month · This Quarter · This Year · Last Month · Last Quarter · Custom`. Comparison modes: `Previous Period · Same Period Last Year · None`. **One file owns every date boundary in the module** (D2) |
-| `lib/data/reports.ts` | Client-safe pure functions over flat fact rows: `computeExecutiveSummary()`, `buildRevenueTrend(buckets)`, `buildGroupHealth()`, `buildFunnel()`, `buildSourcePerformance()`, `buildTeamPerformance()`, `buildLostReasons()`, `buildAgingBuckets()`, `buildPackageProfitability()`, `buildReadinessMatrix()` (delegating to `operations.ts`), `buildCapacityRows()`, `buildComplianceRows()`, `buildSupplierPerformance()`, `buildTaskMatrix()`, `runCustomReport(definition, facts)`, plus `delta(current, previous)` and the tone helpers. Importable from Client Components |
-| `lib/data/reports-copy.ts` | **`REPORT_REGISTRY`** (§3.5) plus every label, threshold and taxonomy: `AGING_BUCKETS`, `PASSPORT_MIN_MONTHS = 6`, `PERIOD_TREND_DAYS = 7`, `SUPPLIER_ON_TIME_DAYS`, `AT_RISK_READINESS_BELOW = 85`, `COLLECTION_RATE_TARGET`, `MARGIN_TARGET`, `FUNNEL_STAGE_ORDER`, `LOST_REASON_LABELS`, `SOURCE_LABELS`, `FUNNEL_HISTORY_BACKFILLED_AT`. **Nothing else hardcodes one of these** |
+| `lib/data/reports/reports-repository.ts` | `"server-only"`. `loadReportsSnapshot(db, can, filters, comparison)` plus one loader per view. **Every loader takes `ReportFilters` and applies them as `.eq()`/`.gte()`/`.lt()` — never post-filters in JS** (F15). Strips supplier cost, margin and internal notes per capability before rows leave the server, the same posture `finance-repository.ts` documents. **Never imports another module's repository** |
+| `lib/data/reports/reports-period.ts` | `resolvePeriod(period, customRange, nowIso) → { fromIso, toIso, label }` and `resolveComparison(period, mode) → { fromIso, toIso, label } \| null`. Periods: `Today · This Week · This Month · This Quarter · This Year · Last Month · Last Quarter · Custom`. Comparison modes: `Previous Period · Same Period Last Year · None`. **One file owns every date boundary in the module** (D2) |
+| `lib/data/reports/reports.ts` | Client-safe pure functions over flat fact rows: `computeExecutiveSummary()`, `buildRevenueTrend(buckets)`, `buildGroupHealth()`, `buildFunnel()`, `buildSourcePerformance()`, `buildTeamPerformance()`, `buildLostReasons()`, `buildAgingBuckets()`, `buildPackageProfitability()`, `buildReadinessMatrix()` (delegating to `operations.ts`), `buildCapacityRows()`, `buildComplianceRows()`, `buildSupplierPerformance()`, `buildTaskMatrix()`, `runCustomReport(definition, facts)`, plus `delta(current, previous)` and the tone helpers. Importable from Client Components |
+| `lib/data/reports/reports-copy.ts` | **`REPORT_REGISTRY`** (§3.5) plus every label, threshold and taxonomy: `AGING_BUCKETS`, `PASSPORT_MIN_MONTHS = 6`, `PERIOD_TREND_DAYS = 7`, `SUPPLIER_ON_TIME_DAYS`, `AT_RISK_READINESS_BELOW = 85`, `COLLECTION_RATE_TARGET`, `MARGIN_TARGET`, `FUNNEL_STAGE_ORDER`, `LOST_REASON_LABELS`, `SOURCE_LABELS`, `FUNNEL_HISTORY_BACKFILLED_AT`. **Nothing else hardcodes one of these** |
 | `lib/access/reports-access.ts` | `ReportsCapabilities` + `capabilitiesForReports(role)` + `visibleReportTabs(role)` + `visibleReportIds(role)` — the spec's role table, encoded once (§3.4) |
 | `lib/validations/reports.ts` | `reportFiltersSchema` (also used to parse `searchParams`), `customReportSchema`, `saveReportSchema`, `scheduleReportSchema`, `toReportFieldErrors` |
 
@@ -635,7 +635,7 @@ Encoding the spec's table exactly:
 Plus `visibleReportIds(role)` returning the subset of the registry a role may open. A role without
 `viewCostAndMargin` has cost and margin fields **nulled in the repository**, not merely hidden —
 the posture [operations-access.ts:8](lib/access/operations-access.ts:8) and
-[finance-repository.ts:66](lib/data/finance-repository.ts:66) both document.
+[finance-repository.ts:66](lib/data/finance/finance-repository.ts:66) both document.
 
 `page.tsx` `notFound()`s for `viewModule: false`; no role currently has it false, since every role
 has at least one report.
@@ -689,10 +689,10 @@ The eight V1 reports the spec names carry `v1: true`:
 
 Exactly two, both small:
 
-1. [lib/data/leads.ts](lib/data/leads.ts) — `changeLeadStageInStore()` and
+1. [lib/data/leads/leads.ts](lib/data/leads/leads.ts) — `changeLeadStageInStore()` and
    `markLeadBookedInStore()` append a `lead_stage_events` row; `pushActivity()` accepts and
    persists `metadata`. Covered by the leads store's existing diff-persist path
-   ([leads-repository.ts:206](lib/data/leads-repository.ts:206)), so no new write path is created.
+   ([leads-repository.ts:206](lib/data/leads/leads-repository.ts:206)), so no new write path is created.
 2. [app/(main)/departure-groups/[groupId]/page.tsx](app/(main)/departure-groups/[groupId]/page.tsx)
    — after the readiness recompute, upsert today's `group_readiness_snapshots` row (§3.2 B). One
    idempotent call, failure swallowed, never blocking the page.

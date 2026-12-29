@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import { capabilitiesForInbox } from "@/lib/access/inbox-access";
 import { CONTENT_VAULT_BUCKET, stageVaultFileForConversation } from "@/lib/content/vault-storage";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createVaultDocument, deleteVaultDocument } from "@/lib/data/vault-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createVaultDocument, deleteVaultDocument } from "@/lib/data/documents/vault-repository";
 import { loadInboxMediaContext } from "@/lib/inbox/media/context";
 import { INBOX_ATTACHMENT_BUCKET } from "@/lib/inbox/media/handlers";
 import { createInboxMediaVaultSaver } from "@/lib/inbox/media/media-to-vault";
@@ -13,7 +13,7 @@ import type { MediaRoutingKind } from "@/lib/inbox/media/routing";
 import { requireUser } from "@/lib/dal";
 import type { StagedAttachmentRef } from "@/lib/inbox/attachments/staff-attachment";
 import { saveInboxMediaToVaultSchema, stageVaultDocumentInputSchema } from "@/lib/validations/vault";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type StageVaultDocumentResult =
   | { ok: true; ref: StagedAttachmentRef; fileName: string; fileSizeBytes: number }

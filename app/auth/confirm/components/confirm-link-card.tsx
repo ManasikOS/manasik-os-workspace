@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 import { confirmAuthLinkAction } from "@/app/(auth)/actions";
 

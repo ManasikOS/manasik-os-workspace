@@ -7,7 +7,7 @@ Audit date: 2026-10-06. Branch: `UI-update`.
 Fix the security, authorisation, input-validation and robustness flaws found in
 a review of the Departure Groups module: the list page, the group detail page
 and its tabs, the booking detail routes, the ID-card route, the server actions
-in `app/(main)/departure-groups/**`, the data layer in `lib/data/departure-groups*.ts`,
+in `app/(main)/departure-groups/**`, the data layer in `lib/data/departure-groups/departure-groups*.ts`,
 access rules in `lib/access/departure-groups-access.ts`, the Zod schemas in
 `lib/validations/departure-groups.ts`, and the supporting migrations and cron routes.
 
@@ -277,7 +277,7 @@ imports to a background job; add a per-user rate limit.
 
 ### SEC-10 — P2: tenant filtering depends only on RLS; admin-client paths have no second filter
 
-**Where:** `lib/data/departure-groups*.ts` (`agency_id` appears in about 27 places across the
+**Where:** `lib/data/departure-groups/departure-groups*.ts` (`agency_id` appears in about 27 places across the
 data files, mostly on inserts); `mutate(..., { client })` accepts an admin client for the
 WhatsApp agent and cron; `release-seat-holds` runs with `agencyId: null`.
 
@@ -331,7 +331,7 @@ erase action; log document access; mask phone numbers in activity text.
 
 ### SEC-13 — P3: maintainability issues that raise the cost of fixing the above
 
-- `actions.ts` is 3,297 lines with about 75 actions; `lib/data/departure-groups.ts` is 4,423
+- `actions.ts` is 3,297 lines with about 75 actions; `lib/data/departure-groups/departure-groups.ts` is 4,423
   lines; several dialogs and sheets exceed 1,400 lines
   (`create-departure-group-sheet.tsx`, `add-edit-flight-dialog.tsx`, `request-deviation-dialog.tsx`).
   The repeated "requireUser → role → capability → parse → mutate → revalidate" block is
@@ -429,7 +429,7 @@ Open one PR per numbered step, per the repo's slice rule.
 
 ## Status
 
-In progress. **SEC-01 fixed (2026-10-06):** `lib/data/departure-groups-booking-terms.ts`
+In progress. **SEC-01 fixed (2026-10-06):** `lib/data/departure-groups/departure-groups-booking-terms.ts`
 (pure check, 10 Vitest cases) is enforced in `createGroupBookingAction` and per row in
 `importGroupPilgrimsAction`; the Add Booking sheet no longer offers Marketing/Operations a
 confirmed status or a paid amount. Rules: without `recordPayments` the caller can't send
@@ -443,7 +443,7 @@ Marketing, CEO, Visa, Guide) in `departure-groups-access.ts` and `module-capabil
 Cancel menu items and the dialog in the pilgrims tab and booking detail view now use the new
 capability. Not yet run in a browser. Still open under SEC-02: contact edit, payer and relationship
 actions still need only `addBookings`, which I judged lower risk. **SEC-03 fixed in code (2026-10-06):** rather than add a check to ~75 actions, the rule is enforced
-at the one chokepoint every group write passes through, `mutate()` in `lib/data/departure-groups.ts`
+at the one chokepoint every group write passes through, `mutate()` in `lib/data/departure-groups/departure-groups.ts`
 (`refuseUnscopedGroups`, using the new pure `canRoleActOnGroup` in `departure-groups-access.ts`).
 For a signed-in person's write (not the agent or cron, which pass their own client/actor): a Guide may
 only write to groups they are assigned to, and Marketing only to groups on sale (SELLING, LIMITED_AVAILABILITY,
@@ -452,7 +452,7 @@ WAITLIST), matching the pages. RLS stays as the second layer. Tests: `departure-
 two-account guide check (VERIFY); the agent/cron/proposal-executor paths are not scoped here (their callers
 scope them, see SEC-10); read-side group-id endpoints for roles that can open documents/tickets are SEC-05.
 **SEC-04 done in code (2026-10-06):** new `getCurrentDepartureCapabilities()` in
-`lib/data/departure-groups.ts` merges the saved `role_permissions` row for `departure_groups` over the base
+`lib/data/departure-groups/departure-groups.ts` merges the saved `role_permissions` row for `departure_groups` over the base
 role's set (via `loadDynamicCapabilities`, one lookup per request). All server checks in `actions.ts`,
 `document-storage.ts`, `analysis-actions.ts`, the data layer's cost/activity redaction, the list, group,
 booking-detail (both routes) and ID-card pages now use it. The UI reads the same value through a new
@@ -465,9 +465,9 @@ design. No unit test covers the merge itself (it is the shared, already-used `lo
 has not been tried in a browser with a real custom role. **SEC-05 done in code (2026-10-06), migration not yet applied:**
 - Path binding: `submitPilgrimDocumentInStore`, `uploadPilgrimVisaInStore` and `recordTicketUploadInStore`
   refuse a `filePath` that is not directly inside `<agency>/<group>/<pilgrim>/` (`refuseFileOutsidePilgrimFolder`,
-  `lib/data/departure-groups-upload-guard.ts`), so every caller (departure groups, documents, pilgrims modules) is covered.
+  `lib/data/departure-groups/departure-groups-upload-guard.ts`), so every caller (departure groups, documents, pilgrims modules) is covered.
 - Real bytes: `submitGroupPilgrimDocument`, `uploadGroupPilgrimVisa` and `uploadGroupPilgrimTicket` first download the
-  stored object and check size and magic bytes against the type its key claims (`lib/data/departure-groups-uploads.ts`).
+  stored object and check size and magic bytes against the type its key claims (`lib/data/departure-groups/departure-groups-uploads.ts`).
   A rejected file is refused but not deleted from storage.
 - No overwrite: upload URLs use `upsert: false` and a unique file name per upload; a re-upload goes through submit,
   which already resets the document to SUBMITTED and clears verification. Old files are left in storage (orphaned).
@@ -570,7 +570,7 @@ running), so nothing below has executed SQL. What exists:
 **SEC-12 partly done (2026-10-06); the rest is blocked on decisions that are not mine to make.**
 Done: the parts of SEC-12 that need no policy.
 - Access audit for traveller files: delivered under SEC-05 (`departure_group_document_access_log`).
-- Phone numbers no longer written in full into the permanent activity trail: `maskPhoneNumber()` (`lib/data/departure-groups-privacy.ts`,
+- Phone numbers no longer written in full into the permanent activity trail: `maskPhoneNumber()` (`lib/data/departure-groups/departure-groups-privacy.ts`,
   4 tests) is applied to the reminder entry and to the booking-contact-update entry (message and before/after values, keeping the last
   three digits). The booking row still holds the real number. Existing trail rows keep the numbers already written to them.
 - The AI vendor setting already exists: `OPENROUTER_DATA_POLICY=deny|zdr` (`lib/ai/openrouter-privacy.ts`), unset by default.
@@ -582,7 +582,7 @@ passport numbers must be encrypted at rest (SEC-12 item 3), and the AI provider 
 (item 4) - both still open, neither built.
 
 **Built, not verified against a database (2026-10-06):**
-- `lib/data/departure-groups-erasure.ts` (13 tests): the rules and the erase itself. Request: allowed only once the trip has ended or the
+- `lib/data/departure-groups/departure-groups-erasure.ts` (13 tests): the rules and the erase itself. Request: allowed only once the trip has ended or the
   group/booking was cancelled. Retention: only 24+ months after return, and not while the booking owes money or a refund is pending.
   Cleared on the traveller: phone, passport number/expiry/country, date of birth, visa number and note, visa/ticket file paths, the
   AI-extracted text and issues, emergency contact; on each document record: file path, name, size, notes. Kept: name, document status,
@@ -596,7 +596,7 @@ passport numbers must be encrypted at rest (SEC-12 item 3), and the AI provider 
   "Erase Sensitive Details" item on each traveller's menu in the Pilgrims & Bookings tab, with a type-ERASE confirmation dialog.
 - Migration `20270117090000_traveller_sensitive_data_erasure.sql`: `departure_group_pilgrims.sensitive_data_erased_at` + a partial index.
   **Apply it before deploying this code**, or the sweep's query fails.
-- Retention sweep: `/api/cron/traveller-data-retention` (`lib/data/traveller-data-retention.ts`), 50 travellers per agency per run.
+- Retention sweep: `/api/cron/traveller-data-retention` (`lib/data/pilgrims/traveller-data-retention.ts`), 50 travellers per agency per run.
   **Safe by default:** it only reports what it WOULD erase unless `TRAVELLER_RETENTION_LIVE=true`, and `?dryRun=1` forces a dry run. It is
   deliberately NOT scheduled (listed as unscheduled in `invoke-cron-route-allow-list.test.ts`); schedule it with a new migration only
   after a person has read the dry-run numbers.
@@ -606,7 +606,7 @@ passport numbers must be encrypted at rest (SEC-12 item 3), and the AI provider 
 - Not tested: the wrapper, the action, the sweep and the storage deletion (they need a database and a bucket); nothing run in a browser.
   The schema fingerprint test still fails (3 new migrations); regenerate it.
 **SEC-13 partly done (2026-10-06).** Done:
-- `runDepartureAction()` (`lib/data/departure-action.ts`, 5 tests): runs the sign-in, capability check and Zod validation once, in a fixed order,
+- `runDepartureAction()` (`lib/data/departure-groups/departure-action.ts`, 5 tests): runs the sign-in, capability check and Zod validation once, in a fixed order,
   and hands the handler a parsed payload; group scope still comes from `mutate()`. Four actions moved onto it as the pattern
   (`createGroupTaskAction`, `setPilgrimBaseFareAction`, `setPilgrimRoomTypeAction`, `eraseTravellerDataAction`). **The other ~65 actions still carry
   the hand-written sequence**; move each over when it is next changed, not in one sweep.
@@ -616,7 +616,7 @@ passport numbers must be encrypted at rest (SEC-12 item 3), and the AI provider 
 - One raw database message returned to the browser removed (`listActiveSuppliersAction`); the others were fixed under SEC-05 and SEC-06.
 Not done: splitting the large files (`actions.ts` ~3,300 lines, `departure-groups.ts` ~4,500, the 1,400-1,500-line sheets and dialogs);
 testing the Server Actions themselves end to end (they need a session and a database); the `revalidatePath` coverage audit against the installed
-Next.js docs (booking route aliases, dashboard and finance consumers); the shared route error boundary (`components/route-error-boundary.tsx`)
+Next.js docs (booking route aliases, dashboard and finance consumers); the shared route error boundary (`components/shared/route-error-boundary.tsx`)
 shows `error.message`, which Next replaces with a generic text for server errors in production but not for errors thrown in the browser. Check
 that in a production build before relying on it.
 The ordered rollout and checks are in [`docs/runbooks/departure-groups-security-rollout.md`](../runbooks/departure-groups-security-rollout.md). **All 13 findings now have a status.** What blocks calling the task done: apply and verify the 3 migrations (SEC-05 access log, SEC-11 atomic v2, SEC-12

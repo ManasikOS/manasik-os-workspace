@@ -28,8 +28,8 @@ import {
   loadFinanceSupplierPayables,
   loadRefundRequests,
   type Db,
-} from "@/lib/data/finance-repository";
-import { listGroupProfitability } from "@/lib/data/profitability-repository";
+} from "@/lib/data/finance/finance-repository";
+import { listGroupProfitability } from "@/lib/data/finance/profitability-repository";
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
 import { buildFinancePeriodPack } from "@/lib/ai/surfaces/finance/pack";
 import { hashObject } from "@/lib/agent/kernel/hash";

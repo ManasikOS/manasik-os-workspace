@@ -14,12 +14,12 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForAiAgent } from "@/lib/access/ai-agent-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import { aiBehaviourSchema, type AiBehaviour } from "@/lib/validations/ai-behaviour";
 import { followupSettingsSchema, type FollowupSettingsInput } from "@/lib/validations/followups";
 import { countBodyVariables } from "@/lib/whatsapp/template-params";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
 import { loadInboxAutonomyEvidence } from "@/lib/inbox/autonomy/evidence";
 import { resolveEntitlements } from "@/lib/billing/entitlements";

@@ -3,7 +3,7 @@
  * Mirrors `app/(main)/documents/utils.ts`.
  */
 
-import { riskBandTone, validityTone, visaStatusTone } from "@/lib/data/visa";
+import { riskBandTone, validityTone, visaStatusTone } from "@/lib/data/visa/visa";
 
 import {
   ALL,

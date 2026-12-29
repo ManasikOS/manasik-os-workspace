@@ -56,7 +56,7 @@ populated.** The backend was built for this; the form was not.
    populated `detail` would be invisible.
 4. **Money and operation are captured separately.** `requestDeviationSchema` accepts
    `chargeId`, and `decideDeviationInStore` already voids the paired charge on a decline
-   ([lib/data/departure-groups-deviations.ts](lib/data/departure-groups-deviations.ts)) — but
+   ([lib/data/departure-groups/departure-groups-deviations.ts](lib/data/departure-groups/departure-groups-deviations.ts)) — but
    the UI never passes one, so the link is always null. A single-room upgrade is two unrelated
    records typed by two hands.
 5. **Operations never sees it.** Nothing on the Flights, Hotels & Rooms, Transport or
@@ -66,7 +66,7 @@ populated.** The backend was built for this; the form was not.
 6. **`agency_service_addons` has zero code references.** The catalogue table was created and
    never wired to anything — no Settings screen, no picker. Every add-on is a hand-typed label.
 7. **Itinerary is invisible in the group UI.** `snapshot.itinerary[]` is loaded
-   ([lib/data/departure-groups.ts:1541](lib/data/departure-groups.ts:1541)) and rendered
+   ([lib/data/departure-groups/departure-groups.ts:1541](lib/data/departure-groups/departure-groups.ts:1541)) and rendered
    nowhere, so there is no list to opt out *of*.
 
 ### 1.2 A validation hole to fix in passing
@@ -232,10 +232,10 @@ Makes the contract real before any form is built against it.
 | --- | --- | --- |
 | 1.1 | `lib/types/departure-groups.ts` | Add the `DeviationDetail` union (§3.1). Add `linkedFlightId`, `linkedAccommodationId`, `linkedTransportId`, `linkedItineraryItemIds` to `DepartureGroupPilgrimDeviationRow`, and `excludedFromGroupFlight` to `DepartureGroupPilgrimRow`. |
 | 1.2 | `lib/validations/departure-groups.ts` | Replace the permissive `z.union` at :1017 with `z.discriminatedUnion("kind", […])` covering all 18 types. Make `requestDeviationSchema` a `z.discriminatedUnion("deviationType", …)` so `deviationType` and `detail.kind` are cross-checked at parse time. Delete `genericDetail`. |
-| 1.3 | `lib/data/departure-groups-deviations.ts` | In `requestDeviationInStore`, resolve the link columns from `detail` (`flightId` → `linked_flight_id`, etc.) and **validate each referenced id belongs to this `departure_group_id`**, returning a friendly error otherwise. |
-| 1.4 | `lib/data/departure-groups-deviations.ts` | New `applyDeviationSideEffectsInStore()` called from `decideDeviationInStore` on approve: `OWN_FLIGHT`/`LAND_ONLY` → set `pilgrim.excluded_from_group_flight` and adjust the flight's `seats_held`; `ROOM_TYPE` → write `pilgrim.room_occupancy_type`. Reversed on cancel. |
+| 1.3 | `lib/data/departure-groups/departure-groups-deviations.ts` | In `requestDeviationInStore`, resolve the link columns from `detail` (`flightId` → `linked_flight_id`, etc.) and **validate each referenced id belongs to this `departure_group_id`**, returning a friendly error otherwise. |
+| 1.4 | `lib/data/departure-groups/departure-groups-deviations.ts` | New `applyDeviationSideEffectsInStore()` called from `decideDeviationInStore` on approve: `OWN_FLIGHT`/`LAND_ONLY` → set `pilgrim.excluded_from_group_flight` and adjust the flight's `seats_held`; `ROOM_TYPE` → write `pilgrim.room_occupancy_type`. Reversed on cancel. |
 | 1.5 | `app/(main)/departure-groups/types.ts` | Widen `PilgrimDeviation.detail` from `Record<string, unknown>` to `DeviationDetail \| Record<string, never>`. Add the linked ids. |
-| 1.6 | `lib/data/departure-groups.ts` (:1455) | Map the new columns into the manifest's `deviations[]`. |
+| 1.6 | `lib/data/departure-groups/departure-groups.ts` (:1455) | Map the new columns into the manifest's `deviations[]`. |
 | 1.7 | `app/(main)/departure-groups/actions.ts` (:2306) | `requestPilgrimDeviationAction` — parse against the new discriminated schema; surface field errors rather than a single string. |
 
 **Acceptance:** `npx tsc --noEmit` clean; a hand-crafted `OWN_FLIGHT` payload carrying a
@@ -256,7 +256,7 @@ The visible deliverable. Replaces the single textarea.
 | 2.5 | `pilgrim-customisation-drawer.tsx` | New `<DeviationDetailView detail={…} />` under each deviation row rendering the structured fields as a definition list, falling back to `summary` when `detail.kind` is absent. |
 | 2.6 | `tabs/pilgrims-bookings-tab.tsx` (:926) | Pass the new props through. The tab already receives `snapshot`; `flights`, `accommodations`, `transports` must be added to `PilgrimsBookingsTabProps` (:108). |
 | 2.7 | `departure-group-detail.tsx` | Forward `detail.flights`, `detail.accommodations`, `detail.transports` to the pilgrims tab. |
-| 2.8 | `lib/data/departure-groups.ts` | Load the `agency_service_addons` catalogue into `DepartureGroupDetail` as `serviceAddons: ServiceAddon[]`. |
+| 2.8 | `lib/data/departure-groups/departure-groups.ts` | Load the `agency_service_addons` catalogue into `DepartureGroupDetail` as `serviceAddons: ServiceAddon[]`. |
 
 **Form contents, concretely:**
 
@@ -305,7 +305,7 @@ Without this, structured capture is a filing cabinet.
 | 4.3 | `tabs/transport-tab.tsx` | Per transport row: pickup-point and private-transfer deviations. |
 | 4.4 | **new** `tabs/itinerary-tab.tsx` (or an Overview card) | The group itinerary finally rendered from `snapshot.itinerary[]`, with opt-out counts per day and per-pilgrim additions. This is the first UI that shows the itinerary at all. |
 | 4.5 | `tabs/overview-tab.tsx` | New blocker: *"N traveller customisations are unarranged and block departure"* → deep-links to the pilgrims tab filtered by `hasCustomisations`. |
-| 4.6 | `lib/data/departure-groups.ts` | Extend the readiness/blocker computation to count `blocks_departure && status not in ('ARRANGED','DECLINED','CANCELLED')`. |
+| 4.6 | `lib/data/departure-groups/departure-groups.ts` | Extend the readiness/blocker computation to count `blocks_departure && status not in ('ARRANGED','DECLINED','CANCELLED')`. |
 
 ---
 
@@ -314,7 +314,7 @@ Without this, structured capture is a filing cabinet.
 | # | File | Change |
 | --- | --- | --- |
 | 5.1 | **new** `app/(main)/management/settings/service-addons/` | CRUD over `agency_service_addons`, mirroring the existing settings pages' structure. |
-| 5.2 | **new** `lib/data/service-addons.ts` | Read/write layer + `listActiveAddons(journeyType)`. |
+| 5.2 | **new** `lib/data/settings/service-addons.ts` | Read/write layer + `listActiveAddons(journeyType)`. |
 | 5.3 | `lib/validations/` | `serviceAddonSchema`. |
 
 ---
@@ -323,7 +323,7 @@ Without this, structured capture is a filing cabinet.
 
 | # | File | Change |
 | --- | --- | --- |
-| 6.1 | `lib/data/departure-groups-copy.ts` | `SERVICE_ADDON` deviations whose addon has `creates_deviation` also seed a readiness item, so somebody is accountable for arranging it. |
+| 6.1 | `lib/data/departure-groups/departure-groups-copy.ts` | `SERVICE_ADDON` deviations whose addon has `creates_deviation` also seed a readiness item, so somebody is accountable for arranging it. |
 | 6.2 | Documents | `DOCUMENT_REQUIREMENT` deviations insert a `source = 'MANUAL'` row into `departure_group_pilgrim_documents` — the column exists for exactly this. |
 | 6.3 | `lib/agent/tools/booking.ts` | Expose read-only deviation lookup to the WhatsApp agent so "what's my hotel?" answers with the traveller's *actual* hotel. |
 | 6.4 | `accommodation-voucher-dialog.tsx`, `flight-itinerary-dialog.tsx` | Per-traveller documents must reflect that traveller's deviations, not the group standard. **Highest-risk correctness item in this plan** — today a customised traveller receives a voucher for a hotel they are not staying in. |
@@ -346,11 +346,11 @@ Without this, structured capture is a filing cabinet.
 ## 6. Files touched — summary
 
 **New (≈12):** the `customisation/` directory (registry + 5 forms + request dialog + detail
-view), one migration, `lib/data/service-addons.ts`, the settings page, the itinerary tab.
+view), one migration, `lib/data/settings/service-addons.ts`, the settings page, the itinerary tab.
 
 **Modified (≈15):** `lib/types/departure-groups.ts`, `lib/validations/departure-groups.ts`,
-`lib/data/departure-groups-deviations.ts`, `lib/data/departure-groups.ts`,
-`lib/data/departure-groups-copy.ts`, `lib/access/departure-groups-access.ts`,
+`lib/data/departure-groups/departure-groups-deviations.ts`, `lib/data/departure-groups/departure-groups.ts`,
+`lib/data/departure-groups/departure-groups-copy.ts`, `lib/access/departure-groups-access.ts`,
 `app/(main)/departure-groups/types.ts`, `actions.ts`, `pilgrim-customisation-drawer.tsx`,
 `tabs/pilgrims-bookings-tab.tsx`, `tabs/flights-tab.tsx`, `tabs/hotels-rooms-tab.tsx`,
 `tabs/transport-tab.tsx`, `tabs/overview-tab.tsx`, `departure-group-detail.tsx`.

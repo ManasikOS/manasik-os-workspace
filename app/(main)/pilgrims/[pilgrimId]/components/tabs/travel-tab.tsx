@@ -9,7 +9,7 @@ import React from "react";
 
 import type { PilgrimProfile } from "../../../types";
 import { FLIGHT_STATUS_LABELS, ROOM_STATUS_LABELS } from "../../../utils";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 export default function TravelTab({ profile }: { profile: PilgrimProfile }) {
   const journey = profile.activeJourneyRaw;

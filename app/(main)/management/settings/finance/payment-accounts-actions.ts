@@ -6,9 +6,9 @@ import { z } from "zod";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { addApprovedPaymentAccount, approvedPaymentAccountInputSchema, setApprovedPaymentAccountActive } from "@/lib/data/agency-payment-accounts-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { addApprovedPaymentAccount, approvedPaymentAccountInputSchema, setApprovedPaymentAccountActive } from "@/lib/data/finance/agency-payment-accounts-repository";
+import { createClient } from "@/lib/supabase/server";
 
 export interface PaymentAccountActionResult {
   ok: boolean;

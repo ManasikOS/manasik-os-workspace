@@ -21,7 +21,7 @@ import {
   buildCollectionsSummary,
   buildPackageProfitability,
   buildReceivablesAging,
-} from "@/lib/data/reports-finance";
+} from "@/lib/data/reports/reports-finance";
 
 import { useReports } from "../../reports-store";
 import {

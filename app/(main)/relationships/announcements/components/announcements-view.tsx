@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -36,7 +36,7 @@ import { KpiCard } from "@/components/data-table/kpi-card";
 import { Plus, Speaker } from "lucide-react";
 
 import { formatDate } from "@/app/(main)/departure-groups/utils";
-import type { GroupPickerOption } from "@/lib/data/bookings-repository";
+import type { GroupPickerOption } from "@/lib/data/operations/bookings-repository";
 import type {
   AnnouncementChannel,
   AnnouncementStatus,

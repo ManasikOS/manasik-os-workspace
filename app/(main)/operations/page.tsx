@@ -5,12 +5,12 @@ import { capabilitiesForOperations } from "@/lib/access/operations-access";
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
 import { capabilitiesForDocuments } from "@/lib/access/documents-access";
 import { capabilitiesForVisa } from "@/lib/access/visa-access";
-import { listAllSupportRequests } from "@/lib/data/support-repository";
-import { listAllRooms } from "@/lib/data/hotels-repository";
-import { buildOperationsSnapshot, getCurrentStaffRole } from "@/lib/data/operations-repository";
-import { loadActiveStaffByRole, loadAssignedGroupIds } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
-import { listUnacknowledgedConversationHandoffs } from "@/lib/data/conversation-handoff-repository";
+import { listAllSupportRequests } from "@/lib/data/operations/support-repository";
+import { listAllRooms } from "@/lib/data/operations/hotels-repository";
+import { buildOperationsSnapshot, getCurrentStaffRole } from "@/lib/data/operations/operations-repository";
+import { loadActiveStaffByRole, loadAssignedGroupIds } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
+import { listUnacknowledgedConversationHandoffs } from "@/lib/data/inbox/conversation-handoff-repository";
 
 import OperationsControlCenter from "./components/operations-control-center";
 import { canViewSupportCases, restrictSupportCasesToGroups } from "./support-cases";
@@ -30,9 +30,9 @@ import { OperationsProvider } from "./operations-store";
  * Unlike Visa and Documents, there is no dedicated database view: the unit
  * of work is `loadStore()` across every group that has not departed, and the
  * snapshot is assembled by reusing `buildBlockers` / `buildSupplierLines` /
- * `scoreReadiness` from `lib/data/departure-groups.ts` so this page can never
+ * `scoreReadiness` from `lib/data/departure-groups/departure-groups.ts` so this page can never
  * disagree with the Departure Group detail page about what counts as a
- * blocker. See `lib/data/operations-repository.ts`.
+ * blocker. See `lib/data/operations/operations-repository.ts`.
  */
 export const dynamic = "force-dynamic";
 

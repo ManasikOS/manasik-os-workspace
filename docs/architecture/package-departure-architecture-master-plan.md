@@ -170,7 +170,7 @@ Ordered by severity. Every one is verifiable in the current tree.
 
 ### F1 — **A real package's content never reaches the group it creates.** *(Critical)*
 
-`lib/data/departure-groups.ts:3173`
+`lib/data/departure-groups/departure-groups.ts:3173`
 
 ```ts
 function resolveTemplate(templateId: string): PackageTemplateDefinition {
@@ -182,7 +182,7 @@ function resolveTemplate(templateId: string): PackageTemplateDefinition {
 ```
 
 `findTemplate` only searches the hardcoded `TEMPLATE_LIBRARY` in
-`lib/data/departure-groups-copy.ts:834`. A package authored in the wizard has a UUID id, is never
+`lib/data/departure-groups/departure-groups-copy.ts:834`. A package authored in the wizard has a UUID id, is never
 in that library, and so **falls through to `TEMPLATE_LIBRARY[0]` — the demo "Standard Umrah"
 fixture**. Only the `id` is swapped in.
 
@@ -190,7 +190,7 @@ The result: every departure group created from a real package is seeded with the
 pricing (`quad_price: 485_000`, hardcoded at `departure-groups-copy.ts:673`), the demo itinerary,
 the demo accommodation standards, the demo transport routes, the demo readiness checklist and the
 demo document requirements. The picker at `listPackageTemplateOptions`
-(`lib/data/departure-groups.ts:1773`) correctly lists the user's real packages — so the UI shows
+(`lib/data/departure-groups/departure-groups.ts:1773`) correctly lists the user's real packages — so the UI shows
 the right name while the copy engine uses the wrong body. This is almost certainly the root of the
 "packages don't really work as templates" symptom.
 
@@ -199,13 +199,13 @@ DB read, which changes `createDepartureGroup`'s shape.
 
 ### F2 — **A departure group has no price of its own.** *(Critical — this is the user's stated core need)*
 
-Price is read only from the frozen snapshot: `lib/data/departure-groups.ts:1694`
+Price is read only from the frozen snapshot: `lib/data/departure-groups/departure-groups.ts:1694`
 (`quadPrice: snapshotRow?.pricing_snapshot.quad_price ?? null`). Downstream, the booking sheet
 (`add-booking-sheet.tsx:138`), the room-preference change dialog
 (`change-room-preference-dialog.tsx:108`) and the manifest (`manifest.ts:204`, `:374`) all price
 from `snapshot.*Price`. `manifest.ts:204` even hardcodes a fallback of `485000`.
 
-`UpdateGroupDetailsInput` (`lib/data/departure-groups-lifecycle.ts:41-59`) has **no price field**.
+`UpdateGroupDetailsInput` (`lib/data/departure-groups/departure-groups-lifecycle.ts:41-59`) has **no price field**.
 The only way to change a price is per-booking, after the fact
 (`departure-groups-bookings.ts:997`). So: two departures of the same package one month apart cannot
 be sold at different prices, which contradicts R1 and is the single most common real-world need.
@@ -223,7 +223,7 @@ Every group therefore starts with an empty Flights tab and zero routing intent.
 
 `default_group_capacity`, `default_group_status`, `group_readiness_checklist`, `min_group_size` are
 persisted, rendered on the package's own `group-defaults-tab.tsx`, and **never read by the
-departure-groups module.** `listPackageTemplateOptions` (`lib/data/departure-groups.ts:1795-1808`)
+departure-groups module.** `listPackageTemplateOptions` (`lib/data/departure-groups/departure-groups.ts:1795-1808`)
 hardcodes instead:
 
 ```ts
@@ -296,7 +296,7 @@ Five phases. Phases 1 and 2 are the ones that fix the reported problem; 3–5 ar
 
 **Goal:** a departure group created from package X is seeded from package X.
 
-**4.1.1 New: `lib/data/packages-template.ts`**
+**4.1.1 New: `lib/data/packages/packages-template.ts`**
 
 ```ts
 export async function loadTemplateDefinition(
@@ -397,12 +397,12 @@ joined today.
 Introduce one accessor and route every price read through it:
 
 ```ts
-// lib/data/departure-groups-money.ts
+// lib/data/departure-groups/departure-groups-money.ts
 export function groupPrice(pricing: GroupPricingRow, snapshot: SnapshotRow): PricingSnapshot
 ```
 
 Then change, in order:
-`lib/data/departure-groups.ts:1694-1700` (the detail read model) →
+`lib/data/departure-groups/departure-groups.ts:1694-1700` (the detail read model) →
 `add-booking-sheet.tsx:138` → `change-room-preference-dialog.tsx:108` →
 `manifest.ts:204,:374` (and **delete the `?? 485000` fallback**) →
 `overview-tab.tsx:395` → `departure-groups-ai.ts:150` → `lib/agent/tools/booking.ts:324`.

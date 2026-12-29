@@ -8,7 +8,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Button } from "@/components/ui/button";
 
-import { buildRevenueTrend, type TrendGranularity } from "@/lib/data/reports";
+import { buildRevenueTrend, type TrendGranularity } from "@/lib/data/reports/reports";
 import type { ReportBookingFact, ReportGroupFact, ReportPaymentFact } from "@/lib/types/reports";
 
 import { formatCurrency, formatExactCurrency } from "../../utils";

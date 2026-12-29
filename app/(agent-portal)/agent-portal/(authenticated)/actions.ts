@@ -4,9 +4,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
-import { getPortalAgentSession } from "@/lib/data/agent-portal-auth";
-import { createAgentSubmission } from "@/lib/data/agent-portal-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getPortalAgentSession } from "@/lib/data/portals/agent-portal-auth";
+import { createAgentSubmission } from "@/lib/data/portals/agent-portal-repository";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

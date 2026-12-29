@@ -5,9 +5,9 @@ vi.mock("server-only", () => ({}));
 // per-connection logic is under test here.
 vi.mock("next/server", () => ({ after: () => undefined, NextResponse: class {} }));
 vi.mock("@/lib/agent/whatsapp/drain", () => ({ processDueJobs: async () => ({ processed: 0, failed: 0 }) }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
-import type { ChannelConnectionRecord } from "@/lib/data/channel-connection-repository";
+import type { ChannelConnectionRecord } from "@/lib/data/whatsapp/channel-connection-repository";
 
 import type { ParsedMessengerEvent } from "./webhook";
 

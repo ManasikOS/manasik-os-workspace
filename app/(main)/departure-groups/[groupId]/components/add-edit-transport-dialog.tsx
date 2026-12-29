@@ -39,7 +39,7 @@ import {
 import type { DepartureGroupTransport } from "../../types";
 import { SUPPLIER_STATUS_LABELS } from "../../utils";
 import { SUPPLIER_TYPES_BY_CONTEXT } from "./supplier-picker-types";
-import { DateTimePicker } from "@/components/date-time-picker";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 
 type SupplierStatus = keyof typeof SUPPLIER_STATUS_LABELS;
 

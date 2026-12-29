@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForOperations } from "@/lib/access/operations-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listAgencyOpenProposals } from "@/lib/data/departure-groups-agent";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listAgencyOpenProposals } from "@/lib/data/departure-groups/departure-groups-agent";
+import { createClient } from "@/lib/supabase/server";
 
 import ApprovalsQueue from "./approvals-queue";
 

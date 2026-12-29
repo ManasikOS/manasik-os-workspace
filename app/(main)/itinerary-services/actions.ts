@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 import { capabilitiesFor } from "@/lib/access/departure-groups-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   createItinerary,
   createItineraryDay,
@@ -25,9 +25,9 @@ import {
   type ItineraryCity,
   type VoucherStatus,
   type VoucherWithPilgrim,
-} from "@/lib/data/itinerary-repository";
+} from "@/lib/data/operations/itinerary-repository";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

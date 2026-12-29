@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForSuppliers } from "@/lib/access/suppliers-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   addSupplierNote,
   attachCommitmentEvidence,
@@ -20,7 +20,7 @@ import {
   upsertSupplierService,
   type GroupLinkableEntity,
   type SupplierActor,
-} from "@/lib/data/suppliers-repository";
+} from "@/lib/data/suppliers/suppliers-repository";
 import { requireUser } from "@/lib/dal";
 import {
   addSupplierNoteSchema,
@@ -36,7 +36,7 @@ import {
   upsertContactSchema,
   upsertSupplierServiceSchema,
 } from "@/lib/validations/suppliers";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export interface SupplierActionResult {
   ok: boolean;

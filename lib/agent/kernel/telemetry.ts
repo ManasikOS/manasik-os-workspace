@@ -30,7 +30,7 @@ import "server-only";
 
 import type { BetaRunnableTool } from "@anthropic-ai/sdk/lib/tools/BetaRunnableTool";
 
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 // Moved to lib/ai/trust/redaction.ts in Phase 0 (P0.3) so every surface's
 // Context Pack, not just this agent's tool results, gets the same
 // backstop. Re-exported here so nothing importing `FORBIDDEN_KEYS` from

@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
-import { colomboDayDiff, type CreateLeadInput } from "@/lib/data/leads";
+import { colomboDayDiff, type CreateLeadInput } from "@/lib/data/leads/leads";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,

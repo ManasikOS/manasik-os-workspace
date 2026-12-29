@@ -2,7 +2,7 @@ import "server-only";
 
 import { assertSendMatchesAdapter, getChannelAdapterForAgency } from "@/lib/inbox/simulator/adapter-for-agency";
 import type { ChannelProvider } from "@/lib/inbox/contracts";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { recordAutomatedSendDecision, type AutomatedReplySource } from "@/lib/inbox/autonomy/runtime";
 import { authorizeProviderSend, type ProviderSendAuthor } from "@/lib/inbox/outbound/authorize-provider-send";
 import { outboundGateText } from "@/lib/inbox/risk/outbound-gate-text";

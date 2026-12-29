@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import {
   capabilitiesForSettings,
   visibleSettingsSections,
 } from "@/lib/access/settings-access";
 import { capabilitiesForSetup } from "@/lib/access/setup-access";
 import { Button } from "@/components/ui/button";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 
 import { SettingsNav } from "./components/settings-nav";
 import { Card } from "@/components/ui/card";

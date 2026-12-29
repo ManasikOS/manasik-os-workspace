@@ -5,7 +5,7 @@ import {
   getCurrentStaffRole,
   listGroupBranches,
   listPackageTemplateOptions,
-} from "@/lib/data/departure-groups";
+} from "@/lib/data/departure-groups/departure-groups";
 
 import GroupEditorScreen from "../components/group-editor/group-editor-screen";
 

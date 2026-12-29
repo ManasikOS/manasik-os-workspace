@@ -33,10 +33,10 @@
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { recordConnectionEvent, listActiveIntegrations } from "@/lib/data/whatsapp-connection-repository";
+import { recordConnectionEvent, listActiveIntegrations } from "@/lib/data/whatsapp/whatsapp-connection-repository";
 import { classifyWhatsAppError, debugToken, listPhoneNumbers, listSubscribedApps } from "@/lib/whatsapp/client";
 import { readWhatsAppToken } from "@/lib/whatsapp/vault";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { WhatsAppIntegrationRow } from "@/lib/types/whatsapp";
 
 const CRON_SECRET = process.env.CRON_SECRET;

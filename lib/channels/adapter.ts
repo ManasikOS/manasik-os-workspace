@@ -10,7 +10,7 @@
  */
 
 import type { QuickReply } from "@/lib/agent/whatsapp/quick-replies";
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import type { ChannelProfile } from "@/lib/channels/profile";
 import type { ChannelProvider } from "@/lib/inbox/contracts";
 

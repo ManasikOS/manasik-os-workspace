@@ -13,7 +13,7 @@ const redirects: Array<{ provider: string; status: string; message: string; lega
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, delete: () => undefined, set: () => undefined }) }));
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "user-1" }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ agencyId: "agency-1" }) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ agencyId: "agency-1" }) }));
 vi.mock("@/lib/channels/pending-token-cookie", () => ({ sealPendingRef: () => "sealed" }));
 vi.mock("@/lib/site-url", () => ({ getSiteUrl: async () => "https://app.example.test" }));
 vi.mock("@/lib/setup/setup-return-server", () => ({

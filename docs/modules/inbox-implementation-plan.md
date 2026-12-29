@@ -113,7 +113,7 @@ lib/inbox/
   workflows/
   realtime/
   observability/
-lib/data/inbox-repository.ts
+lib/data/inbox/inbox-repository.ts
 ```
 
 ### Tasks

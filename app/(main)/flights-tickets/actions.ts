@@ -8,10 +8,10 @@ import {
   assignPassengerToFlight,
   removePassengerFromFlight,
   updateFlightBaggageRules,
-} from "@/lib/data/flights-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/operations/flights-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

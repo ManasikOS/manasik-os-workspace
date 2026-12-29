@@ -52,7 +52,7 @@ import {
   formatDate,
   formatDateTime,
 } from "../../utils";
-import { DatePicker } from "@/components/date-time-picker";
+import { DatePicker } from "@/components/shared/date-time-picker";
 
 interface ReadinessItemDrawerProps {
   item: DepartureGroupReadinessItem | null;

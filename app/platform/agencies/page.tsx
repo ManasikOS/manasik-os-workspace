@@ -4,7 +4,7 @@ import { Building2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToneBadge, EmptyState } from "@/components/ui/tone-badge";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import type { Tone } from "@/lib/ui/tone";
 
 import { loadOperatorSetupSources } from "@/lib/setup/operator-setup-loader";

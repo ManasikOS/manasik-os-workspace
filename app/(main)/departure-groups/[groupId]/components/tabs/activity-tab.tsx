@@ -1,6 +1,6 @@
 "use client";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,7 +22,7 @@ interface ActivityTabProps {
 
 /**
  * How many rows `getDepartureGroupDetail()` hydrates up front
- * (`activityLimit: 200` in lib/data/departure-groups.ts). A first page
+ * (`activityLimit: 200` in lib/data/departure-groups/departure-groups.ts). A first page
  * shorter than this means the group's whole history already fits, so
  * "Load more" has nothing further to fetch.
  */

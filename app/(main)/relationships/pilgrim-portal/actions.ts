@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   invitePilgrimToPortal,
   markPilgrimPortalActivated,
   revokePilgrimPortalAccess,
-} from "@/lib/data/portal-access-repository";
+} from "@/lib/data/portals/portal-access-repository";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

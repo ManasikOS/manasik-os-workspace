@@ -1,7 +1,7 @@
 # Inbox staff guide
 
 For Marketing and Operations staff who work conversations every day, and anyone with view-only Inbox access. The full
-reference is the [Inbox usage guide](../usages/inbox/usage-guide.md); this page is the short version.
+reference is the [Inbox usage guide](../product/inbox/usage-guide.md); this page is the short version.
 
 > **Status:** several features below are merged or built but not yet proven in a live signed-in browser. The
 > [checklist](checklist.md) says which. If something here does not appear for you, your agency may not have it switched on

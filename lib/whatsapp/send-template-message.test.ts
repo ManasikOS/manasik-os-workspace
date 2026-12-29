@@ -9,7 +9,7 @@ const readWhatsAppToken = vi.fn();
 
 vi.mock("@/lib/whatsapp/client", () => ({ sendTemplate: (...args: unknown[]) => sendTemplate(...args), classifyWhatsAppError: () => "UNKNOWN" }));
 vi.mock("@/lib/whatsapp/vault", () => ({ readWhatsAppToken: (...args: unknown[]) => readWhatsAppToken(...args) }));
-vi.mock("@/lib/data/whatsapp-billing-repository", () => ({ checkMarketingSendAllowed: async () => ({ allowed: true }) }));
+vi.mock("@/lib/data/whatsapp/whatsapp-billing-repository", () => ({ checkMarketingSendAllowed: async () => ({ allowed: true }) }));
 vi.mock("@/lib/inbox/outbound/test-agency-send-guard", () => ({
   loadAgencyIsTest: async () => {
     if (flagReadFails) throw new Error("boom");
@@ -17,7 +17,7 @@ vi.mock("@/lib/inbox/outbound/test-agency-send-guard", () => ({
   },
 }));
 
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import { sendApprovedTemplate } from "./send-template-message";
 
 const template = { id: "t-1", name: "welcome", language: "en", category: "UTILITY", components: [{ type: "BODY", text: "Welcome to our agency" }] };

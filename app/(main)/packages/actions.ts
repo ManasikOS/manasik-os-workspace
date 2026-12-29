@@ -7,8 +7,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/dal";
 import { canRoleViewPackage, capabilitiesForPackages } from "@/lib/access/packages-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createClient } from "@/lib/supabase/server";
 
 import { changesToContent, computePackageChanges } from "@/lib/packages/change-diff";
 import type { PackageDeleteImpact } from "@/lib/packages/delete-impact";
@@ -66,7 +66,7 @@ export type ArchivePackageResult =
  * `{ ok: false, code, error }` shape every other write in this module uses.
  * `40001` is this codebase's established convention for "someone else wrote
  * first, retry" (see `concurrencyConflictMessage()` in
- * lib/data/departure-groups-repository.ts) — every other error the RPCs
+ * lib/data/departure-groups/departure-groups-repository.ts) — every other error the RPCs
  * raise already carries a complete, friendly `message`.
  */
 function mapLifecycleRpcError(error: { code?: string; message: string }): {

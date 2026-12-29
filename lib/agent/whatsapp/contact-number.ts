@@ -21,7 +21,7 @@
 
 import { COPILOT_NAME } from "@/lib/agent/identity";
 import type { AgentContext } from "@/lib/agent/whatsapp/context";
-import { normaliseMobile } from "@/lib/data/leads";
+import { normaliseMobile } from "@/lib/data/leads/leads";
 
 export type CaptureContactNumberResult =
   | { ok: false; reason: "NOT_NEEDED" | "INVALID_NUMBER" | "NO_LEAD" }

@@ -19,7 +19,7 @@ import type { StaffRow } from "@/lib/types/leads";
 import OpportunityPreviewCard from "./opportunity-preview-card";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import FormDataLabel from "@/components/ui/form-data-label";
 
 interface LeadReviewSummaryProps {

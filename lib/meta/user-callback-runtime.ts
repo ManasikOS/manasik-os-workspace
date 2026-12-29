@@ -9,10 +9,10 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { revokeConnectionsForMetaUser, type RevocableConnection } from "@/lib/channels/meta-user-revocation";
 import { deleteChannelToken } from "@/lib/channels/vault";
-import { markConnectionDisconnected } from "@/lib/data/channel-connection-repository";
+import { markConnectionDisconnected } from "@/lib/data/whatsapp/channel-connection-repository";
 import type { UserCallbackDeps, UserCallbackResponse } from "@/lib/meta/user-callbacks";
 import { getSiteUrl } from "@/lib/site-url";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteInboxConversations } from "@/lib/inbox/retention/sweep";
 
 /** The secrets a callback may be signed with: the main app's, plus Instagram's own when it has one. */
