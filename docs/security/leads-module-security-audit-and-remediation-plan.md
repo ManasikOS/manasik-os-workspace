@@ -92,12 +92,12 @@ Each finding lists **Evidence**, **Impact / scenario**, **Fix**, and **Test**.
 **Evidence**
 - `copilot-actions.ts:595` sets status `PENDING_APPROVAL` when a discount is present and the caller lacks `applyUnrestrictedDiscount` (ADMIN only).
 - `actions.ts:620-635` `updateQuoteStatusAction` takes `{ quoteId, status }` and is gated only by `sendQuote` (ADMIN **and MARKETING**).
-- `lib/data/leads.ts:951-986` `updateQuoteStatusInStore` sets `quote.status = input.status` with **no check of the current status, the target status, or who may approve**.
+- `lib/data/leads/leads.ts:951-986` `updateQuoteStatusInStore` sets `quote.status = input.status` with **no check of the current status, the target status, or who may approve**.
 
 **Impact** A MARKETING user saves a discounted quote (lands `PENDING_APPROVAL`), then calls `updateQuoteStatusAction({ quoteId, status: "SENT" })` — or `ACCEPTED` — and the admin-approval control is gone. `discount_approved_by` / `discount_approved_at` columns exist but nothing sets or checks them. `QuoteStatus` is a TypeScript type only; the runtime value is unvalidated.
 
 **Fix**
-1. Define an explicit quote state machine in one pure module (`lib/data/quote-transitions.ts`): `DRAFT → PENDING_APPROVAL → (approve) DRAFT/SENT`, `SENT → VIEWED|ACCEPTED|DECLINED|EXPIRED|CANCELLED|SUPERSEDED`, terminal states have no exits.
+1. Define an explicit quote state machine in one pure module (`lib/data/leads/quote-transitions.ts`): `DRAFT → PENDING_APPROVAL → (approve) DRAFT/SENT`, `SENT → VIEWED|ACCEPTED|DECLINED|EXPIRED|CANCELLED|SUPERSEDED`, terminal states have no exits.
 2. `updateQuoteStatusInStore` rejects any transition not in the table.
 3. Add a separate `approveQuoteDiscountAction`, gated by `applyUnrestrictedDiscount`, that sets `discount_approved_by` (user id) and `discount_approved_at`. `PENDING_APPROVAL → SENT` is **only** reachable through it.
 4. Validate `status` with `z.enum(...)` at the action boundary.
@@ -111,7 +111,7 @@ Each finding lists **Evidence**, **Impact / scenario**, **Fix**, and **Test**.
 
 **Evidence** `20260822090000_rls_hardening.sql:98-125` — for `leads`, `lead_activity`, `lead_notes`, `lead_quotes`, `lead_sources` the write policy is `FOR ALL … USING/WITH CHECK (staff_role_in('ADMIN','MARKETING'))`, later wrapped with `agency_id = current_agency_id()` by `20260824090000_tenancy.sql`. The three Sales-Intelligence tables use `FOR ALL` for any authenticated user in the agency (`20260930090000_leads_sales_intelligence.sql` §E, no role check at all). No later migration narrows these (searched `supabase/migrations`).
 
-**Impact** The browser holds the anon key and the user's JWT (`utils/supabase/client.ts`), so any MARKETING user can issue `DELETE`/`UPDATE` directly against PostgREST:
+**Impact** The browser holds the anon key and the user's JWT (`lib/supabase/client.ts`), so any MARKETING user can issue `DELETE`/`UPDATE` directly against PostgREST:
 - `DELETE FROM leads` — `deleteLead` is an ADMIN-only capability, but the database lets MARKETING do it.
 - `UPDATE/DELETE lead_activity` — the migration comment says "immutable"; it is not. The audit trail can be rewritten or erased.
 - `UPDATE lead_quotes SET total_lkr = …, status = 'ACCEPTED', discount_approved_by = …` — bypasses LD-01 and all quote validation.
@@ -501,7 +501,7 @@ Ordered by risk reduction per unit of effort. Each phase ends with a release gat
 
 | Phase | State | Where |
 |---|---|---|
-| **0** — stop the bleeding | Implemented; unit tests pass. LD-04 (import) was completed in Phase 2. Export became an audited, limited server step in Phase 3. | `lib/data/quote-transitions.ts`, `lib/data/leads-projection.ts`, `app/(main)/leads/actions.ts` |
+| **0** — stop the bleeding | Implemented; unit tests pass. LD-04 (import) was completed in Phase 2. Export became an audited, limited server step in Phase 3. | `lib/data/leads/quote-transitions.ts`, `lib/data/leads/leads-projection.ts`, `app/(main)/leads/actions.ts` |
 | **1** — database enforcement | Written, **not yet run against a database**. | `20270125090000_leads_rls_least_privilege.sql`, `leads_rls_least_privilege.test.sql` |
 | **2** — correctness and integrity | Written; unit tests pass; migration and pgTAP **not yet run against a database**. | `20270201090000_leads_integrity.sql`, `leads_integrity.test.sql`, `app/(main)/leads/actions.ts` |
 | **3** — abuse limits and hardening | Implemented; unit tests pass; migration and pgTAP **not yet run against a database**. Five items deferred (below). | `20270208090000_leads_abuse_limits_and_export_audit.sql`, `leads_abuse_limits.test.sql`, `lead-rate-limits.ts`, `lead-input.ts`, `redact.ts` |

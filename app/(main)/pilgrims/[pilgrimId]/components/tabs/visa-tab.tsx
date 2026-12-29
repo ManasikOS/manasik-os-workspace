@@ -28,7 +28,7 @@ import {
   uploadPilgrimVisaAction,
 } from "../../../actions";
 import { VISA_STATUS_LABELS, VISA_STATUS_TONES } from "../../../utils";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 export default function VisaTab({
   profile,

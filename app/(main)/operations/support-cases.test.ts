@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CrossPilgrimSupportRow } from "@/lib/data/support-repository";
+import type { CrossPilgrimSupportRow } from "@/lib/data/operations/support-repository";
 
 import {
   canViewSupportCases,

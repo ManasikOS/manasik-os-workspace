@@ -2,14 +2,14 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForMarketing } from "@/lib/access/marketing-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   listCampaignAudienceOptions,
   listCampaignDepartureGroupOptions,
   listCampaignPackageOptions,
   listCampaignsWithMetrics,
-} from "@/lib/data/campaigns-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/marketing/campaigns-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import CampaignsListView from "./components/campaigns-list-view";
 

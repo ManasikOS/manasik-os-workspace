@@ -1,7 +1,7 @@
 # Inbox usage review — 5 October 2026
 
 A point-in-time record. It was written while producing the plain-language
-[Everyday User Guide](../usages/inbox/everyday-user-guide.md) and lists what was
+[Everyday User Guide](../product/inbox/everyday-user-guide.md) and lists what was
 found when every Inbox screen was compared with the code.
 
 ## How this was checked
@@ -32,10 +32,10 @@ These are documentation errors, not code defects. The new guide follows the scre
 | D4 | `usage-guide.md` §4.2 and §16.8: right-click **Assign to me** and **Delete** are visual placeholders. | No right-click menu exists in the list any more. | `grep` for `ContextMenu` / `onContextMenu` in `app/inbox/components` returns nothing |
 | D5 | `usage-guide.md` §6.4 says voice notes show **no** transcript; §16 point 3 says they can show one. | Both cannot be true. The panel renders a **Staff only** transcript when the `inbox_voice_transcript` surface is on and a transcript exists. §6.4 is stale. | `conversation-panel.tsx:662-673`, `voice-transcript-panel.tsx` |
 | D6 | `usage-guide.md` §13 and `staff-guide.md`: Marketing and Operations are treated alike for sales work. | **Operations cannot** create leads, select a departure group, create a booking or draft quote, or schedule a follow-up, and does **not** have Copilot. Only **Admin and Marketing** can. | `lib/access/leads-access.ts` (`createLead`, `createQuoteDraft`, `convertToBooking`, `findGroups`, `logContact`, `useCopilot`) |
-| D7 | `usage-guide.md` §6.2 and `finance-evidence-guide.md` read as if any staff member can route a receipt to Finance. | **Copy to Finance** is allowed only for **Admin, CEO and Finance**. Marketing/Operations need `viewLedger`, which they do not have, so they see a "not allowed" note. | `lib/finance/finance-evidence.ts:87-95`, `lib/data/inbox-repository.ts:225-235` |
+| D7 | `usage-guide.md` §6.2 and `finance-evidence-guide.md` read as if any staff member can route a receipt to Finance. | **Copy to Finance** is allowed only for **Admin, CEO and Finance**. Marketing/Operations need `viewLedger`, which they do not have, so they see a "not allowed" note. | `lib/finance/finance-evidence.ts:87-95`, `lib/data/inbox/inbox-repository.ts:225-235` |
 | D8 | `staff-guide.md` shortcut table: `q` "Start a **draft** quote". | `q` only **focuses** the **Create quote** button. It never presses it. | `lib/inbox/shortcut-targets.ts` (`START_QUOTE` branch) |
 | D9 | `usage.md` §3 step 4: "**Draft reply** … grounded suggestion". | The offer card's **Draft reply** is correct, but it disappears (with **Create quote**) when the offer is in "Human review required" mode. | `conversation-offer-card.tsx:182-227`, `lib/inbox/offer-card-mode.ts` |
-| D10 | `usage-guide.md` §4.1 lists Messenger/Instagram "support case" without saying what it is. | There is **no separate support-case record**. The UI and the send check both use an **open review** of one of five kinds: complaint, distressed customer, fraud concern, medical urgency or refund request. | `lib/data/inbox-repository.ts:62`, `app/inbox/actions.ts:2172-2176` |
+| D10 | `usage-guide.md` §4.1 lists Messenger/Instagram "support case" without saying what it is. | There is **no separate support-case record**. The UI and the send check both use an **open review** of one of five kinds: complaint, distressed customer, fraud concern, medical urgency or refund request. | `lib/data/inbox/inbox-repository.ts:62`, `app/inbox/actions.ts:2172-2176` |
 
 ## 2. Possible defects and rough edges found
 
@@ -67,5 +67,5 @@ was documentation only. Each needs a decision from the owner of the module.
 ## 4. Follow-up
 
 - Fix B1 first (it can reassign real customer conversations).
-- Update or retire the stale statements D1–D10 in `docs/usages/inbox/usage-guide.md`, `docs/inbox/usage.md` and `docs/inbox/staff-guide.md`, or point them at the new guide.
+- Update or retire the stale statements D1–D10 in `docs/product/inbox/usage-guide.md`, `docs/inbox/usage.md` and `docs/inbox/staff-guide.md`, or point them at the new guide.
 - A signed-in browser pass against the new guide (the checklist in §21 "Real-life scenarios") would turn the code-only statements into verified ones.

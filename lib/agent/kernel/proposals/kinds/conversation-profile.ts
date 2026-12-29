@@ -59,11 +59,11 @@ export const conversationPilgrimProfileExecutor: ProposalExecutor<ConversationCo
       if (sameNumber) return { ok: false, error: "A traveller profile with this phone number already exists." };
     }
 
-    // References are unique across the whole table, so the count that seeds one is global; a race is absorbed by retrying.
+    // References are unique within an agency; a race for the same number is absorbed by retrying.
     const year = new Date().getFullYear();
     let lastError = "no attempt was made";
     for (let attempt = 1; attempt <= REFERENCE_ATTEMPTS; attempt++) {
-      const { count, error: countError } = await ctx.db.from("pilgrims").select("id", { count: "exact", head: true });
+      const { count, error: countError } = await ctx.db.from("pilgrims").select("id", { count: "exact", head: true }).eq("agency_id", ctx.agencyId);
       if (countError) return { ok: false, error: `Could not read the next reference: ${countError.message}` };
       const { error } = await ctx.db.from("pilgrims").insert({
         agency_id: ctx.agencyId,
@@ -77,7 +77,7 @@ export const conversationPilgrimProfileExecutor: ProposalExecutor<ConversationCo
       });
       if (!error) return { ok: true };
       lastError = error.message;
-      const isReferenceClash = (error as { code?: string }).code === "23505" && error.message.includes("pilgrims_reference_key");
+      const isReferenceClash = (error as { code?: string }).code === "23505" && error.message.includes("pilgrims_reference_agency_unique");
       if (!isReferenceClash) break;
     }
     return { ok: false, error: `Could not create the traveller profile: ${lastError}` };

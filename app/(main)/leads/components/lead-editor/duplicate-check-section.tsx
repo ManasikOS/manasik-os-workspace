@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react";
 
-import type { DuplicateLeadSummary } from "@/lib/data/leads-repository";
+import type { DuplicateLeadSummary } from "@/lib/data/leads/leads-repository";
 import { STAGE_LABELS } from "../../utils";
 import {
   TONE_BADGE_BORDER,

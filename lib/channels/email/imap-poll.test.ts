@@ -210,7 +210,8 @@ describe("pollAgencyMailbox — normal poll", () => {
     expect(result).toMatchObject({ status: "error", processed: 0, skipped: 0, error: "database is down" });
     expect(ingestInboundMessage).toHaveBeenCalledTimes(1);
     const cursorWrites = updates.filter((u) => "sync_cursor" in u.patch);
-    expect(cursorWrites).toEqual([]); // The stored cursor never moved past UID 11.
+    // Only the failure count is recorded; the position stays where it was.
+    expect(cursorWrites.map((u) => JSON.parse(String(u.patch.sync_cursor)).lastUid)).toEqual([10]); // The stored cursor never moved past UID 11.
   });
 
   it("ignores a message with no source bytes but still advances past it", async () => {
@@ -264,5 +265,30 @@ describe("pollAgencyMailbox — attachments", () => {
 
     expect(uploads).toHaveLength(0);
     expect(inserts.filter((i) => i.table === "message_attachments")).toHaveLength(0);
+  });
+});
+
+describe("pollAgencyMailbox — a message that keeps failing", () => {
+  const poll = async (failures: number) => {
+    scenario.messages = [{ uid: 5, source: Buffer.from("x") }];
+    simpleParser.mockResolvedValue({ from: { value: [{ address: "a@example.com", name: "A" }] }, attachments: [] });
+    ingestInboundMessage.mockRejectedValue(new Error("boom"));
+    const sync_cursor = JSON.stringify({ uidValidity: "1", lastUid: 4, failedUid: 5, failures });
+    const fake = fakeDb({ connectionRow, cursorRow: { sync_cursor } });
+    const result = await pollAgencyMailbox(fake.db, "agency-1");
+    const cursors = fake.updates.map((update) => update.patch.sync_cursor).filter(Boolean).map((value) => JSON.parse(String(value)));
+    return { result, cursors };
+  };
+
+  it("counts the failure and stays on the message", async () => {
+    const { result, cursors } = await poll(1);
+    expect(result.status).toBe("error");
+    expect(cursors.at(-1)).toMatchObject({ lastUid: 4, failedUid: 5, failures: 2 });
+  });
+
+  it("moves past it after the last try, so later mail is not blocked", async () => {
+    const { result, cursors } = await poll(29);
+    expect(result).toMatchObject({ status: "polled", skipped: 1 });
+    expect(cursors.at(-1)).toEqual({ uidValidity: "1", lastUid: 5 });
   });
 });

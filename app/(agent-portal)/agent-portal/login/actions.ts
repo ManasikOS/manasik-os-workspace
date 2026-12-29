@@ -2,9 +2,10 @@
 
 import { cookies } from "next/headers";
 
+import { findInvitedAgents } from "@/lib/data/portals/agent-portal-auth";
 import { getSiteUrl } from "@/lib/site-url";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;
@@ -24,20 +25,16 @@ interface ActionResult {
  * access on its own — every RLS policy in
  * 20261030090000_agent_portal_auth.sql requires sales_agents.portal_user_id
  * to already be linked, which only happens for an email that was actually
- * invited (see lib/data/agent-portal-auth.ts's linkPortalAgentIfNeeded).
+ * invited (see lib/data/portals/agent-portal-auth.ts's linkPortalAgentIfNeeded).
  */
 export async function requestAgentPortalMagicLinkAction(email: string): Promise<ActionResult> {
   const trimmed = email.trim().toLowerCase();
   if (!trimmed || !trimmed.includes("@")) return { ok: false, error: "Enter a valid email address." };
 
   const admin = createAdminClient();
-  const { data: agent } = await admin
-    .from("sales_agents")
-    .select("id, status, portal_invited_at")
-    .ilike("contact_email", trimmed)
-    .maybeSingle();
+  const invited = await findInvitedAgents(admin, trimmed);
 
-  if (agent && agent.status === "ACTIVE" && agent.portal_invited_at) {
+  if (invited.length > 0) {
     const supabase = await createClient(await cookies());
     const siteUrl = await getSiteUrl();
     await supabase.auth.signInWithOtp({

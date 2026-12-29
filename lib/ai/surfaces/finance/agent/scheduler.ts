@@ -4,19 +4,8 @@
  * whether today's 06:00-agency-time review has already happened, and only
  * then builds a pack and calls the model.
  *
- * KNOWN LIMITATION, flagged rather than silently shipped: this sweep uses
- * the service-role admin client so it can iterate every agency, but the
- * finance repository loaders it calls to build `FinancePeriodPack`
- * (`loadFinanceReceivables`, `loadFinancePayments`, etc.) rely on RLS
- * (`current_agency_id()`) to scope themselves — they take no `agencyId`
- * parameter, because every existing call site uses a session-scoped
- * client where that's correct. Under the admin client they are unscoped.
- * This is safe today only because this deployment backfills every tenant
- * table to "the one seeded agency" (see 20260824090000_tenancy.sql's own
- * language) — there is exactly one agency in practice. Before a second
- * agency ever exists, those loaders need an explicit `agencyId` filter
- * (or the admin-client call here needs to move to per-agency
- * session-scoped clients) — tracked here, not discovered later.
+ * The finance loaders rely on row-level security, which the service-role client skips, so they are handed
+ * `agencyScopedReads()` (needs migration 20270224090000 for the three finance views).
  */
 
 import "server-only";
@@ -28,12 +17,13 @@ import {
   loadFinanceSupplierPayables,
   loadRefundRequests,
   type Db,
-} from "@/lib/data/finance-repository";
-import { listGroupProfitability } from "@/lib/data/profitability-repository";
+} from "@/lib/data/finance/finance-repository";
+import { listGroupProfitability } from "@/lib/data/finance/profitability-repository";
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
 import { buildFinancePeriodPack } from "@/lib/ai/surfaces/finance/pack";
 import { hashObject } from "@/lib/agent/kernel/hash";
 
+import { agencyScopedReads } from "./agency-reads";
 import { executeFinanceOpsTurn, type FinanceOpsMode, type FinanceOpsRunResult } from "./run";
 import { dayKeyInTimezone, isCadenceDue, isPackUnchanged } from "./guardrails";
 
@@ -113,13 +103,14 @@ async function sweepOneAgency(
     return { agencyId, outcome: "SKIPPED", reason: "not due yet today" };
   }
 
+  const reads = agencyScopedReads(db, agencyId);
   const [receivables, payments, invoices, supplierPayables, refundRequests, groupProfitability] = await Promise.all([
-    loadFinanceReceivables(db, FULL_FINANCE_CAPABILITIES),
-    loadFinancePayments(db),
-    loadFinanceInvoices(db),
-    loadFinanceSupplierPayables(db, FULL_FINANCE_CAPABILITIES),
-    loadRefundRequests(db),
-    listGroupProfitability(db),
+    loadFinanceReceivables(reads, FULL_FINANCE_CAPABILITIES),
+    loadFinancePayments(reads),
+    loadFinanceInvoices(reads),
+    loadFinanceSupplierPayables(reads, FULL_FINANCE_CAPABILITIES),
+    loadRefundRequests(reads),
+    listGroupProfitability(reads),
   ]);
 
   const pack = buildFinancePeriodPack(agencyId, {

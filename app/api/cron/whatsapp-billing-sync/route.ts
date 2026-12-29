@@ -26,8 +26,9 @@ import { hasValidBearerSecret } from "@/lib/security/secure-compare";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { colomboDayKey } from "@/lib/date";
-import { listActiveIntegrations, recordConnectionEvent } from "@/lib/data/whatsapp-connection-repository";
+import { listActiveIntegrations, recordConnectionEvent } from "@/lib/data/whatsapp/whatsapp-connection-repository";
 import {
+  alertedPercentThisMonth,
   findRateObservation,
   getBillingBudget,
   listUnpricedCharges,
@@ -36,10 +37,10 @@ import {
   priceMessageCharge,
   upsertBillingDaily,
   upsertRateObservation,
-} from "@/lib/data/whatsapp-billing-repository";
+} from "@/lib/data/whatsapp/whatsapp-billing-repository";
 import { getPricingAnalytics } from "@/lib/whatsapp/client";
 import { readWhatsAppToken } from "@/lib/whatsapp/vault";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const CRON_SECRET = process.env.CRON_SECRET;
 const ROLLING_WINDOW_DAYS = Number(process.env.WHATSAPP_BILLING_SYNC_WINDOW_DAYS ?? "7");
@@ -157,8 +158,9 @@ export async function GET(request: NextRequest) {
       if (budget?.monthly_budget) {
         const { cost } = await monthToDateSpend(admin, integration.agency_id);
         const percent = Math.floor((cost / budget.monthly_budget) * 100);
+        const alerted = await alertedPercentThisMonth(admin, integration.agency_id);
         const nextThreshold = budget.alert_at_percent
-          .filter((t) => percent >= t && t > budget.last_alerted_percent)
+          .filter((t) => percent >= t && t > alerted)
           .sort((a, b) => b - a)[0];
         if (nextThreshold !== undefined) {
           await recordConnectionEvent(admin, {

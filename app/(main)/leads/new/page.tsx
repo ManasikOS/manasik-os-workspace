@@ -1,12 +1,12 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { getLeadActor } from "@/lib/data/leads-actor";
+import { getLeadActor } from "@/lib/data/leads/leads-actor";
 import {
   loadAssignableStaff,
   loadLeadStore,
-} from "@/lib/data/leads-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/leads/leads-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import LeadEditorScreen from "../components/lead-editor/lead-editor-screen";
 

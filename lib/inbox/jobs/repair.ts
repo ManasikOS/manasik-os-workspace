@@ -28,6 +28,8 @@ export async function repairMissingMediaJobs(db: Db, agencyId: string, options: 
       .is("storage_path", null)
       .lt("created_at", olderThan)
       .gt("created_at", since)
+      // Newest first: without an order, rows that can never be repaired may fill the limit every time.
+      .order("created_at", { ascending: false })
       .limit(options.limit ?? 50);
     if (error || !attachments?.length) return 0;
 

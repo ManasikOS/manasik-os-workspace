@@ -10,14 +10,14 @@
 
 import "server-only";
 
-import { mutate } from "@/lib/data/departure-groups";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
 import {
   createGroupTaskInStore,
   reassignGroupTaskInStore,
   updateGroupTaskStatusInStore,
-} from "@/lib/data/departure-groups-tasks";
-import { updateReadinessItemInStore } from "@/lib/data/departure-groups-readiness";
-import { getAgencySettings } from "@/lib/data/settings-repository";
+} from "@/lib/data/departure-groups/departure-groups-tasks";
+import { updateReadinessItemInStore } from "@/lib/data/departure-groups/departure-groups-readiness";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
 import type { GroupActor } from "@/lib/types/departure-groups";
 
 import { COPILOT_NAME } from "@/lib/agent/identity";
@@ -34,6 +34,8 @@ import { applyGuardrails, DEFAULT_GUARDRAIL_CONFIG, type GuardrailConfig, type G
 import { recordDepartureOpsRun, recordDepartureOpsToolCalls } from "@/lib/agent/departure-ops/telemetry";
 
 const MAX_ITERATIONS = 12;
+/** Under the five minutes after which a running job counts as abandoned. */
+const MODEL_TIMEOUT_MS = 240_000;
 
 export type DepartureOpsRunStatus =
   | "OK"
@@ -114,7 +116,7 @@ export async function runDepartureOpsReview(
 ): Promise<DepartureOpsRunResult> {
   const [{ guardrailConfig, rejectionCooldownDays }, agencySettings] = await Promise.all([
     loadGuardrailConfig(ctx),
-    getAgencySettings(ctx.db),
+    getAgencySettings(ctx.db, ctx.agencyId),
   ]);
 
   const snapshot = await buildOpsSnapshot(ctx.agencyId, ctx.groupId, ctx.db, { rejectionCooldownDays });
@@ -199,7 +201,7 @@ export async function executeDepartureOpsTurn(
         },
       ],
       max_iterations: MAX_ITERATIONS,
-    });
+    }, { signal: AbortSignal.timeout(MODEL_TIMEOUT_MS) });
 
     for await (const message of runner) {
       stopReason = message.stop_reason ?? stopReason;

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { getSessionUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { getSiteUrl } from "@/lib/site-url";
 
 import type { ConnectorId } from "./connector-availability";

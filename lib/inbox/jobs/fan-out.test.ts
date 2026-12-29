@@ -7,7 +7,7 @@ const processLane = vi.fn();
 const depthByLane = vi.fn();
 vi.mock("@/lib/inbox/jobs/drain", () => ({ processLane, CRON_LANE_BUDGETS_MS: { REALTIME: 20_000, STANDARD: 20_000, BULK: 8_000 } }));
 vi.mock("@/lib/inbox/jobs/queue", () => ({ depthByLane }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/inbox/intelligence/register-handlers", () => ({}));
 
 const { FAN_OUT_DEPTH_THRESHOLD, MAX_SHARDS, parseLaneParam, parseShardParam, planShardCount } = await import("./fan-out");

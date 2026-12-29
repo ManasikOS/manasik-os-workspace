@@ -2,15 +2,15 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   getFinanceInvoice,
   listInvoiceActivity,
   listInvoiceAllocations,
   listInvoiceCreditNotes,
   listInvoiceLineItems,
-} from "@/lib/data/finance-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/finance/finance-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import InvoiceDetailView from "./components/invoice-detail-view";
 

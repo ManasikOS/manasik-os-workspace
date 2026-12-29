@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import BookingDetailDialog from "@/app/(main)/departure-groups/[groupId]/components/booking-detail/booking-detail-dialog";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTableSurface } from "@/components/data-table/data-table-surface";
@@ -41,11 +41,12 @@ import {
   formatDate,
   formatExactCurrency,
 } from "@/app/(main)/departure-groups/utils";
+import { formatTotals, totalsByCurrency } from "@/lib/finance/currency-totals";
 import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
 import type {
   CrossGroupBookingRow,
   GroupPickerOption,
-} from "@/lib/data/bookings-repository";
+} from "@/lib/data/operations/bookings-repository";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 
@@ -124,8 +125,8 @@ export default function BookingsListView({
   ).length;
   const atRiskCount = bookings.filter(isAtRisk).length;
   const outstandingTotal = can.viewFinance
-    ? bookings.reduce((sum, b) => sum + (b.outstandingBalance ?? 0), 0)
-    : 0;
+    ? totalsByCurrency(bookings, (b) => b.currency, (b) => b.outstandingBalance ?? 0)
+    : {};
 
   const filteredGroups = useMemo(() => {
     const needle = groupSearch.trim().toLowerCase();
@@ -172,7 +173,7 @@ export default function BookingsListView({
         {can.viewFinance && (
           <KpiCard
             title="Outstanding balance"
-            value={formatExactCurrency(outstandingTotal)}
+            value={formatTotals(outstandingTotal, formatExactCurrency)}
           />
         )}
       </div>

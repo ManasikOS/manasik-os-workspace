@@ -17,7 +17,7 @@ import { downloadMetaAttachment, downloadMetaFile } from "@/lib/channels/attachm
 import { getChannelProfile } from "@/lib/channels/profile";
 import { splitForChannel } from "@/lib/channels/text-split";
 import { readChannelToken } from "@/lib/channels/vault";
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 
 export type PageChannelProvider = "MESSENGER" | "INSTAGRAM";
 

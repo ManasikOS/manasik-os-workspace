@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
 
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listOpenGroupsForBookingPicker } from "@/lib/data/bookings-repository";
-import { listAnnouncementsWithReach } from "@/lib/data/announcements-repository";
-import { listAudiences } from "@/lib/data/audiences-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listOpenGroupsForBookingPicker } from "@/lib/data/operations/bookings-repository";
+import { listAnnouncementsWithReach } from "@/lib/data/marketing/announcements-repository";
+import { listAudiences } from "@/lib/data/marketing/audiences-repository";
+import { createClient } from "@/lib/supabase/server";
 import type { WhatsAppTemplateRow } from "@/lib/types/whatsapp";
 
 import AnnouncementsView from "./components/announcements-view";

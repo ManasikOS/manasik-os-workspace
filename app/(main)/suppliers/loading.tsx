@@ -1,1 +1,1 @@
-export { default } from "@/components/route-loading-skeleton";
+export { default } from "@/components/shared/route-loading-skeleton";

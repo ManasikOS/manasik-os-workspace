@@ -18,8 +18,8 @@
 
 import { z } from "zod";
 
-import { mutate } from "@/lib/data/departure-groups";
-import { assignPilgrimToRoomInStore, autoAssignRoomsInStore, generateRoomsInStore } from "@/lib/data/departure-groups-rooming";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
+import { assignPilgrimToRoomInStore, autoAssignRoomsInStore, generateRoomsInStore } from "@/lib/data/departure-groups/departure-groups-rooming";
 import type { LegacyProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 
 /* ── ROOMS_GENERATE ────────────────────────────────────────────────────────── */

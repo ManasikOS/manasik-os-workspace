@@ -263,7 +263,7 @@ In progress. Updated 2026-10-08.
   text returned by `saveDraftAction` and `publishPackageAction`).
 - **Phase 2 done in code (2026-10-08), not yet verified in a browser.**
   - Default `internalCode` is now blank (`create-package/types.ts`). The
-    built-in sample template in `lib/data/departure-groups-copy.ts` no longer
+    built-in sample template in `lib/data/departure-groups/departure-groups-copy.ts` no longer
     borrows it; it keeps its own fixed `RF-PKG-2026-UM01`.
   - `packageFormSchema.internalCode` trims on every write (save, patch,
     publish), so `"UM01 "` and `"UM01"` can no longer both be stored.

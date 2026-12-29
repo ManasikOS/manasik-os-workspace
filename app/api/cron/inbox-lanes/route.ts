@@ -18,7 +18,7 @@ import { CRON_LANE_BUDGETS_MS, processLane } from "@/lib/inbox/jobs/drain";
 import { parseLaneParam, parseShardParam, planShardCount } from "@/lib/inbox/jobs/fan-out";
 import { depthByLane } from "@/lib/inbox/jobs/queue";
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /** A shard must finish inside this so the coordinator's own invocation can outlive it. */
 const SHARD_BUDGET_MS = 45_000;

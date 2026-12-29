@@ -19,9 +19,9 @@ const MENTIONED = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const account = { agencyId: AGENCY as string | null };
 
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: ME }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: "ADMIN", agencyId: account.agencyId, staffId: ME, name: "Me" }), createGroupBooking: vi.fn() }));
-vi.mock("@/lib/data/leads", () => ({ markLeadBookedInStore: vi.fn(), pricePerPerson: vi.fn(), selectDepartureGroupInStore: vi.fn(), setFollowUpInStore: vi.fn() }));
-vi.mock("@/lib/data/leads-repository", () => ({ loadLeadStore: vi.fn(async () => ({ leads: [], packages: [] })), changeOneLead: vi.fn(), persistLeadStore: vi.fn(), snapshotLeadStore: vi.fn() }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: "ADMIN", agencyId: account.agencyId, staffId: ME, name: "Me" }), createGroupBooking: vi.fn() }));
+vi.mock("@/lib/data/leads/leads", () => ({ markLeadBookedInStore: vi.fn(), pricePerPerson: vi.fn(), selectDepartureGroupInStore: vi.fn(), setFollowUpInStore: vi.fn() }));
+vi.mock("@/lib/data/leads/leads-repository", () => ({ loadLeadStore: vi.fn(async () => ({ leads: [], packages: [] })), changeOneLead: vi.fn(), persistLeadStore: vi.fn(), snapshotLeadStore: vi.fn() }));
 vi.mock("@/lib/whatsapp/send-template-message", () => ({ sendApprovedTemplate: vi.fn() }));
 vi.mock("@/lib/inbox/outbox/drain", () => ({ processDueInboxOutbox: vi.fn(async () => undefined) }));
 vi.mock("@/lib/channels/profile", () => ({ getChannelProfile: () => ({ displayName: "WhatsApp" }) }));
@@ -35,12 +35,12 @@ vi.mock("@/lib/ai/surfaces/inbox/workflows", () => ({ suggestConversationReply: 
 vi.mock("@/lib/ai/trust/consent-gate", () => ({ checkConsent: vi.fn() }));
 vi.mock("@/lib/agent/whatsapp/phone", () => ({ waIdToMobile: (digits: string) => digits }));
 vi.mock("@/lib/copilot/sales/knowledge-context", () => ({ loadCopilotKnowledgeContext: vi.fn() }));
-vi.mock("@/lib/data/inbox-offer-repository", () => ({ checkStoredOffer: vi.fn() }));
-vi.mock("@/lib/data/identity-graph-repository", () => ({ confirmIdentityLink: vi.fn(), rejectIdentityLinks: vi.fn(), unlinkIdentityLink: vi.fn() }));
+vi.mock("@/lib/data/inbox/inbox-offer-repository", () => ({ checkStoredOffer: vi.fn() }));
+vi.mock("@/lib/data/inbox/identity-graph-repository", () => ({ confirmIdentityLink: vi.fn(), rejectIdentityLinks: vi.fn(), unlinkIdentityLink: vi.fn() }));
 vi.mock("@/app/(main)/leads/copilot-actions", () => ({ saveQuoteDraftAction: vi.fn() }));
-vi.mock("@/lib/data/inbox-risk-repository", () => ({ loadProtectionContext: vi.fn() }));
-vi.mock("@/lib/data/inbox-composer-presence-repository", () => ({ claimComposerPresence: vi.fn(), releaseComposerPresence: vi.fn(), syncConcurrentComposerSignal: vi.fn() }));
-vi.mock("@/lib/data/conversation-handoff-repository", () => ({
+vi.mock("@/lib/data/inbox/inbox-risk-repository", () => ({ loadProtectionContext: vi.fn() }));
+vi.mock("@/lib/data/inbox/inbox-composer-presence-repository", () => ({ claimComposerPresence: vi.fn(), releaseComposerPresence: vi.fn(), syncConcurrentComposerSignal: vi.fn() }));
+vi.mock("@/lib/data/inbox/conversation-handoff-repository", () => ({
   acknowledgeConversationHandoff: vi.fn(),
   buildHandoffForConversation: vi.fn(),
   createConversationHandoff: vi.fn(),
@@ -48,20 +48,20 @@ vi.mock("@/lib/data/conversation-handoff-repository", () => ({
   attachHandoffNarration: vi.fn(),
   handoffNeedsNarration: () => false,
 }));
-vi.mock("@/lib/data/staff-notifications", () => ({
+vi.mock("@/lib/data/team/staff-notifications", () => ({
   notifyConversationWaiting: vi.fn(async () => ({ ok: true, notified: 1 })),
   notifyWorkflowCreated: vi.fn(async () => undefined),
   listActiveStaffIdsByRole: async () => [],
 }));
 vi.mock("@/lib/ai/surfaces/inbox/handoff-narrate", () => ({ narrateHandoffExpectations: vi.fn() }));
-vi.mock("@/lib/data/conversation-intelligence-repository", () => ({
+vi.mock("@/lib/data/inbox/conversation-intelligence-repository", () => ({
   loadIntelligence: vi.fn(),
   listInterventions: vi.fn(),
   acknowledgeIntervention: vi.fn(async () => ({})),
   resolveIntervention: vi.fn(async () => ({})),
 }));
 vi.mock("@/lib/inbox/attachments/staged-file", () => ({ verifyStagedAttachment: vi.fn(), createStaffAttachmentUpload: vi.fn() }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
 interface Call {
   table: string;
@@ -104,7 +104,7 @@ function builder(table: string, op: Call["op"], payload?: unknown) {
   return query;
 }
 
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     from: (table: string) => ({
       select: () => builder(table, "select"),

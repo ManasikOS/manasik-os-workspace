@@ -16,8 +16,8 @@ import {
   buildSupplierPerformanceRows,
   buildTaskCategoryRows,
   sortServiceCommitments,
-} from "@/lib/data/reports-suppliers";
-import { TASK_CATEGORY_LABELS } from "@/lib/data/reports-copy";
+} from "@/lib/data/reports/reports-suppliers";
+import { TASK_CATEGORY_LABELS } from "@/lib/data/reports/reports-copy";
 
 import { useReports } from "../../reports-store";
 import { formatDate } from "../../utils";

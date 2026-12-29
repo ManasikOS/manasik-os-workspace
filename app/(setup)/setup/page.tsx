@@ -3,7 +3,7 @@ import { after } from "next/server";
 
 import { Button } from "@/components/ui/button";
 import { SETUP_CONNECTOR_COPY } from "@/lib/setup/connector-copy";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { recordOnboardingEvent } from "@/lib/setup/setup-events-server";
 import { loadSetupProgress } from "@/lib/setup/setup-progress";
 import { setupStepViewSchema } from "@/lib/validations/setup";

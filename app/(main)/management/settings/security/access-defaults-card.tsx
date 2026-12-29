@@ -3,7 +3,7 @@ import { UserCog } from "lucide-react";
 import { InputGroupInput } from "@/components/ui/input-group";
 import InputFormCard from "@/components/ui/input-form-card";
 import { ROLE_LABELS, STAFF_ROLES, type StaffRole } from "@/lib/access/departure-groups-access";
-import { ACCESS_RESTRICTION_FLAG_LABELS } from "@/lib/data/settings-copy";
+import { ACCESS_RESTRICTION_FLAG_LABELS } from "@/lib/data/settings/settings-copy";
 import type { AccessRestrictionFlags } from "@/lib/types/settings";
 
 import { Field } from "../components/field";

@@ -27,7 +27,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import { updateSupportRequestStatusAction } from "@/app/(main)/pilgrims/actions";
-import type { CrossPilgrimSupportRow } from "@/lib/data/support-repository";
+import type { CrossPilgrimSupportRow } from "@/lib/data/operations/support-repository";
 import type {
   PilgrimSupportCategory,
   PilgrimSupportPriority,

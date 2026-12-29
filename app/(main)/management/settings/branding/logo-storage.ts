@@ -3,9 +3,9 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Signed upload to the private `agency-assets` bucket. Same shape as
@@ -88,6 +88,7 @@ export async function createAgencyLogoUploadUrl(input: {
 
 /** Resolves a stored object path to a short-lived signed URL, or null once it has none. */
 export async function agencyAssetSignedUrl(path: string): Promise<string | null> {
+  await requireUser();
   if (!path.trim()) return null;
   const supabase = createClient(await cookies());
   const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, DOWNLOAD_TTL_SECONDS);

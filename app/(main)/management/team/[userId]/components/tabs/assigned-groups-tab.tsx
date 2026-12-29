@@ -9,8 +9,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 
-import { daysBetween } from "@/lib/data/departure-groups-copy";
-import type { TeamMemberProfile } from "@/lib/data/team";
+import { daysBetween } from "@/lib/data/departure-groups/departure-groups-copy";
+import type { TeamMemberProfile } from "@/lib/data/team/team";
 import { RESPONSIBILITY_LABELS } from "../../../utils";
 import { unassignGroupAction } from "../../../actions";
 import AssignGroupDialog from "../../../components/assign-group-dialog";

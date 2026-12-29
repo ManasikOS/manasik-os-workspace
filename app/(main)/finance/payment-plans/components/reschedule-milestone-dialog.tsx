@@ -32,7 +32,7 @@ interface RescheduleMilestoneDialogProps {
 
 /**
  * Changes one instalment's due date. Never waives an amount or moves money —
- * `changeMilestoneDueDate()` in `lib/data/finance-repository.ts` only ever
+ * `changeMilestoneDueDate()` in `lib/data/finance/finance-repository.ts` only ever
  * updates `due_at`, keeping the previous value and a required reason on the
  * row for audit (`due_at_previous` / `due_at_change_reason`).
  */

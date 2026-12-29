@@ -4,7 +4,7 @@ import React from "react";
 import { FileText, Info } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
-import type { PackageUsageSummary } from "@/lib/data/packages-repository";
+import type { PackageUsageSummary } from "@/lib/data/packages/packages-repository";
 import { DetailSection, Field, FieldGrid } from "../detail-field";
 import type { PackageDetailTabId } from "../package-detail";
 import { Button } from "@/components/ui/button";
@@ -53,11 +53,9 @@ export default function OverviewTab({
         <Card className="gap-2" onClick={() => onNavigate("groups")}>
           <p className="text-xs text-muted-foreground">Price from</p>
           <p className="text-lg font-medium tabular-nums text-foreground mt-1">
-            {usage.fromPrice
-              ? `${usage.fromPrice.currency} ${usage.fromPrice.amount.toLocaleString()}`
-              : "—"}
+            {usage.fromPrices.map((price) => `${price.currency} ${price.amount.toLocaleString()}`).join(" · ") || "—"}
           </p>
-          {usage.fromPrice && (
+          {usage.fromPrices.length > 0 && (
             <p className="text-[10px] text-muted-foreground mt-0.5">
               Quad occupancy · across {usage.liveGroupCount} live departure
               {usage.liveGroupCount === 1 ? "" : "s"}

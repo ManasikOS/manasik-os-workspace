@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => { throw new Error("tests inject a db"); } }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => { throw new Error("tests inject a db"); } }));
 
 const { WORKER_LANES, WorkerConfigError, checkWorkerEnvironment, loadWorkerConfig } = await import("./config");
 const { HEARTBEAT_STALE_MS, createHealthServer, evaluateWorkerHealth } = await import("./health-server");

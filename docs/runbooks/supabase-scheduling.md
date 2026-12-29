@@ -1,7 +1,7 @@
 # Supabase scheduling: `pg_cron` jobs, setup, pause, monitor, roll back
 
 Decision R9 ([`architecture.md`](../inbox/architecture.md) §16). Plan: [`supabase-native-scheduling-plan.md`](../inbox/supabase-native-scheduling-plan.md);
-build order: `tasks/plan.md`.
+build order: `docs/plans/supabase-scheduling-plan.md`.
 
 > **Status: live, and the only scheduler.** `pg_cron` runs every scheduled job. Inngest has been removed from the app (T13 to T15, decision R9):
 > no route, no packages, no settings, and the database objects that fed it are dropped by migration `20261227090000_drop_inngest_outbox.sql`.
@@ -38,7 +38,7 @@ auth header. After running it, confirm one job answers `200`, not `401` (see "Ch
 
 ## The jobs
 
-Schedules are UTC. Cadence of the two drains is decision D1 in `tasks/plan.md` and may change.
+Schedules are UTC. Cadence of the two drains is decision D1 in `docs/plans/supabase-scheduling-plan.md` and may change.
 
 | Job name | Route | Schedule | Notes |
 |---|---|---|---|

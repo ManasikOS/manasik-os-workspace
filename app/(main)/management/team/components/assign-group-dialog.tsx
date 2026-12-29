@@ -62,7 +62,7 @@ interface AssignGroupDialogProps {
 /**
  * Writes `staff_group_assignments` and, for the responsibilities with a
  * dedicated column, syncs `departure_groups` in the same call — see
- * `assignGroupToStaff()` in `lib/data/team-repository.ts`.
+ * `assignGroupToStaff()` in `lib/data/team/team-repository.ts`.
  */
 export default function AssignGroupDialog({ member, groupOptions, onClose }: AssignGroupDialogProps) {
   const [departureGroupId, setDepartureGroupId] = useState("");

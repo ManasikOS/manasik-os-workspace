@@ -4,13 +4,13 @@ import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import { ArrowRight } from "lucide-react";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/tone-badge";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { formatCurrency } from "@/app/(main)/departure-groups/utils";
-import type { SalesOwnerRow } from "@/lib/data/reports-sales";
+import type { SalesOwnerRow } from "@/lib/data/reports/reports-sales";
 
 function RankTooltip({ active, payload }: { active?: boolean; payload?: { payload: SalesOwnerRow }[] }) {
   if (!active || !payload?.length) return null;

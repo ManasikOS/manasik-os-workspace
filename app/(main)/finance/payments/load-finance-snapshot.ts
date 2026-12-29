@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 
 import { capabilitiesForFinance, type FinanceCapabilities } from "@/lib/access/finance-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listGroupProfitability } from "@/lib/data/profitability-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listGroupProfitability } from "@/lib/data/finance/profitability-repository";
 import {
   loadFinanceInvoices,
   loadFinancePayments,
@@ -14,8 +14,8 @@ import {
   loadRefundableBookingOptions,
   loadRefundRequests,
   loadRefundsPendingSummary,
-} from "@/lib/data/finance-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/finance/finance-repository";
+import { createClient } from "@/lib/supabase/server";
 import { buildFinanceExceptionProjection } from "@/lib/finance/finance-exception-projection";
 import { computeDepartureFinancialSafety } from "@/lib/finance/departure-financial-safety";
 
@@ -68,7 +68,7 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
       can.viewInvoices ? loadFinanceInvoices(supabase) : Promise.resolve([]),
       can.viewSupplierPayables ? loadFinanceSupplierPayables(supabase, can) : Promise.resolve([]),
       can.viewSupplierPayables ? listGroupProfitability(supabase) : Promise.resolve([]),
-      can.viewRefunds ? loadRefundsPendingSummary(supabase) : Promise.resolve({ count: 0, amount: 0 }),
+      can.viewRefunds ? loadRefundsPendingSummary(supabase) : Promise.resolve({ count: 0, amount: 0, amountByCurrency: {} }),
       can.viewRefunds ? loadRefundRequests(supabase) : Promise.resolve([]),
       can.recordPayments ? loadOwingBookingOptions(supabase) : Promise.resolve([]),
       can.requestRefunds ? loadRefundableBookingOptions(supabase) : Promise.resolve([]),
@@ -105,7 +105,7 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
       refundRequests,
       exceptions,
       refundsPendingCount: refunds.count,
-      refundsPendingAmount: refunds.amount,
+      refundsPendingByCurrency: refunds.amountByCurrency,
       nowIso,
     },
     owingBookings: owingBookings.map((b) => ({

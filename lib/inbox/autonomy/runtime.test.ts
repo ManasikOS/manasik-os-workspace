@@ -16,11 +16,11 @@ vi.mock("@/lib/billing/entitlements", () => ({ resolveEntitlements: (db: unknown
 
 let protectionContext = { openReviews: [] as Array<{ kind: string; severity: string; headline: string }>, approvedAccountDigits: [] as string[] };
 const loadProtectionContext = vi.fn(async (_db: unknown, _agencyId: unknown, _conversationId: unknown) => protectionContext);
-vi.mock("@/lib/data/inbox-risk-repository", () => ({ loadProtectionContext: (db: unknown, agencyId: unknown, conversationId: unknown) => loadProtectionContext(db, agencyId, conversationId) }));
+vi.mock("@/lib/data/inbox/inbox-risk-repository", () => ({ loadProtectionContext: (db: unknown, agencyId: unknown, conversationId: unknown) => loadProtectionContext(db, agencyId, conversationId) }));
 
 let slaSettings = { calendar: {}, timezone: "Asia/Colombo" };
 const loadSlaSettings = vi.fn(async (_db: unknown, _agencyId: unknown) => slaSettings);
-vi.mock("@/lib/data/inbox-sla-repository", () => ({ loadSlaSettings: (db: unknown, agencyId: unknown) => loadSlaSettings(db, agencyId) }));
+vi.mock("@/lib/data/inbox/inbox-sla-repository", () => ({ loadSlaSettings: (db: unknown, agencyId: unknown) => loadSlaSettings(db, agencyId) }));
 
 let withinBusinessHours = true;
 const isWithinBusinessHours = vi.fn((_now: unknown, _calendar: unknown, _timezone: unknown) => withinBusinessHours);

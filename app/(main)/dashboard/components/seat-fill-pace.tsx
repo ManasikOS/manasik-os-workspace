@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import { ArrowRight } from "lucide-react";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/tone-badge";
@@ -21,7 +21,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import type { Tone } from "@/lib/ui/tone";
-import type { SeatPacePoint } from "@/lib/data/dashboard-pace";
+import type { SeatPacePoint } from "@/lib/data/dashboard/dashboard-pace";
 
 const chartConfig = {
   fillPercent: { label: "Seats sold", color: "var(--primary)" },

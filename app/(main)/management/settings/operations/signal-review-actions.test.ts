@@ -6,9 +6,9 @@ const recordSignalVerdict = vi.fn<(...args: unknown[]) => Promise<undefined>>(as
 vi.mock("next/headers", () => ({ cookies: async () => ({}) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: role.staffId }) }));
-vi.mock("@/utils/supabase/server", () => ({ createClient: () => ({}) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: role.agencyId, staffId: role.staffId }) }));
-vi.mock("@/lib/data/inbox-signal-review-repository", () => ({ recordSignalVerdict: (...args: unknown[]) => recordSignalVerdict(...args) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => ({}) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: role.agencyId, staffId: role.staffId }) }));
+vi.mock("@/lib/data/inbox/inbox-signal-review-repository", () => ({ recordSignalVerdict: (...args: unknown[]) => recordSignalVerdict(...args) }));
 
 const { reviewInboxSignalAction } = await import("./signal-review-actions");
 const SIGNAL = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";

@@ -1,4 +1,4 @@
-import { deriveSupplierPayableStatus } from "@/lib/data/finance";
+import { deriveSupplierPayableStatus } from "@/lib/data/finance/finance";
 import type {
   FinanceReceivableRow,
   FinanceRefundRequestRow,

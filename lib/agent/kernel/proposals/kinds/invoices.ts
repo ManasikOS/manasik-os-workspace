@@ -10,7 +10,7 @@
 
 import { z } from "zod";
 
-import { sendInvoice } from "@/lib/data/finance-repository";
+import { sendInvoice } from "@/lib/data/finance/finance-repository";
 import { loadInvoicePack, type InvoiceContextPack } from "@/lib/agent/kernel/proposals/invoice-pack";
 import type { ProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { computeListStepGaps, listCompletenessPercent } from "./packages";
+import { JOURNEY_PRESET_LENGTHS } from "@/app/(main)/packages/create-package/types";
+import { computeListStepGaps, listCompletenessPercent, milestoneSchema } from "./packages";
 
 const COMPLETE_ROW = {
   title: "Ramadan Umrah 2026",
@@ -138,5 +139,30 @@ describe("packageFormSchema limits (TASK-043)", () => {
   it("requires itinerary days to be whole numbers", () => {
     const day = { id: "d1", dayNumber: 1.5, title: "", description: "" };
     expect(packageFormSchema.safeParse({ ...valid(), itinerary: [day] }).success).toBe(false);
+  });
+});
+
+describe("publishing rules", () => {
+  const milestone = {
+    id: "m1",
+    label: "Deposit",
+    amountType: "Fixed Amount" as const,
+    amount: 1000,
+    dueRule: "On Booking" as const,
+    refundable: true,
+    notes: "",
+  };
+
+  it("needs an amount and a due date on every milestone", () => {
+    expect(milestoneSchema.safeParse(milestone).success).toBe(true);
+    expect(milestoneSchema.safeParse({ ...milestone, amount: "" }).success).toBe(false);
+    expect(milestoneSchema.safeParse({ ...milestone, dueRule: "Fixed Date" }).success).toBe(false);
+    expect(milestoneSchema.safeParse({ ...milestone, dueRule: "Days Before Departure" }).success).toBe(false);
+    expect(milestoneSchema.safeParse({ ...milestone, amountType: "Remaining Balance", amount: "" }).success).toBe(true);
+  });
+
+  it.each(Object.entries(JOURNEY_PRESET_LENGTHS))("keeps the %s preset's city nights within its length", (_name, preset) => {
+    expect(preset.days).toBe(preset.nights + 1);
+    expect(preset.makkahNights + preset.madinahNights).toBeLessThanOrEqual(preset.nights);
   });
 });

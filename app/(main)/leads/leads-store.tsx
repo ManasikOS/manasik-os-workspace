@@ -4,12 +4,12 @@
  * Client-side view over the Leads store the server loaded.
  *
  * Every mutation is now a Server Action in `./actions.ts` backed by
- * `lib/data/leads-repository.ts`; this component's job is just to call the
+ * `lib/data/leads/leads-repository.ts`; this component's job is just to call the
  * action. Every action calls `revalidatePath("/leads")` on success, so the
  * Server Action response already carries the fresh page — the store must NOT
  * also call `router.refresh()`, which re-ran the whole Leads page (nine
  * unbounded table reads) a second time after every click. The pure
- * mutators in `lib/data/leads.ts` this used to call directly still exist
+ * mutators in `lib/data/leads/leads.ts` this used to call directly still exist
  * unchanged — they run inside the Server Action now instead of in the browser.
  */
 
@@ -29,10 +29,10 @@ import {
   type LeadListItem,
   type LogContactInput,
   type MutationOutcome,
-} from "@/lib/data/leads";
-import type { LeadStore } from "@/lib/data/leads-repository";
+} from "@/lib/data/leads/leads";
+import type { LeadStore } from "@/lib/data/leads/leads-repository";
 import type { FollowUpType, LeadLostReason, LeadRow, LeadStage, StaffRow } from "@/lib/types/leads";
-import type { CampaignOption } from "@/lib/data/campaigns-repository";
+import type { CampaignOption } from "@/lib/data/marketing/campaigns-repository";
 
 import {
   addNoteAction,
@@ -65,8 +65,8 @@ interface LeadsContextValue {
     leadIds: string[],
     stage: LeadStage,
     options?: { lostReason?: LeadLostReason; lostNote?: string; postponedUntil?: string | null },
-  ) => Promise<MutationOutcome & { changed: number }>;
-  assignLeads: (leadIds: string[], staffId: string) => Promise<MutationOutcome & { changed: number }>;
+  ) => Promise<MutationOutcome & { changed: number; failed?: number }>;
+  assignLeads: (leadIds: string[], staffId: string) => Promise<MutationOutcome & { changed: number; failed?: number }>;
   logContact: (input: Omit<LogContactInput, "actorName">) => Promise<MutationOutcome>;
   addNote: (leadId: string, note: string) => Promise<MutationOutcome>;
   setFollowUp: (input: {

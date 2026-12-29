@@ -13,7 +13,7 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
-import type { ApprovedPaymentAccount } from "@/lib/data/agency-payment-accounts-repository";
+import type { ApprovedPaymentAccount } from "@/lib/data/finance/agency-payment-accounts-repository";
 
 import {
   addApprovedPaymentAccountAction,

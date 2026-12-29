@@ -194,7 +194,7 @@ path wired to it.
   "insert into draft" behavior; selecting a `BROCHURE_PDF` item shows a
   brief "Send this brochure?" confirm and calls
   `sendVaultBrochureAction` directly (a real send, not a draft edit).
-- `app/inbox/types.ts` / `lib/data/inbox-repository.ts`: extend
+- `app/inbox/types.ts` / `lib/data/inbox/inbox-repository.ts`: extend
   `InboxBrochureLink` with `kind: 'LINK' | 'PDF'`, `contentItemId`,
   `fileName`; extend the brochures query to
   `content_type in ('BROCHURE_LINK','BROCHURE_PDF')` and select the new

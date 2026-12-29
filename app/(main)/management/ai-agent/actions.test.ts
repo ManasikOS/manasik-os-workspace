@@ -16,7 +16,7 @@ const role = { value: "ADMIN" as string };
 const AGENCY = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const STAFF = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: STAFF }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: AGENCY, staffId: STAFF }) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: AGENCY, staffId: STAFF }) }));
 
 const loadInboxAutonomyEvidence = vi.fn<(...args: unknown[]) => Promise<{ evidence: unknown; decision: { eligible: boolean; blockers: string[] } }>>(async () => ({ evidence: {}, decision: { eligible: true, blockers: [] } }));
 vi.mock("@/lib/inbox/autonomy/evidence", () => ({ loadInboxAutonomyEvidence: (...args: unknown[]) => loadInboxAutonomyEvidence(...args) }));
@@ -26,7 +26,7 @@ vi.mock("@/lib/billing/entitlements", () => ({ resolveEntitlements: (...args: un
 
 const rpc = vi.fn<(...args: unknown[]) => Promise<{ error: null }>>(async () => ({ error: null }));
 let currentAutonomy: Record<string, unknown> | null = null;
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: currentAutonomy ? { autonomy: currentAutonomy } : null, error: null }) }) }) }) }),
     rpc: (...args: unknown[]) => rpc(...args),

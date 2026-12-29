@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { LANGUAGE_OPTIONS } from "@/lib/data/settings-copy";
+import { LANGUAGE_OPTIONS } from "@/lib/data/settings/settings-copy";
 import { SETUP_STEP_IDS } from "@/lib/setup/setup-steps";
 
 import { resetPasswordSchema } from "./auth";

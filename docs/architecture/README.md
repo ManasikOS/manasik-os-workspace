@@ -74,11 +74,11 @@ Manasik intelligence, …) has:
    module is built (see [`docs/standards/feature-development-workflow.md`](../standards/feature-development-workflow.md)).
 2. A route segment under `app/(main)/**` (or `(portal)`/`(agent-portal)`
    for external-facing surfaces).
-3. A data-access module under `lib/data/**` or `lib/<domain>/**`.
+3. A data-access module under `lib/data/<domain>/` or `lib/<domain>/**`.
 4. A Zod schema in `lib/validations/<domain>.ts`.
 5. An access file in `lib/access/<domain>-access.ts`.
 6. Migrations under `supabase/migrations/` with RLS for every new table.
-7. Tests under `tests/<domain>/` for anything with business-rule branching
+7. Tests next to the source file for anything with business-rule branching
    (seat holds, race conditions, capacity limits, billing math — not
    simple CRUD).
 
@@ -101,6 +101,8 @@ needs it. See [`docs/security/security-guidelines.md`](../security/security-guid
 | Design tokens / theming | [design-tokens.md](design-tokens.md) |
 | Cross-module roadmap | [remaining-modules-master-plan.md](remaining-modules-master-plan.md) |
 | Production readiness checklist | [production-readiness-plan.md](production-readiness-plan.md) |
+| Cutting Vercel Fluid Active CPU (worker, Cloudflare gate, caching) | [vercel-usage-reduction-plan.md](vercel-usage-reduction-plan.md) |
+| Vercel CPU: step-by-step implementation plan (slices, tests, rollback) | [vercel-usage-implementation-plan.md](vercel-usage-implementation-plan.md) |
 | Security rules | [../security/security-guidelines.md](../security/security-guidelines.md) |
 | Access control model | [../security/access-control.md](../security/access-control.md) |
 | Engineering standards | [../standards/engineering-standards.md](../standards/engineering-standards.md) |

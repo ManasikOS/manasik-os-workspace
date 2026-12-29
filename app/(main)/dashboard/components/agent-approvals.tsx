@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
-import type { AgencyOpenProposal, CopilotDailySummary } from "@/lib/data/departure-groups-agent";
+import type { AgencyOpenProposal, CopilotDailySummary } from "@/lib/data/departure-groups/departure-groups-agent";
 
 import ProposalDecisionDialog from "@/app/(main)/departure-groups/[groupId]/components/proposal-decision-dialog";
 import { riskTone } from "@/app/(main)/departure-groups/components/agent-tone";

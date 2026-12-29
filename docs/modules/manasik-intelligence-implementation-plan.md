@@ -55,7 +55,7 @@ Vocabulary used throughout, all of it already defined in this repo:
 | `lib/agent/departure-ops/*` | Full autonomous agent: escalation tiers, cadence scheduler with NOOP fingerprint gate, snapshot, read/internal/propose/submit tools, staged buffer, guardrails (corroboration, dedupe, budgets, queue ceiling, freeze window, lifecycle sanity), auto-demotion, metrics, evals | Production — **the reference implementation for every agent in this plan** |
 | `lib/agent/kernel/telemetry.ts` | Tool wrapping with redaction allowlist (`FORBIDDEN_KEYS`), `agent_runs` / `agent_tool_calls` writers | Production |
 | `lib/agent/whatsapp/*` | Customer-facing WhatsApp agent with outbound guardrails (unattributed-number check, HUMAN_ACTIVE never spoken over, turn caps), handoff, lead capture, seat hold | Production |
-| `lib/data/documents-ai.ts`, `lib/data/ticket-visa-ai.ts`, `lib/data/ticket-pdf-extraction.ts` | Document classification/quality/field extraction; ticket & visa cross-check vs record. No code path to `VERIFIED`. | Production |
+| `lib/data/documents/documents-ai.ts`, `lib/data/documents/ticket-visa-ai.ts`, `lib/data/documents/ticket-pdf-extraction.ts` | Document classification/quality/field extraction; ticket & visa cross-check vs record. No code path to `VERIFIED`. | Production |
 | `lib/copilot/sales/*` | Sales Intelligence Engine: intent extraction (rules + LLM), offer matching with hard gates and ranking, quote calculator, content generation over `CustomerSafeOfferFacts` only, Ask Manasik scoped Q&A, strategy, conflicts. `ReasoningSource = "RULES" \| "LLM"` shown to staff. | Production (lead-scoped) |
 | `lib/copilot/marketing/*` | Audience proposal + content drafting (draft only, never writes) | v1 |
 | `lib/insights/*`, `insights` / `insight_evidence` / `insight_outcomes` | 4 deterministic generators (stalled leads, consent gap, low survey score, campaign diagnosis), dedupe by `(type, subject)`, terminal statuses respected | v1, thin |
@@ -881,7 +881,7 @@ them first); conversion idempotency; revision drafts never diverge from engine p
 **Now.** `listAllBookings` cross-group ledger; detail at
 `/departure-groups/[groupId]/bookings/[bookingId]` (1,128 lines) with Overview,
 Travellers (payer + relationships), Commercials, Payments, Documents, Activity; all
-mutations in `lib/data/departure-groups*.ts`. Existing proposal kinds
+mutations in `lib/data/departure-groups/departure-groups*.ts`. Existing proposal kinds
 `BOOKING_SEND_REMINDER`, `PAYMENT_PLAN_FLAG_FOR_REVIEW`.
 
 **Functional gaps.**
@@ -2233,7 +2233,7 @@ and it can be proven safe by the one agent that already has evals.
 
 **Modify**
 - `lib/agent/kernel/proposals/{types,executor,registry,service}.ts` — v2 contract; registry load-time capability-key assertion.
-- `lib/data/staff-notifications.ts` — recipients by module + capability.
+- `lib/data/team/staff-notifications.ts` — recipients by module + capability.
 - `app/(main)/operations/approvals/*` — `?module=` filter, subject link rendering.
 - `app/(main)/departure-groups/[groupId]/components/tabs/agent-tab.tsx` — reads by `subject_type/subject_id` (behaviour unchanged).
 

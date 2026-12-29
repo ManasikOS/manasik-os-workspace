@@ -15,9 +15,9 @@ import {
   toFieldErrorState,
   type AuthActionState,
 } from "@/lib/validations/auth";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { checkAndRecordSignupAttempt } from "@/lib/onboarding/signup-attempts";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

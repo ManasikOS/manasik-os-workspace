@@ -14,7 +14,7 @@ import { chunkKnowledgeText } from "@/lib/agent/whatsapp/knowledge/chunker";
 import { embedTexts, isEmbeddingConfigured, knowledgeEmbeddingModel, toPgVector } from "@/lib/ai/embeddings";
 import { extractKnowledgeText, KnowledgeExtractionError } from "@/lib/agent/whatsapp/knowledge/extract";
 import { containsCurrencyAmount } from "@/lib/agent/whatsapp/knowledge/price-scan";
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 
 const KNOWLEDGE_BUCKET = "knowledge-base";
 const CHUNK_INSERT_BATCH = 100;

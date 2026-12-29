@@ -42,7 +42,7 @@ Two consequences drive much of the code:
    agents see. This is why edits to a live package are tiered and reviewed (§8).
 2. **"Price from" is not a package column.** It is the cheapest quad price
    across the package's live groups, computed in `getPackageUsage`
-   (`lib/data/packages-repository.ts`).
+   (`lib/data/packages/packages-repository.ts`).
 
 ---
 

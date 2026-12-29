@@ -23,7 +23,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - run: npm ci
@@ -48,7 +48,7 @@ jobs:
           lib/inbox
           lib/channels
           lib/ai/surfaces/inbox
-          "lib/data/inbox-*.ts"
+          "lib/data/inbox/inbox-*.ts"
           "lib/access/inbox-access*.ts"
           --max-warnings=13
 

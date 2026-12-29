@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 
-import { readinessStatusTone } from "@/lib/data/operations";
+import { readinessStatusTone } from "@/lib/data/operations/operations";
 
 import { useOperations } from "../../operations-store";
 import type { OperationsGuideBoardRow } from "../../types";

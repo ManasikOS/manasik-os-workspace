@@ -19,11 +19,11 @@
 
 import { z } from "zod";
 
-import { mutate } from "@/lib/data/departure-groups";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
 import {
   setGroupLifecycleInStore,
   updateGroupDetailsInStore,
-} from "@/lib/data/departure-groups-lifecycle";
+} from "@/lib/data/departure-groups/departure-groups-lifecycle";
 import type { LegacyProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 
 /* ── GROUP_UPDATE_DETAILS ─────────────────────────────────────────────────── */

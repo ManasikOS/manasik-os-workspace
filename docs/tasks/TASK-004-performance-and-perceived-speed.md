@@ -31,7 +31,7 @@ Findings from reading the code (2026-09-19):
 ### F3. Every page is `force-dynamic` and fetches whole tables
 - 46 `export const dynamic = "force-dynamic"` usages; zero `unstable_cache` /
   `use cache`; `cacheComponents` is off.
-- `loadLeadStore()` (`lib/data/leads-repository.ts`) runs 9 parallel
+- `loadLeadStore()` (`lib/data/leads/leads-repository.ts`) runs 9 parallel
   `select("*")` **with no limit or pagination** on `leads`, `lead_activity`,
   `lead_notes`, `lead_quotes`, etc., then serialises the whole store to the
   client. Cost grows linearly with data and it is the shape of most modules
@@ -271,7 +271,7 @@ In progress. Phase 1 implemented 2026-09-19 (typecheck, lint: 0 errors, and
 429 tests pass; **not yet verified in a browser** — needs a signed-in check
 with throttled network):
 - Overlay (`navigation-process.tsx`) and its CSS removed; replaced by
-  `components/route-progress-bar.tsx` + `lib/route-progress.ts` (nprogress,
+  `components/app-shell/route-progress-bar.tsx` + `lib/route-progress.ts` (nprogress,
   thin top bar). Link clicks and back/forward start it automatically.
 - `hooks/use-progress-router.ts`: 183 `useRouter()` call sites now start the
   bar on `push`/`replace`/`back`/`forward` (imported as
@@ -280,7 +280,7 @@ with throttled network):
   (`useLinkStatus`).
 - `app/(main)/loading.tsx` (covers every route without its own), plus
   detail-shaped `loading.tsx` on 14 record routes and one for the Inbox.
-- `components/pending-action-button.tsx` created; **not yet adopted** at
+- `components/shared/pending-action-button.tsx` created; **not yet adopted** at
   call sites (Phase 1 step 4 remains).
 - Removed 5 unused `next/font` families (Geist, Geist Mono, Inter, Roboto
   Mono, Playfair — none were wired to a CSS variable in use) and the unused
@@ -303,7 +303,7 @@ a browser or on a Vercel deploy.**
   `getSessionUser()` (read/render path only).
 - `app/(main)/layout.tsx`: session check and role lookup run in parallel;
   the notification bell streams behind its own `<Suspense>`
-  (`components/header-notification-bell.tsx`) instead of blocking the shell.
+  (`components/app-shell/header-notification-bell.tsx`) instead of blocking the shell.
 - Test: `lib/dal.test.ts` (claims → user mapping).
 - Trade-off accepted: a session revoked server-side is honoured for reads
   until its access token expires (Supabase default 1 h). Consider shortening
@@ -428,7 +428,7 @@ Settings dialog, which imports ~20 settings forms — including `recharts`
 (billing dashboard) and the `zod` form schemas. So every route shipped charts
 and validation code it never used.
 
-**Fix.** `components/app-sidebar.tsx` loads the dialog with `next/dynamic`
+**Fix.** `components/app-shell/app-sidebar.tsx` loads the dialog with `next/dynamic`
 (`ssr: false`), mounts it only after the first open, and warms the chunk on
 hover/focus so the click still feels instant.
 

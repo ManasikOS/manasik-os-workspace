@@ -19,9 +19,18 @@ live in each module's own doc under [`docs/modules/`](../modules/).
 
 - Route/UI code lives under `app/(main)/<module>/**` (or `(portal)` /
   `(agent-portal)` for the customer/agent-facing surfaces).
-- Data-access code lives under `lib/data/**` or `lib/<domain>/**` — never
-  inline a Supabase query inside a component when a data-access module is
-  the right home for it.
+- Data-access code lives under `lib/data/<domain>/` (`leads`, `finance`,
+  `departure-groups`, …) or `lib/<domain>/**` — never inline a Supabase query
+  inside a component when a data-access module is the right home for it. Do not
+  add files directly in `lib/data/`, and do not add `index.ts` barrels there:
+  they can pull server-only code into a client bundle.
+- Supabase clients (`server`, `client`, `admin`) and `fetchAllRows` live in
+  `lib/supabase/`. The API returns at most 1000 rows per request, so any read
+  that can grow past that must use `fetchAllRows`.
+- Components used by one module live with that module's route. The app frame
+  (sidebar, header, notifications) is `components/app-shell/`; widgets used by
+  several modules are `components/shared/`; primitives are `components/ui/`.
+- Tests sit next to the file they test. Browser tests are in `e2e/`.
 - Validation schemas live in `lib/validations/<domain>.ts`.
 - Access/permission checks live in `lib/access/<domain>-access.ts`.
 - Cross-cutting helpers (`lib/utils.ts`, `lib/date.ts`) are for things used

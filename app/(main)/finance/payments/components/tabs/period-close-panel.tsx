@@ -17,7 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/tone-badge";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Loader2, Lock, LockOpen } from "lucide-react";
 
 import {
@@ -26,7 +26,7 @@ import {
   listReconciliationPeriodsAction,
   reopenReconciliationPeriodAction,
 } from "../../actions";
-import type { ReconciliationPeriodRow } from "@/lib/data/reconciliation-repository";
+import type { ReconciliationPeriodRow } from "@/lib/data/finance/reconciliation-repository";
 import { formatDate, formatExactCurrency } from "../../utils";
 
 /**

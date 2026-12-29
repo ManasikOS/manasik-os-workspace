@@ -3,7 +3,7 @@
  *
  * No server imports here — mirrors `app/(main)/departure-groups/utils.ts`.
  * The list page fetches the whole role-scoped catalogue once
- * (`lib/data/packages-repository.ts`); everything below — saved views,
+ * (`lib/data/packages/packages-repository.ts`); everything below — saved views,
  * search, filters, sort — runs against that one array in the browser, so
  * changing a filter never costs a server round trip.
  */

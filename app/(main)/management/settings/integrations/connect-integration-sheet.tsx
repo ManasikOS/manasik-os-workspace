@@ -15,7 +15,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
-import { INTEGRATION_LABELS } from "@/lib/data/settings-copy";
+import { INTEGRATION_LABELS } from "@/lib/data/settings/settings-copy";
 import type { IntegrationConnectionRow } from "@/lib/types/settings";
 
 import { updateIntegrationNotesAction } from "../actions";

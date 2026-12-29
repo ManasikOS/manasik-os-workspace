@@ -27,15 +27,15 @@ const role = { value: "MARKETING" as string };
 vi.mock("@/lib/inbox/lead-linking", () => ({ linkConversationToLead: vi.fn(async () => undefined) }));
 vi.mock("@/lib/agent/whatsapp/phone", () => ({ waIdToMobile: (digits: string) => digits }));
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: ME }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: AGENCY, staffId: ME, name: "Me" }), createGroupBooking: vi.fn() }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: AGENCY, staffId: ME, name: "Me" }), createGroupBooking: vi.fn() }));
 const loadProtectionContext = vi.fn();
-vi.mock("@/lib/data/inbox-risk-repository", () => ({ loadProtectionContext: (...args: unknown[]) => loadProtectionContext(...args) }));
+vi.mock("@/lib/data/inbox/inbox-risk-repository", () => ({ loadProtectionContext: (...args: unknown[]) => loadProtectionContext(...args) }));
 const sendApprovedTemplate = vi.fn();
 vi.mock("@/lib/whatsapp/send-template-message", () => ({ sendApprovedTemplate: (...args: unknown[]) => sendApprovedTemplate(...args) }));
 import { createFakeClaimsAdmin } from "@/lib/inbox/template-send-claims-fake";
 const events: Array<Record<string, unknown>> = [];
 let fakeAdmin = createFakeClaimsAdmin();
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => fakeAdmin.admin }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => fakeAdmin.admin }));
 
 let conversationRow: { id: string; state: string; assigned_to_id: string | null; assigned_to_name: string | null; channel: string; contact_phone: string; external_conversation_id: string } | null;
 let openReviews: Array<{ id: string }>;
@@ -59,7 +59,7 @@ function chain(result: () => unknown, onUpdate?: { patch: Record<string, unknown
   return query;
 }
 
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     rpc: async (name: string) => { rpcCalls.push(name); return { data: null, error: null }; },
     from: (table: string) => {
@@ -75,6 +75,7 @@ vi.mock("@/utils/supabase/server", () => ({
   }),
 }));
 
+import { linkConversationToLead } from "@/lib/inbox/lead-linking";
 import { releaseToAi, sendConversationTemplateAction, startWhatsAppChat, takeControl } from "./actions";
 
 /** The history rows the actions wrote (everything the fake admin received that is not a send claim). */
@@ -323,6 +324,13 @@ describe("startWhatsAppChat — one send per attempt", () => {
   it("SEC-6: still starts a chat with a number nobody has a record of", async () => {
     leadRows = [];
     expect(await start()).toEqual({ ok: true, conversationId: CONVERSATION });
+  });
+  it("still records the billed template on the thread when linking the lead throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(linkConversationToLead).mockRejectedValueOnce(new Error("no owner"));
+    rpcCalls.length = 0;
+    expect(await start()).toEqual({ ok: true, conversationId: CONVERSATION });
+    expect(rpcCalls).toContain("record_staff_template_message");
   });
   it("refuses an attempt without a key, before anything is sent", async () => {
     const result = await startWhatsAppChat({ phoneNumber: "+94771234567", templateId: TEMPLATE, bodyParameters: [] } as never);

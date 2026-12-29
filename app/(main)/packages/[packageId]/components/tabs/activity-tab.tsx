@@ -3,12 +3,12 @@
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/tone-badge";
 import { ActorChip } from "@/components/ui/copilot-mark";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import type { PackageActivityLog } from "@/lib/types/packages";
 import { ArchiveRestore, Archive, Pencil, PauseCircle, PlayCircle, Send } from "lucide-react";
 import React from "react";
 
-import type { PackageChangeRequest } from "@/lib/data/packages-repository";
+import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 
 import PackageChangeHistoryList from "../../../components/package-change-history-list";
 import { PackageStatusBadge } from "../../../components/package-status-badges";

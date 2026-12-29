@@ -94,7 +94,7 @@ These are load-bearing and must survive the transformation intact:
   balance. No Copilot surface may confirm a payment.
 - Every Server Action starts with `requireUser()`; every read/write is
   agency-scoped; the service role is confined to verified webhooks and
-  workers (`utils/supabase/admin.ts`).
+  workers (`lib/supabase/admin.ts`).
 - Provider credentials stay in Vault behind `credential_ref`
   (`lib/channels/vault.ts`, `lib/whatsapp/vault.ts`). No browser ever
   calls a channel API.
@@ -120,7 +120,7 @@ about that.
 | Canonical conversation/message model with lifecycle, handling mode, priority, SLA due, version, sequence numbers, idempotency keys | same migration, §C |
 | Attachments, delivery events, event timeline, notes, mentions, saved replies, drafts, durable outbox | same migration, §D |
 | WhatsApp, Messenger, Instagram adapters + OAuth + signature-verified webhooks + echo reconciliation + text splitting + attachment download | `lib/channels/*`, `lib/whatsapp/*`, `lib/meta/*`, `app/api/webhooks/*` |
-| Durable job queue with `FOR UPDATE SKIP LOCKED` claims, stale-lock release, retry/dead-letter | `agent_jobs`, `lib/data/whatsapp-repository.ts`, `lib/agent/whatsapp/drain.ts` |
+| Durable job queue with `FOR UPDATE SKIP LOCKED` claims, stale-lock release, retry/dead-letter | `agent_jobs`, `lib/data/whatsapp/whatsapp-repository.ts`, `lib/agent/whatsapp/drain.ts` |
 | Sub-second happy path: webhook acknowledges, then `after()` drains | `lib/whatsapp/webhook-handler.ts:278`, `lib/channels/messenger/webhook-handler.ts:294` |
 | Scheduled guarantee drain | `app/api/cron/agent-jobs/route.ts` |
 | Tool-calling agent loop with guardrails, free→paid model routing, quick replies, failed-turn handoff | `lib/agent/whatsapp/{runtime,guardrails,model-routing,quick-replies,failed-turn-handoff}.ts` |
@@ -157,7 +157,7 @@ actually asked the question.
 | G9 | Autonomy for the Inbox is binary; no L0–L3 ladder, no never-autonomous deny list in code | `conversations.handling_mode` has 4 values that mix ownership with autonomy |
 | G10 | No owner-level inbox intelligence panel with drill-down | `/dashboard` and `/ai-insights` exist but carry no conversation-risk/commercial-signal view |
 | G11 | AI cost is not measured per run; budget gate enforces on/off only | `lib/ai/telemetry.ts` `estimateCostUsd()` returns `null`; `lib/ai/budget.ts` header says so explicitly |
-| G12 | Queue has no lanes, no per-tenant fairness, no per-tenant concurrency cap; the list view scans up to 5 000 rows per page load to compute counts | `lib/agent/whatsapp/drain.ts` (single FIFO, `CLAIM_BATCH_SIZE = 10`); `lib/data/inbox-repository.ts` `VIEW_SCAN_LIMIT = 5000` |
+| G12 | Queue has no lanes, no per-tenant fairness, no per-tenant concurrency cap; the list view scans up to 5 000 rows per page load to compute counts | `lib/agent/whatsapp/drain.ts` (single FIFO, `CLAIM_BATCH_SIZE = 10`); `lib/data/inbox/inbox-repository.ts` `VIEW_SCAN_LIMIT = 5000` |
 | G13 | No plan / entitlement / metering model on `agencies` | `supabase/migrations/20260824090000_tenancy.sql` — `agencies` has `name`, `slug`, `status` only |
 
 Two more, narrower but real:
@@ -623,7 +623,7 @@ one-minute cron can drain, and record that revisit as its own decision.
 
 - Three independent Server Actions already split the Inbox load
   (`loadInboxListData` / `loadInboxConversationData` / `loadInboxLeadContext`
-  in `lib/data/inbox-repository.ts`). Keep that split; add a fourth for
+  in `lib/data/inbox/inbox-repository.ts`). Keep that split; add a fourth for
   intelligence so a slow projection read cannot delay the transcript.
 - Replace the `VIEW_SCAN_LIMIT = 5000` in-memory count with indexed
   `count(*)` per queue over `conversation_queue_membership` (§5.4). This
@@ -1424,7 +1424,7 @@ payloads ≤ 90 days.
 
 **Decision.** Added 2026-10-01 on the owner's instruction: the Inngest execution allowance is too small for this product, and the work
 it did can be done on Supabase and the web app already in use. Full plan:
-[`supabase-native-scheduling-plan.md`](./supabase-native-scheduling-plan.md); build order in `tasks/plan.md`.
+[`supabase-native-scheduling-plan.md`](./supabase-native-scheduling-plan.md); build order in `docs/plans/supabase-scheduling-plan.md`.
 
 1. **Schedules.** Every scheduled job is a `pg_cron` job that calls its existing `app/api/cron/*` route through `pg_net`, with the
    base URL and bearer secret held in Supabase Vault (`set_cron_http_config`, `invoke_cron_route`). The route handlers are unchanged;
@@ -1451,3 +1451,17 @@ paying for more Inngest executions was declined.
 knowledge ingest uses the `EMBED_DOCUMENT` job (T11), the Inngest code, route and packages are removed (T13, T14), and the outbox and its triggers are dropped
 by migration `20261227090000_drop_inngest_outbox.sql` (T15, applied after the code deploy). R8 points 2 and 3 are history. What remains is outside the
 repository: deleting the Inngest app and integration (see `docs/runbooks/inngest.md`).
+
+### R10 — Quick Chat is a thin client over the existing send actions
+
+**Decision.** The Quick Chat popup (bottom-left, every `(main)` page; spec `docs/inbox/quick-chat-popup-spec.md`) sends through the
+same server actions the Inbox uses (`sendStaffMessage`, `startWhatsAppChat`, `sendConversationTemplateAction`). There is no second
+send pipeline, no new table and no new migration. The window, template, consent and ownership rules are enforced by those actions;
+the popup's own decision logic (`lib/inbox/quick-chat/`) only decides what to *show*.
+
+1. **One conversation.** A message sent from the popup is an ordinary Inbox message in the ordinary conversation for that contact.
+2. **Sent means accepted.** A page's "sent" record (a quote, an invoice) is written only after the channel accepts the message
+   (`onSent`), never before.
+3. **Rollout.** Global `QUICK_CHAT_ENABLED` env flag, off by default; with it off every caller falls back to `wa.me`. A per-agency switch
+   (the `inbox_reply_queue_agencies` pattern) is the upgrade if one agency must go first.
+4. **Not the workspace.** Copilot, risk review, assignment, bulk actions, notes and the intelligence rail stay in `/inbox`.

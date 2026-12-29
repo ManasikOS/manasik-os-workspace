@@ -23,8 +23,8 @@ const from = vi.fn(() => ({ select }));
 const stageVaultFileForConversation = vi.fn(async () => ({ ok: true, ref: { path: "a/outbound/c/x.jpg", filename: "passport.jpg", mimeType: "image/jpeg" } }));
 
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "staff-1" }) }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({ from: (...args: unknown[]) => from(...(args as [])) }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ ...session }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: (...args: unknown[]) => from(...(args as [])) }) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ ...session }) }));
 vi.mock("@/lib/content/vault-storage", () => ({ stageVaultFileForConversation: (...args: unknown[]) => stageVaultFileForConversation(...(args as [])) }));
 
 const mediaSaver = { save: vi.fn() };

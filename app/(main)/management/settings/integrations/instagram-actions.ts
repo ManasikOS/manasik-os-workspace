@@ -25,13 +25,13 @@ import { INSTAGRAM_PENDING_TOKEN_COOKIE } from "@/lib/channels/instagram/oauth-r
 import { openPendingRef } from "@/lib/channels/pending-token-cookie";
 import { listGrantedPages, pageIdsFromGranularScopes } from "@/lib/channels/messenger/client";
 import { deleteChannelToken, readChannelToken, storeChannelToken } from "@/lib/channels/vault";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import { getSiteUrl } from "@/lib/site-url";
 import { instagramLoginCodeSchema } from "@/lib/validations/instagram-login";
 import { buildInstagramConnectDeps, buildInstagramLoginConnectDeps } from "@/lib/meta/connect-deps";
 import { debugToken, exchangeCodeForToken } from "@/lib/whatsapp/client";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type InstagramConnectResult =
   | { ok: true; accountLabel: string }

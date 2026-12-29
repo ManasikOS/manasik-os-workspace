@@ -3,7 +3,7 @@
 /**
  * Left-side settings sub-navigation. Composed from `Link` + `usePathname()` +
  * `cn()` only — same active/hover classes as the app sidebar's `NavItem`
- * (`components/app-sidebar.tsx`). Deliberately not a new file under
+ * (`components/app-shell/app-sidebar.tsx`). Deliberately not a new file under
  * `components/`: this nav is used by exactly one route. See the Settings
  * plan D10.
  */
@@ -28,6 +28,7 @@ export function SettingsNav({ sections }: { sections: SettingsSectionId[] }) {
           <Link
             key={id}
             href={href}
+            prefetch={false}
             className={cn(
               "shrink-0 rounded-sm px-3 py-2 text-sm transition-colors whitespace-nowrap",
               isActive

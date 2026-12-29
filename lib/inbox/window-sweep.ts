@@ -1,5 +1,5 @@
 /**
- * The reply-window reminder as a sweep (decision R9, tasks/plan.md T8). Instead of an event that sleeps until two hours before a window
+ * The reply-window reminder as a sweep (decision R9, docs/plans/supabase-scheduling-plan.md T8). Instead of an event that sleeps until two hours before a window
  * closes, a pg_cron job runs this every few minutes: find the person-owned chats whose reply window closes within the next two hours and
  * have not been answered, and remind their owner. Nothing is sent to the customer; the reminder is an in-app staff notification.
  *
@@ -13,8 +13,8 @@
 
 import "server-only";
 
-import { listLedgerForConversations, type FollowupLedgerRow } from "@/lib/data/conversation-followups-repository";
-import type { Db } from "@/lib/data/whatsapp-repository";
+import { listLedgerForConversations, type FollowupLedgerRow } from "@/lib/data/inbox/conversation-followups-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import {
   WINDOW_REMINDER_LEAD_MS,
   WINDOW_REMINDER_PERSON_STATES,

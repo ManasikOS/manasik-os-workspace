@@ -33,10 +33,10 @@
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { recordConnectionEvent, listActiveIntegrations } from "@/lib/data/whatsapp-connection-repository";
-import { classifyWhatsAppError, debugToken, listPhoneNumbers, listSubscribedApps } from "@/lib/whatsapp/client";
+import { recordConnectionEvent, listActiveIntegrations } from "@/lib/data/whatsapp/whatsapp-connection-repository";
+import { classifyWhatsAppError, debugToken, getMessagingHealth, listPhoneNumbers, listSubscribedApps } from "@/lib/whatsapp/client";
 import { readWhatsAppToken } from "@/lib/whatsapp/vault";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { WhatsAppIntegrationRow } from "@/lib/types/whatsapp";
 
 const CRON_SECRET = process.env.CRON_SECRET;
@@ -184,6 +184,17 @@ async function refreshSubscriptionAndQuality(admin: Db, integration: WhatsAppInt
     }
     // Anything else (rate limit, transient network) is ambiguous — don't
     // flag the integration on this alone.
+  }
+
+  // Sends are skipped while UNFUNDED, so no successful send can ever clear it: ask Meta. Anything but AVAILABLE changes nothing.
+  if (integration.status === "UNFUNDED" && !flagged) {
+    const health = await getMessagingHealth(integration.business_account_id, token).catch(() => null);
+    if (health === "AVAILABLE") {
+      patch.status = "CONNECTED";
+      patch.funding_status = "FUNDED";
+      patch.last_error = null;
+      await recordConnectionEvent(admin, { agencyId: integration.agency_id, integrationId: integration.id, kind: "HEALTH_FUNDING_RECOVERED" });
+    }
   }
 
   if (integration.phone_number_id) {

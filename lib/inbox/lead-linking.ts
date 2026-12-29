@@ -14,7 +14,7 @@ import { waIdToMobile } from "@/lib/agent/whatsapp/phone";
 import { colomboDayKey } from "@/lib/date";
 import { leadChannelDefaults, mobileForNewLead } from "./lead-channel";
 import { newChatLeadActivity, newChatLeadFollowUpFields } from "./lead-defaults";
-import { ensureSubjectIdentity, lookUpGraph, recordProposals, type GraphLookup } from "@/lib/data/identity-graph-repository";
+import { ensureSubjectIdentity, lookUpGraph, recordProposals, type GraphLookup } from "@/lib/data/inbox/identity-graph-repository";
 import { decideLeadLink, type LeadCandidate, type LeadLinkSource } from "./lead-link-decision";
 
 type Db = SupabaseClient<any, "public", any>;

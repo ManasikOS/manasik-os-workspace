@@ -3,9 +3,9 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSuppliers } from "@/lib/access/suppliers-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Signed access to the private `supplier-evidence` bucket — vouchers, supplier

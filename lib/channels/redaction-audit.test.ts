@@ -19,7 +19,7 @@ import type { MetaGraphError as MetaGraphFailure } from "@/lib/meta/graph";
 vi.mock("server-only", () => ({}));
 
 const { MetaGraphError, metaGraphFetch } = await import("@/lib/meta/graph");
-const { ChannelPersistenceError, describePersistenceCause } = await import("@/lib/data/channel-connection-repository");
+const { ChannelPersistenceError, describePersistenceCause } = await import("@/lib/data/whatsapp/channel-connection-repository");
 
 const ROOT = process.cwd();
 
@@ -145,7 +145,7 @@ const AUDITED = [
   "lib/meta",
   "lib/whatsapp/connect.ts",
   "lib/whatsapp/client.ts",
-  "lib/data/channel-connection-repository.ts",
+  "lib/data/whatsapp/channel-connection-repository.ts",
   "app/api/oauth",
   "app/api/webhooks/messenger",
   "app/api/webhooks/instagram",

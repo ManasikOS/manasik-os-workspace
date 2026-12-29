@@ -8,7 +8,7 @@
  */
 
 import type { ProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
-import { listActiveStaffIdsByRole, notifyWorkflowCreated } from "@/lib/data/staff-notifications";
+import { listActiveStaffIdsByRole, notifyWorkflowCreated } from "@/lib/data/team/staff-notifications";
 import { loadConversationPack, type ConversationContextPack } from "@/lib/agent/kernel/proposals/conversation-pack";
 import {
   ConversationConversionPayloadSchema,

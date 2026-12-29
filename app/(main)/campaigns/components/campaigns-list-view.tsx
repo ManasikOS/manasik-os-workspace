@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { DataTableSurface } from "@/components/data-table/data-table-surface";
 import {
@@ -35,7 +35,7 @@ import type {
   CampaignAudienceOption,
   CampaignDepartureGroupOption,
   CampaignPackageOption,
-} from "@/lib/data/campaigns-repository";
+} from "@/lib/data/marketing/campaigns-repository";
 import type {
   CampaignChannel,
   CampaignObjective,
@@ -64,7 +64,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DatePicker } from "@/components/date-time-picker";
+import { DatePicker } from "@/components/shared/date-time-picker";
 
 const STATUS_LABELS: Record<CampaignStatus, string> = {
   DRAFT: "Draft",

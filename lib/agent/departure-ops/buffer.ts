@@ -13,8 +13,8 @@
  * a real database id.
  */
 
-import type { CreateGroupTaskInput } from "@/lib/data/departure-groups-tasks";
-import type { UpdateReadinessItemInput } from "@/lib/data/departure-groups-readiness";
+import type { CreateGroupTaskInput } from "@/lib/data/departure-groups/departure-groups-tasks";
+import type { UpdateReadinessItemInput } from "@/lib/data/departure-groups/departure-groups-readiness";
 import type { FindingCategory, FindingSeverity } from "@/lib/agent/kernel/proposals/types";
 import type { CreateProposalInput } from "@/lib/agent/kernel/proposals/service";
 

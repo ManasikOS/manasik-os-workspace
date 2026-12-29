@@ -20,7 +20,7 @@ import {
   setConversationState,
   upsertConversationForInbound,
   type Db,
-} from "@/lib/data/whatsapp-repository";
+} from "@/lib/data/whatsapp/whatsapp-repository";
 import { settleDelaySeconds } from "@/lib/inbox/jobs/settle";
 import type { ConversationMessageRow, ConversationRow, MessageType } from "@/lib/types/whatsapp";
 import type { ResolvedCampaignAttribution } from "@/lib/whatsapp/campaign-attribution";

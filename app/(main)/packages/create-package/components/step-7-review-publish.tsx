@@ -1,43 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
   CheckCircle2,
   AlertTriangle,
-  Package,
-  CreditCard,
-  Compass,
-  ShieldCheck,
-  FileCheck2,
-  Users,
   Edit2,
-  ArrowRight,
-  TrendingUp,
-  Sparkles,
-  Plus,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { PackageFormData } from "../types";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import { crossFieldIssues } from "../schemas";
 import InputFormHeader from "@/components/ui/input-form-header";
 import { cn } from "@/lib/utils";
 import {
-  TONE_CLASS,
   TONE_STAT_CARD,
   TONE_TEXT,
   type Tone,
 } from "@/lib/ui/tone";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 const WARNING_TONE: Record<"warning" | "check", Tone> = {
   warning: "warning",
@@ -53,8 +33,8 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
   formData,
   onGoToStep,
 }) => {
-  const router = useRouter();
-  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  // Rules that compare fields from different steps. Each step can be complete on its own while one of these still stops publishing.
+  const blockingIssues = crossFieldIssues(formData);
 
   // Warnings / Validations Checklist Generator
   const warnings: { type: "warning" | "check"; text: string }[] = [];
@@ -397,6 +377,26 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
         <SectionHeading title=" Readiness Checks" />
 
         <div className="space-y-3 pb-5">
+          {blockingIssues.length > 0 ? (
+            <div role="alert" className="space-y-3">
+              {blockingIssues.map((issue) => (
+                <Card
+                  variant="md-shadow"
+                  key={issue}
+                  className={cn(
+                    "px-3 py-3 border-none! ring-none! rounded-sm flex-row  flex items-center gap-2",
+                    TONE_STAT_CARD.danger,
+                    TONE_TEXT.danger,
+                  )}
+                >
+                  <AlertTriangle
+                    className={cn("size-4 shrink-0", TONE_TEXT.danger)}
+                  />
+                  <span>Fix before publishing: {issue}</span>
+                </Card>
+              ))}
+            </div>
+          ) : null}
           {warnings.map((w, i) => {
             const tone = WARNING_TONE[w.type];
             return (
@@ -424,57 +424,6 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
           })}
         </div>
       </div>
-
-      {/* POST-PUBLISH SUCCESS DIALOG */}
-      <Dialog open={successDialogOpen} onOpenChange={setSuccessDialogOpen}>
-        <DialogContent className="sm:max-w-md text-center space-y-4">
-          <div
-            className={cn(
-              "size-12 rounded-full mx-auto flex items-center justify-center",
-              TONE_CLASS.success,
-            )}
-          >
-            <CheckCircle2 className="size-7" />
-          </div>
-
-          <DialogHeader>
-            <DialogTitle className="text-xl text-center font-bold">
-              Package Published Successfully!
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs">
-              &quot;{formData.title}&quot; is now active in your agency
-              catalogue. Sales staff and Manasik Copilot can now present and
-              quote this package.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex flex-col gap-2 pt-2">
-            <Button
-              type="button"
-              variant="default"
-              onClick={() => {
-                setSuccessDialogOpen(false);
-                router.push("/packages");
-              }}
-              className="w-full gap-2 cursor-pointer"
-            >
-              <Plus className="size-4" /> Create Departure Group from Package
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setSuccessDialogOpen(false);
-                router.push("/packages");
-              }}
-              className="w-full cursor-pointer text-xs"
-            >
-              View Packages List
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };

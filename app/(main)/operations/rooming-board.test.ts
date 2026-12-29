@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CrossGroupRoomRow } from "@/lib/data/hotels-repository";
+import type { CrossGroupRoomRow } from "@/lib/data/operations/hotels-repository";
 
 import {
   clusterRoomsByHotelStay,

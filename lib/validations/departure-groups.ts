@@ -351,7 +351,7 @@ export const assignRoomSchema = z.object({
 export const autoAssignRoomsSchema = z.object({
   departureGroupId: entityId(),
   // Scopes the fill to one accommodation/city — see `AutoAssignRoomsInput` in
-  // lib/data/departure-groups-rooming.ts for why this is no longer group-wide.
+  // lib/data/departure-groups/departure-groups-rooming.ts for why this is no longer group-wide.
   accommodationId: entityId(),
 });
 

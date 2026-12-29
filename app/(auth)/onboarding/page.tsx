@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/dal";
 import { provisionAgencyForSignup } from "@/lib/onboarding/provision-signup";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Where a self-serve signup's confirmation link lands (Phase 5 of

@@ -180,7 +180,7 @@ these channels has nothing to dedupe on until the agent obtains one (§7).
 | [`lib/agent/whatsapp/lead-capture.ts`](../../lib/agent/whatsapp/lead-capture.ts) | `source: "WHATSAPP"`, `preferred_channel: "WHATSAPP"` | Map from channel |
 | [`lib/agent/whatsapp/quick-replies.ts`](../../lib/agent/whatsapp/quick-replies.ts) | WhatsApp button model | Adapter renders `QuickReply[]` natively per channel |
 | [`lib/whatsapp/webhook-handler.ts`](../../lib/whatsapp/webhook-handler.ts) | Ingestion steps (conversation → lead link → message → job) are neutral in shape but inline | Extract `ingestInboundMessage()` shared by all three webhooks |
-| [`lib/data/whatsapp-repository.ts`](../../lib/data/whatsapp-repository.ts) | `upsertConversationForInbound` hardcodes `channel: "WHATSAPP"` and `contact_phone = waId` | Add `channel`, `connectionId`, `identity` parameters |
+| [`lib/data/whatsapp/whatsapp-repository.ts`](../../lib/data/whatsapp/whatsapp-repository.ts) | `upsertConversationForInbound` hardcodes `channel: "WHATSAPP"` and `contact_phone = waId` | Add `channel`, `connectionId`, `identity` parameters |
 | [`lib/inbox/outbox/drain.ts:68`](../../lib/inbox/outbox/drain.ts) | `if (connection.provider !== "WHATSAPP") throw` | Adapter registry |
 | [`app/inbox/actions.ts:583`](../../app/inbox/actions.ts) | `sendStaffMessage` window check is `channel === "WHATSAPP"` only | Use `ChannelCapabilities.replyWindow`; no "New chat" for these channels |
 | [`lib/whatsapp/client.ts`](../../lib/whatsapp/client.ts) | `graphFetch` (retry/backoff/error body) is private and host-fixed | Extract to `lib/meta/graph.ts` with a host parameter |

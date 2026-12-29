@@ -2,9 +2,10 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForReports } from "@/lib/access/reports-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listInsightsWithEvidence } from "@/lib/data/insights-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listInsightsWithEvidence } from "@/lib/data/ai/insights-repository";
+import { reportHandledError } from "@/lib/observability/report-error";
+import { createClient } from "@/lib/supabase/server";
 
 import AiInsightsView from "./components/ai-insights-view";
 
@@ -21,9 +22,14 @@ export default async function AiInsightsPage() {
   if (!can.viewOverview) notFound();
 
   const supabase = createClient(await cookies());
-  const insights = await listInsightsWithEvidence(supabase).catch(() => []);
+  // `null` when the read failed, so the page never states "no insights" for a list it could not load.
+  const insights = await listInsightsWithEvidence(supabase).catch((error) => {
+    console.error("[ai-insights] the insights could not be read:", error);
+    reportHandledError("ai-insights.list", error);
+    return null;
+  });
 
   const canManage = role === "ADMIN" || role === "CEO" || role === "OPERATIONS" || role === "MARKETING";
 
-  return <AiInsightsView insights={insights} canManage={canManage} />;
+  return <AiInsightsView insights={insights ?? []} canManage={canManage} loadFailed={insights === null} />;
 }

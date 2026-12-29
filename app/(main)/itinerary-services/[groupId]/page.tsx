@@ -2,15 +2,15 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesFor } from "@/lib/access/departure-groups-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   createItinerary,
   getItinerary,
   listItineraryDays,
   listItineraryEvents,
-} from "@/lib/data/itinerary-repository";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/operations/itinerary-repository";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import ItineraryBuilderView from "./components/itinerary-builder-view";
 

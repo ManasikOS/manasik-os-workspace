@@ -14,8 +14,8 @@ import {
 import { header } from "@/components/data-table/sortable-header";
 import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 
-import { SERVICE_CATEGORY_LABELS } from "@/lib/data/suppliers-copy";
-import { commitmentPaymentStatus, commitmentStatusTone, paymentStatusTone } from "@/lib/data/suppliers";
+import { SERVICE_CATEGORY_LABELS } from "@/lib/data/suppliers/suppliers-copy";
+import { commitmentPaymentStatus, commitmentStatusTone, paymentStatusTone } from "@/lib/data/suppliers/suppliers";
 import { COMMITMENT_STATUS_LABELS, PAYMENT_STATUS_LABELS, formatMoney } from "../../utils";
 import type { SupplierCommitmentRow } from "../../types";
 

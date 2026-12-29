@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { forEachAgencyWithinBudget } from "@/lib/inbox/cron-agency-run";
-import { runTravellerRetentionForAgency } from "@/lib/data/traveller-data-retention";
+import { runTravellerRetentionForAgency } from "@/lib/data/pilgrims/traveller-data-retention";
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Nightly erasure of traveller passport, contact and file details 24 months after a group's return date

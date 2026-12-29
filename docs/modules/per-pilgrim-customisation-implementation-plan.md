@@ -31,10 +31,10 @@ of delivery and price.
 | Stage | Code | Grain |
 | --- | --- | --- |
 | Template authored | `packages` table, [create-package wizard](<app/(main)/packages/create-package/components/create-package-wizard.tsx>) | Catalogue |
-| Frozen at group creation | [`buildPackageSnapshot()`](lib/data/departure-groups-copy.ts:309) → `departure_group_package_snapshots` | Group, immutable |
-| Copied to live editable rows | [`buildReadinessItems()`](lib/data/departure-groups-copy.ts:369), [`buildAccommodations()`](lib/data/departure-groups-copy.ts:486), [`buildTransports()`](lib/data/departure-groups-copy.ts:524) | Group, editable |
-| Expanded per traveller | [`buildPilgrimDocuments()`](lib/data/departure-groups-copy.ts:437) → `departure_group_pilgrim_documents` | **Pilgrim** |
-| Expanded per traveller | [`seedPilgrimPaymentMilestones()`](lib/data/departure-groups.ts:1899) → `pilgrim_payment_milestones` | **Pilgrim, but a derived even split** |
+| Frozen at group creation | [`buildPackageSnapshot()`](lib/data/departure-groups/departure-groups-copy.ts:309) → `departure_group_package_snapshots` | Group, immutable |
+| Copied to live editable rows | [`buildReadinessItems()`](lib/data/departure-groups/departure-groups-copy.ts:369), [`buildAccommodations()`](lib/data/departure-groups/departure-groups-copy.ts:486), [`buildTransports()`](lib/data/departure-groups/departure-groups-copy.ts:524) | Group, editable |
+| Expanded per traveller | [`buildPilgrimDocuments()`](lib/data/departure-groups/departure-groups-copy.ts:437) → `departure_group_pilgrim_documents` | **Pilgrim** |
+| Expanded per traveller | [`seedPilgrimPaymentMilestones()`](lib/data/departure-groups/departure-groups.ts:1899) → `pilgrim_payment_milestones` | **Pilgrim, but a derived even split** |
 
 Only two things already reach pilgrim grain, and only one of them is authoritative.
 
@@ -61,7 +61,7 @@ PILGRIM GRAIN        departure_group_pilgrims            statuses only — no mo
 **The mismatch is the whole problem.** Price is a `numeric` on the booking
 ([migration](supabase/migrations/20260809090000_create_departure_groups.sql:301)) and is
 computed as a flat multiplication in
-[`createGroupBookingInStore()`](lib/data/departure-groups-bookings.ts:181):
+[`createGroupBookingInStore()`](lib/data/departure-groups/departure-groups-bookings.ts:181):
 
 ```ts
 const pricePerPerson = money(Math.max(input.packagePricePerPerson, 0));
@@ -77,13 +77,13 @@ triple", let alone "the mother stays nine extra nights".
 | # | Gap | Evidence |
 | --- | --- | --- |
 | G1 | **No per-pilgrim price.** `departure_group_pilgrims` has zero money columns. | [migration](supabase/migrations/20260809090000_create_departure_groups.sql:325) |
-| G2 | **Room type is a booking-level *preference*, and nothing enforces it.** [`autoAssignRoomsInStore()`](lib/data/departure-groups-rooming.ts:404) fills the first room with a free bed and never reads `room_occupancy_preference`. A pilgrim billed QUAD can silently land in a DOUBLE. | [rooming](lib/data/departure-groups-rooming.ts:452) |
-| G3 | **Repricing is booking-wide.** `changeBookingRoomPreference` and `moveBookingToGroup` both take a single `pricePerPerson` and multiply it across every traveller. | [bookings](lib/data/departure-groups-bookings.ts:637), [bookings](lib/data/departure-groups-bookings.ts:1267) |
-| G4 | **`pilgrim_payment_milestones` is fiction for a mixed booking.** It divides the schedule evenly per head, so the single-room upgrade never appears on the upgrader's schedule. | [`seedPilgrimPaymentMilestones()`](lib/data/departure-groups.ts:1899) |
-| G5 | **Itinerary is read-only and group-wide.** `itinerary_snapshot` is rendered by [`departure-groups.ts:1429`](lib/data/departure-groups.ts:1429) and never written after creation, at any grain. | — |
-| G6 | **Inclusions / exclusions are group-wide strings.** No way to record "this traveller declined the Ziyarah tour" or "add airport meet-and-greet". | [copy](lib/data/departure-groups-copy.ts:333) |
+| G2 | **Room type is a booking-level *preference*, and nothing enforces it.** [`autoAssignRoomsInStore()`](lib/data/departure-groups/departure-groups-rooming.ts:404) fills the first room with a free bed and never reads `room_occupancy_preference`. A pilgrim billed QUAD can silently land in a DOUBLE. | [rooming](lib/data/departure-groups/departure-groups-rooming.ts:452) |
+| G3 | **Repricing is booking-wide.** `changeBookingRoomPreference` and `moveBookingToGroup` both take a single `pricePerPerson` and multiply it across every traveller. | [bookings](lib/data/departure-groups/departure-groups-bookings.ts:637), [bookings](lib/data/departure-groups/departure-groups-bookings.ts:1267) |
+| G4 | **`pilgrim_payment_milestones` is fiction for a mixed booking.** It divides the schedule evenly per head, so the single-room upgrade never appears on the upgrader's schedule. | [`seedPilgrimPaymentMilestones()`](lib/data/departure-groups/departure-groups.ts:1899) |
+| G5 | **Itinerary is read-only and group-wide.** `itinerary_snapshot` is rendered by [`departure-groups.ts:1429`](lib/data/departure-groups/departure-groups.ts:1429) and never written after creation, at any grain. | — |
+| G6 | **Inclusions / exclusions are group-wide strings.** No way to record "this traveller declined the Ziyarah tour" or "add airport meet-and-greet". | [copy](lib/data/departure-groups/departure-groups-copy.ts:333) |
 | G7 | **Flights are group-wide.** `departure_group_pilgrims.flight_status` tracks a state, not a *different itinerary*. Land-only, self-ticketing and open-jaw travellers are unrepresentable. | [migration](supabase/migrations/20260809090000_create_departure_groups.sql:339) |
-| G8 | **Accommodation nights are group-wide.** Check-in/out dates live on `departure_group_accommodations`; extra or fewer nights per person cannot be recorded. | [copy](lib/data/departure-groups-copy.ts:486) |
+| G8 | **Accommodation nights are group-wide.** Check-in/out dates live on `departure_group_accommodations`; extra or fewer nights per person cannot be recorded. | [copy](lib/data/departure-groups/departure-groups-copy.ts:486) |
 | G9 | **Documents are per-pilgrim but not per-pilgrim-*customisable*.** Every traveller gets the identical snapshot list. There is a `waiveDocumentAction` and a `NOT_APPLICABLE` status, but no way to *add* a requirement for one person (e.g. a mahram letter, a minor's consent form). | [actions](<app/(main)/departure-groups/actions.ts:1593>) |
 | G10 | **`finance_adjustments` exists and is booking grain.** It already has `DISCOUNT`, `ROOM_UPGRADE_CHARGE`, approval columns — but nothing writes it, and it cannot name *which traveller*. | [migration](supabase/migrations/20260818090000_finance_payments.sql:466) |
 | G11 | **Medical / accessibility needs already live at person grain and are disconnected from operations.** `pilgrim_medical_records` (wheelchair, dietary, special assistance) and `pilgrim_support_requests` exist, but nothing links them to a room, a seat, a transport card or a cost. | [migration](supabase/migrations/20260813090000_create_pilgrims.sql:70) |
@@ -419,15 +419,15 @@ notice on any mismatch rather than failing.
 
 | File | Change |
 | --- | --- |
-| `lib/data/departure-groups-charges.ts` | **New.** Pure, store-passing, testable — same posture as [`departure-groups-bookings.ts`](lib/data/departure-groups-bookings.ts). `addChargeInStore`, `voidChargeInStore`, `approveChargeInStore`, `rebuildBaseFareInStore`, `recomputePilgrimTotalsInStore`, `recomputeBookingTotalsInStore`. |
-| `lib/data/departure-groups-deviations.ts` | **New.** `requestDeviationInStore`, `decideDeviationInStore`, `markDeviationArrangedInStore`. Each type has a handler that knows what a `SERVICE_ADDON` or an `EXTRA_NIGHTS` does when approved (create the paired charge, flag the accommodation). |
-| [`lib/data/departure-groups-copy.ts`](lib/data/departure-groups-copy.ts) | Add `buildPilgrimBaseFare()` beside `buildPilgrimDocuments()` — the seat's tier rate from `pricing_snapshot`, chosen by the pilgrim's room type. |
-| [`lib/data/departure-groups-bookings.ts`](lib/data/departure-groups-bookings.ts:181) | `createGroupBookingInStore` stops computing `pricePerPerson × travellerCount`. It creates one `BASE_FARE` line per traveller — honouring a per-traveller room type if the caller supplied one — then derives the booking totals from the lines. `changeBookingRoomPreference` and `moveBookingToGroup` regenerate only `source='SNAPSHOT'` base fares. |
-| [`lib/data/departure-groups-money.ts`](lib/data/departure-groups-money.ts) | Add `sumChargeLines()` so every caller rounds identically. `derivePaymentStatus` is unchanged but now runs at pilgrim grain too. |
-| [`lib/data/departure-groups.ts`](lib/data/departure-groups.ts:1899) | `seedPilgrimPaymentMilestones` stops dividing evenly. Each pilgrim's schedule is expanded from `payment_schedule_snapshot` against **their own** `total_price`. Percentage milestones finally resolve correctly. |
-| [`lib/data/departure-groups-rooming.ts`](lib/data/departure-groups-rooming.ts:404) | `autoAssignRoomsInStore` must respect `departure_group_pilgrims.room_occupancy_type` — match room type first, keep booking-mates together second, and report a skip rather than silently downgrading someone (fixes **G2**). |
-| `lib/data/departure-groups-repository.ts` | Selects and writers for the two new tables; add to `DepartureGroupStore`. |
-| `lib/data/settings-repository.ts` | CRUD for `agency_service_addons`. |
+| `lib/data/departure-groups/departure-groups-charges.ts` | **New.** Pure, store-passing, testable — same posture as [`departure-groups-bookings.ts`](lib/data/departure-groups/departure-groups-bookings.ts). `addChargeInStore`, `voidChargeInStore`, `approveChargeInStore`, `rebuildBaseFareInStore`, `recomputePilgrimTotalsInStore`, `recomputeBookingTotalsInStore`. |
+| `lib/data/departure-groups/departure-groups-deviations.ts` | **New.** `requestDeviationInStore`, `decideDeviationInStore`, `markDeviationArrangedInStore`. Each type has a handler that knows what a `SERVICE_ADDON` or an `EXTRA_NIGHTS` does when approved (create the paired charge, flag the accommodation). |
+| [`lib/data/departure-groups/departure-groups-copy.ts`](lib/data/departure-groups/departure-groups-copy.ts) | Add `buildPilgrimBaseFare()` beside `buildPilgrimDocuments()` — the seat's tier rate from `pricing_snapshot`, chosen by the pilgrim's room type. |
+| [`lib/data/departure-groups/departure-groups-bookings.ts`](lib/data/departure-groups/departure-groups-bookings.ts:181) | `createGroupBookingInStore` stops computing `pricePerPerson × travellerCount`. It creates one `BASE_FARE` line per traveller — honouring a per-traveller room type if the caller supplied one — then derives the booking totals from the lines. `changeBookingRoomPreference` and `moveBookingToGroup` regenerate only `source='SNAPSHOT'` base fares. |
+| [`lib/data/departure-groups/departure-groups-money.ts`](lib/data/departure-groups/departure-groups-money.ts) | Add `sumChargeLines()` so every caller rounds identically. `derivePaymentStatus` is unchanged but now runs at pilgrim grain too. |
+| [`lib/data/departure-groups/departure-groups.ts`](lib/data/departure-groups/departure-groups.ts:1899) | `seedPilgrimPaymentMilestones` stops dividing evenly. Each pilgrim's schedule is expanded from `payment_schedule_snapshot` against **their own** `total_price`. Percentage milestones finally resolve correctly. |
+| [`lib/data/departure-groups/departure-groups-rooming.ts`](lib/data/departure-groups/departure-groups-rooming.ts:404) | `autoAssignRoomsInStore` must respect `departure_group_pilgrims.room_occupancy_type` — match room type first, keep booking-mates together second, and report a skip rather than silently downgrading someone (fixes **G2**). |
+| `lib/data/departure-groups/departure-groups-repository.ts` | Selects and writers for the two new tables; add to `DepartureGroupStore`. |
+| `lib/data/settings/settings-repository.ts` | CRUD for `agency_service_addons`. |
 
 ### 4.2 Types
 

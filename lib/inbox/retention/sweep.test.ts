@@ -9,7 +9,7 @@ const EPOCH_CURSOR = { at: "1970-01-01T00:00:00.000Z", id: "00000000-0000-0000-0
 
 function chain(result: { data: unknown; error: unknown }) {
   const obj: Record<string, unknown> = {
-    select: () => obj, eq: () => obj, in: () => obj, lt: () => obj, limit: () => obj,
+    select: () => obj, eq: () => obj, in: () => obj, lt: () => obj, gt: () => obj, limit: () => obj,
     is: () => obj, not: () => obj, like: () => obj, delete: () => obj, or: () => obj, order: () => obj,
     single: () => Promise.resolve(result), maybeSingle: () => Promise.resolve(result),
     then: (resolve: (value: typeof result) => void) => resolve(result),
@@ -114,18 +114,19 @@ describe("retention storage deletion", () => {
       eq: () => attachmentQuery,
       in: async () => ({ data: [{ id: "a1", storage_path: "agency/a1/passport.jpg" }], error: null }),
     };
+    const outboxQuery = { delete: () => outboxQuery, eq: () => outboxQuery, in: async () => { order.push("delete outbox"); return { error: null }; } };
     const messageQuery = {
       delete: () => { order.push("delete rows"); return messageQuery; },
       eq: () => messageQuery,
       in: async () => ({ count: 1, error: null }),
     };
     const db = {
-      from: (table: string) => table === "message_attachments" ? attachmentQuery : messageQuery,
+      from: (table: string) => table === "message_attachments" ? attachmentQuery : table === "outbox_messages" ? outboxQuery : messageQuery,
       storage: { from: () => ({ remove: vi.fn(async (paths: string[]) => { order.push(`remove ${paths.join(",")}`); return { data: [], error: null }; }) }) },
     } as never;
 
     await expect(deleteConversationMessageBatch(db, { agencyId: "agency", messageIds: ["m1"], dryRun: false })).resolves.toEqual({ rowsDeleted: 1, objectsDeleted: 1 });
-    expect(order).toEqual(["remove agency/a1/passport.jpg", "delete rows"]);
+    expect(order).toEqual(["delete outbox", "remove agency/a1/passport.jpg", "delete rows"]);
   });
 
   it("dry-run counts objects and rows without mutating either store", async () => {
@@ -141,13 +142,73 @@ describe("retention storage deletion", () => {
   it("stops before row deletion when private-object deletion fails", async () => {
     const deleteRows = vi.fn();
     const attachmentQuery = { select: () => attachmentQuery, eq: () => attachmentQuery, in: async () => ({ data: [{ id: "a1", storage_path: "agency/a1/passport.jpg" }], error: null }) };
+    const outboxQuery = { delete: () => outboxQuery, eq: () => outboxQuery, in: async () => ({ error: null }) };
     const messageQuery = { delete: deleteRows };
     const db = {
-      from: (table: string) => table === "message_attachments" ? attachmentQuery : messageQuery,
+      from: (table: string) => table === "message_attachments" ? attachmentQuery : table === "outbox_messages" ? outboxQuery : messageQuery,
       storage: { from: () => ({ remove: async () => ({ data: null, error: { message: "storage unavailable" } }) }) },
     } as never;
     await expect(deleteConversationMessageBatch(db, { agencyId: "agency", messageIds: ["m1"], dryRun: false })).rejects.toThrow(/storage unavailable/);
     expect(deleteRows).not.toHaveBeenCalled();
+  });
+});
+
+describe("messages that still have a row in the send queue", () => {
+  it("leaves the files alone when the queue rows cannot be deleted", async () => {
+    const remove = vi.fn();
+    const attachmentQuery = { select: () => attachmentQuery, eq: () => attachmentQuery, in: async () => ({ data: [{ id: "a1", storage_path: "agency/a1/passport.jpg" }], error: null }) };
+    const outboxQuery = { delete: () => outboxQuery, eq: () => outboxQuery, in: async () => ({ error: { message: "outbox locked" } }) };
+    const db = { from: (table: string) => (table === "message_attachments" ? attachmentQuery : outboxQuery), storage: { from: () => ({ remove }) } } as never;
+    await expect(deleteConversationMessageBatch(db, { agencyId: "agency", messageIds: ["m1"], dryRun: false })).rejects.toThrow(/outbox locked/);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  /** One expired conversation with more messages than one read returns, each still in the send queue. */
+  function longThreadDb(messageCount: number) {
+    let messages = Array.from({ length: messageCount }, (_, index) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`);
+    let queued = new Set(messages);
+    let candidates: unknown[] = [{ id: "c1", last_activity_at: "2020-01-01T00:00:00.000Z", booking_linked: false }];
+    const db = {
+      rpc: async () => { const data = candidates; candidates = []; return { data, error: null }; },
+      storage: { from: () => ({ remove: async () => ({ error: null }) }) },
+      from: (table: string) => {
+        if (table === "agency_settings") return chain({ data: DEFAULT_SETTINGS, error: null });
+        if (table === "inbox_retention_sweeps") return { insert: async () => ({ error: null }) };
+        if (table === "inbox_retention_cursors") return { ...chain({ data: null, error: null }), upsert: async () => ({ error: null }) };
+        if (table !== "conversation_messages" && table !== "outbox_messages") return chain({ data: [], error: null });
+        let deleting = false; let ids: string[] = []; let after = ""; let limit = 1000;
+        const query: Record<string, unknown> = {
+          select: () => query, eq: () => query, order: () => query,
+          delete: () => { deleting = true; return query; },
+          in: (_column: string, values: string[]) => { ids = values; return query; },
+          gt: (_column: string, value: string) => { after = value; return query; },
+          limit: (value: number) => { limit = value; return query; },
+          then: (resolve: (value: unknown) => void) => {
+            if (!deleting) return resolve({ data: messages.filter((id) => id > after).slice(0, limit).map((id) => ({ id })), error: null });
+            if (table === "outbox_messages") { queued = new Set([...queued].filter((id) => !ids.includes(id))); return resolve({ error: null }); }
+            if (ids.some((id) => queued.has(id))) return resolve({ count: 0, error: { message: "violates foreign key constraint outbox_messages_message_agency_fkey" } });
+            messages = messages.filter((id) => !ids.includes(id));
+            return resolve({ count: ids.length, error: null });
+          },
+        };
+        return query;
+      },
+    } as never;
+    return { db, left: () => messages.length };
+  }
+
+  it("clears every message of an expired chat, past one page, including ones staff sent", async () => {
+    const { db, left } = longThreadDb(620);
+    const summaries = await runRetentionSweepForAgency(db, "agency-1", { dryRun: false });
+    expect(summaries.find((summary) => summary.scope === "MESSAGES")).toMatchObject({ rowsDeleted: 620, error: null });
+    expect(left()).toBe(0);
+  });
+
+  it("counts every page on a dry run and deletes nothing", async () => {
+    const { db, left } = longThreadDb(620);
+    const summaries = await runRetentionSweepForAgency(db, "agency-1", { dryRun: true });
+    expect(summaries.find((summary) => summary.scope === "MESSAGES")).toMatchObject({ rowsDeleted: 620, error: null });
+    expect(left()).toBe(620);
   });
 });
 

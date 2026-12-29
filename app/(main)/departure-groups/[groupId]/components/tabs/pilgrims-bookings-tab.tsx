@@ -21,7 +21,7 @@ import {
 
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { DataTable } from "@/components/data-table/data-table";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {

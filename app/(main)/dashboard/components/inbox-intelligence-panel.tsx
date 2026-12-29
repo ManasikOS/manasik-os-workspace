@@ -1,6 +1,6 @@
 "use client";
 
-import type { InboxOwnerIntelligence } from "@/lib/data/dashboard-repository";
+import type { InboxOwnerIntelligence } from "@/lib/data/dashboard/dashboard-repository";
 import { openInboxView } from "@/lib/inbox/open-inbox-event";
 import { viewForQueue } from "@/lib/inbox/views";
 import type { QueueCode } from "@/lib/inbox/intelligence/contracts";

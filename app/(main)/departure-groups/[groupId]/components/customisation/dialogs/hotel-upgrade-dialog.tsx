@@ -30,7 +30,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
-import { DatePicker } from "@/components/date-time-picker";
+import { DatePicker } from "@/components/shared/date-time-picker";
 
 interface HotelUpgradeDialogProps {
   row: DepartureGroupManifestRow | null;

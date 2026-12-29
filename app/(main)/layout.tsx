@@ -1,21 +1,24 @@
 import "../globals.css";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/app-sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/app-shell/app-sidebar";
 import { Suspense } from "react";
-import HeaderBar from "@/components/header-bar";
-import RouteProgressBar from "@/components/route-progress-bar";
-import RouteLoadingSkeleton from "@/components/route-loading-skeleton";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import HeaderBar from "@/components/app-shell/header-bar";
+import RouteProgressBar from "@/components/app-shell/route-progress-bar";
+import RouteLoadingSkeleton from "@/components/shared/route-loading-skeleton";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { redirect } from "next/navigation";
 import { getSessionUser, touchSessionActivity } from "@/lib/dal";
 import SuspendedPage from "@/app/(main)/suspended/page";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import HeaderNotificationBell, {
   HeaderNotificationBellPlaceholder,
-} from "@/components/header-notification-bell";
+} from "@/components/app-shell/header-notification-bell";
 import { capabilitiesForInbox } from "@/lib/access/inbox-access";
+import { QuickChatProvider } from "@/components/quick-chat/quick-chat-provider";
+import { quickChatSendMode } from "@/lib/inbox/quick-chat/access";
+import { isQuickChatEnabled } from "@/lib/inbox/quick-chat/flag";
 import { listSearchablePagesForRole } from "@/lib/search/global-search-pages";
 import { needsAgencyProvisioning } from "@/lib/onboarding/onboarding-routing";
 
@@ -24,8 +27,7 @@ import { needsAgencyProvisioning } from "@/lib/onboarding/onboarding-routing";
  * agency's own name (Phase 5 of docs/architecture/multi-tenancy-implementation-plan.md)
  * — the browser tab reads "Dashboard · Al-Noor Travels", not every
  * agency's staff seeing "Royal Al-Fathima Travels" regardless of who they
- * actually work for. `app/layout.tsx`'s `title.template` still applies;
- * this only supplies the piece before it.
+ * actually work for. Pages below supply only the piece before the dot.
  *
  * Best-effort: a denied role, a suspended agency, or a settings row that
  * hasn't landed yet all fall back to the parent's default rather than
@@ -41,7 +43,10 @@ export async function generateMetadata(): Promise<Metadata> {
       .select("agency_name")
       .eq("singleton", true)
       .maybeSingle();
-    return data?.agency_name?.trim() ? { title: data.agency_name.trim() } : {};
+    const agencyName = data?.agency_name?.trim();
+    return agencyName
+      ? { title: { absolute: agencyName, template: `%s · ${agencyName}` } }
+      : {};
   } catch {
     return {};
   }
@@ -66,7 +71,7 @@ export default async function MainLayout({
   // already read, instead of selecting the row a second time.
   const [
     sessionUser,
-    { role, name, staffId, agencySuspended, memberships, activity },
+    { role, name, staffId, agencyId, agencySuspended, memberships, activity },
   ] = await Promise.all([getSessionUser(), getCurrentStaffRole()]);
   if (!sessionUser) redirect("/login");
   // A confirmed signup that never reached provisioning (D1 in docs/onboarding/plan.md)
@@ -102,9 +107,10 @@ export default async function MainLayout({
           role={role}
           memberships={memberships}
           name={name}
+          email={sessionUser.email}
           staffId={staffId}
         />
-        <main className="custom-scroll flex-1 w-full flex flex-col h-full overflow-hidden ">
+        <main className="custom-scroll relative flex-1 w-full flex flex-col h-full overflow-hidden ">
           {/* `useSearchParams()` inside the bar needs its own boundary so it never blocks the page. */}
           <Suspense fallback={null}>
             <RouteProgressBar />
@@ -127,6 +133,12 @@ export default async function MainLayout({
               </div>
             </div>
           </Suspense>
+          {/* Anchored to this content area's bottom-left, so it follows the sidebar instead of covering it. */}
+          <QuickChatProvider
+            enabled={isQuickChatEnabled() && quickChatSendMode(role) !== null}
+            agencyId={agencyId}
+            sendMode={quickChatSendMode(role) ?? "INBOX"}
+          />
         </main>
       </div>
     </SidebarProvider>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { LeadPackageRow, StaffRow } from "@/lib/types/leads";
-import type { DuplicateLeadSummary } from "@/lib/data/leads-repository";
+import type { DuplicateLeadSummary } from "@/lib/data/leads/leads-repository";
 
 import type { LeadEditorStepId } from "./decide-lead-step-gate";
 import DuplicateCheckSection from "./duplicate-check-section";

@@ -37,10 +37,10 @@ import {
   maskCredentialTail,
   upsertGoogleAdsConnection,
   upsertMetaAdsConnection,
-} from "@/lib/data/ads-integrations-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/marketing/ads-integrations-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 interface ActionResult {
   ok: boolean;

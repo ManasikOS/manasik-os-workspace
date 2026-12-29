@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { getSurvey, listSurveyQuestions, listSurveyResponses } from "@/lib/data/feedback-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { getSurvey, listSurveyQuestions, listSurveyResponses } from "@/lib/data/marketing/feedback-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import SurveyDetailView from "./components/survey-detail-view";
 

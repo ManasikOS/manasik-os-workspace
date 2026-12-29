@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 
 import { Card } from "@/components/ui/card";
 import { ToneBadge } from "@/components/ui/tone-badge";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 import { deriveOperationsBlockerCards } from "../blocker-cards";
 import { useOperations } from "../operations-store";

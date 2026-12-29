@@ -14,7 +14,7 @@ import {
 import { EmptyState, ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
 import { PlaneTakeoff } from "lucide-react";
 
-import { buildGroupHealthRows, readinessTone } from "@/lib/data/reports";
+import { buildGroupHealthRows, readinessTone } from "@/lib/data/reports/reports";
 import type { ReportGroupFact } from "@/lib/types/reports";
 
 import { formatCurrency, formatShortDate } from "../../utils";

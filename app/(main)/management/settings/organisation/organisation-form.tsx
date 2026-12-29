@@ -14,14 +14,14 @@ import {
   CURRENCY_OPTIONS,
   LANGUAGE_OPTIONS,
   TIMEZONE_OPTIONS,
-} from "@/lib/data/settings-copy";
+} from "@/lib/data/settings/settings-copy";
 import type { AgencySettingsRow } from "@/lib/types/settings";
 
 import { updateOrganisationSettingsAction } from "../actions";
 import { Field } from "../components/field";
 import { SectionShell } from "../components/section-shell";
 import { SelectDropdown } from "../components/select-dropdown";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import {
   InputGroupInput,
   InputGroupTextarea,

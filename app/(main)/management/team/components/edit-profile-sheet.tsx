@@ -3,7 +3,7 @@
 import { ChevronDown, Loader2, UserRoundCog } from "lucide-react";
 import React, { useState } from "react";
 
-import { DatePicker } from "@/components/date-time-picker";
+import { DatePicker } from "@/components/shared/date-time-picker";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

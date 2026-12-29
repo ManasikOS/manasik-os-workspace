@@ -30,6 +30,7 @@ import type {
   SupplierStatus,
   TaskStatus,
 } from "./types";
+import { COLOMBO_TZ } from "@/lib/date";
 import type { Tone } from "@/lib/ui/tone";
 export type { Tone } from "@/lib/ui/tone";
 
@@ -456,44 +457,53 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
   month: "short",
   year: "numeric",
-  timeZone: "UTC",
+  timeZone: COLOMBO_TZ,
 });
 
 const SHORT_DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
   month: "short",
-  timeZone: "UTC",
+  timeZone: COLOMBO_TZ,
 });
 
 const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
-  timeZone: "UTC",
+  timeZone: COLOMBO_TZ,
 });
+
+/**
+ * A stored value as an instant. A bare date, or a date and time with no zone (what a date-time field types), is read as Colombo time,
+ * so the server and the browser format the same value the same way.
+ */
+function parseInstant(iso: string): number {
+  if (iso.length === 10) return Date.parse(`${iso}T00:00:00+05:30`);
+  return Date.parse(/(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(iso) ? iso : `${iso}+05:30`);
+}
 
 export function formatDate(iso: string | null): string {
   if (!iso) return "—";
-  const value = Date.parse(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  const value = parseInstant(iso);
   return Number.isNaN(value) ? "—" : DATE_FORMAT.format(value);
 }
 
 export function formatShortDate(iso: string | null): string {
   if (!iso) return "—";
-  const value = Date.parse(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  const value = parseInstant(iso);
   return Number.isNaN(value) ? "—" : SHORT_DATE_FORMAT.format(value);
 }
 
 export function formatDateTime(iso: string | null): string {
   if (!iso) return "—";
-  const value = Date.parse(iso);
+  const value = parseInstant(iso);
   if (Number.isNaN(value)) return "—";
   return `${DATE_FORMAT.format(value)} · ${TIME_FORMAT.format(value)}`;
 }
 
 export function formatTime(iso: string | null): string {
   if (!iso) return "—";
-  const value = Date.parse(iso);
+  const value = parseInstant(iso);
   return Number.isNaN(value) ? "—" : TIME_FORMAT.format(value);
 }
 

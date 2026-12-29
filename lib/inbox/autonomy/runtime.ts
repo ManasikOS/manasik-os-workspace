@@ -2,8 +2,8 @@ import "server-only";
 
 import type { Db } from "@/lib/ai/db";
 import { resolveEntitlements } from "@/lib/billing/entitlements";
-import { loadProtectionContext } from "@/lib/data/inbox-risk-repository";
-import { loadSlaSettings } from "@/lib/data/inbox-sla-repository";
+import { loadProtectionContext } from "@/lib/data/inbox/inbox-risk-repository";
+import { loadSlaSettings } from "@/lib/data/inbox/inbox-sla-repository";
 import type { AutonomyLevel } from "@/lib/inbox/intelligence/contracts";
 import { isWithinBusinessHours } from "@/lib/inbox/sla/business-hours";
 import { loadInboxAutonomyEvidence } from "./evidence";

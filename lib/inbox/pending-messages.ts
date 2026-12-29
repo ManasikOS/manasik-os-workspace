@@ -25,6 +25,8 @@ export interface PendingStaffMessage {
   body: string;
   /** The staged file that goes with this message, if any. A retry sends the same file. */
   attachment: StagedAttachmentRef | null;
+  /** Email only: what a retry must send again besides the text. */
+  emailFields?: PendingEmailFields;
   createdAt: string;
   /**
    * SENDING  — the request is in flight.
@@ -35,6 +37,12 @@ export interface PendingStaffMessage {
   error?: string;
   /** The Copilot proposal this reply came from, kept so a retry reports the same review. */
   proposalId?: string | null;
+}
+
+export interface PendingEmailFields {
+  subject?: string;
+  cc?: string[];
+  bcc?: string[];
 }
 
 /** Only the key matters here; a real thread message carries many other fields. */
@@ -85,6 +93,7 @@ export interface PendingSendStart {
   body: string;
   attachment: StagedAttachmentRef | null;
   proposalId: string | null;
+  emailFields?: PendingEmailFields | null;
 }
 
 /** The bubble for a send that has just started. Its id is the send attempt's idempotency key. */
@@ -96,6 +105,7 @@ export function buildPendingStaffMessage(input: PendingSendStart & { conversatio
     body: input.body,
     attachment: input.attachment,
     proposalId: input.proposalId,
+    ...(input.emailFields ? { emailFields: input.emailFields } : {}),
     createdAt: input.now.toISOString(),
     status: "SENDING",
   };
@@ -112,5 +122,6 @@ export function retryRequestFor(entry: PendingStaffMessage) {
     proposalId: entry.proposalId ?? null,
     key: entry.id,
     attachment: entry.attachment,
+    ...(entry.emailFields ? { emailFields: entry.emailFields } : {}),
   };
 }

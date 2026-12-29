@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 
-import { getPortalSession } from "@/lib/data/pilgrim-portal-auth";
-import { listPortalBookings } from "@/lib/data/pilgrim-portal-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getPortalSession } from "@/lib/data/portals/pilgrim-portal-auth";
+import { listPortalBookings } from "@/lib/data/portals/pilgrim-portal-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import PortalDashboardView from "./components/portal-dashboard-view";
 

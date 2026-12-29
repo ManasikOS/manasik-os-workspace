@@ -7,8 +7,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/dal";
 import { canRoleViewPackage, capabilitiesForPackages } from "@/lib/access/packages-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createClient } from "@/lib/supabase/server";
 
 import { changesToContent, computePackageChanges } from "@/lib/packages/change-diff";
 import type { PackageDeleteImpact } from "@/lib/packages/delete-impact";
@@ -16,7 +16,7 @@ import type { PackageDeleteImpact } from "@/lib/packages/delete-impact";
 import { formDataToDraftRow, rowToFormData } from "./create-package/mappers";
 import { loadPackageEditSnapshot, type PackageEditSnapshot } from "./package-edit-snapshot";
 import { describePackageWriteFailure } from "./package-write-errors";
-import { crossFieldIssues, isStepValid } from "./create-package/schemas";
+import { crossFieldIssues, isStepValid, publishProblems } from "./create-package/schemas";
 import { packageFormSchema, toPackageFormData } from "./create-package/server-schema";
 
 /**
@@ -66,7 +66,7 @@ export type ArchivePackageResult =
  * `{ ok: false, code, error }` shape every other write in this module uses.
  * `40001` is this codebase's established convention for "someone else wrote
  * first, retry" (see `concurrencyConflictMessage()` in
- * lib/data/departure-groups-repository.ts) — every other error the RPCs
+ * lib/data/departure-groups/departure-groups-repository.ts) — every other error the RPCs
  * raise already carries a complete, friendly `message`.
  */
 function mapLifecycleRpcError(error: { code?: string; message: string }): {
@@ -274,7 +274,8 @@ export async function savePackageAction(input: unknown): Promise<SavePackageResu
     return { ok: false, code: "STALE", error: "This package changed elsewhere. Reload and try again." };
   }
 
-  const changes = computePackageChanges(rowToFormData(current), form);
+  const savedForm = rowToFormData(current);
+  const changes = computePackageChanges(savedForm, form);
   if (changes.length === 0) {
     return { ok: true, kind: "SAVED", packageId: current.id, savedAt: current.updated_at };
   }
@@ -298,6 +299,14 @@ export async function savePackageAction(input: unknown): Promise<SavePackageResu
     revalidatePath("/packages");
     revalidatePath(`/packages/${data.id}`);
     return { ok: true, kind: "SAVED", packageId: data.id, savedAt: data.updated_at };
+  }
+
+  // On sale, so the publish rules still apply. Only problems this edit introduces are refused: a package published before a rule existed must stay
+  // editable, or nobody could correct it one part at a time.
+  const existingProblems = new Set(publishProblems(savedForm).map((problem) => problem.message));
+  const newProblem = publishProblems(form).find((problem) => !existingProblems.has(problem.message));
+  if (newProblem) {
+    return { ok: false, step: newProblem.step, error: `This package is on sale, so it must stay complete. ${newProblem.message}` };
   }
 
   // On sale: the database function sorts the changes into tiers, enforces the capability, the reason and the approval switches.

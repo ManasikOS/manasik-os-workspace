@@ -2,7 +2,7 @@
  * View models and UI-only types for the Documents Operations module.
  *
  * Row shapes live in `lib/types/documents.ts`; view models come from
- * `lib/data/documents.ts` and are re-exported here, so no component reaches
+ * `lib/data/documents/documents.ts` and are re-exported here, so no component reaches
  * past this file into the data layer — same convention as
  * `app/(main)/pilgrims/types.ts`.
  */
@@ -12,7 +12,7 @@ export type {
   DocumentKpis,
   DocumentListItem,
   GroupDocumentBoard,
-} from "@/lib/data/documents";
+} from "@/lib/data/documents/documents";
 export type { DocumentCapabilities } from "@/lib/access/documents-access";
 export type {
   AiRecommendedAction,

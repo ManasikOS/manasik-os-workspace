@@ -32,7 +32,7 @@ import {
   approveAgentProposalAction,
   rejectAgentProposalAction,
 } from "../../agent-proposal-actions";
-import type { GroupAgentProposal } from "@/lib/data/departure-groups-agent";
+import type { GroupAgentProposal } from "@/lib/data/departure-groups/departure-groups-agent";
 import { ToneBadge } from "@/components/ui/tone-badge";
 import { proposalStatusTone, riskTone } from "../../components/agent-tone";
 import { formatDateTime } from "../../utils";

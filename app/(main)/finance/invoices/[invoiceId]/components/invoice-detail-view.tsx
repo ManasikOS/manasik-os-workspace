@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import Link from "next/link";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -26,7 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { CheckCircle2, FileMinus, Loader2, Send, XCircle } from "lucide-react";
 
 import type { FinanceCapabilities } from "@/lib/access/finance-access";
@@ -34,12 +34,12 @@ import {
   INVOICE_SENT_CHANNEL_LABELS,
   INVOICE_STATUS_LABELS,
   INVOICE_TYPE_LABELS,
-} from "@/lib/data/finance-copy";
-import { INVOICE_STATUS_TONE } from "@/lib/data/finance";
+} from "@/lib/data/finance/finance-copy";
+import { INVOICE_STATUS_TONE } from "@/lib/data/finance/finance";
 import type {
   InvoiceActivityRow,
   InvoiceAllocationRow,
-} from "@/lib/data/finance-repository";
+} from "@/lib/data/finance/finance-repository";
 import type {
   FinanceInvoiceRow,
   InvoiceLineItemRow,

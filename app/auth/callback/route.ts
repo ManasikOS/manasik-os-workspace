@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 
 import { safeRedirectPath } from "@/lib/site-url";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * PKCE callback. Supabase's default email templates (and any OAuth provider)

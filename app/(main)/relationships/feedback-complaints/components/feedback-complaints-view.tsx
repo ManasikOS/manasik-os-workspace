@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import {
   Tabs,
   TabsList,
@@ -42,7 +42,7 @@ import { MessageSquareWarning, Plus, Star } from "lucide-react";
 
 import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import { updateSupportRequestStatusAction } from "@/app/(main)/pilgrims/actions";
-import type { CrossPilgrimSupportRow } from "@/lib/data/support-repository";
+import type { CrossPilgrimSupportRow } from "@/lib/data/operations/support-repository";
 import type { SurveyQuestionType, SurveyWithStats } from "@/lib/types/feedback";
 import type { PilgrimSupportStatus } from "@/lib/types/pilgrims";
 import type { Tone } from "@/lib/ui/tone";

@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
   Tabs,
@@ -75,7 +75,7 @@ import PaymentsTab from "./tabs/payments-tab";
 import PilgrimsBookingsTab from "./tabs/pilgrims-bookings-tab";
 import ReadinessTab from "./tabs/readiness-tab";
 import TransportTab from "./tabs/transport-tab";
-import type { GroupAgentPanel } from "@/lib/data/departure-groups-agent";
+import type { GroupAgentPanel } from "@/lib/data/departure-groups/departure-groups-agent";
 
 interface DepartureGroupDetailViewProps {
   detail: DepartureGroupDetail;

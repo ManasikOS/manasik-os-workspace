@@ -44,9 +44,9 @@ for debugging the agent" and a collapsing cache ratio the sign that prompt order
 
 ## Logic
 - `lib/agent/whatsapp/analytics.ts` — pure `summariseAgentActivity()` and `priceAgentRun()`; no I/O.
-- `lib/data/ai-agent-analytics.ts` — session-client reads (30 Colombo days), bounded row limits with a
+- `lib/data/ai/ai-agent-analytics.ts` — session-client reads (30 Colombo days), bounded row limits with a
   `truncated` flag, then calls the pure function.
-- `lib/data/whatsapp-billing-view.ts` — also fixed: it filtered `agent_runs` on a `surface` column that
+- `lib/data/whatsapp/whatsapp-billing-view.ts` — also fixed: it filtered `agent_runs` on a `surface` column that
   does not exist, so the query errored and its result was silently discarded. Now shares
   `priceAgentRun()` so the two screens can never disagree on AI cost.
 - Definitions, stated on screen where they could mislead: "handled without a person" = the

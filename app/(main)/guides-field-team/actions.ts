@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
+import { attempt } from "@/lib/data/operations/attempt";
 import {
   acknowledgeBriefing,
   acknowledgeHandover,
@@ -14,10 +15,10 @@ import {
   type CreateCheckinInput,
   type CreateHandoverInput,
   type UpsertGuideProfileInput,
-} from "@/lib/data/guide-field-team-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/operations/guide-field-team-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;
@@ -45,7 +46,8 @@ export async function upsertGuideProfileAction(input: UpsertGuideProfileInput): 
   if (!ok) return { ok: false, error: "Your role cannot edit guide profiles." };
 
   const supabase = await db();
-  await upsertGuideProfile(supabase, input);
+  const result = await attempt("Could not save the guide profile. Please try again.", () => upsertGuideProfile(supabase, input));
+  if (!result.ok) return result;
   revalidateGuide(input.staffId);
   return { ok: true };
 }
@@ -56,7 +58,8 @@ export async function createBriefingAction(input: Omit<CreateBriefingInput, "cre
   if (!input.title.trim() || !input.content.trim()) return { ok: false, error: "Give the briefing a title and content." };
 
   const supabase = await db();
-  await createBriefing(supabase, { ...input, createdByName: name ?? "Staff" });
+  const result = await attempt("Could not create the briefing. Please try again.", () => createBriefing(supabase, { ...input, createdByName: name ?? "Staff" }));
+  if (!result.ok) return result;
   revalidateGuide(input.staffId);
   return { ok: true };
 }
@@ -80,7 +83,8 @@ export async function createHandoverAction(input: Omit<CreateHandoverInput, "cre
   if (!input.handoverNotes.trim()) return { ok: false, error: "Describe the handover." };
 
   const supabase = await db();
-  await createHandover(supabase, { ...input, createdByName: name ?? "Staff" });
+  const result = await attempt("Could not create the handover. Please try again.", () => createHandover(supabase, { ...input, createdByName: name ?? "Staff" }));
+  if (!result.ok) return result;
   revalidateGuide(input.toStaffId);
   if (input.fromStaffId) revalidateGuide(input.fromStaffId);
   return { ok: true };

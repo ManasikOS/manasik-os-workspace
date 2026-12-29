@@ -79,7 +79,7 @@ try {
 } catch {
   report.reconciliation.error = 'Minimal projection read failed; reconciliation is unknown, not zero.';
 }
-const output = 'docs/departure-groups-phase-a-api-inventory.json';
+const output = 'docs/progress/departure-groups-phase-a-api-inventory.json';
 await writeFile(output, `${JSON.stringify(report, null, 2)}\n`);
 const failures = report.apiInventory.filter(r => !r.verified).length;
 console.log(`Saved ${output}; ${report.apiInventory.length - failures}/${tables.length} API counts verified. SQL inventory remains unverified.`);

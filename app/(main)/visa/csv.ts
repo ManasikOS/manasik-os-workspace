@@ -1,15 +1,14 @@
+import { downloadTextFile, toCsv as toCsvMatrix } from "@/lib/csv";
+
 import type { VisaListItem } from "./types";
 import { VISA_STATUS_LABELS, formatDate } from "./utils";
 
-function csvEscape(value: string): string {
-  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-}
+export { downloadTextFile };
 
 function toCsv(items: VisaListItem[], columns: [string, (item: VisaListItem) => string][]): string {
   const headers = columns.map(([label]) => label);
-  const rows = items.map((item) => columns.map(([, get]) => get(item)));
-  return [headers, ...rows].map((row) => row.map((v) => csvEscape(String(v))).join(",")).join("\n");
+  const rows = items.map((item) => columns.map(([, get]) => String(get(item))));
+  return toCsvMatrix([headers, ...rows]);
 }
 
 export function visaApplicationsToManifestCsv(items: VisaListItem[]): string {
@@ -57,14 +56,4 @@ export function visaApplicationsToRiskReportCsv(items: VisaListItem[]): string {
 export function timestampedFilename(prefix: string): string {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
   return `${prefix}-${stamp}.csv`;
-}
-
-export function downloadTextFile(filename: string, content: string): void {
-  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }

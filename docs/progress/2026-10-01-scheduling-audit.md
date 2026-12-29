@@ -1,6 +1,6 @@
 # Scheduling audit (task T2) — 2026-10-01
 
-Read-only audit for [`tasks/plan.md`](../../tasks/plan.md) T2 (replace Inngest with Supabase-native scheduling). Nothing was changed.
+Read-only audit for [`docs/plans/supabase-scheduling-plan.md`](../plans/supabase-scheduling-plan.md) T2 (replace Inngest with Supabase-native scheduling). Nothing was changed.
 No secret values, customer content or ciphertext are recorded here.
 
 ## What was checked, and where

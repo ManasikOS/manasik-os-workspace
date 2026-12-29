@@ -62,14 +62,14 @@ import type {
   FlightStatus,
 } from "../../types";
 import { SUPPLIER_TYPES_BY_CONTEXT } from "./supplier-picker-types";
-import SectionHeading from "@/components/section-heading";
+import { colomboDateTimeInput, colomboLocalDateTimeToIso } from "@/lib/date";
+import SectionHeading from "@/components/shared/section-heading";
 import { Card } from "@/components/ui/card";
 import { TONE_BAR, TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import {
   DatePicker,
   DateTimePicker,
-  toLocalInputValue,
-} from "@/components/date-time-picker";
+} from "@/components/shared/date-time-picker";
 
 /* ── Labels ─────────────────────────────────────────────────────────────── */
 
@@ -90,11 +90,12 @@ const STATUSES = Object.keys(STATUS_LABELS) as FlightStatus[];
 
 /* ── Local-datetime helpers ─────────────────────────────────────────────── */
 
-function fromLocalInputValue(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+// The time fields are the agency's Colombo clock, whatever the computer's own time zone is.
+function toLocalInputValue(iso: string | null | undefined): string {
+  return iso ? colomboDateTimeInput(iso) : "";
 }
+
+const fromLocalInputValue = colomboLocalDateTimeToIso;
 
 function minutesBetween(fromValue: string, toValue: string): number | null {
   const from = fromLocalInputValue(fromValue);

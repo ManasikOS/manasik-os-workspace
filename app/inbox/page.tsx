@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { capabilitiesForInbox } from "@/lib/access/inbox-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { inboxPageRequestFromSearchParams } from "@/lib/inbox/page-request";
 
 import { InboxFullPage } from "./components/inbox-full-page";

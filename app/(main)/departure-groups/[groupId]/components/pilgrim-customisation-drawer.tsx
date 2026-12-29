@@ -56,7 +56,7 @@ import {
   setPilgrimRoomTypeAction,
   voidPilgrimChargeAction,
 } from "../../actions";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import type {
   ChargeType,
   DepartureGroupAccommodation,

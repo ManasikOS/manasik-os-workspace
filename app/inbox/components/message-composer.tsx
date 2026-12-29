@@ -347,6 +347,7 @@ export default function MessageComposer({
         body: text,
         attachment: staged?.ref ?? null,
         proposalId,
+        emailFields,
       });
       attachment.clear();
       setValue("");

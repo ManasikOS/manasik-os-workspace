@@ -7,7 +7,7 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
  * `lib/access/packages-access.ts`: pure functions over a role string, usable
  * from Server and Client Components. Capabilities decide what is *fetched*,
  * not merely what is rendered — `projectLeadStoreForRole`
- * (`lib/data/leads-projection.ts`) is applied on the server before a lead ever
+ * (`lib/data/leads/leads-projection.ts`) is applied on the server before a lead ever
  * reaches a Client Component.
  */
 

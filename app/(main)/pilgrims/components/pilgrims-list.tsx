@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
@@ -31,7 +31,7 @@ import { useFilteredRows } from "@/hooks/use-filtered-rows";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 
-import { computePilgrimKpis } from "@/lib/data/pilgrims";
+import { computePilgrimKpis } from "@/lib/data/pilgrims/pilgrims";
 import { usePilgrims } from "../pilgrims-store";
 import {
   EMPTY_PILGRIM_FILTERS,
@@ -54,6 +54,7 @@ import {
   whatsappLink,
   type PilgrimSort,
 } from "../utils";
+import { sendViaWhatsApp } from "@/lib/inbox/quick-chat/send-via-whatsapp";
 import { buildPilgrimColumns } from "../pilgrims-table/pilgrims-columns";
 import { downloadTextFile, pilgrimsToCsv, timestampedFilename } from "../csv";
 import AddPilgrimDialog from "./add-pilgrim-dialog";
@@ -142,7 +143,12 @@ const PilgrimsList = () => {
       buildPilgrimColumns(sort, (s) => setSort(s as PilgrimSort), {
         onOpen: (item) => router.push(`/pilgrims/${item.pilgrimId}`),
         onSendWhatsapp: (item) =>
-          window.open(whatsappLink(item.whatsappNumber), "_blank"),
+          sendViaWhatsApp({
+            channel: "WHATSAPP",
+            to: item.whatsappNumber,
+            contactName: item.fullName,
+            fallbackUrl: whatsappLink(item.whatsappNumber),
+          }),
         onSendPaymentReminder: async (item) => {
           await sendPaymentReminderAction({
             pilgrimId: item.pilgrimId,
@@ -150,7 +156,7 @@ const PilgrimsList = () => {
             amountDue: item.outstandingBalance,
           });
           toast.add({
-            title: "Reminder logged",
+            title: "Reminder noted. No message was sent.",
             description: `Recorded for ${item.fullName}.`,
           });
         },

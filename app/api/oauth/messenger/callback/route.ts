@@ -10,7 +10,7 @@ import type { NextRequest } from "next/server";
 import { connectMessenger } from "@/app/(main)/management/settings/integrations/messenger-actions";
 import { MESSENGER_OAUTH_STATE_COOKIE, MESSENGER_PENDING_TOKEN_COOKIE } from "@/lib/channels/messenger/oauth-redirect";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { sealPendingRef } from "@/lib/channels/pending-token-cookie";
 import { getSiteUrl } from "@/lib/site-url";
 import { hasOAuthProviderError, oauthProviderErrorMessage } from "@/lib/setup/oauth-callback-error";

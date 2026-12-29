@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { markConversationRead } from "@/app/inbox/actions";
 import { toast } from "@/components/ui/toast";
 import type { InboxView } from "@/lib/inbox/views";
-import type { QueueCursor } from "@/lib/data/inbox-queue-repository";
+import type { QueueCursor } from "@/lib/data/inbox/inbox-queue-repository";
 import {
   highestMessageSequence,
   mergeListPatch,
@@ -38,6 +38,7 @@ import {
   inboxPageRequestFromSearchParams,
 } from "@/lib/inbox/page-request";
 import { finishRouteProgress, startRouteProgress } from "@/lib/route-progress";
+import { settleAction } from "@/lib/inbox/settle-action";
 import type { InboxSyncPlan } from "@/lib/inbox/realtime/inbox-sync-plan";
 import {
   createSingleFlightRunner,
@@ -163,6 +164,8 @@ export function InboxWorkspaceController({
   );
 
   const viewRef = useRef<InboxView>("all");
+  // The view the person last asked for. It runs ahead of `viewRef` (the view on screen) while its list is loading.
+  const requestedViewRef = useRef<InboxView>("all");
   // Prevent an earlier queue request from ending the top loader while a newer queue is still loading.
   const viewNavigationSequenceRef = useRef(0);
   const activeConversationIdRef = useRef<string | null>(null);
@@ -179,7 +182,7 @@ export function InboxWorkspaceController({
         setConversationError(null);
       }
 
-      const result = await loadInboxConversationAction({ conversationId });
+      const result = await settleAction(() => loadInboxConversationAction({ conversationId }));
       if (sequence !== conversationSequenceRef.current) return;
 
       if (!result.ok) {
@@ -209,7 +212,7 @@ export function InboxWorkspaceController({
         setLeadError(null);
       }
 
-      const result = await loadInboxLeadContextAction({ conversationId });
+      const result = await settleAction(() => loadInboxLeadContextAction({ conversationId }));
       if (sequence !== leadSequenceRef.current) return;
 
       if (!result.ok) {
@@ -232,7 +235,7 @@ export function InboxWorkspaceController({
         setIntelligenceError(null);
       }
 
-      const result = await loadInboxIntelligenceAction({ conversationId });
+      const result = await settleAction(() => loadInboxIntelligenceAction({ conversationId }));
       if (sequence !== intelligenceSequenceRef.current) return;
 
       if (!result.ok) {
@@ -251,6 +254,7 @@ export function InboxWorkspaceController({
       // The view on screen changes only when the new list arrives (below), so a read that is still in flight, a live row patch
       // or a "load more" never mixes the old list with the new view's rules.
       if (isFirstLoad) {
+        requestedViewRef.current = request.view;
         activeConversationIdRef.current = null;
         setListData(null);
         setListError(null);
@@ -259,7 +263,7 @@ export function InboxWorkspaceController({
         setIntelligence(null);
       }
 
-      const result = await loadInboxListAction(request);
+      const result = await settleAction(() => loadInboxListAction(request));
       if (sequence !== listSequenceRef.current) return;
 
       if (!result.ok) {
@@ -268,6 +272,7 @@ export function InboxWorkspaceController({
         if (isFirstLoad) setListError(result.error);
         else if (request.view !== viewRef.current) {
           pushViewAddressRef.current = false;
+          requestedViewRef.current = viewRef.current;
           toast.add({
             title: "Could not open that queue",
             description: result.error,
@@ -359,6 +364,7 @@ export function InboxWorkspaceController({
     heldVersionsRef.current.clear();
     listPatchSequenceRef.current.clear();
     viewRef.current = INITIAL_INBOX_LIST_REQUEST.view;
+    requestedViewRef.current = INITIAL_INBOX_LIST_REQUEST.view;
     activeConversationIdRef.current = null;
     setListData(null);
     setOlderChats(null);
@@ -483,7 +489,7 @@ export function InboxWorkspaceController({
     const readId = shownConversationId;
     const clearRow = (chat: InboxConversation) =>
       chat.id === readId ? { ...chat, unread_count: 0 } : chat;
-    void markConversationRead(readId).then((result) => {
+    void settleAction(() => markConversationRead(readId)).then((result) => {
       if (!result.ok) return;
       setListData((current) =>
         current
@@ -507,12 +513,16 @@ export function InboxWorkspaceController({
   const selectView = useCallback(
     (view: InboxView) => {
       setMobileThreadOpen(false);
-      if (view === viewRef.current) return;
+      if (view === requestedViewRef.current) return;
+      requestedViewRef.current = view;
 
-      pushViewAddressRef.current = true;
+      // Going back to the view still on screen adds no history entry: the address never left it.
+      pushViewAddressRef.current = view !== viewRef.current;
       const navigationSequence = ++viewNavigationSequenceRef.current;
       startRouteProgress();
-      void loadChatListPart({ conversationId: null, view }, false).finally(
+      const conversationId =
+        view === viewRef.current ? activeConversationIdRef.current : null;
+      void loadChatListPart({ conversationId, view }, false).finally(
         () => {
           if (navigationSequence === viewNavigationSequenceRef.current) {
             finishRouteProgress();
@@ -534,7 +544,11 @@ export function InboxWorkspaceController({
       });
       setMobileThreadOpen(event.state?.inboxThread === true);
       pushViewAddressRef.current = false;
-      if (request.view !== viewRef.current) {
+      if (
+        request.view !== viewRef.current ||
+        request.view !== requestedViewRef.current
+      ) {
+        requestedViewRef.current = request.view;
         void loadChatListPart(
           { conversationId: request.conversationId, view: request.view },
           false,
@@ -576,7 +590,10 @@ export function InboxWorkspaceController({
       activeConversationIdRef.current = null;
       setMobileThreadOpen(true);
       if (fullPage) pushInboxAddress(true, viewRef.current, conversationId);
-      void loadChatListPart({ conversationId, view: viewRef.current }, false);
+      void loadChatListPart(
+        { conversationId, view: requestedViewRef.current },
+        false,
+      );
     },
     [fullPage, loadChatListPart],
   );
@@ -591,7 +608,10 @@ export function InboxWorkspaceController({
         "",
         inboxPageHref({ view: viewRef.current, conversationId: null }),
       );
-    void loadChatListPart({ conversationId: null, view: viewRef.current }, false);
+    void loadChatListPart(
+      { conversationId: null, view: requestedViewRef.current },
+      false,
+    );
   }, [fullPage, loadChatListPart]);
 
   // The next-page rows, readable inside an async patch without waiting for a re-render.
@@ -612,11 +632,11 @@ export function InboxWorkspaceController({
       (listPatchSequenceRef.current.get(conversationId) ?? 0) + 1;
     listPatchSequenceRef.current.set(conversationId, sequence);
 
-    const result = await loadInboxConversationListPatchAction({
+    const result = await settleAction(() => loadInboxConversationListPatchAction({
       conversationId,
       view,
       includeCounts: true,
-    });
+    }));
     // Dropped when the person changed view, or a newer patch for this same chat was started meanwhile.
     if (
       viewRef.current !== view ||
@@ -696,11 +716,11 @@ export function InboxWorkspaceController({
           catchUpAfterLoadRef.current = true;
           return;
         }
-        const result = await loadInboxThreadDeltaAction({
+        const result = await settleAction(() => loadInboxThreadDeltaAction({
           conversationId,
           afterSequence: highestMessageSequence(before.messages),
           messageIds,
-        });
+        }));
         if (activeConversationIdRef.current !== conversationId) return;
         if (!result.ok) {
           await loadConversationPart(conversationId, true);
@@ -738,11 +758,11 @@ export function InboxWorkspaceController({
           catchUpAfterLoadRef.current = true;
           return;
         }
-        const result = await loadInboxNotesDeltaAction({
+        const result = await settleAction(() => loadInboxNotesDeltaAction({
           conversationId,
           after: newestNotePosition(before.notes),
           noteIds,
-        });
+        }));
         if (!result.ok || activeConversationIdRef.current !== conversationId)
           return;
         const latest = conversationDataRef.current;
@@ -798,7 +818,7 @@ export function InboxWorkspaceController({
     const conversationId = activeConversationIdRef.current;
     if (!conversationId) return;
     const sequence = ++presenceSyncSequenceRef.current;
-    const result = await loadInboxPresenceAction({ conversationId });
+    const result = await settleAction(() => loadInboxPresenceAction({ conversationId }));
     if (
       !result.ok ||
       sequence !== presenceSyncSequenceRef.current ||
@@ -813,20 +833,28 @@ export function InboxWorkspaceController({
     commitConversationData({ ...latest, composerPresence: next });
   }, [commitConversationData]);
 
+  // A refresh must not undo a view switch that is still loading, and that switch opens no particular chat.
+  const reloadChatList = useCallback(() => {
+    const view = requestedViewRef.current;
+    const conversationId =
+      view === viewRef.current ? activeConversationIdRef.current : null;
+    void loadChatListPart({ conversationId, view }, false);
+  }, [loadChatListPart]);
+
   const refreshInboxDialog = useCallback(() => {
     const conversationId = activeConversationIdRef.current;
-    void loadChatListPart({ conversationId, view: viewRef.current }, false);
+    reloadChatList();
     if (conversationId) {
-      void loadConversationPart(conversationId, true);
+      // Through the runner, so this full read cannot race a delta read and put older messages back.
+      threadRunnerRef.current?.submit({
+        refetchNewer: false,
+        messageIds: [],
+        fullReload: true,
+      });
       void loadLeadPart(conversationId, true);
       void loadIntelligencePart(conversationId, true);
     }
-  }, [
-    loadChatListPart,
-    loadConversationPart,
-    loadLeadPart,
-    loadIntelligencePart,
-  ]);
+  }, [reloadChatList, loadLeadPart, loadIntelligencePart]);
 
   // A person's own action reads only what it changed (never the whole workspace). Each is safe if the matching realtime
   // event also arrives: the merges are idempotent, and the single-flight runners fold overlapping requests together.
@@ -859,7 +887,7 @@ export function InboxWorkspaceController({
       }
       const conversationId = activeConversationIdRef.current;
       if (plan.reloadList) {
-        void loadChatListPart({ conversationId, view: viewRef.current }, false);
+        reloadChatList();
       } else {
         for (const id of plan.listPatchConversationIds) void patchListRow(id);
       }
@@ -872,7 +900,7 @@ export function InboxWorkspaceController({
       if (plan.presence) void syncPresence();
     },
     [
-      loadChatListPart,
+      reloadChatList,
       loadIntelligencePart,
       loadLeadPart,
       patchListRow,
@@ -903,11 +931,11 @@ export function InboxWorkspaceController({
     const view = viewRef.current;
     setLoadingOlder(true);
     try {
-      const result = await loadInboxListAction({
+      const result = await settleAction(() => loadInboxListAction({
         conversationId: null,
         view,
         cursor,
-      });
+      }));
       // The person may have switched view while this loaded; those chats no longer belong on screen.
       if (viewRef.current !== view) return;
       if (!result.ok) {

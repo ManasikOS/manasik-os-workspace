@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForDocuments } from "@/lib/access/documents-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { isAiConfigured } from "@/lib/data/documents-ai";
-import { toDocumentListItems } from "@/lib/data/documents";
-import { loadDocumentQueue } from "@/lib/data/documents-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { isAiConfigured } from "@/lib/data/documents/documents-ai";
+import { toDocumentListItems } from "@/lib/data/documents/documents";
+import { loadDocumentQueue } from "@/lib/data/documents/documents-repository";
+import { createClient } from "@/lib/supabase/server";
 import { withTiming } from "@/lib/timing";
 
 import DocumentsList from "./components/documents-list";

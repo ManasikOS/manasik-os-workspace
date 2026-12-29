@@ -38,7 +38,7 @@ interface AssignGuideDialogProps {
  * `departure_groups.primary_guide_id` — the free-text name input this used
  * to be could not answer "which groups is this guide actually assigned to",
  * which broke `filterGroupsForRole()` the moment a guide's display name
- * changed. See `assignGroupToStaff()` in `lib/data/team-repository.ts`.
+ * changed. See `assignGroupToStaff()` in `lib/data/team/team-repository.ts`.
  */
 const AssignGuideDialog = ({ group, guideOptions, open, onClose }: AssignGuideDialogProps) => {
   const [isPending, startTransition] = useTransition();

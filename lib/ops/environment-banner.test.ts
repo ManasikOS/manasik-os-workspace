@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { EnvironmentBanner } from "@/components/environment-banner";
+import { EnvironmentBanner } from "@/components/app-shell/environment-banner";
 import { environmentBannerLabel } from "./environment-banner";
 
 afterEach(() => vi.unstubAllEnvs());

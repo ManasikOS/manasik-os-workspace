@@ -4,11 +4,11 @@ import { revalidatePath } from "next/cache";
 
 import { resolveCapability } from "@/lib/agent/kernel/proposals/capabilities";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import type { OfferedConversion } from "@/lib/inbox/conversions/catalogue";
 import { confirmConversion, dismissConversion, listOfferedConversions, loadChoicesForConversion, previewConversion, type ConversionActor, type ConversionChoicesResult, type ConversionPreview } from "@/lib/inbox/conversions/service";
 import { inboxConversationRequestSchema, inboxConversionChoicesSchema, inboxConversionDecisionSchema, inboxConversionPreviewSchema } from "@/lib/validations/inbox";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Turning a conversation into work (MI4.6). Every action starts with `requireUser()`, validates at the boundary, and takes the

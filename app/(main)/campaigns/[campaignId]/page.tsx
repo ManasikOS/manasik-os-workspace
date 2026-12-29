@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForMarketing } from "@/lib/access/marketing-access";
-import { getGoogleAdsIntegration, getMetaAdsIntegration } from "@/lib/data/ads-integrations-repository";
+import { getGoogleAdsIntegration, getMetaAdsIntegration } from "@/lib/data/marketing/ads-integrations-repository";
 import {
   getCampaign,
   getCampaignAudienceEligibility,
@@ -17,10 +17,10 @@ import {
   listCampaignSpend,
   listCampaignsWithMetrics,
   listCampaignTouchpoints,
-} from "@/lib/data/campaigns-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listInsightsWithEvidence } from "@/lib/data/insights-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/marketing/campaigns-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listInsightsWithEvidence } from "@/lib/data/ai/insights-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import CampaignDetailView from "./components/campaign-detail-view";
 

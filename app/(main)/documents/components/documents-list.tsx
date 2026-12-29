@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/data-table/filter-select";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
@@ -32,7 +32,7 @@ import {
   computeGroupDocumentBoards,
   deriveCriticalAlerts,
   scoreDocument,
-} from "@/lib/data/documents";
+} from "@/lib/data/documents/documents";
 
 import { useDocuments } from "../documents-store";
 import {
@@ -57,6 +57,7 @@ import {
   whatsappLink,
   type DocumentSort,
 } from "../utils";
+import { sendViaWhatsApp } from "@/lib/inbox/quick-chat/send-via-whatsapp";
 import { buildDocumentColumns } from "../documents-table/documents-columns";
 import { DocumentsDataTable } from "../documents-table/documents-data-table";
 import {
@@ -66,7 +67,6 @@ import {
   timestampedFilename,
 } from "../csv";
 import AgentSettingsSheet from "./agent-settings-sheet";
-import AiAgentPanel from "./ai-agent-panel";
 import AssignReviewerDialog from "./assign-reviewer-dialog";
 import BulkActionsBar from "./bulk-actions-bar";
 import CriticalAlerts from "./critical-alerts";
@@ -166,7 +166,12 @@ const DocumentsList = () => {
       buildDocumentColumns(sort, (s) => setSort(s as DocumentSort), nowIso, {
         onReview: (item) => setReviewItem(item),
         onSendWhatsapp: (item) =>
-          window.open(whatsappLink(item.whatsappNumber), "_blank"),
+          sendViaWhatsApp({
+            channel: "WHATSAPP",
+            to: item.whatsappNumber,
+            contactName: item.fullName,
+            fallbackUrl: whatsappLink(item.whatsappNumber),
+          }),
         onAssign: (item) => setAssignTarget(item),
       }),
     [sort, setSort, nowIso],

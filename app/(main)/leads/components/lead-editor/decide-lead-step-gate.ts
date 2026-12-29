@@ -1,6 +1,6 @@
 import type { AddLeadFormData } from "../../types";
 
-import { isLeadDuplicateResolved } from "@/lib/data/lead-duplicate-gate";
+import { isLeadDuplicateResolved } from "@/lib/data/leads/lead-duplicate-gate";
 
 export type LeadEditorStepId =
   "duplicate" | "contact" | "sales" | "travel" | "action" | "review";

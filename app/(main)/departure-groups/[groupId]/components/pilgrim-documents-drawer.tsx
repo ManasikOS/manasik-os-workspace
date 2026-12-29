@@ -49,8 +49,8 @@ import {
 import type { DepartureGroupManifestRow, PilgrimDocument } from "../../types";
 import { DOCUMENT_STAGE_LABELS, formatDate } from "../../utils";
 import { Card } from "@/components/ui/card";
-import SectionHeading from "@/components/section-heading";
-import { DatePicker, DateTimePicker } from "@/components/date-time-picker";
+import SectionHeading from "@/components/shared/section-heading";
+import { DatePicker, DateTimePicker } from "@/components/shared/date-time-picker";
 import {
   InputGroup,
   InputGroupAddon,

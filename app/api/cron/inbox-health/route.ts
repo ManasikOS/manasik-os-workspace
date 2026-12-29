@@ -18,7 +18,7 @@ import { evaluateInboxHealth } from "@/lib/inbox/health/evaluate";
 import { readInboxHealthSnapshot } from "@/lib/inbox/health/snapshot";
 import { logEvent } from "@/lib/observability/log";
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const MONITOR_SLUG = "inbox-health";
 const MONITOR_CONFIG = {

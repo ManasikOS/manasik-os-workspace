@@ -2,7 +2,7 @@
  * View models and UI-only types for the Visa Operations module.
  *
  * Row shapes live in `lib/types/visa.ts`; view models come from
- * `lib/data/visa.ts` and are re-exported here, so no component reaches past
+ * `lib/data/visa/visa.ts` and are re-exported here, so no component reaches past
  * this file into the data layer — same convention as
  * `app/(main)/documents/types.ts`.
  */
@@ -14,7 +14,7 @@ export type {
   VisaListItem,
   VisaRiskBand,
   VisaValidityState,
-} from "@/lib/data/visa";
+} from "@/lib/data/visa/visa";
 export type { VisaCapabilities } from "@/lib/access/visa-access";
 export type {
   VisaApplicationEventRow,

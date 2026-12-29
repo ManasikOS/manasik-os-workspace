@@ -9,10 +9,10 @@ import "server-only";
 
 import { revalidatePath } from "next/cache";
 
-import { generateTwoStepPin, recordConnectionEvent } from "@/lib/data/whatsapp-connection-repository";
+import { generateTwoStepPin, recordConnectionEvent } from "@/lib/data/whatsapp/whatsapp-connection-repository";
 import { listPhoneNumbers, listSubscribedApps, registerPhoneNumber, subscribeApp, verifyConnection } from "@/lib/whatsapp/client";
 import { deleteWhatsAppSecret, storeWhatsAppSecret, storeWhatsAppToken } from "@/lib/whatsapp/vault";
-import type { createAdminClient } from "@/utils/supabase/admin";
+import type { createAdminClient } from "@/lib/supabase/admin";
 
 export type WhatsAppConnectResult =
   | { ok: true; displayPhoneNumber: string }

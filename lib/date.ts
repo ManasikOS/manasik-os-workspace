@@ -43,6 +43,11 @@ export function colomboDateTimeInput(value: Date | string = new Date()): string 
   return `${part("year")}-${part("month")}-${part("day")}T${hour}:${part("minute")}`;
 }
 
+/** The first and last instant of a Colombo calendar day given as `YYYY-MM-DD`. */
+export function colomboDayBounds(dayKey: string): { start: Date; end: Date } {
+  return { start: new Date(`${dayKey}T00:00:00.000+05:30`), end: new Date(`${dayKey}T23:59:59.999+05:30`) };
+}
+
 /** Converts a Colombo datetime-local value into the instant stored by the server. */
 export function colomboLocalDateTimeToIso(value: string): string | null {
   if (!value) return null;

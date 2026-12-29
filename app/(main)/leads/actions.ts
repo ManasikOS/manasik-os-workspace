@@ -4,11 +4,17 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
-import { createGroupBooking } from "@/lib/data/departure-groups";
-import { describeLeadFailure } from "@/lib/data/lead-errors";
-import { allocateReferences } from "@/lib/data/lead-references";
-import { consumeLeadRateLimit } from "@/lib/data/lead-rate-limits";
-import { getLeadActor } from "@/lib/data/leads-actor";
+import { createGroupBooking } from "@/lib/data/departure-groups/departure-groups";
+import {
+  claimLeadForConversion,
+  findBookingForLead,
+  priceLeadConversion,
+  splitAcrossSeats,
+} from "@/lib/data/leads/lead-conversion";
+import { describeLeadFailure } from "@/lib/data/leads/lead-errors";
+import { allocateReferences } from "@/lib/data/leads/lead-references";
+import { consumeLeadRateLimit } from "@/lib/data/leads/lead-rate-limits";
+import { getLeadActor } from "@/lib/data/leads/leads-actor";
 import {
   addLeadNoteInStore,
   assignLeadInStore,
@@ -19,18 +25,20 @@ import {
   pricePerPerson,
   QUOTE_DEPOSIT_RATE,
   logContactInStore,
+  linkQuoteToBookingInStore,
   markLeadBookedInStore,
+  markQuoteSentInStore,
   recordQuoteInStore,
   selectDepartureGroupInStore,
   setFollowUpInStore,
   updateQuoteStatusInStore,
   type CreateLeadInput,
   type MutationOutcome,
-} from "@/lib/data/leads";
+} from "@/lib/data/leads/leads";
 import {
   isLeadDuplicateResolved,
   LEAD_DUPLICATE_BLOCKED_MESSAGE,
-} from "@/lib/data/lead-duplicate-gate";
+} from "@/lib/data/leads/lead-duplicate-gate";
 import {
   changeOneLead,
   findDuplicateLeadSummary,
@@ -41,7 +49,7 @@ import {
   snapshotLeadStore,
   type DuplicateLeadSummary,
   type LeadStore,
-} from "@/lib/data/leads-repository";
+} from "@/lib/data/leads/leads-repository";
 import { requireUser } from "@/lib/dal";
 import { formatShortDate } from "@/lib/copilot/sales/format";
 import type { LeadQuotePricingSnapshot } from "@/lib/types/leads";
@@ -64,7 +72,7 @@ import {
   updateQuoteStatusActionSchema,
   type CreateLeadFormInput,
 } from "@/lib/validations/leads";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import type { FollowUpType, LeadLostReason, LeadStage } from "@/lib/types/leads";
 import type { QuoteStatus } from "@/lib/copilot/sales/types";
 import type { ConsentChannel, ConsentStatus } from "@/lib/types/consent";
@@ -352,6 +360,8 @@ export async function checkLeadDuplicateAction(
 
 export interface BulkOutcome extends MutationOutcome {
   changed: number;
+  /** Selected leads that were not changed; `error` then carries the first reason. */
+  failed?: number;
 }
 
 export async function changeStageAction(input: {
@@ -407,7 +417,7 @@ export async function changeStageAction(input: {
       }
 
       if (changed > 0) revalidateLeads();
-      return { ok: changed > 0, error: changed > 0 ? undefined : error, changed };
+      return { ok: changed > 0, error, changed, failed: request.leadIds.length - changed };
     },
     (message) => ({ ok: false, error: message, changed: 0 }),
   );
@@ -452,7 +462,7 @@ export async function assignLeadsAction(input: {
       }
 
       if (changed > 0) revalidateLeads();
-      return { ok: changed > 0, error: changed > 0 ? undefined : error, changed };
+      return { ok: changed > 0, error, changed, failed: request.leadIds.length - changed };
     },
     (message) => ({ ok: false, error: message, changed: 0 }),
   );
@@ -520,6 +530,8 @@ export async function logContactAction(input: {
       },
       new Date().toISOString(),
     ),
+    // The quotes decide whether an advance to Deposit Pending is allowed.
+    { collections: ["quotes"] },
   );
 }
 
@@ -677,7 +689,7 @@ export async function findAvailableGroupsAction(input: {
   // editable price — never from `departure_group_package_snapshots
   // .pricing_snapshot`, which is a placeholder frozen at creation time and
   // never updated after (`emptyPricingSnapshot()` in
-  // lib/data/departure-groups-copy.ts always seeds it null; the group's
+  // lib/data/departure-groups/departure-groups-copy.ts always seeds it null; the group's
   // real price has lived in `departure_group_pricing` since
   // `20260908090000_departure_group_pricing.sql`). Reading the snapshot
   // here meant every quoted price in this picker was null regardless of
@@ -735,6 +747,11 @@ export interface SendQuoteInput {
    * still what is on offer; a mismatch is refused rather than silently sending a different number.
    */
   expectedRoomPricePerPerson: number;
+  /**
+   * Store the quote without recording it as sent (used when the message goes out through the Quick Chat popup). The caller then calls
+   * `markQuoteSentAction` once the channel has accepted the message, so a quote is never recorded as sent before it was.
+   */
+  deferSend?: boolean;
 }
 
 export interface SendQuoteResult extends MutationOutcome {
@@ -748,6 +765,7 @@ const sendQuoteInputSchema = z.object({
   leadId: z.uuid(),
   sentVia: z.enum(["WHATSAPP", "EMAIL", "PDF"]).nullable(),
   expectedRoomPricePerPerson: z.number().positive().max(100_000_000),
+  deferSend: z.boolean().optional(),
 });
 
 /** A quote the customer receives is priced here, from the lead and the live package / departure prices — never from the browser. */
@@ -829,6 +847,7 @@ export async function sendQuoteAction(input: SendQuoteInput): Promise<SendQuoteR
           {
             leadId: request.leadId,
             actorName: who.name,
+            deferSend: request.deferSend === true,
             quote: {
               reference,
               package_id: lead.desired_package_id,
@@ -840,10 +859,10 @@ export async function sendQuoteAction(input: SendQuoteInput): Promise<SendQuoteR
               total_lkr: totalLkr,
               deposit_lkr: depositLkr,
               valid_until: validUntil,
-              sent_via: request.sentVia,
-              sent_at: request.sentVia ? now : null,
+              sent_via: request.deferSend ? null : request.sentVia,
+              sent_at: request.sentVia && !request.deferSend ? now : null,
               created_by_name: who.name,
-              status: "SENT",
+              status: request.deferSend ? "DRAFT" : "SENT",
               occupancy_type: lead.room_preference === "UNDECIDED" ? null : lead.room_preference,
               infants: 0,
               price_per_person: roomPricePerPerson,
@@ -873,6 +892,43 @@ export async function sendQuoteAction(input: SendQuoteInput): Promise<SendQuoteR
       return { ok: true, reference, totalLkr, depositLkr, validUntil };
     },
     (error) => ({ ok: false, error }),
+  );
+}
+
+const markQuoteSentInputSchema = z.object({
+  leadId: z.uuid(),
+  reference: z.string().trim().min(1).max(40),
+  sentVia: z.enum(["WHATSAPP", "EMAIL", "PDF"]),
+});
+
+/**
+ * Records that a quote created with `deferSend` has gone out. Called after the message was accepted by the channel, never before.
+ * Same capability as sending a quote; safe to call twice.
+ */
+export async function markQuoteSentAction(input: {
+  leadId: string;
+  reference: string;
+  sentVia: "WHATSAPP" | "EMAIL" | "PDF";
+}): Promise<MutationOutcome> {
+  await requireUser();
+  const who = await getLeadActor();
+  if (!who.can.sendQuote) {
+    return { ok: false, error: "Your role cannot send quotes." };
+  }
+  const parsed = markQuoteSentInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: INVALID_REQUEST };
+  const request = parsed.data;
+
+  return changeLead(
+    "markQuoteSent",
+    request.leadId,
+    (store) =>
+      markQuoteSentInStore(
+        store,
+        { leadId: request.leadId, reference: request.reference, sentVia: request.sentVia, actorName: who.name },
+        new Date().toISOString(),
+      ),
+    { collections: ["quotes"] },
   );
 }
 
@@ -1003,16 +1059,46 @@ export interface ConvertToBookingInput {
   adults: number;
   children: number;
   roomOccupancyPreference: "QUAD" | "TRIPLE" | "DOUBLE" | "SINGLE" | "OTHER";
-  packagePricePerPerson: number;
-  depositAmount: number;
+  /** The total the sender saw. A check only: the server prices the booking itself. */
+  expectedTotalLkr: number;
 }
 
 export interface ConvertToBookingResult extends MutationOutcome {
   bookingReference?: string;
 }
 
-/** A conversion claim older than this is treated as abandoned (the request that took it died) and may be taken again. */
-const CONVERSION_CLAIM_TTL_MS = 3 * 60_000;
+export type ConversionPriceResult =
+  | { ok: true; totalLkr: number; depositLkr: number; quoteReference: string | null }
+  | { ok: false; error: string };
+
+/** The price a conversion will book, so the dialog can show it before anyone confirms. */
+export async function previewLeadConversionAction(input: { leadId: string; departureGroupId: string }): Promise<ConversionPriceResult> {
+  await requireUser();
+  const who = await getLeadActor();
+  if (!who.can.convertToBooking) return { ok: false, error: "Your role cannot convert leads to bookings." };
+  const parsed = z.object({ leadId: z.uuid(), departureGroupId: z.uuid() }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: INVALID_REQUEST };
+
+  return guarded<ConversionPriceResult>(
+    "previewLeadConversion",
+    async () => {
+      const supabase = await db();
+      const { leads, quotes } = await loadLeadStore(supabase, { only: ["leads", "quotes"], leadId: parsed.data.leadId });
+      const lead = leads[0];
+      if (!lead) return { ok: false, error: "That lead no longer exists." };
+      const price = await priceLeadConversion(supabase, {
+        departureGroupId: parsed.data.departureGroupId,
+        adults: lead.adults,
+        children: lead.children,
+        roomPreference: lead.room_preference,
+        quotes,
+      });
+      if (!price.ok) return price;
+      return { ok: true, totalLkr: price.totalLkr, depositLkr: price.depositLkr, quoteReference: price.quote?.reference ?? null };
+    },
+    (error) => ({ ok: false, error }),
+  );
+}
 
 /** Stages a lead cannot be converted from: the person is not an active prospect. */
 const NOT_CONVERTIBLE_STAGES: LeadStage[] = ["LOST", "SPAM", "DUPLICATE"];
@@ -1020,7 +1106,7 @@ const NOT_CONVERTIBLE_STAGES: LeadStage[] = ["LOST", "SPAM", "DUPLICATE"];
 /**
  * Runs the spec's ten conversion steps. Seat holding, pilgrim placeholders and
  * document/payment-milestone copying are already implemented and tested in
- * `createGroupBooking` (`lib/data/departure-groups.ts`) — this delegates to it
+ * `createGroupBooking` (`lib/data/departure-groups/departure-groups.ts`) — this delegates to it
  * rather than re-deriving that logic, then links the result back onto the lead.
  *
  * Two steps cannot share a transaction (the booking is written by the Departure Groups module), so the action is built to be safe to repeat:
@@ -1045,7 +1131,7 @@ export async function convertLeadToBookingAction(
     "convertLeadToBooking",
     async () => {
       const supabase = await db();
-      const { leads } = await loadLeadStore(supabase, { only: ["leads"], leadId: request.leadId });
+      const { leads, quotes } = await loadLeadStore(supabase, { only: ["leads", "quotes"], leadId: request.leadId });
       const lead = leads[0];
       if (!lead) return { ok: false, error: "That lead no longer exists." };
       if (lead.booking_id) return { ok: false, error: "This lead is already linked to a booking." };
@@ -1056,13 +1142,16 @@ export async function convertLeadToBookingAction(
         return { ok: false, error: "This customer is marked do-not-contact. An administrator must review that before a booking is made." };
       }
 
-      const link = async (bookingId: string, bookingReference: string): Promise<ConvertToBookingResult> => {
-        const linked = await changeOneLead(supabase, request.leadId, (store) =>
-          markLeadBookedInStore(
-            store,
-            { leadId: request.leadId, bookingId, bookingReference, actorName: who.name },
-            new Date().toISOString(),
-          ),
+      const link = async (bookingId: string, bookingReference: string, quoteId: string | null): Promise<ConvertToBookingResult> => {
+        const linked = await changeOneLead(
+          supabase,
+          request.leadId,
+          (store) => {
+            const now = new Date().toISOString();
+            if (quoteId) linkQuoteToBookingInStore(store, { quoteId, bookingId, actorName: who.name }, now);
+            return markLeadBookedInStore(store, { leadId: request.leadId, bookingId, bookingReference, actorName: who.name }, now);
+          },
+          { collections: ["quotes"] },
         );
         if (!linked.ok) {
           return {
@@ -1076,35 +1165,27 @@ export async function convertLeadToBookingAction(
       };
 
       // A booking already made from this lead (an earlier attempt that did not get to link it) is finished, not duplicated.
-      const { data: existing, error: existingError } = await supabase
-        .from("departure_group_bookings")
-        .select("id, booking_reference")
-        .eq("lead_id", request.leadId)
-        .limit(1)
-        .maybeSingle();
-      if (existingError) throw existingError;
-      if (existing) return link(String(existing.id), String(existing.booking_reference));
+      const existing = await findBookingForLead(supabase, request.leadId);
+      if (existing) return link(existing.id, existing.bookingReference, null);
 
-      const staleBefore = new Date(Date.now() - CONVERSION_CLAIM_TTL_MS).toISOString();
-      const { data: claimed, error: claimError } = await supabase
-        .from("leads")
-        .update({ converting_at: new Date().toISOString() })
-        .eq("id", request.leadId)
-        .is("booking_id", null)
-        .or(`converting_at.is.null,converting_at.lt.${staleBefore}`)
-        .select("id");
-      // 42703 = the column is not there yet (20270201090000 not applied): convert without a claim rather than not at all.
-      if (claimError && claimError.code !== "42703") throw claimError;
-      if (!claimError && (!claimed || claimed.length === 0)) {
-        return { ok: false, error: "This lead is already being converted. Try again in a moment." };
+      const price = await priceLeadConversion(supabase, {
+        departureGroupId: request.departureGroupId,
+        adults: request.adults,
+        children: request.children,
+        roomPreference: request.roomOccupancyPreference,
+        quotes,
+      });
+      if (!price.ok) return price;
+      if (Math.abs(price.totalLkr - request.expectedTotalLkr) > 0.005) {
+        return { ok: false, error: "The price has changed. Close this window and open it again." };
       }
 
-      const releaseClaim = async () => {
-        await supabase.from("leads").update({ converting_at: null }).eq("id", request.leadId).is("booking_id", null);
-      };
+      const claim = await claimLeadForConversion(supabase, request.leadId);
+      if (!claim.ok) return claim;
 
       try {
         const travellerCount = request.adults + request.children;
+        const seatPrices = splitAcrossSeats(price.totalLkr, travellerCount);
         const bookingOutcome = await createGroupBooking({
           departureGroupId: request.departureGroupId,
           leadId: request.leadId,
@@ -1114,20 +1195,21 @@ export async function convertLeadToBookingAction(
           primaryContactPhone: request.primaryContactPhone || lead.mobile,
           travellerCount,
           roomOccupancyPreference: request.roomOccupancyPreference,
-          packagePricePerPerson: request.packagePricePerPerson,
+          packagePricePerPerson: price.totalLkr / travellerCount,
+          travellers: seatPrices.map((pricePerPerson) => ({ fullName: "", pricePerPerson })),
           amountPaid: 0,
         });
 
         if (!bookingOutcome.ok) {
-          await releaseClaim();
+          await claim.release();
           return bookingOutcome;
         }
 
-        const result = await link(bookingOutcome.result.bookingId, bookingOutcome.result.bookingReference);
-        if (!result.ok) await releaseClaim();
+        const result = await link(bookingOutcome.result.bookingId, bookingOutcome.result.bookingReference, price.quote?.id ?? null);
+        if (!result.ok) await claim.release();
         return result;
       } catch (cause) {
-        await releaseClaim();
+        await claim.release();
         throw cause;
       }
     },

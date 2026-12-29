@@ -10,7 +10,7 @@ import {
   useUnsavedChangesGuard,
   type BlockedNavigation,
 } from "@/hooks/use-unsaved-changes-guard";
-import { isLeadDuplicateResolved } from "@/lib/data/lead-duplicate-gate";
+import { isLeadDuplicateResolved } from "@/lib/data/leads/lead-duplicate-gate";
 import type { LeadPackageRow, StaffRow } from "@/lib/types/leads";
 
 import { createLeadAction } from "../../actions";

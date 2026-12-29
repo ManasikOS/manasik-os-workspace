@@ -33,6 +33,15 @@ function categorySlug(category: string): string {
   return category.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") || "other";
 }
 
+/**
+ * True only for an object inside this agency's own folder. The admin client bypasses storage policies, so a path from the browser
+ * or from a staff-writable row is checked here first. Characters no generated path contains are refused outright: `%2e%2e` would
+ * otherwise be read as `..` once the path becomes a URL.
+ */
+export function isAgencyVaultPath(path: string, agencyId: string): boolean {
+  return path.startsWith(`${agencyId}/`) && !path.includes("..") && /^[A-Za-z0-9._/-]+$/.test(path);
+}
+
 /** Names a server-generated vault object (a brochure PDF today). Built from ids and a fresh uuid, never from a title, so a title cannot steer the path. */
 export function vaultBrochurePath(input: { agencyId: string; contentItemId: string; extension: string }): string {
   return `${input.agencyId}/brochures/${input.contentItemId}/${randomUUID()}.${input.extension}`;
@@ -55,10 +64,34 @@ export async function uploadVaultFile(
   return { ok: true };
 }
 
-export async function resolveVaultFileSignedUrl(admin: Db, storagePath: string, expiresInSeconds = 600): Promise<string | null> {
-  const { data, error } = await admin.storage.from(CONTENT_VAULT_BUCKET).createSignedUrl(storagePath, expiresInSeconds);
+export async function resolveVaultFileSignedUrl(
+  admin: Db,
+  input: { agencyId: string; storagePath: string },
+  expiresInSeconds = 600,
+): Promise<string | null> {
+  if (!isAgencyVaultPath(input.storagePath, input.agencyId)) return null;
+  const { data, error } = await admin.storage.from(CONTENT_VAULT_BUCKET).createSignedUrl(input.storagePath, expiresInSeconds);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
+}
+
+/**
+ * Removes a deleted document's file, unless another vault document still uses it. A failure is logged and never
+ * undoes the delete: the document is already gone and only an unreachable private file is left behind.
+ */
+export async function removeVaultFile(admin: Db, input: { agencyId: string; storagePath: string }): Promise<void> {
+  if (!isAgencyVaultPath(input.storagePath, input.agencyId)) return;
+  const { count, error: countError } = await admin
+    .from("vault_documents")
+    .select("id", { count: "exact", head: true })
+    .eq("storage_path", input.storagePath);
+  if (countError) {
+    console.error("[vault] file kept: its other uses could not be checked", { message: countError.message });
+    return;
+  }
+  if ((count ?? 0) > 0) return;
+  const { error } = await admin.storage.from(CONTENT_VAULT_BUCKET).remove([input.storagePath]);
+  if (error) console.error("[vault] file could not be removed", { path: input.storagePath, message: error.message });
 }
 
 export type VaultUploadUrlResult =
@@ -91,8 +124,9 @@ export type VerifiedVaultUpload =
 /** Reads the just-uploaded object back and judges it from its own bytes, exactly like `verifyStagedAttachment` does for a staff-sent file. */
 export async function verifyVaultUpload(
   admin: Db,
-  input: { path: string; mimeType: string },
+  input: { agencyId: string; path: string; mimeType: string },
 ): Promise<VerifiedVaultUpload> {
+  if (!isAgencyVaultPath(input.path, input.agencyId)) return { ok: false, error: "The uploaded file could not be found." };
   const type = findAllowedType(input.mimeType);
   if (!type) return { ok: false, error: "This file type can't be stored in the vault." };
   const stored = await admin.storage.from(CONTENT_VAULT_BUCKET).download(input.path);
@@ -117,6 +151,7 @@ export async function stageVaultFileForConversation(
   admin: Db,
   input: { agencyId: string; conversationId: string; storagePath: string; filename: string; mimeType: string },
 ): Promise<StageVaultFileResult> {
+  if (!isAgencyVaultPath(input.storagePath, input.agencyId)) return { ok: false, error: "The file could not be read from the vault." };
   const type = findAllowedType(input.mimeType);
   if (!type) return { ok: false, error: "This file type can't be sent." };
 

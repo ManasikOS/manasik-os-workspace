@@ -3,7 +3,7 @@ import { EyeOff } from "lucide-react";
 import InputFormCard from "@/components/ui/input-form-card";
 import { STAFF_ROLES, ROLE_LABELS } from "@/lib/access/departure-groups-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
-import { MARGIN_VISIBILITY_ELIGIBLE_ROLES } from "@/lib/data/settings-copy";
+import { MARGIN_VISIBILITY_ELIGIBLE_ROLES } from "@/lib/data/settings/settings-copy";
 
 import { SettingToggleRow } from "../components/setting-toggle-row";
 import { UnavailableNote } from "../components/unavailable-note";

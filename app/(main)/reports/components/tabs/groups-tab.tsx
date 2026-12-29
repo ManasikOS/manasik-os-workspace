@@ -18,12 +18,12 @@ import {
   ToneBadge,
 } from "@/components/ui/tone-badge";
 
-import { readinessTone } from "@/lib/data/reports";
+import { readinessTone } from "@/lib/data/reports/reports";
 import {
   buildCapacityRows,
   buildGroupProfitabilityRows,
   buildReadinessRows,
-} from "@/lib/data/reports-groups";
+} from "@/lib/data/reports/reports-groups";
 
 import { useReports } from "../../reports-store";
 import { formatCurrency, formatPercent } from "../../utils";
@@ -222,13 +222,13 @@ export default function GroupsTab() {
                       </div>
                     </TableCell>
                     <TableCell className="tabular-nums tabular-nums">
-                      {formatCurrency(row.expectedRevenue)}
+                      {formatCurrency(row.expectedRevenue, row.currency)}
                     </TableCell>
                     <TableCell className="tabular-nums tabular-nums">
-                      {formatCurrency(row.collectedAmount)}
+                      {formatCurrency(row.collectedAmount, row.currency)}
                     </TableCell>
                     <TableCell className="tabular-nums tabular-nums">
-                      {formatCurrency(row.supplierCost)}
+                      {formatCurrency(row.supplierCost, row.currency)}
                     </TableCell>
                     <TableCell className="tabular-nums tabular-nums">
                       {row.marginPercent === null

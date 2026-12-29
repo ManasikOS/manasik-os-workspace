@@ -144,6 +144,12 @@ export default function ConversationList({
   // Selecting several chats to give them an owner or close them together. Off until asked for.
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // Chats ticked in one view are not on screen in the next, so a bulk action must not carry them over.
+  const [selectionView, setSelectionView] = useState(activeView);
+  if (selectionView !== activeView) {
+    setSelectionView(activeView);
+    setSelectedIds([]);
+  }
   const canBulk =
     onSelectConversation !== undefined && (canBulkAssign || canBulkClose);
   function toggleSelected(id: string) {

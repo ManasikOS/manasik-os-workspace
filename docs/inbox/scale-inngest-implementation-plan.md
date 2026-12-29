@@ -370,7 +370,7 @@ using `scripts/sql/verify-q2-queue-claim.sql`: every behaviour check passed and 
 - Migration `20261204090600_d2_trigram_search_indexes.sql`: `pg_trgm` moved from `public` to `extensions` (the live database had it in `public`),
   and five GIN trigram indexes: `conversations(contact_name, contact_phone)` and `leads(reference, full_name, desired_package_name)`.
   `desired_package_name` is not in the plan's list but is in the search's OR, and an OR only uses an index when every arm has one, so leaving
-  it out would have made the other two useless. A test (`lib/data/inbox-search-indexes.test.ts`) reads the search source and fails if a
+  it out would have made the other two useless. A test (`lib/data/inbox/inbox-search-indexes.test.ts`) reads the search source and fails if a
   searched column is not indexed. Nothing in the repository calls a `pg_trgm` function; the four existing trigram indexes on `packages` and
   `package_content` are unaffected by the move (checked in the dry-run).
 - **Query plans (Manasik OS, rolled-back synthetic data: 20 agencies x 1,500 = 30,000 conversations and 30,000 leads, one agency's search):**

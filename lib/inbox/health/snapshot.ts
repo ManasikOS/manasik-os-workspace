@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { createAdminClient } from "@/utils/supabase/admin";
+import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { HEALTH_THRESHOLDS, type InboxHealthSnapshot, type JobLane } from "./evaluate";
 

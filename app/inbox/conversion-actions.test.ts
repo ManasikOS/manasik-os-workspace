@@ -11,8 +11,8 @@ const loadChoicesForConversion = vi.fn<(...args: unknown[]) => Promise<{ ok: tru
 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: session.staffId }) }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({ admin: true }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ ...session }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ admin: true }) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ ...session }) }));
 vi.mock("@/lib/inbox/conversions/service", () => ({
   previewConversion: (...args: unknown[]) => previewConversion(...args),
   confirmConversion: (...args: unknown[]) => confirmConversion(...args),

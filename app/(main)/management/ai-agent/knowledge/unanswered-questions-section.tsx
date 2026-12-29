@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -15,8 +15,8 @@ import type { UnansweredQuestion } from "@/lib/agent/whatsapp/knowledge/unanswer
 import {
   getUnansweredKnowledgeTopics,
   UNANSWERED_LOOKBACK_DAYS,
-} from "@/lib/data/knowledge-unanswered";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/ai/knowledge-unanswered";
+import { createClient } from "@/lib/supabase/server";
 
 function formatLastAsked(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", {

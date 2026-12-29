@@ -7,7 +7,7 @@ vi.mock("@/lib/date", () => ({ colomboDayKey: () => "2026-09-27" }));
 const ensureSubjectIdentity = vi.fn();
 const lookUpGraph = vi.fn();
 const recordProposals = vi.fn();
-vi.mock("@/lib/data/identity-graph-repository", () => ({
+vi.mock("@/lib/data/inbox/identity-graph-repository", () => ({
   ensureSubjectIdentity: (...args: unknown[]) => ensureSubjectIdentity(...args),
   lookUpGraph: (...args: unknown[]) => lookUpGraph(...args),
   recordProposals: (...args: unknown[]) => recordProposals(...args),

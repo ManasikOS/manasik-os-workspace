@@ -7,7 +7,7 @@ import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useDeferredValue, useMemo, useState } from "react";
 
 import { toast } from "@/components/ui/toast";
-import { SERVICE_KIND_LABELS } from "@/lib/data/operations-copy";
+import { SERVICE_KIND_LABELS } from "@/lib/data/operations/operations-copy";
 
 import { confirmSupplierServiceAction } from "../../actions";
 import { useOperations } from "../../operations-store";

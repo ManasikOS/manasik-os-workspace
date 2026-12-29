@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import Link from "next/link";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -123,7 +123,7 @@ export default function QuoteDetailView({
     quote.status === "SENT" ||
     quote.status === "VIEWED";
 
-  const decide = (status: "ACCEPTED" | "DECLINED") =>
+  const decide = (status: "ACCEPTED" | "DECLINED" | "DRAFT" | "SENT") =>
     startTransition(async () => {
       const result = await updateQuoteStatusFromDetailAction({
         quoteId: quote.id,
@@ -251,14 +251,38 @@ export default function QuoteDetailView({
                 <History /> Revise
               </Button>
             )}
-            {can.convertToBooking && quote.status === "ACCEPTED" && (
+            {can.approveDiscount && quote.status === "PENDING_APPROVAL" && (
+              <Button size="sm" onClick={() => decide("DRAFT")} disabled={pending}>
+                <CheckCircle2 /> Approve discount
+              </Button>
+            )}
+            {can.sendQuote && quote.status === "DRAFT" && (
+              <Button
+                size="sm"
+                variant="outline_without_border"
+                onClick={() => decide("SENT")}
+                disabled={pending}
+              >
+                <CheckCircle2 /> Record as sent
+              </Button>
+            )}
+            {quote.booking_id && (
+              <Button
+                size="sm"
+                nativeButton={false}
+                render={<Link href={`/bookings?booking=${quote.booking_id}`} />}
+              >
+                <PackageCheck /> View booking
+              </Button>
+            )}
+            {can.convertToBooking && quote.status === "ACCEPTED" && !quote.booking_id && (
               <Button size="sm" onClick={convert} disabled={pending}>
                 {pending ? (
                   <Loader2 className="animate-spin" />
                 ) : (
                   <PackageCheck />
                 )}
-                {quote.booking_id ? "View booking" : "Convert to booking"}
+                Convert to booking
               </Button>
             )}
             {can.editQuote && isOpen && (

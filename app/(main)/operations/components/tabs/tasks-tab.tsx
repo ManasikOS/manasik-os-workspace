@@ -46,7 +46,7 @@ const isSavedView = (value: string): value is TaskSavedView => (TASK_SAVED_VIEWS
  *  handovers — cross-group, unlike the Departure Group page's own task list. */
 const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
   const router = useRouter();
-  const { snapshot, currentStaffName, can } = useOperations();
+  const { snapshot, currentStaffName, can, recentlyCompletedTaskIds } = useOperations();
 
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
@@ -78,9 +78,9 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
   );
 
   const filtered = useMemo(() => {
-    const viewed = applyTaskSavedView(snapshot.tasks, savedView, currentStaffName, snapshot.nowIso);
+    const viewed = applyTaskSavedView(snapshot.tasks, savedView, currentStaffName, snapshot.nowIso, recentlyCompletedTaskIds);
     return viewed.filter((t) => matchesTaskFilters(t, filters) && matchesTaskSearch(t, search));
-  }, [snapshot.tasks, savedView, filters, search, currentStaffName, snapshot.nowIso]);
+  }, [snapshot.tasks, savedView, filters, search, currentStaffName, snapshot.nowIso, recentlyCompletedTaskIds]);
 
   const sorted = useMemo(() => sortTasks(filtered, sort, snapshot.nowIso), [filtered, sort, snapshot.nowIso]);
 

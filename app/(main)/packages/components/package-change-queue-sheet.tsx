@@ -2,7 +2,7 @@
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { PackageCapabilities } from "@/lib/access/packages-access";
-import type { PackageChangeRequest } from "@/lib/data/packages-repository";
+import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 
 import PackageChangeRequestsPanel from "./package-change-requests-panel";
 

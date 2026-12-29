@@ -1,6 +1,6 @@
 /**
  * Turns an uploaded knowledge file into plain text. PDFs are read from their own text layer with
- * pdf-parse (the same approach as lib/data/ticket-pdf-extraction.ts); a scanned PDF has no text
+ * pdf-parse (the same approach as lib/data/documents/ticket-pdf-extraction.ts); a scanned PDF has no text
  * layer and is reported as such rather than guessed at (plan D8: no OCR in v1).
  */
 

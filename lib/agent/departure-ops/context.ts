@@ -14,7 +14,7 @@
 
 import "server-only";
 
-import type { Db } from "@/lib/data/departure-groups-repository";
+import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
 
 export interface DepartureOpsContext {
   agencyId: string;

@@ -17,10 +17,10 @@
 import "server-only";
 
 import { getChannelProfile, type ChannelProfile } from "@/lib/channels/profile";
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import type { ChannelProvider } from "@/lib/inbox/contracts";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { getConversation } from "@/lib/data/whatsapp-repository";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getConversation } from "@/lib/data/whatsapp/whatsapp-repository";
 import type { ConversationRow } from "@/lib/types/whatsapp";
 
 export interface AgentContext {

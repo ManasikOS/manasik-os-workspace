@@ -10,10 +10,10 @@ import {
   updateSurveyActive,
   type CreateSurveyInput,
   type RecordSurveyResponseInput,
-} from "@/lib/data/feedback-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/marketing/feedback-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;

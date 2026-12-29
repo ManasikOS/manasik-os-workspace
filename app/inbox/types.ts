@@ -3,9 +3,9 @@ import type { InboxCapabilities } from "@/lib/access/inbox-access";
 import type { VoiceTranscriptView } from "@/lib/inbox/media/voice-transcript";
 import type { IdentityProposalView } from "@/lib/inbox/identity/graph";
 import type { InboxView } from "@/lib/inbox/views";
-import type { QueueCounts, QueueCursor } from "@/lib/data/inbox-queue-repository";
+import type { QueueCounts, QueueCursor } from "@/lib/data/inbox/inbox-queue-repository";
 import type { ComposerPresence } from "@/lib/inbox/composer-presence";
-import type { ConversationHandoffRecord } from "@/lib/data/conversation-handoff-repository";
+import type { ConversationHandoffRecord } from "@/lib/data/inbox/conversation-handoff-repository";
 
 export interface InboxConversation extends ConversationRow {
   lead_reference: string | null;

@@ -2,10 +2,10 @@
 
 import React, { useMemo } from "react";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { computeFinanceKpis } from "@/lib/data/finance";
+import { computeFinanceKpis } from "@/lib/data/finance/finance";
 import type { FinanceTabId } from "@/lib/access/finance-access";
 
 import { useFinance } from "../../finance-store";
@@ -20,7 +20,7 @@ interface OverviewTabProps {
 
 export default function OverviewTab({ onNavigate, onOpenDepartureSafety }: OverviewTabProps) {
   const { snapshot, can } = useFinance();
-  const kpis = useMemo(() => computeFinanceKpis(snapshot.receivables, snapshot.payments, snapshot.supplierPayables, snapshot.refundsPendingAmount, snapshot.refundsPendingCount, snapshot.nowIso), [snapshot]);
+  const kpis = useMemo(() => computeFinanceKpis(snapshot.receivables, snapshot.payments, snapshot.supplierPayables, snapshot.refundsPendingByCurrency, snapshot.refundsPendingCount, snapshot.nowIso), [snapshot]);
 
   if (can.viewPaymentStatusOnly) {
     return (

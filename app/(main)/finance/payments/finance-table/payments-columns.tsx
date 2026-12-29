@@ -21,8 +21,8 @@ import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_RECORD_STATUS_LABELS,
-} from "@/lib/data/finance-copy";
-import { PAYMENT_STATUS_TONE } from "@/lib/data/finance";
+} from "@/lib/data/finance/finance-copy";
+import { PAYMENT_STATUS_TONE } from "@/lib/data/finance/finance";
 import type { FinancePaymentRow } from "@/lib/types/finance";
 import { formatDateTime, formatExactCurrency } from "../utils";
 

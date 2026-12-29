@@ -9,8 +9,8 @@
 import { COPILOT_NAME } from "@/lib/agent/identity";
 import type { AgentContext } from "@/lib/agent/whatsapp/context";
 import { waIdToMobile } from "@/lib/agent/whatsapp/phone";
-import { addCampaignTouchpoint } from "@/lib/data/campaigns-repository";
-import { allocateReferences } from "@/lib/data/lead-references";
+import { addCampaignTouchpoint } from "@/lib/data/marketing/campaigns-repository";
+import { allocateReferences } from "@/lib/data/leads/lead-references";
 import { leadChannelDefaults, mobileForNewLead } from "@/lib/inbox/lead-channel";
 import { newChatLeadActivity, newChatLeadFollowUpFields } from "@/lib/inbox/lead-defaults";
 

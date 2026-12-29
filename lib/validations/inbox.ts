@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { FOLLOW_UP_TYPES } from "@/lib/validations/leads";
 
-import { queueCursorSchema, TIMESTAMP_PATTERN } from "@/lib/data/inbox-queue-repository";
+import { queueCursorSchema, TIMESTAMP_PATTERN } from "@/lib/data/inbox/inbox-queue-repository";
 import { conversionKindSchema } from "@/lib/inbox/conversions/catalogue";
 import { INBOX_VIEWS } from "@/lib/inbox/views";
 

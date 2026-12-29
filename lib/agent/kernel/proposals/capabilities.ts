@@ -40,7 +40,7 @@ import { capabilitiesForAgents } from "@/lib/access/agents-access";
 import { capabilitiesForAnalytics } from "@/lib/access/analytics-access";
 import { capabilitiesForInsights } from "@/lib/access/insights-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import type { Db, PermissionModule } from "@/lib/data/role-permissions-repository";
+import type { Db, PermissionModule } from "@/lib/data/settings/role-permissions-repository";
 
 type CapabilityFallback = (role: StaffRole) => Record<string, boolean>;
 

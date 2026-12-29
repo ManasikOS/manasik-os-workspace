@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForQuotes } from "@/lib/access/quotes-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { loadLeadStore } from "@/lib/data/leads-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { loadLeadStore } from "@/lib/data/leads/leads-repository";
 import { isDiscountOutsideBand, isExpiringWithoutFollowUp, snapshotPriceDiffersFromCurrent } from "@/lib/quotes/signals";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 import QuoteDetailView, { type QuoteDetailData } from "./components/quote-detail-view";
 

@@ -1,4 +1,4 @@
-import type { CrossPilgrimSupportRow } from "@/lib/data/support-repository";
+import type { CrossPilgrimSupportRow } from "@/lib/data/operations/support-repository";
 import type { OperationsSnapshot } from "@/lib/types/operations";
 
 import type { OperationsTabId } from "./types";

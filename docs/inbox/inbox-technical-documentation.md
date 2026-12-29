@@ -49,7 +49,7 @@ It has two halves:
 | **Inbox** | Conversation platform: receive, store, thread, show, reply, assign, close, search. Channel-neutral — every channel flows through the same tables and code. |
 | **Copilot** | Intelligence layer: reads each conversation, classifies it, extracts trip details, matches a live departure, raises "human review" cards, proposes a next action, drafts replies, and (only if an administrator opts in) sends limited automatic replies. |
 
-The Inbox opens at `app/inbox/page.tsx` as a **standalone full-screen page** with no CRM header or sidebar (`app/inbox/layout.tsx`). The same workspace component also backs a header launcher overlay (`components/header-inbox-launcher.tsx`).
+The Inbox opens at `app/inbox/page.tsx` as a **standalone full-screen page** with no CRM header or sidebar (`app/inbox/layout.tsx`). The same workspace component also backs a header launcher overlay (`components/app-shell/header-inbox-launcher.tsx`).
 
 ---
 
@@ -641,7 +641,7 @@ Always: read [`feature-development-workflow.md`](../standards/feature-developmen
 ## 27. Known limits and caveats
 
 - **Departure changes / Group changes** queues exist but have no predicate and are hidden.
-- **Spam** stops Copilot reading a chat; it does **not** stop a WhatsApp assistant from replying to a later message (see the spam contract).
+- **Spam** stops Copilot reading a chat and, since 2026-10-17, stops the automatic assistant replying and the quiet-lead nudge (see the spam contract). Staff can still reply by hand.
 - **"Someone is writing"** is advisory; two people can still send.
 - **Outcomes**: first-response time, within-target rate, conversion rates, draft acceptance and triage corrections are *not measurable yet*; AI cost excludes image and voice work (treat it as a floor).
 - **Channel gaps**: Messenger/Instagram cannot be started by the business and have no reopen template; Instagram carries photos only; WhatsApp video/location/etc. are refused.
@@ -655,7 +655,7 @@ Always: read [`feature-development-workflow.md`](../standards/feature-developmen
 
 | Need | Read |
 |---|---|
-| Staff how-to | [`inbox-user-guide.md`](./inbox-user-guide.md); deeper: [`../usages/inbox/everyday-user-guide.md`](../usages/inbox/everyday-user-guide.md) |
+| Staff how-to | [`inbox-user-guide.md`](./inbox-user-guide.md); deeper: [`../usages/inbox/everyday-user-guide.md`](../product/inbox/everyday-user-guide.md) |
 | Design decisions R1–R9, data model, cost model | [`architecture.md`](./architecture.md) |
 | Build sequence and status | [`implementation-plan.md`](./implementation-plan.md), [`checklist.md`](./checklist.md) |
 | Scale and Realtime | [`scaling.md`](./scaling.md) |

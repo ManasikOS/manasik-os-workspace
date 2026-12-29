@@ -25,7 +25,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { CURRENT_CURRENCY } from "@/lib/data/suppliers-copy";
+import { CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
 
 /**
  * The scrollable field column of an embedded deviation form. `flex-1 min-h-0`

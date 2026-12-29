@@ -18,7 +18,7 @@ verify)** or **(verify)** as in the other Meta runbooks.
 | **No token, secret, header or OAuth code in a log** | Static audit of every `console.*` in the Meta channel code, plus runtime checks on error text | `lib/channels/redaction-audit.test.ts` |
 | **No customer message in a database-error log.** A failed insert's `details` can quote the row | `describePersistenceCause` keeps only the code and message | same file |
 | **A forged Meta callback changes nothing** | `signed_request` HMAC check with a timing-safe compare; an empty secret never verifies | `lib/meta/signed-request.test.ts`, `user-callbacks.test.ts` |
-| **A campaign never counts a phone-less lead as reachable by WhatsApp** | `missingContactExclusion` | `lib/data/campaign-audience-rules.test.ts` |
+| **A campaign never counts a phone-less lead as reachable by WhatsApp** | `missingContactExclusion` | `lib/data/marketing/campaign-audience-rules.test.ts` |
 
 The burst test simulates the handler with an in-memory store that enforces uniqueness the way the real index does;
 it does not run against Postgres. WhatsApp has its own handler and is not in that simulation — its idempotency is

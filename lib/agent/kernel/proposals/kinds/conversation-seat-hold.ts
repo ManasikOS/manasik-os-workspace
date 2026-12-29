@@ -23,7 +23,7 @@ import {
   verifyConversionTarget,
 } from "@/lib/agent/kernel/proposals/kinds/conversation-shared";
 import { loadOfferCandidates } from "@/lib/copilot/sales/knowledge-context";
-import { createGroupBooking } from "@/lib/data/departure-groups";
+import { createGroupBooking } from "@/lib/data/departure-groups/departure-groups";
 import { stampConversationSource } from "@/lib/inbox/conversions/source-link";
 import type { LeadJourneyType } from "@/lib/types/leads";
 

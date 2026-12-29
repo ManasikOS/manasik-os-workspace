@@ -15,7 +15,7 @@
  */
 import "server-only";
 
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 
 export interface ResolvedCampaignAttribution {
   campaignId: string;
@@ -34,7 +34,7 @@ export async function resolveCampaignAttributionFromMessageText(
 
   // Two plain queries rather than a PostgREST embedded-join filter, matching
   // this codebase's convention of reading related tables directly (see the
-  // header note in lib/data/campaigns-repository.ts) — a campaign's active
+  // header note in lib/data/marketing/campaigns-repository.ts) — a campaign's active
   // set is small, so this stays cheap on every inbound message.
   const { data: campaigns, error: campaignsError } = await db
     .from("campaigns")

@@ -14,7 +14,7 @@
 import "server-only";
 
 import type { PageMessagingChannel } from "@/lib/channels/messenger/webhook";
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 import { metaGraphFetch, metaGraphVersion } from "@/lib/meta/graph";
 
 export const MESSENGER_NAME_PLACEHOLDER = "Messenger customer";

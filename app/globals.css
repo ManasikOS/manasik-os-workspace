@@ -270,7 +270,7 @@
 
 /* ── Route progress bar ─────────────────────────────────────────────────
    Thin top bar shown for every client navigation (see
-   components/route-progress-bar.tsx). Uses the existing --primary token. */
+   components/app-shell/route-progress-bar.tsx). Uses the existing --primary token. */
 #nprogress {
   pointer-events: none;
 }

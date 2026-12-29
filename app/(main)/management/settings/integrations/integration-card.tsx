@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ToneBadge } from "@/components/ui/tone-badge";
-import { INTEGRATION_LABELS, INTEGRATION_STATUS_LABELS } from "@/lib/data/settings-copy";
+import { INTEGRATION_LABELS, INTEGRATION_STATUS_LABELS } from "@/lib/data/settings/settings-copy";
 import type { IntegrationConnectionRow } from "@/lib/types/settings";
 import type { Tone } from "@/lib/ui/tone";
 

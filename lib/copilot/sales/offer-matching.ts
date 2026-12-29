@@ -17,6 +17,7 @@
  * group exists.
  */
 
+import { colomboDayKey } from "@/lib/date";
 import {
   MONTH_NAMES,
   OCCUPANCY_LABELS,
@@ -187,7 +188,7 @@ function targetDate(requirement: OfferRequirement, intent: TravelIntent | null, 
   if (requirement.month !== null && requirement.year !== null) {
     return `${requirement.year}-${String(requirement.month + 1).padStart(2, "0")}-15`;
   }
-  return now.slice(0, 10);
+  return colomboDayKey(now);
 }
 
 interface Scored {

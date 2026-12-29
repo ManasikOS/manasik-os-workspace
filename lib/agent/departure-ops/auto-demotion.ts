@@ -20,7 +20,7 @@
 
 import "server-only";
 
-import type { Db } from "@/lib/data/departure-groups-repository";
+import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
 
 const THRESHOLD = 0.4;
 /** Below this many decided proposals, a rejection rate is noise, not a trend — one bad proposal in a sample of two is not 50% untrustworthy. */

@@ -4,15 +4,15 @@ vi.mock("server-only", () => ({}));
 
 const listDepartureGroups = vi.fn();
 const getGroupPricingRow = vi.fn();
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   listDepartureGroups: (...args: unknown[]) => listDepartureGroups(...args),
   getPackageSnapshotRow: async () => null,
   getGroupPricingRow: (...args: unknown[]) => getGroupPricingRow(...args),
   listConfirmedHotels: async () => [],
   listConfirmedFlights: async () => [],
 }));
-vi.mock("@/lib/data/leads-copilot", () => ({ copilotContextFor: () => null, toLeadFacts: () => ({}) }));
-vi.mock("@/lib/data/leads-repository", () => ({ loadLeadStore: async () => ({}) }));
+vi.mock("@/lib/data/leads/leads-copilot", () => ({ copilotContextFor: () => null, toLeadFacts: () => ({}) }));
+vi.mock("@/lib/data/leads/leads-repository", () => ({ loadLeadStore: async () => ({}) }));
 
 const { loadOfferCandidates } = await import("./knowledge-context");
 

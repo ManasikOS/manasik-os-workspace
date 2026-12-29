@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import InputFormCard from "@/components/ui/input-form-card";
 import { toast } from "@/components/ui/toast";
-import { RETENTION_PERIOD_OPTIONS } from "@/lib/data/settings-copy";
+import { RETENTION_PERIOD_OPTIONS } from "@/lib/data/settings/settings-copy";
 import type { AgencySettingsRow } from "@/lib/types/settings";
 
 import { updateRetentionSettingsAction } from "../actions";

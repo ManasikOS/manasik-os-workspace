@@ -13,11 +13,11 @@ import {
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import React from "react";
 
-import { INVOICE_STATUS_TONE } from "@/lib/data/finance";
+import { INVOICE_STATUS_TONE } from "@/lib/data/finance/finance";
 import {
   INVOICE_STATUS_LABELS,
   INVOICE_TYPE_LABELS,
-} from "@/lib/data/finance-copy";
+} from "@/lib/data/finance/finance-copy";
 
 import { useFinance } from "../../finance-store";
 import { formatDate, formatExactCurrency } from "../../utils";

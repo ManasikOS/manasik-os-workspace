@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
+import { runWithLoadingToast, toast } from "@/components/ui/toast";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import {
   Table,
@@ -36,7 +36,7 @@ import { KpiCard } from "@/components/data-table/kpi-card";
 import { Plus, Speaker } from "lucide-react";
 
 import { formatDate } from "@/app/(main)/departure-groups/utils";
-import type { GroupPickerOption } from "@/lib/data/bookings-repository";
+import type { GroupPickerOption } from "@/lib/data/operations/bookings-repository";
 import type {
   AnnouncementChannel,
   AnnouncementStatus,
@@ -54,7 +54,12 @@ import {
   sendAnnouncementAction,
 } from "../actions";
 
+
+/** Matches the server's abandoned-claim window: after it, a stuck send can be started again. */
+const STUCK_AFTER_MS = 10 * 60_000;
+
 const STATUS_LABELS: Record<AnnouncementStatus, string> = {
+  SENDING: "Sending",
   DRAFT: "Draft",
   SCHEDULED: "Scheduled",
   SENT: "Sent",
@@ -62,6 +67,7 @@ const STATUS_LABELS: Record<AnnouncementStatus, string> = {
 };
 
 const STATUS_TONE: Record<AnnouncementStatus, Tone> = {
+  SENDING: "info",
   DRAFT: "neutral",
   SCHEDULED: "info",
   SENT: "success",
@@ -92,6 +98,22 @@ export default function AnnouncementsView({
   canManage,
 }: AnnouncementsViewProps) {
   const [createOpen, setCreateOpen] = useState(false);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
+
+  const send = async (a: AnnouncementWithReach) => {
+    setSendingId(a.id);
+    const result = await runWithLoadingToast(() => sendAnnouncementAction(a.id), {
+      loadingTitle: "Sending announcement",
+      successTitle: "Announcement sent",
+      errorTitle: "Could not send",
+      getFailureMessage: (outcome) => (outcome.ok ? undefined : (outcome.error ?? "Could not send")),
+    });
+    if (result?.ok && result.sent !== undefined) {
+      toast.add({ title: `Sent to ${result.sent}${result.failed ? `, ${result.failed} failed` : ""}` });
+    }
+    setSendingId(null);
+  };
 
   const sentCount = announcements.filter((a) => a.status === "SENT").length;
   const totalReach = announcements.reduce(
@@ -212,48 +234,31 @@ export default function AnnouncementsView({
                     {a.sent_at ? formatDate(a.sent_at) : "—"}
                   </TableCell>
                   <TableCell className="px-3 py-3">
-                    {canManage && a.status === "DRAFT" && (
-                      <div className="flex items-center gap-1">
-                        <Button
-                          size="sm"
-                          onClick={async () => {
-                            const result = await sendAnnouncementAction(a.id);
-                            if (!result.ok)
-                              return toast.add({
-                                title: result.error ?? "Could not send",
-                              });
-                            if (
-                              a.channel === "WHATSAPP" &&
-                              result.sent !== undefined
-                            ) {
-                              toast.add({
-                                title:
-                                  result.failed && result.failed > 0
-                                    ? `Sent to ${result.sent}, ${result.failed} failed`
-                                    : `Sent to ${result.sent}`,
-                              });
-                            } else {
-                              toast.add({ title: "Announcement sent" });
-                            }
-                          }}
-                        >
-                          Send now
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={async () => {
-                            const result = await cancelAnnouncementAction(a.id);
-                            if (!result.ok)
-                              return toast.add({
-                                title: result.error ?? "Could not cancel",
-                              });
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    )}
+                    {canManage &&
+                      (a.status === "DRAFT" ||
+                        (a.status === "SENDING" && now - Date.parse(a.updated_at) > STUCK_AFTER_MS)) && (
+                        <div className="flex items-center gap-1">
+                          <Button size="sm" disabled={sendingId !== null} onClick={() => send(a)}>
+                            {a.status === "DRAFT" ? "Send now" : "Send again"}
+                          </Button>
+                          {a.status === "DRAFT" && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={sendingId !== null}
+                              onClick={async () => {
+                                const result = await cancelAnnouncementAction(a.id);
+                                if (!result.ok)
+                                  return toast.add({
+                                    title: result.error ?? "Could not cancel",
+                                  });
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          )}
+                        </div>
+                      )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -375,13 +380,14 @@ function CreateAnnouncementDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(CHANNEL_LABELS) as AnnouncementChannel[]).map(
-                    (c) => (
+                  {(Object.keys(CHANNEL_LABELS) as AnnouncementChannel[])
+                    // No sender exists for email or SMS yet.
+                    .filter((c) => c !== "EMAIL" && c !== "SMS")
+                    .map((c) => (
                       <SelectItem key={c} value={c}>
                         {CHANNEL_LABELS[c]}
                       </SelectItem>
-                    ),
-                  )}
+                    ))}
                 </SelectContent>
               </Select>
             </div>

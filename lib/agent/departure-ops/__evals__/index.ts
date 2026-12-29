@@ -6,7 +6,7 @@
  * this. `runEvalSuite(GOLDEN_SET)` is a plain function; wiring it up is one
  * `vitest.config.ts` plus an SVG-string transform away (the only reason
  * this couldn't be exercised directly via `tsx` during development: this
- * module's import chain reaches `lib/data/departure-groups.ts`, which
+ * module's import chain reaches `lib/data/departure-groups/departure-groups.ts`, which
  * pulls in a `.svg` asset import Next's own bundler handles and nothing
  * outside Next does).
  */

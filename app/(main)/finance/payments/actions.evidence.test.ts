@@ -8,9 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: async () => ({}) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/utils/supabase/server", () => ({ createClient: () => ({}) }));
-vi.mock("@/lib/data/finance-repository", () => ({}));
-vi.mock("@/lib/data/reconciliation-repository", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => ({}) }));
+vi.mock("@/lib/data/finance/finance-repository", () => ({}));
+vi.mock("@/lib/data/finance/reconciliation-repository", () => ({}));
 vi.mock("@/lib/ai/surfaces/reconciliation/workflows", () => ({}));
 vi.mock("@/app/(main)/suppliers/actions", () => ({}));
 
@@ -24,7 +24,7 @@ const requireUser = vi.fn(async () => {
   return { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" };
 });
 vi.mock("@/lib/dal", () => ({ requireUser: () => requireUser() }));
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role: session.role, agencyId: session.agencyId, name: "Amina" }),
 }));
 
@@ -33,7 +33,7 @@ const repository = {
   matchEvidenceToPayment: vi.fn(),
   dismissFinanceEvidence: vi.fn(),
 };
-vi.mock("@/lib/data/finance-evidence-repository", () => ({
+vi.mock("@/lib/data/finance/finance-evidence-repository", () => ({
   createSupabaseFinanceEvidenceRepository: () => repository,
 }));
 

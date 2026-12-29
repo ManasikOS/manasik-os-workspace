@@ -1,7 +1,7 @@
 /**
  * Class-2 proposal kind for the document/visa AI review pipeline
  * (`analyseGroupPilgrimTicket` / `analyseGroupPilgrimVisa` in
- * lib/data/departure-groups.ts). That pipeline is explicitly assistive
+ * lib/data/departure-groups/departure-groups.ts). That pipeline is explicitly assistive
  * only — it flags a name mismatch, a PNR mismatch, a missing page, but
  * never rewrites `visa_status` or `ticket_ai_status` itself, and the
  * agent's own prompt (lib/agent/departure-ops/prompt.ts) says outright it
@@ -26,8 +26,8 @@
 
 import { z } from "zod";
 
-import { mutate } from "@/lib/data/departure-groups";
-import { createGroupTaskInStore } from "@/lib/data/departure-groups-tasks";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
+import { createGroupTaskInStore } from "@/lib/data/departure-groups/departure-groups-tasks";
 import type { LegacyProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 
 const Schema = z.object({

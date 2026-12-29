@@ -8,7 +8,7 @@ import type {
  *
  * Pure functions over a role string so both Server Components and Client
  * Components can call them. The role itself is resolved once per request by
- * `getCurrentStaffRole()` in `lib/data/departure-groups.ts` and threaded down
+ * `getCurrentStaffRole()` in `lib/data/departure-groups/departure-groups.ts` and threaded down
  * as a prop — components never guess it.
  *
  * Note on `internal_cost` and the finance ledger: capabilities here decide
@@ -259,7 +259,7 @@ export function visibleTabsFor(
  * Matches on `staff_group_assignments`, not `primary_guide_name` — a display
  * name is not a stable key, so renaming a guide used to silently drop them
  * from every group they were assigned to. See `loadAssignedGroupIds()` in
- * `lib/data/team-repository.ts`.
+ * `lib/data/team/team-repository.ts`.
  */
 export function filterGroupsForRole<T extends DepartureGroupListItem>(
   groups: T[],

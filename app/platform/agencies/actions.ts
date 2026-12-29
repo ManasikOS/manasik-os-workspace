@@ -4,10 +4,17 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { requireUser } from "@/lib/dal";
+import { removeAccountCreatedByInvite } from "@/lib/data/team/invited-auth-user";
 import { getSiteUrl } from "@/lib/site-url";
-import { createClient } from "@/utils/supabase/server";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { z } from "zod";
+
+/** Row-level security lets any staff member see their own agency, so "the agency is visible" is never proof of an operator. */
+async function isPlatformOperator(supabase: ReturnType<typeof createClient>): Promise<boolean> {
+  const { data, error } = await supabase.rpc("is_platform_admin");
+  return !error && data === true;
+}
 
 export interface AgencyListRow {
   id: string;
@@ -84,9 +91,7 @@ export interface AgencyPlanAssignment { planCode: string; status: string; plans:
 
 export async function loadAgencyPlanAssignment(agencyId: string): Promise<AgencyPlanAssignment | null> {
   await requireUser();
-  const session = createClient(await cookies());
-  const { data: visibleAgency } = await session.from("agencies").select("id").eq("id", agencyId).maybeSingle();
-  if (!visibleAgency) return null;
+  if (!(await isPlatformOperator(createClient(await cookies())))) return null;
   const admin = createAdminClient();
   const [{ data: subscription }, { data: plans }] = await Promise.all([
     admin.from("agency_subscriptions").select("plan_code,status").eq("agency_id", agencyId).maybeSingle(),
@@ -100,13 +105,11 @@ const agencyPlanAssignmentSchema = z.object({ agencyId: z.string().uuid(), planC
 
 export async function assignAgencyPlanAction(input: unknown): Promise<AgencyActionResult> {
   await requireUser();
+  if (!(await isPlatformOperator(createClient(await cookies())))) return { ok: false, error: "Not a platform operator." };
   const parsed = agencyPlanAssignmentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Choose a valid agency plan." };
-  const session = createClient(await cookies());
-  const { data: visibleAgency } = await session.from("agencies").select("id").eq("id", parsed.data.agencyId).maybeSingle();
-  if (!visibleAgency) return { ok: false, error: "Agency not found or platform access denied." };
-  const { error } = await createAdminClient().from("agency_subscriptions").update({ plan_code: parsed.data.planCode, status: "ACTIVE" }).eq("agency_id", parsed.data.agencyId);
-  if (error) return { ok: false, error: "Could not assign the plan." };
+  const { data: updated, error } = await createAdminClient().from("agency_subscriptions").update({ plan_code: parsed.data.planCode, status: "ACTIVE" }).eq("agency_id", parsed.data.agencyId).select("agency_id").maybeSingle();
+  if (error || !updated) return { ok: false, error: "Could not assign the plan." };
   revalidatePath(`/platform/agencies/${parsed.data.agencyId}`);
   return { ok: true };
 }
@@ -211,8 +214,7 @@ export async function provisionAgencyAction(input: {
   if (!ownerEmail) return { ok: false, error: "Owner email is required." };
 
   const supabase = createClient(await cookies());
-  const { data: isOperator } = await supabase.rpc("is_platform_admin");
-  if (!isOperator) return { ok: false, error: "Not a platform operator." };
+  if (!(await isPlatformOperator(supabase))) return { ok: false, error: "Not a platform operator." };
 
   const admin = createAdminClient();
   const siteUrl = await getSiteUrl();
@@ -237,6 +239,7 @@ export async function provisionAgencyAction(input: {
     p_owner_email: ownerEmail,
   });
   if (provisionError || !agencyId) {
+    await removeAccountCreatedByInvite(admin, invited.user);
     return { ok: false, error: provisionError?.message ?? "Could not provision the agency." };
   }
 

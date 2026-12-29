@@ -3,7 +3,7 @@
  *
  * Keep in sync with `supabase/migrations/20261019090000_feedback_surveys.sql`.
  * Complaints are NOT covered here — they reuse `pilgrim_support_requests`
- * (category = 'COMPLAINT'); see `lib/types/pilgrims.ts` / `lib/data/support-repository.ts`.
+ * (category = 'COMPLAINT'); see `lib/types/pilgrims.ts` / `lib/data/operations/support-repository.ts`.
  */
 
 export type SurveyTrigger = "POST_TRIP" | "MANUAL";

@@ -15,11 +15,11 @@
 
 import { z } from "zod";
 
-import { mutate } from "@/lib/data/departure-groups";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
 import {
   decideDeviationInStore,
   markDeviationArrangedInStore,
-} from "@/lib/data/departure-groups-deviations";
+} from "@/lib/data/departure-groups/departure-groups-deviations";
 import type { LegacyProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 
 /* ── DEVIATION_DECIDE ──────────────────────────────────────────────────────── */

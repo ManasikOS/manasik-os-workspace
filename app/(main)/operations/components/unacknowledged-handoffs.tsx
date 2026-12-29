@@ -7,7 +7,7 @@ import { Handshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { acknowledgeConversationHandoffAction } from "@/app/inbox/actions";
-import type { ConversationHandoffRecord } from "@/lib/data/conversation-handoff-repository";
+import type { ConversationHandoffRecord } from "@/lib/data/inbox/conversation-handoff-repository";
 import { handoffItemSentence } from "@/lib/inbox/handoff/build";
 
 export function UnacknowledgedOperationsHandoffs({

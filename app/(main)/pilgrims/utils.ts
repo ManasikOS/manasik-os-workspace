@@ -4,6 +4,7 @@
  * `app/(main)/departure-groups/utils.ts`.
  */
 
+import { dialDigits } from "@/lib/data/leads/leads";
 import type { Tone } from "@/lib/ui/tone";
 
 import {
@@ -131,8 +132,7 @@ export function daysRemainingLabel(days: number): string {
 }
 
 export function whatsappLink(whatsapp: string): string {
-  const digits = whatsapp.replace(/\D/g, "");
-  return `https://wa.me/${digits}`;
+  return `https://wa.me/${dialDigits(whatsapp)}`;
 }
 
 /* ── Filtering ────────────────────────────────────────────────────────────── */

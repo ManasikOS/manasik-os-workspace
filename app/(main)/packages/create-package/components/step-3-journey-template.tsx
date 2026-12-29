@@ -28,7 +28,11 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import { PackageFormData, ItineraryItem } from "../types";
+import {
+  JOURNEY_PRESET_LENGTHS,
+  type ItineraryItem,
+  type PackageFormData,
+} from "../types";
 import type { PackageFieldErrors } from "../schemas";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
@@ -210,9 +214,7 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
       },
     ];
     updateField("itinerary", items);
-    updateField("days", 8);
-    updateField("nights", 7);
-    updateField("duration", "8 Days / 7 Nights");
+    setFormData((prev) => ({ ...prev, ...JOURNEY_PRESET_LENGTHS.standardUmrah }));
     setExpandedDayId(items[0]?.id || null);
   };
 
@@ -285,9 +287,7 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
       },
     ];
     updateField("itinerary", items);
-    updateField("days", 8);
-    updateField("nights", 7);
-    updateField("duration", "8 Days / 7 Nights");
+    setFormData((prev) => ({ ...prev, ...JOURNEY_PRESET_LENGTHS.ramadanUmrah }));
     setExpandedDayId(items[0]?.id || null);
   };
 
@@ -361,9 +361,7 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
       },
     ];
     updateField("itinerary", items);
-    updateField("days", 8);
-    updateField("nights", 7);
-    updateField("duration", "8 Days / 7 Nights");
+    setFormData((prev) => ({ ...prev, ...JOURNEY_PRESET_LENGTHS.standardHajj }));
     setExpandedDayId(items[0]?.id || null);
   };
 

@@ -119,7 +119,7 @@ Table `message_media_analyses` (one per attachment) holds `kind`, `status`, `can
 
 ### 3.3 Interventions (red review cards)
 
-`openIntervention` / `recordSignals` (`lib/data/conversation-intelligence-repository.ts`) write `conversation_signals` + `conversation_interventions`. Media-originated ones:
+`openIntervention` / `recordSignals` (`lib/data/inbox/conversation-intelligence-repository.ts`) write `conversation_signals` + `conversation_interventions`. Media-originated ones:
 
 | From | Kind | Severity | Headline | Assigned |
 |---|---|---|---|---|
@@ -373,7 +373,7 @@ The assignee is notified in-app (`notifyWorkflowCreated` → `notifyConversation
 ## 13. Flow J — Reviews, notifications and the dashboard
 
 - **Reviews** are the Inbox's own bridge to other teams: each kind has an owning team and a closer set (`risk/interventions.ts`): money reviews (payment, bank, refund, fraud) → Finance/Admin only; others → Admin, Marketing, Operations, Finance. CEO and Visa cannot close.
-- **Notifications** (`lib/data/staff-notifications.ts`): `WORKFLOW_CREATED`, `HANDOFF_ESCALATED`, owner assignment ("<You> gave you N conversations"), mentions in notes (only colleagues who can open the Inbox), reply-window reminders (`reply-window-sweep`). All best-effort and in-app; none messages the customer.
+- **Notifications** (`lib/data/team/staff-notifications.ts`): `WORKFLOW_CREATED`, `HANDOFF_ESCALATED`, owner assignment ("<You> gave you N conversations"), mentions in notes (only colleagues who can open the Inbox), reply-window reminders (`reply-window-sweep`). All best-effort and in-app; none messages the customer.
 - **Dashboard**: `inbox-intelligence-panel.tsx` shows ten counts (e.g. *Payment claims needing verification*, *Document and visa escalations*) and links to the exact queue behind each; the Inbox **Outcomes** panel (`lib/metrics/inbox-outcomes.ts`) reports the same sources with honest states.
 - **Queues** that the effects feed: Payments (PAYMENT_DISCUSSIONS), Documents, Visa questions, Urgent (ESCALATIONS), Waiting for our team, Ready to book, Quote sent — all derived in SQL from conversation facts and open interventions.
 

@@ -163,3 +163,11 @@ describe("retrying a failed send", () => {
     expect(request.body).not.toContain("anything shown");
   });
 });
+
+describe("email retry", () => {
+  it("sends the subject, Cc and Bcc again", () => {
+    const emailFields = { subject: "Itinerary", cc: ["a@example.com"], bcc: ["b@example.com"] };
+    const entry = buildPendingStaffMessage({ key: KEY_A, conversationId: "c1", content: "Hi", body: "Hi", attachment: null, proposalId: null, emailFields, now: new Date() });
+    expect(retryRequestFor(entry).emailFields).toEqual(emailFields);
+  });
+});

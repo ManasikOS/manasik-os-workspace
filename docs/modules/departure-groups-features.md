@@ -42,11 +42,11 @@ code as it stands on branch `Updating-UI`.
 | `lib/types/departure-groups.ts` | Row types + every enum, mirroring the SQL schema |
 | `lib/validations/departure-groups.ts` | 65 Zod schemas, one per action input |
 | `lib/access/departure-groups-access.ts` | 24-capability matrix across 7 staff roles |
-| `lib/data/departure-groups.ts` (3,169) | Read/write facade — components get view models, never rows |
-| `lib/data/departure-groups-repository.ts` | Supabase unit-of-work: `loadStore` → mutate → `persistStore` diff |
-| `lib/data/departure-groups-copy.ts` | Template → group snapshot & copy engine |
+| `lib/data/departure-groups/departure-groups.ts` (3,169) | Read/write facade — components get view models, never rows |
+| `lib/data/departure-groups/departure-groups-repository.ts` | Supabase unit-of-work: `loadStore` → mutate → `persistStore` diff |
+| `lib/data/departure-groups/departure-groups-copy.ts` | Template → group snapshot & copy engine |
 | `-bookings` `-charges` `-deviations` `-documents` `-flights` `-lifecycle` `-money` `-readiness` `-rooming` `-tasks` `-transport` | Pure, store-passing `*InStore` mutators (unit-testable without the Next runtime) |
-| `lib/data/departure-groups-ai.ts` | Customer-safe read model for the WhatsApp AI agent |
+| `lib/data/departure-groups/departure-groups-ai.ts` | Customer-safe read model for the WhatsApp AI agent |
 | `lib/agent/tools/departures.ts` | Agent tool schemas over that read model |
 | `app/api/cron/release-seat-holds/route.ts` | Scheduled expired-seat-hold sweeper |
 
@@ -342,7 +342,7 @@ reference it:
 - **Server Actions only.** Every write goes through `actions.ts`, each input
   parsed by its own Zod schema before touching the data layer.
 - **View models, never rows.** Components receive finished shapes from
-  `lib/data/departure-groups.ts`; role stripping happens at fetch time.
+  `lib/data/departure-groups/departure-groups.ts`; role stripping happens at fetch time.
 - **Defence in depth on RLS.** Application-layer role checks are mirrored in
   database policies, including the parent- and grandparent-keyed GUIDE scoping
   for `flight_legs`, `rooms` and `room_assignments`.

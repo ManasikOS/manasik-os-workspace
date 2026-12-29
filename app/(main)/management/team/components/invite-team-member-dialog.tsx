@@ -39,7 +39,7 @@ import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { reactivateStaffAction } from "../actions";
 import { useTeam } from "../team-store";
 import { EMPLOYMENT_TYPE_LABELS, ROLE_LABELS } from "../utils";
-import { DatePicker } from "@/components/date-time-picker";
+import { DatePicker } from "@/components/shared/date-time-picker";
 import { Card } from "@/components/ui/card";
 
 const ROLES = Object.keys(ROLE_LABELS);

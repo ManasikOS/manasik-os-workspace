@@ -2,7 +2,7 @@ import { Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import InputFormCard from "@/components/ui/input-form-card";
-import { IMPORT_ENTITY_LABELS } from "@/lib/data/settings-copy";
+import { IMPORT_ENTITY_LABELS } from "@/lib/data/settings/settings-copy";
 
 import { UnavailableNote } from "../components/unavailable-note";
 

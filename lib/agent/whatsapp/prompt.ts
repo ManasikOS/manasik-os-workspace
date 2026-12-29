@@ -8,7 +8,7 @@
  * only the conversation history that follows the cache breakpoint does.
  */
 
-import { getAgencySettings } from "@/lib/data/settings-repository";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
 import type { AgentContext } from "@/lib/agent/whatsapp/context";
 import { renderBehaviourInstructions } from "@/lib/agent/whatsapp/behaviour-prompt";
 import { renderFrozenPreamble } from "@/lib/agent/whatsapp/preamble";
@@ -41,7 +41,7 @@ function toneInstruction(tone: AiSettingsRow["tone"]): string {
 
 export async function buildSystemPrompt(ctx: AgentContext): Promise<string> {
   const [agencySettings, aiSettingsResult, knowledgeBaseAvailable] = await Promise.all([
-    getAgencySettings(ctx.db),
+    getAgencySettings(ctx.db, ctx.agencyId),
     ctx.db
       .from("ai_settings")
       .select(

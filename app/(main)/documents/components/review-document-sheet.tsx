@@ -83,7 +83,7 @@ const ReviewDocumentSheet = ({ item, open, onClose, can, aiConfigured, onNext }:
     const tab = window.open("", "_blank");
     if (tab) tab.opener = null;
     startTransition(async () => {
-      const link = await createReviewDownloadUrlAction(item.filePath!);
+      const link = await createReviewDownloadUrlAction(item.documentId);
       if (!link.ok) {
         tab?.close();
         toast.add({ title: "Could not open", description: link.error });

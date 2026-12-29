@@ -15,8 +15,8 @@ import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 import { COPILOT_NAME } from "@/lib/agent/identity";
 import { resolveBookingContactPhone } from "@/lib/agent/whatsapp/contact-number";
 import type { AgentContext } from "@/lib/agent/whatsapp/context";
-import { canHoldSeats, getSellableGroupForAi } from "@/lib/data/departure-groups-ai";
-import { createGroupBooking } from "@/lib/data/departure-groups";
+import { canHoldSeats, getSellableGroupForAi } from "@/lib/data/departure-groups/departure-groups-ai";
+import { createGroupBooking } from "@/lib/data/departure-groups/departure-groups";
 import type { CreateGroupBookingInput } from "@/app/(main)/departure-groups/types";
 import type { GroupActor, RoomType } from "@/lib/types/departure-groups";
 
@@ -31,6 +31,11 @@ function aiActor(ctx: AgentContext): GroupActor {
   return { id: null, name: COPILOT_NAME, agencyId: ctx.agencyId };
 }
 
+/** The departures this conversation's agency may sell: `ctx.db` is the service-role client. */
+function agencyScope(ctx: AgentContext) {
+  return { client: ctx.db, agencyId: ctx.agencyId };
+}
+
 interface BookingSessionRow {
   id: string;
   conversation_id: string;
@@ -41,6 +46,7 @@ interface BookingSessionRow {
   room_preference: string | null;
   collected: { travellers?: Array<Record<string, unknown>> };
   status: string;
+  updated_at: string;
 }
 
 interface AiSettingsFlags {
@@ -116,7 +122,7 @@ export function createBookingTools(ctx: AgentContext) {
         });
       }
 
-      const check = await canHoldSeats(args.groupId, args.travellers, ctx.db);
+      const check = await canHoldSeats(args.groupId, args.travellers, agencyScope(ctx));
       if (!check.ok) return JSON.stringify({ error: check.reason });
 
       const { data: session, error } = await ctx.db
@@ -181,7 +187,8 @@ export function createBookingTools(ctx: AgentContext) {
 
       const patch: Record<string, unknown> = {
         collected: { ...row.collected, travellers },
-        current_step: row.current_step === "COLLECT_LEAD" ? "COLLECT_TRAVELLERS" : row.current_step,
+        // A change after the summary was built means the customer has not seen what would be booked: review again.
+        current_step: row.current_step === "COLLECT_LEAD" || row.current_step === "REVIEW" ? "COLLECT_TRAVELLERS" : row.current_step,
       };
       if (args.roomPreference) patch.room_preference = args.roomPreference;
 
@@ -225,7 +232,7 @@ export function createBookingTools(ctx: AgentContext) {
         return JSON.stringify({ error: "Booking session is missing a departure group or traveller count." });
       }
 
-      const group = await getSellableGroupForAi(row.departure_group_id, row.travellers, ctx.db);
+      const group = await getSellableGroupForAi(row.departure_group_id, row.travellers, agencyScope(ctx));
       if (!group) return JSON.stringify({ error: "That departure is no longer available for booking." });
 
       const roomType = (row.room_preference as RoomType | null) ?? "QUAD";
@@ -234,7 +241,10 @@ export function createBookingTools(ctx: AgentContext) {
 
       const totalPrice = option.pricePerPerson * row.travellers;
 
-      await ctx.db.from("booking_sessions").update({ current_step: "REVIEW" }).eq("id", args.sessionId);
+      // `updated_at` marks when the summary was built (the confirmation must be newer), so a repeat review leaves it alone.
+      if (row.current_step !== "REVIEW") {
+        await ctx.db.from("booking_sessions").update({ current_step: "REVIEW" }).eq("id", args.sessionId);
+      }
 
       return JSON.stringify({
         groupName: group.groupName,
@@ -289,12 +299,29 @@ export function createBookingTools(ctx: AgentContext) {
         return JSON.stringify({ error: "Booking session is incomplete." });
       }
 
+      // The summary and the "yes" cannot come from the same turn: the customer must have written since the review.
+      const { data: answer, error: answerError } = await ctx.db
+        .from("conversation_messages")
+        .select("id")
+        .eq("agency_id", ctx.agencyId)
+        .eq("conversation_id", ctx.conversationId)
+        .eq("role", "user")
+        .gt("created_at", row.updated_at)
+        .limit(1)
+        .maybeSingle();
+      if (answerError) throw new Error(`Failed to check the customer's confirmation: ${answerError.message}`);
+      if (!answer) {
+        return JSON.stringify({
+          error: "The customer has not replied since the booking summary. Send them the summary and wait for their answer before confirming.",
+        });
+      }
+
       // Re-checked at the last possible moment — availability can have
       // changed between review_booking and this confirmation.
-      const check = await canHoldSeats(row.departure_group_id, row.travellers, ctx.db);
+      const check = await canHoldSeats(row.departure_group_id, row.travellers, agencyScope(ctx));
       if (!check.ok) return JSON.stringify({ error: check.reason });
 
-      const group = await getSellableGroupForAi(row.departure_group_id, row.travellers, ctx.db);
+      const group = await getSellableGroupForAi(row.departure_group_id, row.travellers, agencyScope(ctx));
       if (!group) return JSON.stringify({ error: "That departure is no longer available for booking." });
 
       const roomType = (row.room_preference as RoomType | null) ?? "QUAD";

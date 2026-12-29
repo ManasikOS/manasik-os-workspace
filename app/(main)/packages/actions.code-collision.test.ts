@@ -15,7 +15,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const OWNER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: OWNER }) }));
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role: "ADMIN", roleId: null }),
 }));
 vi.mock("@/lib/access/dynamic-capabilities", () => ({
@@ -30,7 +30,7 @@ const insertCalls: Array<Record<string, unknown>> = [];
 const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
 let publishRpcResult: { data: unknown; error: { code: string; message: string } | null } = { data: null, error: CODE_COLLISION };
 let takenRows: Array<{ id: string; internal_code: string }> = [];
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     from: () => ({
       insert: (row: Record<string, unknown>) => {

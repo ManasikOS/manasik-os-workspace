@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { listPortalAllocations } from "@/lib/data/agent-portal-repository";
+import { listPortalAllocations } from "@/lib/data/portals/agent-portal-repository";
 
 /**
  * TASK-043 Phase 1, step 5 (PKG-06). The behavioural proof lives in supabase/tests/database/agent_portal_package_titles.test.sql and needs a database.

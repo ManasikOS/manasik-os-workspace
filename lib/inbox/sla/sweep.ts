@@ -15,8 +15,8 @@
 import "server-only";
 
 import type { Db } from "@/lib/ai/db";
-import { openIntervention, recordSignals, supersedeSignals } from "@/lib/data/conversation-intelligence-repository";
-import { loadSlaSettings } from "@/lib/data/inbox-sla-repository";
+import { openIntervention, recordSignals, supersedeSignals } from "@/lib/data/inbox/conversation-intelligence-repository";
+import { loadSlaSettings } from "@/lib/data/inbox/inbox-sla-repository";
 import { isQueueCode, type QueueCode } from "@/lib/inbox/intelligence/contracts";
 import { decideBreachActions, type BreachPlan } from "@/lib/inbox/sla/breach";
 import { computeSlaDueAt, slaBand, type SlaBand, type SlaPolicy } from "@/lib/inbox/sla/due-at";

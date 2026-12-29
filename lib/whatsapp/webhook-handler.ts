@@ -25,24 +25,39 @@ import "@/lib/inbox/intelligence/register-handlers";
 import { drainRealtimeLaneAfterWebhook } from "@/lib/inbox/jobs/drain";
 import { isInboxWorkerActive } from "@/lib/inbox/worker/mode";
 import { countryForWaId, waIdToMobile } from "@/lib/agent/whatsapp/phone";
-import { markWebhookVerified, recordConnectionEvent } from "@/lib/data/whatsapp-connection-repository";
-import { findMessageAttribution, upsertMessageCharge, upsertVolumeTierIfEarlier, syncTemplateStatus } from "@/lib/data/whatsapp-billing-repository";
+import { markWebhookVerified, recordConnectionEvent } from "@/lib/data/whatsapp/whatsapp-connection-repository";
+import { findMessageAttribution, upsertMessageCharge, upsertVolumeTierIfEarlier, syncTemplateStatus } from "@/lib/data/whatsapp/whatsapp-billing-repository";
 import {
   insertMessage,
   markConversationHandledFromBusinessApp,
+  messageExistsByExternalId,
   recordWebhookEvent,
   resolveAgencyForPhoneNumberId,
-} from "@/lib/data/whatsapp-repository";
+} from "@/lib/data/whatsapp/whatsapp-repository";
 import { recordMessageDelivery } from "@/lib/inbox/delivery/delivery-updates";
 import { isValidMetaHandshake } from "@/lib/meta/signature";
 import { verifyWhatsAppSignature } from "@/lib/whatsapp/signature";
 import type { WhatsAppTemplateStatus, WhatsAppWebhookPayload } from "@/lib/types/whatsapp";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { readBoundedWebhookBody } from "@/lib/security/webhook-body";
 import { mayRecordUnsignedEvent } from "@/lib/security/unsigned-event-throttle";
 import { extractMessageText, extractMessageType, ingestWhatsAppInboundMessages, isReactionMessage, storableInboundMessageIds } from "@/lib/whatsapp/inbound-ingest";
 export { storableInboundMessageIds };
 import { isUnsupportedWhatsAppMessage, sendWhatsAppUnsupportedNotice } from "@/lib/inbox/media/unsupported-notice";
+
+/** The ids of the Business app echoes the webhook stores as staff messages: the same rules it applies while storing them. */
+export function storableEchoMessageIds(payload: WhatsAppWebhookPayload): string[] {
+  const ids: string[] = [];
+  for (const entry of payload.entry ?? []) {
+    for (const change of entry.changes ?? []) {
+      for (const echo of change.value?.message_echoes ?? []) {
+        if (!echo.to || !echo.id || isReactionMessage(echo) || isUnsupportedWhatsAppMessage(echo)) continue;
+        ids.push(echo.id);
+      }
+    }
+  }
+  return ids;
+}
 
 export interface WebhookIdentity {
   /** Our platform verify token (unkeyed route) or the tenant's own generated one (keyed route). */
@@ -120,7 +135,7 @@ export async function handleWebhookDelivery(request: NextRequest, identity: Webh
     externalEventId: whatsAppWebhookExternalEventId(payload) ?? crypto.randomUUID(),
     payload,
     signatureValid: true,
-    expectedMessageIds: storableInboundMessageIds(payload),
+    expectedMessageIds: [...storableInboundMessageIds(payload), ...storableEchoMessageIds(payload)],
   });
 
   if (!isNew) {
@@ -169,6 +184,8 @@ export async function handleWebhookDelivery(request: NextRequest, identity: Webh
         if (isReactionMessage(echo)) continue;
         // Apply the same media policy to Business app echoes without sending a customer refusal for staff activity.
         if (isUnsupportedWhatsAppMessage(echo)) continue;
+        // Already stored (a delivery being processed again): taking the chat over a second time would undo a later hand-back.
+        if (await messageExistsByExternalId(admin, integration.agency_id, echo.id)) continue;
         const conversation = await markConversationHandledFromBusinessApp(admin, {
           agencyId: integration.agency_id,
           waId: echo.to,

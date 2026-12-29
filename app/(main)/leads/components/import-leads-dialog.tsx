@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import type { CreateLeadInput } from "@/lib/data/leads";
+import type { CreateLeadInput } from "@/lib/data/leads/leads";
 import { AlertTriangle, CheckCircle2, Download, Import, Upload } from "lucide-react";
 import React, { useRef, useState } from "react";
 

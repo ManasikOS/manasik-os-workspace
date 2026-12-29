@@ -1,8 +1,8 @@
 /**
  * View models and UI-only types for the Supplier Directory.
  *
- * Row-level derivation lives in `lib/data/suppliers.ts` (client-safe) and
- * `lib/data/suppliers-repository.ts` (server only); the flat shapes they
+ * Row-level derivation lives in `lib/data/suppliers/suppliers.ts` (client-safe) and
+ * `lib/data/suppliers/suppliers-repository.ts` (server only); the flat shapes they
  * produce are re-exported here so no component reaches past this file — same
  * convention as `app/(main)/pilgrims/types.ts` and `app/(main)/operations/types.ts`.
  */
@@ -12,7 +12,7 @@ export type {
   SupplierListItem,
   SupplierProfile,
   SupplierProfileStats,
-} from "@/lib/data/suppliers";
+} from "@/lib/data/suppliers/suppliers";
 export type { SupplierCapabilities, SupplierTabId } from "@/lib/access/suppliers-access";
 export type {
   SupplierActivityAction,
