@@ -2,36 +2,35 @@
 
 Migrations reach the hosted databases only through GitHub Actions. Do not run `supabase db push` from a PC.
 
-| Change lands on | Workflow | Database |
+| You open a pull request | Workflow | What happens |
 |---|---|---|
-| `main` | `.github/workflows/supabase-staging.yml` | staging (`Manasik OS`) |
-| `production` | `.github/workflows/supabase-production.yml` | production (`ManasikOS Production`) |
+| your branch into `main` | `supabase-staging.yml` | Migrations are tested on an empty database, then applied to staging |
+| `main` into `production` | `supabase-production.yml` | Waits for an admin's approval, then applies to production |
+
+Both run again on every new commit to the pull request. Migrations are applied while the pull request is still open, not when it is merged.
 
 ## One-time setup
 
-In GitHub, under Settings > Environments, create `supabase-staging` and `supabase-production`. Add these three secrets to each, with that database's values:
+GitHub, Settings > Environments. `supabase-staging` and `supabase-production` each need the secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID` and `SUPABASE_DB_PASSWORD`.
 
-| Secret | Where to get it |
-|---|---|
-| `SUPABASE_ACCESS_TOKEN` | Supabase dashboard > Account > Access Tokens |
-| `SUPABASE_PROJECT_ID` | Project Settings > General > Reference ID |
-| `SUPABASE_DB_PASSWORD` | The database password of that project (Project Settings > Database) |
+On `supabase-production`, tick **Required reviewers** and add the admins who may approve. The workflow refuses to run without this.
+Leave "Deployment branches and tags" at "No restriction": pull request runs use `refs/pull/...`, which a branch rule would block.
 
-On each environment, limit "Deployment branches" to its own branch (`main` or `production`). On `supabase-production`, add yourself under "Required reviewers" if your GitHub plan offers it, so a production migration waits for approval.
+Vercel, project `manasik-os-staging`, Settings > Git > Ignored Build Step: `[ "$VERCEL_GIT_COMMIT_REF" = "production" ]`, so staging does not build the `production` branch.
 
 ## Everyday use
 
-1. Add a new file to `supabase/migrations/`. Never edit one that has been applied.
-2. Open a pull request into `main`. The database tests build an empty database from every migration.
-3. Merge: staging is migrated.
-4. Open a pull request from `main` into `production` and merge: production is migrated.
+1. Branch from `main` and add a new file to `supabase/migrations/`, dated later than the newest one.
+2. Open a pull request into `main`. Staging is migrated once the tests pass. Merge it.
+3. Open a pull request with base `production` and compare `main`. Approve the run (Review deployments), check it passed, then merge.
 
-Vercel deploys the app at the same moment the workflow runs, so a migration must not break the version already running, and new code should cope with the column or function being a minute late.
+## Because staging is migrated before the merge
 
-To run a workflow again, use Actions > the workflow > Run workflow, choosing its own branch.
+- Once a migration has run on staging, never edit it, even on the same branch. Add another file.
+- While branch A has an unmerged migration on staging, branch B's run fails with "Remote migration versions not found". Merge A first, or bring A's file into B.
+- Closing a pull request does not undo its migration. Write one that reverses it and merge that.
+- A migration must not break the app version already running.
 
 ## If a run fails
 
-`db push` stops at the first failing file; files before it stay applied. Fix it with a new commit and merge again.
-
-"Remote migration versions not found in local migrations directory" means the database's history holds a version with no file, usually because someone applied SQL from the dashboard or a tool. Correct the history before running again.
+`db push` stops at the first failing file; files before it stay applied. Fix it with a new migration or, if the failing file was never applied, correct that file.
