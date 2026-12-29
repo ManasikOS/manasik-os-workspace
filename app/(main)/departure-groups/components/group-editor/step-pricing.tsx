@@ -73,16 +73,16 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">
         None of this comes from the template; a template is reusable precisely
         because it carries no price of its own. Everything here is editable
         again later from the group.
       </p>
 
-      <Card className="gap-3">
+      <section className="flex flex-col gap-3 border-t border-border/50 pt-5">
         <h3 className="text-base font-medium">Room occupancy pricing</h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
           <Field label="Currency">
             <SelectMenu
               value={pricing.currency}
@@ -121,9 +121,9 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             Quad: {formatExactCurrency(Number(pricing.quadPrice), pricing.currency)}
           </p>
         ) : null}
-      </Card>
+      </section>
 
-      <Card className="gap-3">
+      <section className="flex flex-col gap-3 border-t border-border/50 pt-5">
         <div>
           <h3 className="text-base font-medium">Internal cost estimate (per pilgrim)</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -131,7 +131,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             the Overview tab. Optional; leave blank if not known yet.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
           {COST_FIELDS.map(([key, label]) => (
             <Field key={key} label={label}>
               <ButtonGroup>
@@ -177,7 +177,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             </ButtonGroup>
           </Field>
         </div>
-      </Card>
+      </section>
 
       <Card className={cn("gap-3", TONE_STAT_CARD.warning)}>
         <div>
@@ -188,7 +188,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             bookings exist.
           </p>
         </div>
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
           <div className="rounded-md bg-card/40 px-3 py-2.5">
             <dt className="text-[11px] text-muted-foreground">Cost / pilgrim</dt>
             <dd className="text-sm font-semibold tabular-nums">
@@ -238,7 +238,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
       </Card>
 
       {form.copyOptions.flights ? (
-        <Card className="gap-3">
+        <section className="flex flex-col gap-3 border-t border-border/50 pt-5">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-base font-medium">Flight routing</h3>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -252,7 +252,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             </label>
           </div>
           {flightRouting.flightsIncluded ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
               <Field label="Origin">
                 <InputGroupInput
                   value={flightRouting.departureOrigin}
@@ -301,7 +301,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
                   placeholder="Sri Lankan Airlines"
                 />
               </Field>
-              <Field label="Cabin class" className="sm:col-span-2">
+              <Field label="Cabin class" className="@lg:col-span-2">
                 <SelectMenu
                   value={flightRouting.cabinClass}
                   options={CABIN_CLASSES.map((cabin) => ({ value: cabin, label: cabin }))}
@@ -316,7 +316,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             Seeds two draft flights (outbound/return) to book against on the
             Flights tab, never a confirmed schedule.
           </p>
-        </Card>
+        </section>
       ) : (
         <p className="text-xs text-muted-foreground">
           Flight routing is skipped: &quot;Flight routing&quot; was unchecked in

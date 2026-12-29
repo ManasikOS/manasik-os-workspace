@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { TONE_CLASS } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 
@@ -24,17 +23,17 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Card className="gap-3">
+    <section className="flex flex-col gap-3 border-b border-border/50 pb-5">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-base font-medium">{title}</h3>
         <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
           Edit
         </Button>
       </div>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
         {children}
       </dl>
-    </Card>
+    </section>
   );
 }
 
@@ -64,7 +63,7 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
   const copied = COPY_LABELS.filter(({ key }) => form.copyOptions[key]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <Section title="Package template" onEdit={() => onEditStep(0)}>
         <Item label="Package" value={selected?.name} />
         <Item
@@ -114,7 +113,7 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
         </div>
       </Section>
 
-      <Card className="gap-2">
+      <section className="flex flex-col gap-2">
         <h3 className="text-base font-medium">What the group is created with</h3>
         <p className="text-xs text-muted-foreground">
           {copied.length > 0
@@ -131,7 +130,7 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
             .
           </p>
         ) : null}
-      </Card>
+      </section>
     </div>
   );
 }
