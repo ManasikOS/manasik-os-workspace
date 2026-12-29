@@ -1,0 +1,81 @@
+name: Supabase migrations (staging)
+
+# Runs on every pull request into main: tests the migrations on an empty database, then links the staging project, previews and applies them.
+# Secrets live in the GitHub environment "supabase-staging". See docs/runbooks/database-migrations.md.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Migrations are only added, and are newer than the ones on the base branch
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-status "$BASE...HEAD" -- 'supabase/migrations/*.sql' | grep -v '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "::error::An existing migration was edited, renamed or deleted. Add a new file instead."
+            echo "$changed"
+            exit 1
+          fi
+          latest=$(git ls-tree -r --name-only "$BASE" supabase/migrations | grep '\.sql$' | sed 's|.*/||; s|_.*||' | sort | tail -1)
+          for file in $(git diff --name-only --diff-filter=A "$BASE...HEAD" -- 'supabase/migrations/*.sql'); do
+            version=$(basename "$file" | sed 's|_.*||')
+            if [[ ! "$version" > "$latest" ]]; then
+              echo "::error::$file is not newer than $latest, the latest migration on the base branch. Rename it."
+              exit 1
+            fi
+          done
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.119.0
+
+      - name: Build an empty database from every migration
+        run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor
+
+      - name: Run the database tests
+        run: supabase test db
+
+  migrate:
+    name: Apply to staging
+    needs: check
+    # A pull request from a fork gets no secrets and must never touch the database.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: supabase-staging
+    # One run at a time, and a running one is never cancelled half-way.
+    concurrency:
+      group: supabase-staging
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.119.0
+
+      - name: Link the staging project
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
+
+      - name: Dry run
+        run: supabase db push --dry-run
+
+      - name: Apply migrations
+        run: supabase db push --yes
