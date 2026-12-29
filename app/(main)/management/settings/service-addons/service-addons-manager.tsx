@@ -1,8 +1,8 @@
 "use client";
 
-import SectionHeading from "@/components/shared/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DataTableSurface } from "@/components/data-table/data-table-surface";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -20,16 +20,8 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -40,6 +32,10 @@ import { TONE_CLASS } from "@/lib/ui/tone";
 import { Loader2, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import React, { useState, useTransition } from "react";
 
+import { SectionShell } from "../components/section-shell";
+import { SettingsEmptyState } from "../components/settings-group";
+import { SettingsTableCell } from "../components/settings-table-cell";
+import { SelectDropdown } from "../components/select-dropdown";
 import type { ServiceAddonRow } from "@/lib/data/settings/service-addons";
 import {
   deleteServiceAddonAction,
@@ -200,155 +196,148 @@ export default function ServiceAddonsManager({
 
   return (
     <>
-      <div className="flex flex-col gap-6">
-        <Card className="gap-4 px-4 py-4 pr-14 sm:px-5 sm:pr-14">
-          <SectionHeading
-            title="Service add-ons"
-            description="Chargeable add-ons that can be attached to a traveller's package — Qurbani, wheelchair assistance, extra baggage, and more."
-            act={
-              canEdit ? (
-                <Button variant="secondary" onClick={openNew}>
-                  <Plus /> Add service
-                </Button>
-              ) : undefined
-            }
-          />
+      <SectionShell
+        section="service-addons"
+        action={canEdit && (
+          <Button onClick={openNew}>
+            <Plus /> Add service
+          </Button>
+        )}
+      >
 
-          {addons.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-8 text-center">
-              No service add-ons configured. Add one to get started.
-            </p>
-          ) : (
-            <div className="overflow-x-auto no-scrollbar">
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent border-none!">
-                    {[
-                      "Code",
-                      "Name",
-                      "Category",
-                      "Default price",
-                      "Unit",
-                      "Journey types",
-                      "Deviation",
-                      "Status",
-                      ...(canEdit ? [""] : []),
-                    ].map((label) => (
-                      <TableHead
-                        key={label}
-                        className="h-10 px-3 text-xs font-medium text-muted-foreground whitespace-nowrap"
-                      >
-                        {label}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-border/20">
-                  {addons.map((addon) => (
-                    <TableRow
-                      key={addon.id}
-                      className={cn(
-                        "hover:bg-muted/50",
-                        !addon.active && "opacity-50",
-                      )}
+        {addons.length === 0 ? (
+          <Card><SettingsEmptyState>No service add-ons yet.</SettingsEmptyState></Card>
+        ) : (
+          <DataTableSurface rowCount={addons.length}>
+            <Table role="table" aria-label="Service add-ons" className="block @4xl/settings:table">
+              <TableHeader role="rowgroup" className="sr-only @4xl/settings:not-sr-only @4xl/settings:table-header-group">
+                <TableRow role="row" className="hover:bg-transparent">
+                  {[
+                    "Code",
+                    "Name",
+                    "Category",
+                    "Default price",
+                    "Unit",
+                    "Journey types",
+                    "Deviation",
+                    "Status",
+                    ...(canEdit ? ["Actions"] : []),
+                  ].map((label) => (
+                    <TableHead role="columnheader"
+                      key={label}
+                      className="h-10 px-3 text-xs font-medium text-muted-foreground whitespace-nowrap"
                     >
-                      <TableCell className="px-3 py-2.5 text-xs tabular-nums text-foreground">
-                        {addon.code}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5 text-sm text-foreground">
-                        {addon.name}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">
-                        {CATEGORIES.find((c) => c.value === addon.category)
-                          ?.label ?? addon.category}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5 text-sm tabular-nums text-foreground">
-                        {addon.default_amount !== null
-                          ? `${addon.currency} ${Number(addon.default_amount).toLocaleString()}`
-                          : "—"}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">
-                        {UNITS.find((u) => u.value === addon.unit)?.label ??
-                          addon.unit}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5">
-                        <div className="flex gap-1">
-                          {addon.journey_types.map((jt) => (
-                            <Badge
-                              key={jt}
-                              variant="outline"
-                              className="text-[10px]"
-                            >
-                              {jt}
-                            </Badge>
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">
-                        {addon.creates_deviation ? "Yes" : "No"}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5">
-                        <Badge
-                          className={cn(
-                            "text-[10px]",
-                            addon.active
-                              ? TONE_CLASS.success
-                              : TONE_CLASS.neutral,
-                          )}
-                        >
-                          {addon.active ? "Active" : "Inactive"}
-                        </Badge>
-                      </TableCell>
-                      {canEdit && (
-                        <TableCell className="px-3 py-2.5">
-                          <div className="flex items-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              title={`Edit ${addon.name}`}
-                              aria-label={`Edit ${addon.name}`}
-                              onClick={() => openEdit(addon)}
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              title={addon.active ? "Deactivate" : "Activate"}
-                              aria-label={`${addon.active ? "Deactivate" : "Activate"} ${addon.name}`}
-                              disabled={isPending}
-                              onClick={() => toggleActive(addon)}
-                            >
-                              <Power className="size-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              title={`Delete ${addon.name}`}
-                              aria-label={`Delete ${addon.name}`}
-                              disabled={isPending}
-                              onClick={() => setDeletingId(addon.id)}
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      )}
-                    </TableRow>
+                      {label}
+                    </TableHead>
                   ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </Card>
-      </div>
+                </TableRow>
+              </TableHeader>
+              <TableBody role="rowgroup" className="block divide-y divide-border/30 @4xl/settings:table-row-group">
+                {addons.map((addon) => (
+                  <TableRow
+                    key={addon.id}
+                    role="row"
+                    className="grid grid-cols-2 py-1 @4xl/settings:table-row @4xl/settings:py-0"
+                  >
+                    <SettingsTableCell label="Code" className="px-3 py-2.5 text-xs tabular-nums text-foreground">
+                      {addon.code}
+                    </SettingsTableCell>
+                    <SettingsTableCell className="col-span-2 -order-1 font-medium px-3 py-2.5 text-sm text-foreground">
+                      {addon.name}
+                    </SettingsTableCell>
+                    <SettingsTableCell label="Category" className="px-3 py-2.5 text-xs text-muted-foreground">
+                      {CATEGORIES.find((c) => c.value === addon.category)
+                        ?.label ?? addon.category}
+                    </SettingsTableCell>
+                    <SettingsTableCell label="Default price" className="px-3 py-2.5 text-sm tabular-nums text-foreground">
+                      {addon.default_amount !== null
+                        ? `${addon.currency} ${Number(addon.default_amount).toLocaleString()}`
+                        : "—"}
+                    </SettingsTableCell>
+                    <SettingsTableCell label="Unit" className="px-3 py-2.5 text-xs text-muted-foreground">
+                      {UNITS.find((u) => u.value === addon.unit)?.label ??
+                        addon.unit}
+                    </SettingsTableCell>
+                    <SettingsTableCell label="Journey types" className="px-3 py-2.5">
+                      <div className="flex flex-wrap gap-1">
+                        {addon.journey_types.map((jt) => (
+                          <Badge
+                            key={jt}
+                            variant="outline"
+                            className="text-[10px]"
+                          >
+                            {jt}
+                          </Badge>
+                        ))}
+                      </div>
+                    </SettingsTableCell>
+                    <SettingsTableCell label="Deviation" className="px-3 py-2.5 text-xs text-muted-foreground">
+                      {addon.creates_deviation ? "Yes" : "No"}
+                    </SettingsTableCell>
+                    <SettingsTableCell label="Status" className="px-3 py-2.5">
+                      <Badge
+                        className={cn(
+                          "text-[10px]",
+                          addon.active
+                            ? TONE_CLASS.success
+                            : TONE_CLASS.neutral,
+                        )}
+                      >
+                        {addon.active ? "Active" : "Inactive"}
+                      </Badge>
+                    </SettingsTableCell>
+                    {canEdit && (
+                      <SettingsTableCell className="col-span-2 px-3 py-2.5">
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-11 @4xl/settings:size-8 @4xl/settings:min-h-8"
+                            title={`Edit ${addon.name}`}
+                            aria-label={`Edit ${addon.name}`}
+                            onClick={() => openEdit(addon)}
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-11 @4xl/settings:size-8 @4xl/settings:min-h-8"
+                            title={addon.active ? "Deactivate" : "Activate"}
+                            aria-label={`${addon.active ? "Deactivate" : "Activate"} ${addon.name}`}
+                            disabled={isPending}
+                            onClick={() => toggleActive(addon)}
+                          >
+                            <Power className="size-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-11 @4xl/settings:size-8 @4xl/settings:min-h-8"
+                            title={`Delete ${addon.name}`}
+                            aria-label={`Delete ${addon.name}`}
+                            disabled={isPending}
+                            onClick={() => setDeletingId(addon.id)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </SettingsTableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </DataTableSurface>
+        )}
+      </SectionShell>
 
       {/* Add/Edit dialog */}
       <Dialog
         open={formOpen}
         onOpenChange={(open) => !open && setFormOpen(false)}
       >
-        <DialogContent className="max-w-lg!">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{form.id ? "Edit" : "New"} service add-on</DialogTitle>
             <DialogDescription>
@@ -359,7 +348,7 @@ export default function ServiceAddonsManager({
           </DialogHeader>
 
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <InputGroup>
                 <InputGroupAddon align="block-start">
                   <InputGroupText>Code</InputGroupText>
@@ -403,51 +392,19 @@ export default function ServiceAddonsManager({
               />
             </InputGroup>
 
-            <div className="grid grid-cols-2 gap-3">
-              <InputGroup>
-                <InputGroupAddon align="block-start">
-                  <InputGroupText>Category</InputGroupText>
-                </InputGroupAddon>
-                <Select
-                  value={form.category}
-                  onValueChange={(value) =>
-                    setForm((prev) => ({ ...prev, category: value ?? "" }))
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CATEGORIES.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>
-                        {c.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </InputGroup>
-              <InputGroup>
-                <InputGroupAddon align="block-start">
-                  <InputGroupText>Unit</InputGroupText>
-                </InputGroupAddon>
-                <Select
-                  value={form.unit}
-                  onValueChange={(value) =>
-                    setForm((prev) => ({ ...prev, unit: value ?? "" }))
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {UNITS.map((u) => (
-                      <SelectItem key={u.value} value={u.value}>
-                        {u.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </InputGroup>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <SelectDropdown
+                label="Category"
+                value={form.category}
+                options={CATEGORIES}
+                onChange={(category) => setForm((previous) => ({ ...previous, category }))}
+              />
+              <SelectDropdown
+                label="Unit"
+                value={form.unit}
+                options={UNITS}
+                onChange={(unit) => setForm((previous) => ({ ...previous, unit }))}
+              />
             </div>
 
             <InputGroup>

@@ -5,7 +5,6 @@ import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-group
 import { createClient } from "@/lib/supabase/server";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 
-import { SectionShell } from "../components/section-shell";
 import { TemplateManager } from "./template-manager";
 import type { WhatsAppTemplateRow } from "@/lib/types/whatsapp";
 
@@ -32,15 +31,10 @@ export default async function WhatsAppTemplatesSettingsPage() {
   ]);
 
   return (
-    <SectionShell
-      title="WhatsApp Templates"
-      description="Message templates approved by Meta for use outside the 24-hour conversation window — marketing, order updates, and authentication codes."
-    >
-      <TemplateManager
-        templates={(templates ?? []) as WhatsAppTemplateRow[]}
-        canEdit={can.editIntegrations}
-        connected={integration?.status === "CONNECTED"}
-      />
-    </SectionShell>
+    <TemplateManager
+      templates={(templates ?? []) as WhatsAppTemplateRow[]}
+      canEdit={can.editIntegrations}
+      connected={integration?.status === "CONNECTED"}
+    />
   );
 }

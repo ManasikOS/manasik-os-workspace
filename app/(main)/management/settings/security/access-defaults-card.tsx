@@ -1,7 +1,5 @@
-import { UserCog } from "lucide-react";
-
 import { InputGroupInput } from "@/components/ui/input-group";
-import InputFormCard from "@/components/ui/input-form-card";
+import { SettingsGroup } from "../components/settings-group";
 import { ROLE_LABELS, STAFF_ROLES, type StaffRole } from "@/lib/access/departure-groups-access";
 import { ACCESS_RESTRICTION_FLAG_LABELS } from "@/lib/data/settings/settings-copy";
 import type { AccessRestrictionFlags } from "@/lib/types/settings";
@@ -33,8 +31,8 @@ export function AccessDefaultsCard({
     onChange("accessRestrictionFlags", { ...value.accessRestrictionFlags, [key]: next });
 
   return (
-    <InputFormCard title="Access defaults" icon={<UserCog className="size-4" />}>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+    <SettingsGroup title="Access defaults">
+      <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
         <Field label="Default staff role">
           <SelectDropdown
             value={value.defaultStaffRole}
@@ -54,7 +52,7 @@ export function AccessDefaultsCard({
         </Field>
       </div>
 
-      <div className="flex flex-col divide-y divide-border/20 mt-2">
+      <div className="flex flex-col gap-1 mt-2">
         <SettingToggleRow
           label="New account approval required"
           checked={value.requireAccountApproval}
@@ -77,6 +75,6 @@ export function AccessDefaultsCard({
           />
         ))}
       </div>
-    </InputFormCard>
+    </SettingsGroup>
   );
 }

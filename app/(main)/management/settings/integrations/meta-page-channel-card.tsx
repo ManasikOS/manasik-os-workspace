@@ -21,6 +21,7 @@ import { Check } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { TONE_TEXT } from "@/lib/ui/tone";
 
@@ -64,7 +65,7 @@ const STATUS_LABEL: Record<string, string> = {
 const COPY = {
   MESSENGER: {
     title: "Messenger",
-    intro: "Connect your agency's Facebook Page to receive Messenger messages directly inside your CRM.",
+    intro: "Receive messages from your Facebook Page in the Inbox.",
     waiting: "None yet — send a message to your Page to confirm",
     switchTitle: "Let the assistant reply on Messenger",
     restricted: "Meta has restricted this Page. Check the Page's status in Meta Business Suite.",
@@ -77,7 +78,7 @@ const COPY = {
   },
   INSTAGRAM: {
     title: "Instagram",
-    intro: "Connect your agency's Instagram Business or Creator account to receive Instagram messages directly inside your CRM. You sign in with Instagram; no Facebook Page is needed.",
+    intro: "Receive messages from your Instagram Business or Creator account in the Inbox.",
     waiting: "None yet — send a message to your Instagram account to confirm",
     switchTitle: "Let the assistant reply on Instagram",
     restricted: "Meta has restricted this Instagram account. Check its status in Meta Business Suite.",
@@ -183,14 +184,12 @@ export function MetaPageChannelCard({ channel, status, accountName, assistantEna
   }
 
   return (
-    <div className="rounded-lg border p-4 flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-sm font-semibold">{copy.title}</h3>
-          <p className="text-xs text-muted-foreground">{isConnected && accountName ? accountName : copy.intro}</p>
-        </div>
+    <Card className="min-w-0 gap-3 p-4 sm:px-6 sm:py-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="text-base font-medium">{copy.title}</h3>
         <Badge variant={status === "CONNECTED" ? "default" : isProblem ? "destructive" : "outline"}>{STATUS_LABEL[status] ?? status}</Badge>
       </div>
+      <p className="text-sm text-muted-foreground wrap-anywhere">{isConnected && accountName ? accountName : copy.intro}</p>
 
       {status === "ERROR" && <p className="text-xs text-destructive">{lastError || "The connection needs to be reconnected."}</p>}
       {status === "DEGRADED" && <p className={`text-xs ${TONE_TEXT.warning}`}>{lastError || copy.attention}</p>}
@@ -203,7 +202,7 @@ export function MetaPageChannelCard({ channel, status, accountName, assistantEna
             <dd>{lastInboundAt ? new Date(lastInboundAt).toLocaleString() : copy.waiting}</dd>
           </dl>
 
-          <div className="flex items-start justify-between gap-3 rounded-md border p-3">
+          <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-sm font-medium">{copy.switchTitle}</p>
               <p className="text-xs text-muted-foreground">
@@ -277,6 +276,6 @@ export function MetaPageChannelCard({ channel, status, accountName, assistantEna
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 }

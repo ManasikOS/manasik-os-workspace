@@ -3,13 +3,25 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EMAIL_DELIVERY_PROVIDER_PROFILES, type EmailDeliveryProviderId } from "@/lib/inbox/email-trust/provider-profiles";
 import { TemplateList } from "../communications/template-list";
 import { SectionShell } from "../components/section-shell";
+import { SettingsGroup } from "../components/settings-group";
+import { SelectDropdown } from "../components/select-dropdown";
 import { getEmailSectionData, recheckEmailDomainAuthentication, runEmailDeliveryChecks, saveSmtpSettings, sendSmtpTestEmail } from "./actions";
 
 type EmailData = Extract<Awaited<ReturnType<typeof getEmailSectionData>>, { ok: true }>;
+
+const SMTP_ENCRYPTION_OPTIONS = [
+  { value: "STARTTLS", label: "STARTTLS (usually port 587)" },
+  { value: "TLS", label: "SSL/TLS (usually port 465)" },
+];
+const IMAP_ENCRYPTION_OPTIONS = [
+  { value: "", label: "Not set" },
+  { value: "TLS", label: "SSL/TLS (usually port 993)" },
+  { value: "STARTTLS", label: "STARTTLS (usually port 143)" },
+];
+const PROVIDER_OPTIONS = EMAIL_DELIVERY_PROVIDER_PROFILES.map(({ id, label }) => ({ value: id, label }));
 
 export function EmailSettings({ initial }: { initial: EmailData }) {
   const [data, setData] = useState(initial);
@@ -42,8 +54,27 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
     ["imapHost", "IMAP server (optional)", "imap.example.com"], ["imapPort", "IMAP port", "993"],
   ] as const;
 
-  return <div className="flex min-h-0 flex-1 flex-col [&>section]:min-h-0 [&>section]:shrink-0">
-    {data.canViewSmtp && <SectionShell title="Email & SMTP" description="Configure outgoing and incoming email delivery, then verify the connection before using it with customers.">
+  const connectionFieldsDisabled = !data.canEditSmtp || pending || testing || Boolean(data.smtpError);
+
+  function selectProvider(value: string) {
+    const provider = EMAIL_DELIVERY_PROVIDER_PROFILES.find(({ id }) => id === value);
+    if (!provider) return;
+    setCheckProvider(provider.id);
+    if (provider.id !== "GENERIC") {
+      setForm((previous) => ({
+        ...previous,
+        host: provider.smtp.host,
+        port: String(provider.smtp.port),
+        security: provider.smtp.security,
+        imapHost: provider.imap.host,
+        imapPort: String(provider.imap.port),
+        imapSecurity: provider.imap.security,
+      }));
+    }
+  }
+
+  return <div className="flex min-w-0 flex-col gap-6">
+    {data.canViewSmtp && <SectionShell section="email">
       <form onSubmit={event => {
         event.preventDefault(); setMessage("");
         startTransition(async () => {
@@ -54,59 +85,50 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
           } catch { setMessage("Could not save settings. Please try again."); }
         });
       }} className="flex flex-col gap-4">
-        <div>
-          <h3 className="text-base font-medium">Custom SMTP server</h3>
-          <p className="text-xs text-muted-foreground">Use the credentials supplied by your agency&apos;s email provider.</p>
-        </div>
-        {data.smtpError && <p role="alert" className="text-sm text-destructive">{data.smtpError}</p>}
-        <fieldset disabled={!data.canEditSmtp || pending || testing || Boolean(data.smtpError)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {fields.map(([key, label, placeholder]) => <InputGroup key={key}>
-            <InputGroupAddon align="block-start"><InputGroupText>{label}</InputGroupText></InputGroupAddon>
-            <InputGroupInput id={`smtp-${key}`} aria-label={label} value={form[key]} placeholder={placeholder}
-              type={key === "password" ? "password" : key === "port" ? "number" : key === "fromEmail" || key === "replyTo" ? "email" : "text"}
-              autoComplete={key === "password" ? "new-password" : "off"}
-              required={key !== "replyTo" && key !== "fromName" && (key !== "password" || !saved)}
-              onChange={event => setForm(previous => ({ ...previous, [key]: event.target.value }))} />
-          </InputGroup>)}
-          <InputGroup>
-            <InputGroupAddon align="block-start"><InputGroupText>Encryption</InputGroupText></InputGroupAddon>
-            <Select disabled={!data.canEditSmtp || pending || testing || Boolean(data.smtpError)} value={form.security} onValueChange={value => value && setForm(previous => ({ ...previous, security: value }))}>
-              <SelectTrigger id="smtp-security" aria-label="Encryption" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="STARTTLS">STARTTLS (usually port 587)</SelectItem>
-                <SelectItem value="TLS">SSL/TLS (usually port 465)</SelectItem>
-              </SelectContent>
-            </Select>
-          </InputGroup>
-        </fieldset>
-        <div className="border-t pt-4">
-          <h3 className="text-sm font-medium">Receiving mail (IMAP)</h3>
-          <p className="text-xs text-muted-foreground">Optional. Set this to bring incoming email into the Inbox, using the same username and password above. Leave the IMAP server blank to keep sending only.</p>
-        </div>
-        <fieldset disabled={!data.canEditSmtp || pending || testing || Boolean(data.smtpError)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {imapFields.map(([key, label, placeholder]) => <InputGroup key={key}>
-            <InputGroupAddon align="block-start"><InputGroupText>{label}</InputGroupText></InputGroupAddon>
-            <InputGroupInput id={`smtp-${key}`} aria-label={label} value={form[key]} placeholder={placeholder}
-              type={key === "imapPort" ? "number" : "text"} autoComplete="off"
-              onChange={event => setForm(previous => ({ ...previous, [key]: event.target.value }))} />
-          </InputGroup>)}
-          <InputGroup>
-            <InputGroupAddon align="block-start"><InputGroupText>IMAP encryption</InputGroupText></InputGroupAddon>
-            <Select disabled={!data.canEditSmtp || pending || testing || Boolean(data.smtpError)} value={form.imapSecurity || "NONE"} onValueChange={value => value && setForm(previous => ({ ...previous, imapSecurity: value === "NONE" ? "" : value }))}>
-              <SelectTrigger id="smtp-imap-security" aria-label="IMAP encryption" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="NONE">Not set</SelectItem>
-                <SelectItem value="TLS">SSL/TLS (usually port 993)</SelectItem>
-                <SelectItem value="STARTTLS">STARTTLS (usually port 143)</SelectItem>
-              </SelectContent>
-            </Select>
-          </InputGroup>
-        </fieldset>
-        <p className="text-xs text-muted-foreground">Passwords are encrypted. Saving configures the server; it does not send a test email or change authentication emails.</p>
+        <SettingsGroup title="Sending mail (SMTP)" description="Enter the settings from your email provider.">
+          {data.smtpError && <p role="alert" className="text-sm text-destructive">{data.smtpError}</p>}
+          <fieldset disabled={connectionFieldsDisabled} className="grid grid-cols-1 gap-4 @xl/settings:grid-cols-2">
+            {fields.map(([key, label, placeholder]) => <InputGroup key={key}>
+              <InputGroupAddon align="block-start"><InputGroupText>{label}</InputGroupText></InputGroupAddon>
+              <InputGroupInput id={`smtp-${key}`} aria-label={label} value={form[key]} placeholder={placeholder}
+                type={key === "password" ? "password" : key === "port" ? "number" : key === "fromEmail" || key === "replyTo" ? "email" : "text"}
+                autoComplete={key === "password" ? "new-password" : "off"}
+                required={key !== "replyTo" && key !== "fromName" && (key !== "password" || !saved)}
+                onChange={event => setForm(previous => ({ ...previous, [key]: event.target.value }))} />
+            </InputGroup>)}
+            <SelectDropdown
+              id="smtp-security"
+              label="Encryption"
+              value={form.security}
+              options={SMTP_ENCRYPTION_OPTIONS}
+              disabled={connectionFieldsDisabled}
+              onChange={(security) => setForm((previous) => ({ ...previous, security: security as typeof form.security }))}
+            />
+          </fieldset>
+        </SettingsGroup>
+        <SettingsGroup title="Receiving mail (IMAP)" description="Enter an IMAP server to bring incoming mail into the Inbox using the same username and password.">
+          <fieldset disabled={connectionFieldsDisabled} className="grid grid-cols-1 gap-4 @xl/settings:grid-cols-2">
+            {imapFields.map(([key, label, placeholder]) => <InputGroup key={key}>
+              <InputGroupAddon align="block-start"><InputGroupText>{label}</InputGroupText></InputGroupAddon>
+              <InputGroupInput id={`smtp-${key}`} aria-label={label} value={form[key]} placeholder={placeholder}
+                type={key === "imapPort" ? "number" : "text"} autoComplete="off"
+                onChange={event => setForm(previous => ({ ...previous, [key]: event.target.value }))} />
+            </InputGroup>)}
+            <SelectDropdown
+              id="smtp-imap-security"
+              label="IMAP encryption"
+              value={form.imapSecurity}
+              options={IMAP_ENCRYPTION_OPTIONS}
+              disabled={connectionFieldsDisabled}
+              onChange={(imapSecurity) => setForm((previous) => ({ ...previous, imapSecurity }))}
+            />
+          </fieldset>
+        </SettingsGroup>
+        <p className="text-sm text-muted-foreground">Passwords are encrypted. You can send a test email after saving.</p>
         {message && <p role="status" className="text-sm">{message}</p>}
-        {data.canEditSmtp && <Button className="self-start" disabled={pending || testing || Boolean(data.smtpError)} type="submit">{pending ? "Saving…" : "Save SMTP settings"}</Button>}
+        {data.canEditSmtp && <Button className="min-h-11 self-start" disabled={pending || testing || Boolean(data.smtpError)} type="submit">{pending ? "Saving…" : "Save SMTP settings"}</Button>}
       </form>
-      {data.canEditSmtp && <form className="mt-6 flex flex-col gap-3 border-t pt-5" onSubmit={event => {
+      {data.canEditSmtp && <form className="min-w-0" onSubmit={event => {
         event.preventDefault(); setTestMessage("");
         startTest(async () => {
           try {
@@ -115,32 +137,32 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
           } catch { setTestMessage("Could not complete the test. Please try again."); }
         });
       }}>
-        <h3 className="text-sm font-medium">Test connection</h3>
-        <p className="text-xs text-muted-foreground">Sends one test email using your saved settings. Save any changes above before testing.</p>
-        <InputGroup>
-          <InputGroupAddon align="block-start"><InputGroupText>Recipient email</InputGroupText></InputGroupAddon>
-          <InputGroupInput id="smtp-test-recipient" aria-label="Recipient email" type="email" required value={testRecipient}
-            placeholder="you@example.com" disabled={testing || pending}
-            onChange={event => setTestRecipient(event.target.value)} />
-        </InputGroup>
-        <Button type="submit" className="self-start" disabled={testing || pending || !saved || Boolean(data.smtpError) || !testRecipient.trim()}>
-          {testing ? "Sending test email…" : "Send test email"}
-        </Button>
-        {!saved && <p className="text-xs text-muted-foreground">Save an SMTP configuration to enable testing.</p>}
-        {testMessage && <p role="status" aria-live="polite" className="text-sm">{testMessage}</p>}
+        <SettingsGroup title="Test connection" description="Send a test email using your saved SMTP settings.">
+          <InputGroup>
+            <InputGroupAddon align="block-start"><InputGroupText>Recipient email</InputGroupText></InputGroupAddon>
+            <InputGroupInput id="smtp-test-recipient" aria-label="Recipient email" type="email" required value={testRecipient}
+              placeholder="you@example.com" disabled={testing || pending}
+              onChange={event => setTestRecipient(event.target.value)} />
+          </InputGroup>
+          <Button type="submit" className="min-h-11 self-start" disabled={testing || pending || !saved || Boolean(data.smtpError) || !testRecipient.trim()}>
+            {testing ? "Sending test email…" : "Send test email"}
+          </Button>
+          {!saved && <p className="text-xs text-muted-foreground">Save an SMTP configuration to enable testing.</p>}
+          {testMessage && <p role="status" aria-live="polite" className="text-sm">{testMessage}</p>}
+        </SettingsGroup>
       </form>}
-      {data.canEditSmtp && <form className="mt-6 flex flex-col gap-3 border-t pt-5" onSubmit={event => {
+      {data.canEditSmtp && <form className="min-w-0" onSubmit={event => {
         event.preventDefault(); setDnsMessage("");
         startTest(async () => { const result = await recheckEmailDomainAuthentication({ dkimSelector }); setDnsMessage(result.ok ? `SPF: ${result.data.spf}. DKIM: ${result.data.dkim}. DMARC: ${result.data.dmarc}.` : result.error); });
       }}>
-        <h3 className="text-sm font-medium">Domain authentication</h3>
-        <p className="text-xs text-muted-foreground">Checks public DNS for your saved sender domain. This does not promise Inbox placement.</p>
-        <InputGroup><InputGroupAddon align="block-start">DKIM selector</InputGroupAddon><InputGroupInput required value={dkimSelector} placeholder="selector1" disabled={testing || pending} onChange={event => setDkimSelector(event.target.value)} /></InputGroup>
-        {data.domainCheck && <p className="text-xs text-muted-foreground">Last check: SPF {data.domainCheck.spf_state}, DKIM {data.domainCheck.dkim_state}, DMARC {data.domainCheck.dmarc_state}.</p>}
-        <Button type="submit" className="self-start" disabled={testing || pending || !dkimSelector.trim()}>{testing ? "Checking DNS…" : "Recheck DNS"}</Button>
-        {dnsMessage && <p role="status" aria-live="polite" className="text-sm">{dnsMessage}</p>}
+        <SettingsGroup title="Domain authentication" description="Check your sender domain for SPF, DKIM and DMARC.">
+          <InputGroup><InputGroupAddon align="block-start">DKIM selector</InputGroupAddon><InputGroupInput aria-label="DKIM selector" required value={dkimSelector} placeholder="selector1" disabled={testing || pending} onChange={event => setDkimSelector(event.target.value)} /></InputGroup>
+          {data.domainCheck && <p className="text-xs text-muted-foreground">Last check: SPF {data.domainCheck.spf_state}, DKIM {data.domainCheck.dkim_state}, DMARC {data.domainCheck.dmarc_state}.</p>}
+          <Button type="submit" className="min-h-11 self-start" disabled={testing || pending || !dkimSelector.trim()}>{testing ? "Checking DNS…" : "Recheck DNS"}</Button>
+          {dnsMessage && <p role="status" aria-live="polite" className="text-sm">{dnsMessage}</p>}
+        </SettingsGroup>
       </form>}
-      {data.canEditSmtp && <form className="mt-6 flex flex-col gap-3 border-t pt-5" onSubmit={event => {
+      {data.canEditSmtp && <form className="min-w-0" onSubmit={event => {
         event.preventDefault(); setCheckMessage("");
         startTest(async () => {
           const result = await runEmailDeliveryChecks({ provider: checkProvider, recipient: checkRecipient });
@@ -148,15 +170,21 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
           setCheckMessage(`SMTP: ${result.data.smtp}. IMAP: ${result.data.imap}. SMTP acceptance does not guarantee Inbox placement.`);
         });
       }}>
-        <h3 className="text-sm font-medium">Run email checks</h3>
-        <p className="text-xs text-muted-foreground">Checks SMTP and IMAP separately, then sends one consented test message.</p>
-        <InputGroup><InputGroupAddon align="block-start">Email provider</InputGroupAddon><Select value={checkProvider} disabled={testing || pending} onValueChange={(value) => { if (!value) return; const provider = EMAIL_DELIVERY_PROVIDER_PROFILES.find((item) => item.id === value); setCheckProvider(value as EmailDeliveryProviderId); if (provider && provider.id !== "GENERIC") setForm((previous) => ({ ...previous, host: provider.smtp.host, port: String(provider.smtp.port), security: provider.smtp.security, imapHost: provider.imap.host, imapPort: String(provider.imap.port), imapSecurity: provider.imap.security })); }}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{EMAIL_DELIVERY_PROVIDER_PROFILES.map((provider) => <SelectItem key={provider.id} value={provider.id}>{provider.label}</SelectItem>)}</SelectContent></Select></InputGroup>
-        <InputGroup><InputGroupAddon align="block-start">Test recipient</InputGroupAddon><InputGroupInput type="email" required value={checkRecipient} placeholder="you@example.com" disabled={testing || pending} onChange={event => setCheckRecipient(event.target.value)} /></InputGroup>
-        <Button type="submit" className="self-start" disabled={testing || pending || !saved || !checkRecipient.trim()}>{testing ? "Running checks…" : "Run checks"}</Button>
-        {checkMessage && <p role="status" aria-live="polite" className="text-sm">{checkMessage}</p>}
+        <SettingsGroup title="Run email checks" description="Check SMTP and IMAP and send a test email.">
+          <SelectDropdown
+            label="Email provider"
+            value={checkProvider}
+            options={PROVIDER_OPTIONS}
+            disabled={testing || pending}
+            onChange={selectProvider}
+          />
+          <InputGroup><InputGroupAddon align="block-start">Test recipient</InputGroupAddon><InputGroupInput aria-label="Test recipient" type="email" required value={checkRecipient} placeholder="you@example.com" disabled={testing || pending} onChange={event => setCheckRecipient(event.target.value)} /></InputGroup>
+          <Button type="submit" className="min-h-11 self-start" disabled={testing || pending || !saved || !checkRecipient.trim()}>{testing ? "Running checks…" : "Run checks"}</Button>
+          {checkMessage && <p role="status" aria-live="polite" className="text-sm">{checkMessage}</p>}
+        </SettingsGroup>
       </form>}
     </SectionShell>}
-    <TemplateList templates={data.templates} canEdit={data.canEditTemplates} scopedRole={data.scopedRole} emailOnly
+    <TemplateList templates={data.templates} canEdit={data.canEditTemplates} scopedRole={data.scopedRole} emailOnly emailSection={!data.canViewSmtp}
       onReload={() => startTransition(async () => {
         const next = await getEmailSectionData();
         if (next.ok) setData(next);

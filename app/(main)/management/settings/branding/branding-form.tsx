@@ -12,7 +12,7 @@ import { Field } from "../components/field";
 import { SectionShell } from "../components/section-shell";
 import { LogoUpload } from "./logo-upload";
 import { PortalFlagsCard } from "./portal-flags-card";
-import SectionHeading from "@/components/shared/section-heading";
+import { SettingsGroup } from "../components/settings-group";
 import {
   InputGroupInput,
   InputGroupTextarea,
@@ -88,13 +88,12 @@ export function BrandingForm({
 
   return (
     <SectionShell
-      title="Branding & Pilgrim Portal"
-      description="How the agency appears to customers — on invoices, receipts and (once it ships) the pilgrim portal."
+      section="branding"
       footer={
         canEdit && (
           <>
             {error && (
-              <p className="text-xs text-destructive mr-auto">{error}</p>
+              <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>
             )}
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
@@ -103,8 +102,7 @@ export function BrandingForm({
         )
       }
     >
-      <div>
-        <SectionHeading title="Identity" />
+      <SettingsGroup title="Identity">
         <div className="mt-3">
           <span className="text-xs font-medium text-muted-foreground">
             Agency Logo
@@ -121,7 +119,7 @@ export function BrandingForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3 mt-4">
           <Field
             label="Portal Primary Colour"
             error={fieldErrors.portalPrimaryColour}
@@ -129,12 +127,14 @@ export function BrandingForm({
             <div className="flex items-center gap-2">
               <input
                 type="color"
+                aria-label="Choose portal primary colour"
                 value={primaryColour}
                 onChange={(e) => setPrimaryColour(e.target.value)}
                 disabled={!canEdit}
                 className="size-8 rounded border border-input bg-transparent cursor-pointer disabled:cursor-not-allowed"
               />
               <InputGroupInput
+                aria-label="Portal primary colour"
                 value={primaryColour}
                 onChange={(e) => setPrimaryColour(e.target.value)}
                 disabled={!canEdit}
@@ -148,12 +148,14 @@ export function BrandingForm({
             <div className="flex items-center gap-2">
               <input
                 type="color"
+                aria-label="Choose portal secondary colour"
                 value={secondaryColour || "#000000"}
                 onChange={(e) => setSecondaryColour(e.target.value)}
                 disabled={!canEdit}
                 className="size-8 rounded border border-input bg-transparent cursor-pointer disabled:cursor-not-allowed"
               />
               <InputGroupInput
+                aria-label="Portal secondary colour"
                 value={secondaryColour}
                 onChange={(e) => setSecondaryColour(e.target.value)}
                 disabled={!canEdit}
@@ -173,7 +175,7 @@ export function BrandingForm({
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <Field label="Portal Support WhatsApp">
             <InputGroupInput
               value={supportWhatsapp}
@@ -217,7 +219,7 @@ export function BrandingForm({
             />
           </Field>
         </div>
-      </div>
+      </SettingsGroup>
 
       <PortalFlagsCard
         flags={portalFlags}

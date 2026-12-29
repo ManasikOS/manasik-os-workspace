@@ -6,15 +6,23 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import InputFormCard from "@/components/ui/input-form-card";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { COORDINATOR_ROLES, DEFAULT_ROUTING_POLICY, type CoordinatorRole, type LoadBalanceMode, type RoutingPolicy, type RoutingTopic } from "@/lib/inbox/routing/policy";
 
+import { SelectDropdown } from "../components/select-dropdown";
 import { SettingToggleRow } from "../components/setting-toggle-row";
 import { saveInboxRoutingPolicyAction } from "./inbox-routing-actions";
 
 const ROLE_LABELS: Record<CoordinatorRole, string> = { ADMIN: "Admin", MARKETING: "Sales", OPERATIONS: "Operations", FINANCE: "Finance", VISA: "Visa" };
 const TOPIC_LABELS: Record<RoutingTopic, string> = { GROUP: "Group enquiries", VISA_ISSUES: "Visa questions", DOCUMENTS: "Document questions" };
+const LOAD_BALANCE_OPTIONS = [
+  { value: "LEAST_LOADED", label: "To whoever has the least waiting" },
+  { value: "ROUND_ROBIN", label: "In turn, one after another" },
+];
+const COORDINATOR_OPTIONS = COORDINATOR_ROLES.map((role) => ({
+  value: role,
+  label: `${ROLE_LABELS[role]} team`,
+}));
 
 /**
  * Who a new conversation goes to — MI3.5. Off until it is saved once: an agency that never saves keeps today's behaviour
@@ -78,34 +86,22 @@ export function InboxRoutingForm({ policy, canEdit }: { policy: RoutingPolicy | 
           </InputGroupAddon>
           <InputGroupInput inputMode="numeric" value={threshold} disabled={!canEdit || pending} onChange={(event) => setThreshold(event.target.value)} />
         </InputGroup>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-muted-foreground">Sharing new conversations</label>
-          <Select value={mode} onValueChange={(value) => setMode(value as LoadBalanceMode)} disabled={!canEdit || pending}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="LEAST_LOADED">To whoever has the least waiting</SelectItem>
-              <SelectItem value="ROUND_ROBIN">In turn, one after another</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <SelectDropdown
+          label="Sharing new conversations"
+          value={mode}
+          options={LOAD_BALANCE_OPTIONS}
+          disabled={!canEdit || pending}
+          onChange={(value) => setMode(value as LoadBalanceMode)}
+        />
         {(Object.keys(TOPIC_LABELS) as RoutingTopic[]).map((topic) => (
-          <div key={topic} className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">{TOPIC_LABELS[topic]} go to</label>
-            <Select value={roles[topic]} onValueChange={(value) => setRoles((current) => ({ ...current, [topic]: value as CoordinatorRole }))} disabled={!canEdit || pending}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {COORDINATOR_ROLES.map((role) => (
-                  <SelectItem key={role} value={role}>
-                    {ROLE_LABELS[role]} team
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <SelectDropdown
+            key={topic}
+            label={`${TOPIC_LABELS[topic]} go to`}
+            value={roles[topic]}
+            options={COORDINATOR_OPTIONS}
+            disabled={!canEdit || pending}
+            onChange={(value) => setRoles((current) => ({ ...current, [topic]: value as CoordinatorRole }))}
+          />
         ))}
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}

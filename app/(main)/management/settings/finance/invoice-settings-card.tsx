@@ -1,7 +1,5 @@
-import { Receipt } from "lucide-react";
-
 import { InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group";
-import InputFormCard from "@/components/ui/input-form-card";
+import { SettingsGroup } from "../components/settings-group";
 import { REFERENCE_PREFIX_FIELDS } from "@/lib/data/settings/settings-copy";
 import { previewReferenceNumber } from "@/lib/data/settings/settings";
 
@@ -39,8 +37,8 @@ export function InvoiceSettingsCard({
   fieldErrors: Record<string, string>;
 }) {
   return (
-    <InputFormCard title="Invoice settings" icon={<Receipt className="size-4" />}>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+    <SettingsGroup title="Invoice settings">
+      <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
         {REFERENCE_PREFIX_FIELDS.map((field) => (
           <Field
             key={field.key}
@@ -63,7 +61,7 @@ export function InvoiceSettingsCard({
         </Field>
       </div>
 
-      <div className="flex flex-col divide-y divide-border/20 mt-2">
+      <div className="flex flex-col gap-1 mt-2">
         <SettingToggleRow
           label="Generate receipt automatically when payment is recorded"
           checked={autoGenerateReceipt}
@@ -77,6 +75,6 @@ export function InvoiceSettingsCard({
           disabled={!canEdit}
         />
       </div>
-    </InputFormCard>
+    </SettingsGroup>
   );
 }

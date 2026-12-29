@@ -1,11 +1,11 @@
 "use client";
 
-import { CircleDollarSign, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import InputFormCard from "@/components/ui/input-form-card";
+import { SettingsGroup } from "../components/settings-group";
 import { InputGroupInput } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
@@ -87,12 +87,11 @@ export function FinanceDefaultsForm({ settings, canEdit }: { settings: AgencySet
 
   return (
     <SectionShell
-      title="Finance Defaults"
-      description="Currency, numbering, payment methods and who can see internal cost and margin."
+      section="finance"
       footer={
         canEdit && (
           <>
-            {error && <p className="text-xs text-destructive mr-auto">{error}</p>}
+            {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>
@@ -100,8 +99,8 @@ export function FinanceDefaultsForm({ settings, canEdit }: { settings: AgencySet
         )
       }
     >
-      <InputFormCard title="Currency & payment terms" icon={<CircleDollarSign className="size-4" />}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+      <SettingsGroup title="Currency & payment terms">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <Field label="Default Currency">
             <SelectDropdown value={defaultCurrency} onChange={setDefaultCurrency} options={CURRENCY_OPTIONS} disabled={!canEdit} />
           </Field>
@@ -144,7 +143,7 @@ export function FinanceDefaultsForm({ settings, canEdit }: { settings: AgencySet
             <p className="text-xs text-destructive mt-1">{fieldErrors.enabledPaymentMethods}</p>
           )}
         </div>
-      </InputFormCard>
+      </SettingsGroup>
 
       <InvoiceSettingsCard
         prefixes={prefixes}

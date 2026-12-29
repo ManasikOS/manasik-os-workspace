@@ -74,12 +74,11 @@ export function OperationalDefaultsForm({ settings, canEdit }: { settings: Agenc
 
   return (
     <SectionShell
-      title="Operational Defaults"
-      description="The reusable rules new departure groups, readiness bands and document/visa checklists start from. Changing these never rewrites an existing group."
+      section="operations"
       footer={
         canEdit && (
           <>
-            {error && <p className="text-xs text-destructive mr-auto">{error}</p>}
+            {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>

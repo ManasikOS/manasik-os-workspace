@@ -101,11 +101,11 @@
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-border: oklch(0.922 0 0); 
   --sidebar-ring: oklch(0.708 0 0);
   --background: oklch(98.30% 0.003 145.55);
   --foreground: oklch(0.145 0 0);
-  --scroll-bar: oklch(78.261% 0.00009 271.152);
+  --scroll-bar: oklch(90.67% 0.0001 271.152);
   --chart-new: 210 20% 80%;
   /* #CBD5E1 */
   --chart-qualified: 112 71% 45%;
@@ -235,7 +235,7 @@
   }
 
   .custom-scroll::-webkit-scrollbar {
-    width: 4px;
+    width: 3px;  
     height: 5px;
   }
 
@@ -245,8 +245,8 @@
   }
 
   .custom-scroll::-webkit-scrollbar-thumb:hover {
-    background: #444;
-  }
+    background: #b5b5b5;
+  } 
 }
 
 /* Hide scrollbars completely for any element with .no-scrollbar */
