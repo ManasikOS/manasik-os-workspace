@@ -3,8 +3,7 @@
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-import { Card } from "@/components/ui/card";
-import { HorizontalStepper } from "@/components/ui/horizontal-stepper";
+import { VerticalStepperCard } from "@/components/ui/vertical-stepper-card";
 
 import type { PackageFormData } from "../../create-package/types";
 import PackageChangeReviewSheet from "../package-change-review-sheet";
@@ -35,8 +34,8 @@ export interface PackageEditorWorkspaceProps {
 }
 
 /**
- * The package editor: a horizontal stepper across the top, the open step at
- * full width below it, and the actions pinned to the bottom of the screen —
+ * The package editor: one card with the steps down the left, the open step and
+ * its actions on the right —
  * plus the change review sheet and the "unsaved changes" prompt. The editor
  * page decides what "leaving" means through `onClose`.
  *
@@ -108,7 +107,7 @@ export function PackageEditorWorkspace({
     );
   };
 
-  // When the step changes, show the stepper bar at the top of the screen and focus the new step's heading.
+  // When the step changes, show the top of the card and focus the new step's heading.
   // Compared with the previous step rather than "is this the first run", so React Strict Mode's second
   // effect run on load does not move focus.
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -118,8 +117,8 @@ export function PackageEditorWorkspace({
     previousStepRef.current = steps.activeStep;
 
     const heading = stepHeadingRef.current;
-    const stepperBar = heading?.closest<HTMLElement>('[data-slot="card"]');
-    stepperBar?.scrollIntoView({ block: "start" });
+    const stepperCard = heading?.closest<HTMLElement>('[data-slot="card"]');
+    stepperCard?.scrollIntoView({ block: "start" });
     heading?.focus({ preventScroll: true });
   }, [steps.activeStep]);
 
@@ -152,8 +151,6 @@ export function PackageEditorWorkspace({
     }
   }, [steps.revealCount]);
 
-  const currentStep = PACKAGE_EDITOR_STEPS[steps.activeStep];
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex flex-col gap-4">
@@ -167,67 +164,54 @@ export function PackageEditorWorkspace({
           />
         </div>
 
-        {/* One bar holds the stepper and the open step's title, so the form starts as high as it can.
-            The step's content sits directly on the page below it: each step already builds its content
-            out of cards, so wrapping it in another one would nest them. */}
-        <Card className="scroll-mt-20 gap-4 py-4">
-          <HorizontalStepper
-            steps={PACKAGE_EDITOR_STEPS}
-            activeStep={steps.activeStep}
-            onStepSelect={steps.goToStep}
-            getStepState={(index) => ({
-              isLocked: !steps.canOpenStep(index),
-              lockedReason: steps.lockedReasonFor(index),
-              isCompleted: index < steps.activeStep && steps.stepValidity[index + 1],
-              // The open step shows its problems in the footer and on its fields.
-              hasError: index !== steps.activeStep && steps.stepShowsProblem(index),
-            })}
-          />
-          <header className="flex flex-col gap-0.5 border-t border-border/50 pt-4">
-            <h2
-              ref={stepHeadingRef}
-              tabIndex={-1}
-              className="rounded-sm text-xl font-medium leading-tight tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              {currentStep.label}
-            </h2>
-            <p className="text-sm text-muted-foreground">{currentStep.description}</p>
-          </header>
-        </Card>
-
-        <motion.div
-          ref={stepContentRef}
-          key={steps.activeStep}
-          initial={{ opacity: 0, x: steps.direction >= 0 ? 16 : -16 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="flex flex-col gap-4"
+        <VerticalStepperCard
+          steps={PACKAGE_EDITOR_STEPS}
+          activeStep={steps.activeStep}
+          onStepSelect={steps.goToStep}
+          headingRef={stepHeadingRef}
+          getStepState={(index) => ({
+            isLocked: !steps.canOpenStep(index),
+            lockedReason: steps.lockedReasonFor(index),
+            isCompleted: index < steps.activeStep && steps.stepValidity[index + 1],
+            // The open step shows its problems in the footer and on its fields.
+            hasError: index !== steps.activeStep && steps.stepShowsProblem(index),
+          })}
+          footer={
+            <PackageEditorFooter
+              isLive={isLive}
+              isDirty={form.isDirty}
+              hasSavedPackage={saving.packageId !== null}
+              isWorking={saving.isWorking}
+              isFirstStep={steps.activeStep === 0}
+              isLastStep={steps.isLastStep}
+              isStepValid={steps.isCurrentStepValid}
+              stepProblem={steps.firstStepErrorMessage}
+              onCancel={attemptCancel}
+              onBack={() => steps.goToStep(steps.activeStep - 1)}
+              onContinue={attemptContinue}
+              onSave={saving.save}
+              onPublish={attemptPublish}
+            />
+          }
         >
-          <PackageEditorStepContent
-            stepIndex={steps.activeStep}
-            formData={form.formData}
-            setFormData={form.setFormData}
-            packageId={saving.packageId}
-            fieldErrors={steps.inlineFieldErrors}
-            onGoToStep={steps.openStepNumber}
-          />
-        </motion.div>
-
-        <PackageEditorFooter
-          isLive={isLive}
-          isDirty={form.isDirty}
-          hasSavedPackage={saving.packageId !== null}
-          isWorking={saving.isWorking}
-          isFirstStep={steps.activeStep === 0}
-          isLastStep={steps.isLastStep}
-          isStepValid={steps.isCurrentStepValid}
-          stepProblem={steps.firstStepErrorMessage}
-          onCancel={attemptCancel}
-          onBack={() => steps.goToStep(steps.activeStep - 1)}
-          onContinue={attemptContinue}
-          onSave={saving.save}
-          onPublish={attemptPublish}
-        />
+          <motion.div
+            ref={stepContentRef}
+            key={steps.activeStep}
+            initial={{ opacity: 0, x: steps.direction >= 0 ? 16 : -16 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="flex flex-col gap-4"
+          >
+            <PackageEditorStepContent
+              stepIndex={steps.activeStep}
+              formData={form.formData}
+              setFormData={form.setFormData}
+              packageId={saving.packageId}
+              fieldErrors={steps.inlineFieldErrors}
+              onGoToStep={steps.openStepNumber}
+            />
+          </motion.div>
+        </VerticalStepperCard>
 
         <PackageChangeReviewSheet
           open={saving.review.open}

@@ -112,7 +112,7 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
   return (
     <div className="flex flex-col gap-5">
       {/* GROUP 1: default group settings */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Default group settings</CardTitle>
           <CardDescription>
@@ -120,7 +120,7 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2 @3xl:grid-cols-4">
             <div className="flex flex-col gap-1.5">
               <InputGroup>
                 <InputGroupAddon align="block-start">
@@ -208,10 +208,10 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
             </div>
           </div>
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 2: departure group readiness checklist template */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Departure group readiness checklist</CardTitle>
           <CardDescription>
@@ -278,8 +278,8 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
               </CardHeader>
 
               <CardContent className="flex flex-col gap-4">
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-                  <div className="md:col-span-2">
+                <div className="grid grid-cols-1 gap-3 @xl:grid-cols-4">
+                  <div className="@xl:col-span-2">
                     <InputGroup>
                       <InputGroupAddon align="block-start">
                         <InputGroupText>
@@ -371,7 +371,7 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
             <p className="text-xs text-destructive">{checklistError}</p>
           ) : null}
         </CardContent>
-      </Card>
+      </section>
     </div>
   );
 };
