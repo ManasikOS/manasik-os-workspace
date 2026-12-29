@@ -661,8 +661,8 @@ const FlightsTab = ({
       })()}
 
       {/* Per-pilgrim flight state */}
-      <Card className="gap-4 overflow-hidden px-0 pb-0 *:data-[slot=card]:rounded-none *:data-[slot=card]:border-x-0 *:data-[slot=card]:border-b-0 *:data-[slot=card]:shadow-none">
-        <div className="px-6">
+      <DataTable
+        heading={
           <SectionHeading
             title="Per-pilgrim ticketing"
             act={
@@ -684,21 +684,19 @@ const FlightsTab = ({
               </div>
             }
           />
-        </div>
-        <DataTable
-          columns={ticketingColumns}
-          data={ticketingRows}
-          search={ticketSearch}
-          onSearchChange={setTicketSearch}
-          searchPlaceholder="Search pilgrim, passport, booking, or ticket status..."
-          emptyMessage={
-            manifest.length === 0
-              ? "No pilgrims to ticket yet."
-              : "No pilgrims match this search."
-          }
-          getRowId={(pilgrim) => pilgrim.id}
-        />
-      </Card>
+        }
+        columns={ticketingColumns}
+        data={ticketingRows}
+        search={ticketSearch}
+        onSearchChange={setTicketSearch}
+        searchPlaceholder="Search pilgrim, passport, booking, or ticket status..."
+        emptyMessage={
+          manifest.length === 0
+            ? "No pilgrims to ticket yet."
+            : "No pilgrims match this search."
+        }
+        getRowId={(pilgrim) => pilgrim.id}
+      />
     </div>
   );
 };

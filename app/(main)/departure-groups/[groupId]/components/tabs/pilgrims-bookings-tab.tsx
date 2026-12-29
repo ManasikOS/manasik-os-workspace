@@ -8,7 +8,6 @@ import {
   Download,
   Eraser,
   FileText,
-  Import,
   Loader2,
   MegaphoneIcon,
   MoreHorizontal,
@@ -23,7 +22,6 @@ import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabili
 import { DataTable } from "@/components/data-table/data-table";
 import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -107,9 +105,6 @@ interface PilgrimsBookingsTabProps {
   transports: DepartureGroupTransport[];
   serviceAddons: ServiceAddon[];
 }
-
-const TABLE_CARD_CLASS =
-  "gap-4 overflow-hidden px-0 pb-0 [&>[data-slot=card]]:rounded-none [&>[data-slot=card]]:border-x-0 [&>[data-slot=card]]:border-b-0 [&>[data-slot=card]]:shadow-none";
 
 const PilgrimsBookingsTab = ({
   manifest,
@@ -462,13 +457,12 @@ const PilgrimsBookingsTab = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <Card className={TABLE_CARD_CLASS}>
-        <div className="px-6">
+      <DataTable
+        heading={
           <SectionHeading
             title="Pilgrims & Bookings"
             act={
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                {/* {can.addBookings && <Button variant="outline_without_border" onClick={() => setImportOpen(true)}><Import /> Import Pilgrims</Button>} */}
                 {can.exportReports && (
                   <DropdownMenu>
                     <DropdownMenuTrigger
@@ -491,55 +485,53 @@ const PilgrimsBookingsTab = ({
               </div>
             }
           />
-        </div>
-        <DataTable
-          columns={pilgrimColumns}
-          data={rows}
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search pilgrim, booking reference, family..."
-          toolbar={
-            <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-4">
-              <span>
-                <strong className="text-foreground">{manifest.length}</strong>{" "}
-                pilgrims
-              </span>
-              <span>
-                <strong className="text-foreground">{bookings.length}</strong>{" "}
-                bookings ({confirmedBookings} confirmed)
-              </span>
-              <span>
-                <strong className="text-foreground">
-                  {
-                    manifest.filter(
-                      (pilgrim) =>
-                        pilgrim.roomAssignmentStatus !== "UNASSIGNED",
-                    ).length
-                  }
-                </strong>{" "}
-                rooms assigned
-              </span>
-            </div>
-          }
-          emptyMessage={
-            manifest.length
-              ? "No pilgrims match this search."
-              : "No pilgrims yet. Bookings added to this group will appear here."
-          }
-          onRowClick={(pilgrim) => openBooking(pilgrim.bookingId)}
-          getRowId={(pilgrim) => pilgrim.id}
-          rowsAreButtons
-          rowAriaLabel={(pilgrim) =>
-            `Open booking ${pilgrim.bookingReference} for ${pilgrim.fullName}`
-          }
-          contextMenuContents={(pilgrim) =>
-            renderPilgrimMenuItems(pilgrim, CONTEXT_MENU_SLOTS)
-          }
-        />
-      </Card>
+        }
+        columns={pilgrimColumns}
+        data={rows}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search pilgrim, booking reference, family..."
+        toolbar={
+          <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-4">
+            <span>
+              <strong className="text-foreground">{manifest.length}</strong>{" "}
+              pilgrims
+            </span>
+            <span>
+              <strong className="text-foreground">{bookings.length}</strong>{" "}
+              bookings ({confirmedBookings} confirmed)
+            </span>
+            <span>
+              <strong className="text-foreground">
+                {
+                  manifest.filter(
+                    (pilgrim) =>
+                      pilgrim.roomAssignmentStatus !== "UNASSIGNED",
+                  ).length
+                }
+              </strong>{" "}
+              rooms assigned
+            </span>
+          </div>
+        }
+        emptyMessage={
+          manifest.length
+            ? "No pilgrims match this search."
+            : "No pilgrims yet. Bookings added to this group will appear here."
+        }
+        onRowClick={(pilgrim) => openBooking(pilgrim.bookingId)}
+        getRowId={(pilgrim) => pilgrim.id}
+        rowsAreButtons
+        rowAriaLabel={(pilgrim) =>
+          `Open booking ${pilgrim.bookingReference} for ${pilgrim.fullName}`
+        }
+        contextMenuContents={(pilgrim) =>
+          renderPilgrimMenuItems(pilgrim, CONTEXT_MENU_SLOTS)
+        }
+      />
 
-      <Card className={TABLE_CARD_CLASS}>
-        <div className="px-6">
+      <DataTable
+        heading={
           <SectionHeading
             title="Bookings"
             act={
@@ -581,27 +573,25 @@ const PilgrimsBookingsTab = ({
               </div>
             }
           />
-        </div>
-        <DataTable
-          columns={bookingColumns}
-          data={bookingRows}
-          search={bookingSearch}
-          onSearchChange={setBookingSearch}
-          searchPlaceholder="Search booking reference or primary contact..."
-          emptyMessage={
-            bookings.length
-              ? "No bookings match this search."
-              : "No bookings yet."
-          }
-          onRowClick={(booking) => openBooking(booking.id)}
-          getRowId={(booking) => booking.id}
-          rowsAreButtons
-          rowAriaLabel={(booking) => `Open booking ${booking.bookingReference}`}
-          contextMenuContents={(booking) =>
-            renderBookingMenuItems(booking, CONTEXT_MENU_SLOTS)
-          }
-        />
-      </Card>
+        }
+        columns={bookingColumns}
+        data={bookingRows}
+        search={bookingSearch}
+        onSearchChange={setBookingSearch}
+        searchPlaceholder="Search booking reference or primary contact..."
+        emptyMessage={
+          bookings.length
+            ? "No bookings match this search."
+            : "No bookings yet."
+        }
+        onRowClick={(booking) => openBooking(booking.id)}
+        getRowId={(booking) => booking.id}
+        rowsAreButtons
+        rowAriaLabel={(booking) => `Open booking ${booking.bookingReference}`}
+        contextMenuContents={(booking) =>
+          renderBookingMenuItems(booking, CONTEXT_MENU_SLOTS)
+        }
+      />
 
       <MountWhenOpened open={detailBookingId !== null}>
         <BookingDetailDialog

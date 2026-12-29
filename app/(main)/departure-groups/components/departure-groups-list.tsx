@@ -87,6 +87,7 @@ import {
   GroupActionMenuItems,
   CONTEXT_MENU_SLOTS,
 } from "./groups-table/group-action-menu-items";
+import SectionHeading from "@/components/shared/section-heading";
 
 const ALL = ALL_FILTER;
 
@@ -413,23 +414,7 @@ const DepartureGroupsList = ({
           active={savedView}
           onChange={setSavedView}
         />
-        <div className="flex w-full items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
-              {savedView}
-            </h2>
-            <span className=" text-muted-foreground text-xs">
-              {sorted.length} of {groups.length}
-            </span>
-          </div>
-          <span className="hidden text-xs text-muted-foreground sm:inline">
-            Sorted by {sortLabel(sort).toLowerCase()}
-          </span>
-        </div>{" "}
-        {/* While the deferred filter pass catches up with the typed text the
-            previous rows stay on screen and simply dim — never a spinner, and
-            never an unmount. `pointer-events-none` stops a click landing on a
-            row that is about to be filtered away. */}
+
         <div
           className={cn(
             "transition-opacity duration-150",
@@ -440,6 +425,14 @@ const DepartureGroupsList = ({
             columns={columns}
             data={sorted}
             search={list.search}
+            heading={
+              <div className="flex justify-between items-end">
+                <SectionHeading title={savedView} />
+                <span className="hidden text-xs text-muted-foreground min-w-fit sm:inline">
+                  Sorted by {sortLabel(sort).toLowerCase()}
+                </span>
+              </div>
+            }
             onSearchChange={list.setSearch}
             searchPlaceholder="Search group name, code, package, guide, destination..."
             toolbar={

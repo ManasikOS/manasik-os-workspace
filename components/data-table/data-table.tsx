@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import {
   ColumnDef,
   flexRender,
@@ -34,6 +34,7 @@ import {
   ContextMenuTrigger,
 } from "../ui/context-menu";
 import { cn } from "@/lib/utils";
+import styles from "./data-table.module.css";
 
 /**
  * Every column header in this codebase is built with `header()` or
@@ -66,6 +67,8 @@ interface DataTableProps<TData> {
   search: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
+  /** Optional title and actions that scroll with the search and filters. */
+  heading?: React.ReactNode;
   /** Rendered between the search box and the pagination footer. */
   toolbar?: React.ReactNode;
   emptyMessage?: string;
@@ -113,6 +116,7 @@ export function DataTable<TData>({
   search,
   onSearchChange,
   searchPlaceholder = "Search...",
+  heading,
   toolbar,
   emptyMessage,
   onRowClick,
@@ -128,6 +132,12 @@ export function DataTable<TData>({
 }: DataTableProps<TData>) {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const inlineHeaderRef = useRef<HTMLTableSectionElement>(null);
+  const bodyViewportRef = useRef<HTMLDivElement>(null);
+  const sizingRowRef = useRef<HTMLTableRowElement>(null);
+  const [columnWidths, setColumnWidths] = useState<number[]>([]);
 
   // Adjusting state during render rather than in an effect: React re-runs this
   // component before committing, so there is no extra paint and no cascade.
@@ -151,6 +161,84 @@ export function DataTable<TData>({
     getRowId: getRowId ? (row) => getRowId(row) : undefined,
   });
 
+  const leafColumns = table.getVisibleLeafColumns();
+  const columnIds = JSON.stringify(leafColumns.map((column) => column.id));
+
+  useLayoutEffect(() => {
+    const row = sizingRowRef.current;
+    if (!row) return;
+
+    // The body table still owns auto layout. Measure its header cells so the
+    // sticky header can sit outside the horizontal scroller with matching widths.
+    const cells = Array.from(row.cells);
+    const measure = () => {
+      const widths = cells.map((cell) => cell.getBoundingClientRect().width);
+      if (!widths.some(Boolean)) return;
+      setColumnWidths((previous) =>
+        widths.length === previous.length && widths.every((width, index) => width === previous[index])
+          ? previous
+          : widths,
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    cells.forEach((cell) => observer.observe(cell));
+    return () => observer.disconnect();
+  }, [columnIds]);
+
+  useLayoutEffect(() => {
+    const scrollArea = scrollAreaRef.current;
+    const controls = controlsRef.current;
+    const inlineHeader = inlineHeaderRef.current;
+    if (!scrollArea || !controls || !inlineHeader) return;
+
+    const measure = () => {
+      scrollArea.style.setProperty("--table-controls-height", `${controls.offsetHeight}px`);
+      scrollArea.style.setProperty("--table-columns-height", `${inlineHeader.offsetHeight}px`);
+    };
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(controls);
+    observer.observe(inlineHeader);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
+  function revealColumnControl(event: React.FocusEvent<HTMLDivElement>) {
+    const viewport = event.currentTarget.getBoundingClientRect();
+    const target = event.target.getBoundingClientRect();
+    const offset = target.left < viewport.left
+      ? target.left - viewport.left
+      : Math.max(0, target.right - viewport.right);
+
+    if (offset !== 0) bodyViewportRef.current?.scrollBy({ left: offset });
+  }
+
+  function renderColumnHeadings(semantic: boolean) {
+    return table.getHeaderGroups().map((group) => (
+      <TableRow key={group.id} className="hover:bg-transparent border-none!">
+        {group.headers.map((header) => {
+          const sortField = sortFieldByColumnId?.[header.column.id];
+          const direction = sort?.field === sortField ? sort?.direction : undefined;
+
+          return (
+            <TableHead
+              key={header.id}
+              colSpan={header.colSpan}
+              aria-sort={semantic && sortField
+                ? direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"
+                : undefined}
+              className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap"
+            >
+              {!header.isPlaceholder && flexRender(header.column.columnDef.header, header.getContext())}
+            </TableHead>
+          );
+        })}
+      </TableRow>
+    ));
+  }
+
   const totalRows = data.length;
   const { pageIndex, pageSize } = table.getState().pagination;
 
@@ -173,37 +261,59 @@ export function DataTable<TData>({
   const clearSelection = () => setRowSelection({});
 
   return (
-    <Card className="p-0 bg-card gap-0">
-      {" "}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 py-3 border-b border-border/40">
-        <div className="relative flex-1 max-w-lg">
-          <SearchInput
-            onChange={(e) => {
-              onSearchChange(e);
-              setPagination((p) => ({ ...p, pageIndex: 0 }));
-            }}
-            placeholder={searchPlaceholder}
-            value={search}
-          />
+    <Card ref={scrollAreaRef} className={cn("p-0 bg-card gap-0", styles.card, styles.scrollArea)}>
+      <div ref={controlsRef} className={cn("sticky top-0 z-20 rounded-t-md bg-card", styles.controls)}>
+        {heading && <div className="border-b border-border/40 px-6 py-5">{heading}</div>}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 py-3 border-b border-border/40">
+          <div className="relative flex-1 max-w-lg">
+            <SearchInput
+              onChange={(e) => {
+                onSearchChange(e);
+                setPagination((p) => ({ ...p, pageIndex: 0 }));
+              }}
+              placeholder={searchPlaceholder}
+              value={search}
+            />
+          </div>
+          {toolbar}
         </div>
-        {toolbar}
+        {enableRowSelection && selectedRows.length > 0 && bulkBar && (
+          <div className="flex flex-wrap items-center gap-2 px-4 py-2 bg-primary/5 border-b border-border/40">
+            <span className="text-xs font-semibold text-primary">
+              {selectedRows.length} selected
+            </span>
+            {bulkBar(selectedRows, clearSelection)}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto text-muted-foreground"
+              onClick={clearSelection}
+            >
+              <X /> Clear
+            </Button>
+          </div>
+        )}
+        <Table
+          role="presentation"
+          className={cn("table-fixed border-collapse text-left", styles.headerTrack)}
+          style={columnWidths.length === leafColumns.length
+            ? { width: columnWidths.reduce((total, width) => total + width, 0) }
+            : undefined}
+          containerProps={{
+            className: cn("border-b border-border/40", styles.stickyColumns),
+            onFocus: revealColumnControl,
+          }}
+        >
+          <colgroup>
+            {leafColumns.map((column, index) => (
+              <col key={column.id} style={{ width: columnWidths[index] }} />
+            ))}
+          </colgroup>
+          <TableHeader className="bg-card">
+            {renderColumnHeadings(false)}
+          </TableHeader>
+        </Table>
       </div>
-      {enableRowSelection && selectedRows.length > 0 && bulkBar && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2 bg-primary/5 border-b border-border/40">
-          <span className="text-xs font-semibold text-primary">
-            {selectedRows.length} selected
-          </span>
-          {bulkBar(selectedRows, clearSelection)}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto text-muted-foreground"
-            onClick={clearSelection}
-          >
-            <X /> Clear
-          </Button>
-        </div>
-      )}
       {/* Mobile: one card per row instead of a horizontally-scrolling table.
           The first non-selection column is the row's identity (name, code,
           …) and renders large; every other visible column renders as a
@@ -284,46 +394,45 @@ export function DataTable<TData>({
           </div>
         )}
       </div>
-      <div
-        className="hidden md:block overflow-auto no-scrollbar w-full"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-      >
-        <Table className="w-full text-left border-collapse">
-          <TableHeader className="bg-card/70 sticky top-0 z-10 shadow-2xs border-b-transparent!">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow
-                key={headerGroup.id}
-                className="hover:bg-transparent border-none!"
-              >
-                {headerGroup.headers.map((header) => {
-                  const sortField = sortFieldByColumnId?.[header.column.id];
-                  const isSortedBy = !!sort && sort.field === sortField;
+      <div className="hidden min-w-0 md:block">
+        <Table
+          className="w-full text-left border-collapse"
+          containerProps={{
+            ref: bodyViewportRef,
+            className: cn("no-scrollbar", styles.bodyScroller),
+          }}
+        >
+          <TableHeader ref={inlineHeaderRef} className={styles.inlineHeader}>
+            {renderColumnHeadings(true)}
+          </TableHeader>
+          <TableHeader className={cn("[&_tr]:border-0", styles.sizingHeader)}>
+            <TableRow ref={sizingRowRef} className="border-0">
+              {leafColumns.map((column) => {
+                const label = columnLabel(column.columnDef);
+                const sortField = sortFieldByColumnId?.[column.id];
 
-                  return (
-                    <TableHead
-                      key={header.id}
-                      aria-sort={
-                        !sortField
-                          ? undefined
-                          : isSortedBy
-                            ? sort!.direction === "asc"
-                              ? "ascending"
-                              : "descending"
-                            : "none"
-                      }
-                      className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap"
+                return (
+                  <TableHead
+                    key={column.id}
+                    scope="col"
+                    className="h-0 px-4 py-0"
+                    aria-sort={
+                      !sortField ? undefined : sort?.field === sortField
+                        ? sort.direction === "asc" ? "ascending" : "descending"
+                        : "none"
+                    }
+                  >
+                    <span className="sr-only">{label ?? column.id}</span>
+                    <span
+                      aria-hidden="true"
+                      className={cn("block h-0 overflow-hidden whitespace-nowrap text-sm font-medium tracking-tight", sortField && "pr-5")}
                     >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
+                      {label}
+                    </span>
+                  </TableHead>
+                );
+              })}
+            </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-border/20 border-t-transparent">
             {table.getRowModel().rows.length ? (
@@ -410,7 +519,7 @@ export function DataTable<TData>({
           </TableBody>
         </Table>
       </div>
-      <div className="flex items-center justify-end px-4 py-2.5 bg-muted/20 border-t border-border/40 text-xs text-muted-foreground">
+      <div className={cn("flex items-center justify-end px-4 py-2.5 bg-muted/20 border-t border-border/40 text-xs text-muted-foreground", styles.pagination)}>
         <div className="flex items-center gap-2">
           {search && (
             <span className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded font-medium">

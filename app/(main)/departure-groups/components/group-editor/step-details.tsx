@@ -17,6 +17,7 @@ import {
   SEAT_HOLD_CHOICES,
 } from "./group-editor-model";
 import type { GroupEditorForm } from "./use-group-editor-form";
+import { Card } from "@/components/ui/card";
 
 interface StepDetailsProps {
   form: GroupEditorForm;
@@ -217,7 +218,10 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
             />
           </Field>
 
-          <div className="flex items-center justify-between gap-4 rounded-md border border-border/50 px-4 py-3 @xl:col-span-2">
+          <Card
+            variant="md-shadow"
+            className="flex flex-row items-center justify-between gap-4 rounded-md border border-border/50 px-4 py-3 @xl:col-span-2"
+          >
             <div>
               <p className="text-sm font-medium">Waitlist enabled</p>
               <p className="text-xs text-muted-foreground">
@@ -231,7 +235,7 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
               }
               aria-label="Waitlist enabled"
             />
-          </div>
+          </Card>
         </div>
       </section>
 

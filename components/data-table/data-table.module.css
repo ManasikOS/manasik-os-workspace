@@ -1,0 +1,75 @@
+.stickyColumns,
+.sizingHeader {
+  display: none;
+}
+
+/* Older engines can pin both header rows inside the same two-axis scrollport. */
+@media (min-width: 48rem) {
+  @supports not ((timeline-scope: --data-table-x) and (scroll-timeline: --data-table-x x) and (animation-timeline: --data-table-x)) {
+    .scrollArea {
+      display: block;
+      max-block-size: min(36rem, 70vh);
+      overflow: auto;
+      scroll-padding-block-start: calc(var(--table-controls-height, 0px) + var(--table-columns-height, 0px));
+    }
+
+    .bodyScroller {
+      overflow: visible;
+    }
+
+    .controls,
+    .pagination {
+      position: sticky;
+      inset-inline-start: 0;
+    }
+
+    .inlineHeader {
+      position: sticky;
+      inset-block-start: var(--table-controls-height, 0px);
+      z-index: 10;
+      background: var(--card);
+    }
+  }
+}
+
+@supports (timeline-scope: --data-table-x) and (scroll-timeline: --data-table-x x) and (animation-timeline: --data-table-x) {
+  .card {
+    timeline-scope: --data-table-x;
+  }
+
+  .bodyScroller {
+    scroll-timeline: --data-table-x x;
+  }
+
+  .inlineHeader {
+    display: none;
+  }
+
+  .sizingHeader {
+    display: table-header-group;
+  }
+
+  @media (min-width: 48rem) {
+    .stickyColumns {
+      display: block;
+      overflow: clip;
+      container-type: inline-size;
+    }
+  }
+
+  .headerTrack {
+    animation: follow-columns 1ms linear both;
+    animation-timeline: --data-table-x;
+  }
+
+  .headerTrack:dir(rtl) {
+    --table-scroll-direction: 1;
+  }
+
+  @keyframes follow-columns {
+    from { transform: translateX(0); }
+    to {
+      transform: translateX(calc(max(0px, 100% - 100cqw) * var(--table-scroll-direction, -1)));
+    }
+  }
+}
