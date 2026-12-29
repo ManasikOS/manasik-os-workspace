@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { toPilgrimListItems } from "@/lib/data/pilgrims";
-import { loadPilgrimJourneys } from "@/lib/data/pilgrims-repository";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { toPilgrimListItems } from "@/lib/data/pilgrims/pilgrims";
+import { loadPilgrimJourneys } from "@/lib/data/pilgrims/pilgrims-repository";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 import { withTiming } from "@/lib/timing";
 
 import PilgrimsList from "./components/pilgrims-list";

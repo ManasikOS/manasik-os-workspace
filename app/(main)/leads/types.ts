@@ -2,7 +2,7 @@
  * View models and UI-only types for the Leads module.
  *
  * Database rows (snake_case) live in `lib/types/leads.ts`; the view models the
- * components render are built by `lib/data/leads.ts` and simply re-exported
+ * components render are built by `lib/data/leads/leads.ts` and simply re-exported
  * here, so no component ever reaches past this file into the data layer.
  */
 
@@ -33,7 +33,7 @@ export type {
   LeadTemperature,
 };
 
-export type { LeadActivityItem, LeadListItem, LeadNoteItem, LeadQuoteItem } from "@/lib/data/leads";
+export type { LeadActivityItem, LeadListItem, LeadNoteItem, LeadQuoteItem } from "@/lib/data/leads/leads";
 export type { LeadPackageRow, StaffRow } from "@/lib/types/leads";
 
 /* ── Saved views ──────────────────────────────────────────────────────────── */

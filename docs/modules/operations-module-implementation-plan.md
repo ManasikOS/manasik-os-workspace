@@ -32,7 +32,7 @@ surfaces the exception, names the owner, and hands off to the group where the de
 | File | State |
 |---|---|
 | [app/(main)/operations/page.tsx](app/(main)/operations/page.tsx) | **Stub.** Seven lines, returns `<div>OperationsPage</div>`. Untracked in git (`?? app/(main)/operations/`). |
-| [components/app-sidebar.tsx:76](components/app-sidebar.tsx:76) | Nav entry `Operations → /operations`, already inside the sidebar's **Operations** group (`adminBar[2]`, beside Documents and Visa). **The spec's navigation requirement is already satisfied — no sidebar change is needed.** |
+| [components/app-shell/app-sidebar.tsx:76](components/app-shell/app-sidebar.tsx:76) | Nav entry `Operations → /operations`, already inside the sidebar's **Operations** group (`adminBar[2]`, beside Documents and Visa). **The spec's navigation requirement is already satisfied — no sidebar change is needed.** |
 
 No other file in the codebase links to `/operations`. There are no stale deep links to reconcile
 (unlike Visa's `/visa` vs `/visas` split).
@@ -52,13 +52,13 @@ state, transport risk), and the categories of service that have no schema home.
 | Rooming | `departure_group_rooms`, `…_room_assignments`, `departure_group_pilgrims.room_assignment_status` | Room capacity, per-room occupancy, per-pilgrim assignment state. Auto-assign already exists (`autoAssignRoomsInStore`) |
 | Transport | `departure_group_transports` | `route_label`, `origin`/`destination`, `status`, `supplier_name`, `booking_reference`, `vehicle_type`, `vehicle_capacity`, `passenger_count`, `pickup_at`, `pickup_location`, `driver_name`, `driver_phone`, `coordinator_name/phone`, `confirmation_url` |
 | Tasks | `departure_group_tasks` ([20260809090000:428](supabase/migrations/20260809090000_create_departure_groups.sql:428)) | `title`, `description`, `owner_id`, `owner_name`, `due_at`, `status` (`OPEN·IN_PROGRESS·COMPLETE·OVERDUE`), `category` (`OPERATIONS·VISA·FINANCE·GUIDE·MARKETING·OTHER`), `linked_readiness_item_id`. **Missing priority, BLOCKED, non-readiness links — see F3–F7** |
-| Readiness checklist + weighted scoring | `departure_group_readiness_items` + `scoreReadiness()` ([lib/data/departure-groups.ts:424](lib/data/departure-groups.ts:424)) | **This is the spec's readiness engine, already built.** `CATEGORY_WEIGHT` is exactly the spec's Critical(3)/High(2)/Standard(1) severity weighting; `READY·AT_RISK·BLOCKED·NOT_STARTED` are exactly the spec's four labels; `categories[]` already returns per-category `percent` |
-| Auto-derived readiness | `deriveReadinessStatuses()` ([lib/data/departure-groups-readiness.ts:36](lib/data/departure-groups-readiness.ts:36)) + `ReadinessAutoSource` | `FLIGHT_OUTBOUND_CONFIRMED`, `HOTEL_MAKKAH_CONFIRMED`, `HOTEL_MADINAH_CONFIRMED`, `TRANSPORT_*_CONFIRMED`, `ROOMING_COMPLETE`, `GUIDE_ASSIGNED`, `MANIFEST_READY`, `PAYMENTS_COLLECTED_IN_FULL`, `DOCUMENTS_ALL_VERIFIED`, `VISAS_ALL_APPROVED`. **A readiness item carrying one of these cannot be ticked by hand** — the "do not allow staff to mark confirmed without evidence" rule already holds for readiness |
-| **Blockers** | `buildBlockers()` ([lib/data/departure-groups.ts:869](lib/data/departure-groups.ts:869)) | Produces, per group, exactly the spec's alert sentences: *"Makkah hotel confirmation is missing"*, *"Rooming list is 24 / 40 assigned"*, *"No primary guide has been assigned"*, *"N bookings have overdue balances"*, visa-pending, visa-refused, passport-validity. **Severity-sorted, capped at 5.** This is the Critical Operations Alerts feed, needing only to be run across all groups |
-| Supplier status lines | `buildSupplierLines()` ([lib/data/departure-groups.ts:1028](lib/data/departure-groups.ts:1028)) | Flights + each hotel + each transport route, as `{ label, status, tab }` — the seed of the Upcoming Groups card's service rows |
+| Readiness checklist + weighted scoring | `departure_group_readiness_items` + `scoreReadiness()` ([lib/data/departure-groups/departure-groups.ts:424](lib/data/departure-groups/departure-groups.ts:424)) | **This is the spec's readiness engine, already built.** `CATEGORY_WEIGHT` is exactly the spec's Critical(3)/High(2)/Standard(1) severity weighting; `READY·AT_RISK·BLOCKED·NOT_STARTED` are exactly the spec's four labels; `categories[]` already returns per-category `percent` |
+| Auto-derived readiness | `deriveReadinessStatuses()` ([lib/data/departure-groups/departure-groups-readiness.ts:36](lib/data/departure-groups/departure-groups-readiness.ts:36)) + `ReadinessAutoSource` | `FLIGHT_OUTBOUND_CONFIRMED`, `HOTEL_MAKKAH_CONFIRMED`, `HOTEL_MADINAH_CONFIRMED`, `TRANSPORT_*_CONFIRMED`, `ROOMING_COMPLETE`, `GUIDE_ASSIGNED`, `MANIFEST_READY`, `PAYMENTS_COLLECTED_IN_FULL`, `DOCUMENTS_ALL_VERIFIED`, `VISAS_ALL_APPROVED`. **A readiness item carrying one of these cannot be ticked by hand** — the "do not allow staff to mark confirmed without evidence" rule already holds for readiness |
+| **Blockers** | `buildBlockers()` ([lib/data/departure-groups/departure-groups.ts:869](lib/data/departure-groups/departure-groups.ts:869)) | Produces, per group, exactly the spec's alert sentences: *"Makkah hotel confirmation is missing"*, *"Rooming list is 24 / 40 assigned"*, *"No primary guide has been assigned"*, *"N bookings have overdue balances"*, visa-pending, visa-refused, passport-validity. **Severity-sorted, capped at 5.** This is the Critical Operations Alerts feed, needing only to be run across all groups |
+| Supplier status lines | `buildSupplierLines()` ([lib/data/departure-groups/departure-groups.ts:1028](lib/data/departure-groups/departure-groups.ts:1028)) | Flights + each hotel + each transport route, as `{ label, status, tab }` — the seed of the Upcoming Groups card's service rows |
 | Activity trail | `departure_group_activity_logs` | Append-only, `is_high_impact` flag, `entity_type` covering `FLIGHT·ACCOMMODATION·ROOM·TRANSPORT·TASK·DOCUMENT·VISA·PAYMENT`. Already written by every mutator, including the visa transitions the Visa module calls through |
 | Guide run sheet + briefing UI | [guide-operations-tab.tsx](app/(main)/departure-groups/[groupId]/components/tabs/guide-operations-tab.tsx) (467 lines) | Run-sheet composition and CSV export **already written**, per group. Reuse its row builder verbatim |
-| Unit of work | `loadStore` / `snapshotStore` / `persistStore` ([lib/data/departure-groups-repository.ts](lib/data/departure-groups-repository.ts)) | `loadStore(db, { groupIds?, only?, activityLimit?, includeArchived? })` — **already supports loading every group at once** (`groupIds` omitted = all). `listDepartureGroups()` ([:1072](lib/data/departure-groups.ts:1072)) already does exactly this over eight collections |
+| Unit of work | `loadStore` / `snapshotStore` / `persistStore` ([lib/data/departure-groups/departure-groups-repository.ts](lib/data/departure-groups/departure-groups-repository.ts)) | `loadStore(db, { groupIds?, only?, activityLimit?, includeArchived? })` — **already supports loading every group at once** (`groupIds` omitted = all). `listDepartureGroups()` ([:1072](lib/data/departure-groups/departure-groups.ts:1072)) already does exactly this over eight collections |
 | Mutators for every service | `departure-groups-flights.ts`, `-rooming.ts`, `-transport.ts`, `-tasks.ts`, `-readiness.ts` | Pure, store-passing, unit-testable. **Every write Operations needs already exists except the four new concepts** |
 | Server Actions + validation | [app/(main)/departure-groups/actions.ts](app/(main)/departure-groups/actions.ts), [lib/validations/departure-groups.ts](lib/validations/departure-groups.ts) (908 lines) | Capability-gated, zod-validated, `revalidatePath`-ing. The Operations actions layer wraps these rather than reimplementing them |
 | Role model | `StaffRole` + `capabilitiesFor()` ([lib/access/departure-groups-access.ts](lib/access/departure-groups-access.ts)) | The seven roles the spec's table names, already enumerated |
@@ -71,7 +71,7 @@ Everything the spec draws already has a component. **This plan adds zero files u
 
 | Spec element | Existing component |
 |---|---|
-| Breadcrumb + title + subtitle + header actions | [components/page-header.tsx](components/page-header.tsx) |
+| Breadcrumb + title + subtitle + header actions | [components/shared/page-header.tsx](components/shared/page-header.tsx) |
 | KPI cards row (clickable) | [components/data-table/kpi-card.tsx](components/data-table/kpi-card.tsx) — `KpiCard`, `KpiRow`. Clickable variant: wrap in `<button className="text-left">`, exactly as [visa-metrics.tsx:30](app/(main)/visa/components/visa-metrics.tsx:30) does |
 | Critical Operations Alerts | [documents/components/critical-alerts.tsx](app/(main)/documents/components/critical-alerts.tsx) — already renders 🔴 `bg-destructive/10` / 🟠 `bg-amber-500/10` rows with title, detail and an action button. Generalise its props, do not rewrite it |
 | Primary tabs (9) | [components/animate-ui/components/animate/tabs.tsx](components/animate-ui/components/animate/tabs.tsx) — `Tabs`/`TabsList`/`TabsTrigger` with `className="flex-wrap h-auto"`, as [departure-group-detail.tsx:539](app/(main)/departure-groups/[groupId]/components/departure-group-detail.tsx:539) |
@@ -112,7 +112,7 @@ migration.
 Every operational read is scoped to one group: `getDepartureGroupDetail(groupId)` hydrates one
 group's whole store. `listDepartureGroups()` is the only all-groups read, and it deliberately loads
 a narrow set — `LIST_COLLECTIONS` = groups, snapshots, readinessItems, pilgrims, accommodations,
-transports, flights, bookings ([lib/data/departure-groups.ts:232](lib/data/departure-groups.ts:232)).
+transports, flights, bookings ([lib/data/departure-groups/departure-groups.ts:232](lib/data/departure-groups/departure-groups.ts:232)).
 
 That is already **eight of the eleven collections Operations needs**. Missing: `tasks`, `rooms`,
 `roomAssignments`, `activity`. `loadStore` already accepts an arbitrary `only` set and an omitted
@@ -159,8 +159,8 @@ group-activity row and nothing else; there is no per-task timeline, no note reco
 ### F8 — A supplier service can be marked confirmed with no supplier, no reference and no evidence
 
 This is the spec's one hard prohibition, and today's code violates it.
-`markAccommodationConfirmedInStore` ([lib/data/departure-groups-rooming.ts:173](lib/data/departure-groups-rooming.ts:173))
-and `markTransportConfirmedInStore` ([lib/data/departure-groups-transport.ts:264](lib/data/departure-groups-transport.ts:264))
+`markAccommodationConfirmedInStore` ([lib/data/departure-groups/departure-groups-rooming.ts:173](lib/data/departure-groups/departure-groups-rooming.ts:173))
+and `markTransportConfirmedInStore` ([lib/data/departure-groups/departure-groups-transport.ts:264](lib/data/departure-groups/departure-groups-transport.ts:264))
 both check only *"not already confirmed"* and *"not cancelled"*, then set `status = 'CONFIRMED'`.
 Neither requires `supplier_name`, `booking_reference`, `voucher_url`/`confirmation_url`, a
 responsible staff member, or a confirmation timestamp — and **no confirmation timestamp column
@@ -265,7 +265,7 @@ run sheet, pilgrim travel details, rooming — but no finance or supplier cost a
 
 ### F19 — `getCurrentStaffRole()` treats everyone as ADMIN
 
-[lib/data/departure-groups.ts:256](lib/data/departure-groups.ts:256) reads
+[lib/data/departure-groups/departure-groups.ts:256](lib/data/departure-groups/departure-groups.ts:256) reads
 `user_metadata.staff_role` and falls back to `ADMIN`. Every access decision in this plan flows
 through it, so the role matrix is **written correctly but unenforced in practice** until a staff
 table lands. Carried forward from the Visa plan (F13 there) — do not re-solve it here, but do not
@@ -334,9 +334,9 @@ Supporting files:
 
 ```text
 lib/access/operations-access.ts       Capability matrix (§3.6)
-lib/data/operations.ts                Row → view model, KPIs, alerts, readiness matrix, risk rules
-lib/data/operations-repository.ts     Supabase reads/writes this module owns
-lib/data/operations-copy.ts           Every threshold and label (§3.5)
+lib/data/operations/operations.ts                Row → view model, KPIs, alerts, readiness matrix, risk rules
+lib/data/operations/operations-repository.ts     Supabase reads/writes this module owns
+lib/data/operations/operations-copy.ts           Every threshold and label (§3.5)
 lib/data/operations-ai.ts             AI Operations Agent, server-only
 lib/types/operations.ts              Row shapes for the new tables
 lib/validations/operations.ts        zod schemas + toOperationsFieldErrors
@@ -534,7 +534,7 @@ underlying table through its own mutator.
 Mirror the Documents/Visa shape exactly.
 
 ```text
-lib/data/operations-repository.ts
+lib/data/operations/operations-repository.ts
   activeGroupIds(db)                  → ids where group_status not in (DEPARTED, COMPLETED, CLOSED, CANCELLED)
   loadOperationsStore(db, groupIds)   → loadStore(db, { groupIds, only: OPERATIONS_COLLECTIONS, activityLimit: 300 })
   loadSupplierServiceRows(db, groupIds)
@@ -544,7 +544,7 @@ lib/data/operations-repository.ts
   insertSupplierService / updateSupplierService
   class OperationsPersistenceError    (same shape as VisaPersistenceError)
 
-lib/data/operations.ts                — pure, no Supabase import, unit-testable
+lib/data/operations/operations.ts                — pure, no Supabase import, unit-testable
   toOperationsSnapshot(store, supplierRows, nowIso) → OperationsSnapshot
   computeOperationsKpis(snapshot)
   deriveOperationsAlerts(snapshot)
@@ -591,7 +591,7 @@ across those groups).
 leave the Departure Group's Hotels tab able to confirm without evidence — the exact class of
 disagreement the readiness rewrite eliminated.
 
-### 3.5 Configuration — `lib/data/operations-copy.ts`
+### 3.5 Configuration — `lib/data/operations/operations-copy.ts`
 
 Every threshold the spec implies, in one file, as `visa-copy.ts` does:
 
@@ -917,7 +917,7 @@ change, a readiness completion or a message send.
 
 Server-only, in `lib/data/operations-ai.ts`, gated on `isAiConfigured()`
 (`process.env.ANTHROPIC_API_KEY`), model `claude-opus-5` — matching
-[lib/data/documents-ai.ts:33](lib/data/documents-ai.ts:33).
+[lib/data/documents/documents-ai.ts:33](lib/data/documents/documents-ai.ts:33).
 
 ### 5.2 The split that matters
 

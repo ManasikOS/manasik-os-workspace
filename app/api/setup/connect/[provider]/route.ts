@@ -10,7 +10,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { capabilitiesForSetup } from "@/lib/access/setup-access";
 import { getSessionUser } from "@/lib/dal";
 import { recordOnboardingEvent } from "@/lib/setup/setup-events-server";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { getSiteUrl } from "@/lib/site-url";
 import { resolveConnectorAvailability, type ConnectorId } from "@/lib/setup/connector-availability";
 import { beginSetupReturn } from "@/lib/setup/setup-return-server";

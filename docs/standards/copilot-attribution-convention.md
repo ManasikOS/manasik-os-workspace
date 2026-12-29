@@ -50,7 +50,7 @@ judgment happened, not whether a human was in the loop.
   these are read, drafted, and prioritized by the model, so they're
   Manasik Copilot even before a human approves them.
 - The AI ticket/visa cross-check (`analyseGroupPilgrimTicket`,
-  `analyseGroupPilgrimVisa` in `lib/data/departure-groups.ts`) — matching a
+  `analyseGroupPilgrimVisa` in `lib/data/departure-groups/departure-groups.ts`) — matching a
   name, catching a PNR mismatch, is judgment, not a lookup.
 - The WhatsApp sales assistant's replies, lead capture, and seat holds.
 

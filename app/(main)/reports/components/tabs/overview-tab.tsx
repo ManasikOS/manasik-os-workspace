@@ -2,7 +2,7 @@
 
 import { PermissionDenied } from "@/components/ui/tone-badge";
 
-import { resolvePeriod } from "@/lib/data/reports-period";
+import { resolvePeriod } from "@/lib/data/reports/reports-period";
 
 import { useReports } from "../../reports-store";
 import { ExecutiveSummary } from "../reports/executive-summary";

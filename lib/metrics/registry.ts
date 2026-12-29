@@ -7,7 +7,7 @@
  * hoc in a page component, and never computed by an LLM.
  *
  * `compute()` is pure: it re-slices rows the caller already loaded through
- * `lib/data/finance-repository.ts` (the same snapshot `/finance/payments`
+ * `lib/data/finance/finance-repository.ts` (the same snapshot `/finance/payments`
  * already fetches), never a second SQL implementation of a number that
  * repository already derives. Metrics that need data this snapshot does
  * not carry yet (agent commissions, expected-vs-actual margin — both wait
@@ -26,7 +26,7 @@ import type {
   FinanceRefundRequestRow,
   FinanceSupplierPayableRow,
 } from "@/lib/types/finance";
-import type { GroupProfitabilityRow } from "@/lib/data/profitability-repository";
+import type { GroupProfitabilityRow } from "@/lib/data/finance/profitability-repository";
 import { INBOX_OUTCOME_METRICS } from "./inbox-outcomes";
 
 export interface FinanceMetricsInput {

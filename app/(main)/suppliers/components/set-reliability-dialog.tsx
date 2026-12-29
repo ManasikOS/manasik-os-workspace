@@ -16,8 +16,8 @@ import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { ShieldCheck } from "lucide-react";
 import React, { useState } from "react";
 
-import { RELIABILITY_LABELS } from "@/lib/data/suppliers-copy";
-import { reliabilityTone } from "@/lib/data/suppliers";
+import { RELIABILITY_LABELS } from "@/lib/data/suppliers/suppliers-copy";
+import { reliabilityTone } from "@/lib/data/suppliers/suppliers";
 import { setReliabilityAction } from "../actions";
 import {
   InputGroup,

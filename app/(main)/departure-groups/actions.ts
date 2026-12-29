@@ -5,15 +5,15 @@ import { cookies } from "next/headers";
 
 import { capabilitiesForPackages } from "@/lib/access/packages-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { runDepartureAction } from "@/lib/data/departure-action";
+import { runDepartureAction } from "@/lib/data/departure-groups/departure-action";
 import { IMPORT_MAX_ROWS_PER_CALL } from "@/lib/import/chunked-import";
 import { consumeInboxRateLimit } from "@/lib/inbox/rate-limit/limiter";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   checkBookingCancellationRights,
   checkBookingCommercialTerms,
   type BookingCommercialTermsInput,
-} from "@/lib/data/departure-groups-booking-terms";
+} from "@/lib/data/departure-groups/departure-groups-booking-terms";
 import {
   addGroupFlightLeg,
   addPilgrimCharge,
@@ -85,13 +85,13 @@ import {
   uploadGroupPilgrimVisa,
   upsertGroupFlightWithLegs,
   upsertGroupTransport,
-} from "@/lib/data/departure-groups";
+} from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { confirmLinkedCommitmentBestEffort, syncCommitmentForLinkedEntity } from "@/lib/data/suppliers-repository";
-import { flagSeasonalGuidesForReview, resolveStaffIdByName } from "@/lib/data/team-repository";
-import { getAgencySettings } from "@/lib/data/settings-repository";
+import { confirmLinkedCommitmentBestEffort, syncCommitmentForLinkedEntity } from "@/lib/data/suppliers/suppliers-repository";
+import { flagSeasonalGuidesForReview, resolveStaffIdByName } from "@/lib/data/team/team-repository";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
 import { agencyAssetSignedUrl } from "@/app/(main)/management/settings/branding/logo-storage";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import type {
   DepartureGroupStatus,
   DocumentStatus,

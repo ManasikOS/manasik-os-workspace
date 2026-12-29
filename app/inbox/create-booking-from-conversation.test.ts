@@ -19,27 +19,27 @@ const OTHER_GROUP = "55555555-5555-4555-8555-555555555555";
 
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: ME }) }));
 const createGroupBooking = vi.fn();
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role: "ADMIN", agencyId: AGENCY, staffId: ME, name: "Me" }),
   createGroupBooking: (...args: unknown[]) => createGroupBooking(...args),
 }));
 const markLeadBookedInStore = vi.fn();
-vi.mock("@/lib/data/leads", () => ({ markLeadBookedInStore: (...args: unknown[]) => markLeadBookedInStore(...args), pricePerPerson: () => 100000, selectDepartureGroupInStore: vi.fn(), setFollowUpInStore: vi.fn() }));
+vi.mock("@/lib/data/leads/leads", () => ({ markLeadBookedInStore: (...args: unknown[]) => markLeadBookedInStore(...args), pricePerPerson: () => 100000, selectDepartureGroupInStore: vi.fn(), setFollowUpInStore: vi.fn() }));
 
 const lead = { id: LEAD_ID, reference: "LD-0042", full_name: "Nimal", mobile: "0771234567", booking_id: null, selected_departure_group_id: GROUP, adults: 2, children: 0, room_preference: "DOUBLE", desired_package_id: null, journey_type: "UMRAH" };
 const changeOneLead = vi.fn();
-vi.mock("@/lib/data/leads-repository", () => ({
+vi.mock("@/lib/data/leads/leads-repository", () => ({
   loadLeadStore: async () => ({ leads: [lead], packages: [] }),
   changeOneLead: (...args: unknown[]) => changeOneLead(...args),
 }));
 const stampConversationSource = vi.fn<(...args: unknown[]) => Promise<boolean>>(async () => true);
 vi.mock("@/lib/inbox/conversions/source-link", () => ({ stampConversationSource: (...args: unknown[]) => stampConversationSource(...args) }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
 let existingBookings: Array<{ id: string; booking_reference: string; booking_status: string; departure_group_id: string } | null>;
 let lookupError = false;
 let lookups = 0;
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     from: (table: string) => {
       const query: Record<string, unknown> = {};

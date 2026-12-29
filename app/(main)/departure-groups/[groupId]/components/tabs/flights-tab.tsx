@@ -1,6 +1,6 @@
 "use client";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

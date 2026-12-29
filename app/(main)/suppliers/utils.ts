@@ -1,7 +1,7 @@
 /**
  * Labels, formatters, sort and filter helpers for the Supplier Directory list.
  * Mirrors `app/(main)/pilgrims/utils.ts`. Status/type labels and tone
- * vocabulary live in `lib/data/suppliers-copy.ts` and `lib/data/suppliers.ts`
+ * vocabulary live in `lib/data/suppliers/suppliers-copy.ts` and `lib/data/suppliers/suppliers.ts`
  * and are re-exported here so components import from one place.
  */
 
@@ -15,7 +15,7 @@ export {
   SEASON_LABELS,
   SERVICE_CATEGORY_LABELS,
   SUPPLIER_TYPE_LABELS,
-} from "@/lib/data/suppliers-copy";
+} from "@/lib/data/suppliers/suppliers-copy";
 export {
   commitmentPaymentStatus,
   commitmentStatusTone,
@@ -23,7 +23,10 @@ export {
   largestCurrencyDue,
   paymentStatusTone,
   reliabilityTone,
-} from "@/lib/data/suppliers";
+} from "@/lib/data/suppliers/suppliers";
+
+import { isPastDueDate } from "@/lib/data/suppliers/suppliers";
+import { colomboDayKey } from "@/lib/date";
 
 import { ALL, type SupplierFilters, type SupplierListItem, type SupplierSavedView } from "./types";
 
@@ -35,7 +38,7 @@ export function formatMoney(amount: number, currency: string): string {
 
 export function daysUntilLabel(iso: string | null, nowIso: string): string {
   if (!iso) return "—";
-  const days = Math.ceil((Date.parse(iso) - Date.parse(nowIso)) / (24 * 60 * 60 * 1000));
+  const days = Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(colomboDayKey(nowIso))) / (24 * 60 * 60 * 1000));
   if (days < 0) return `${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} overdue`;
   if (days === 0) return "Due today";
   return `Due in ${days} day${days === 1 ? "" : "s"}`;
@@ -55,7 +58,7 @@ export function confirmationHealthLabel(item: Pick<SupplierListItem, "confirmedC
 
 export function paymentStatusLabel(item: Pick<SupplierListItem, "outstandingAmount" | "nextPaymentDueAt" | "currency">, nowIso: string): string {
   if (item.outstandingAmount <= 0) return "Up to date";
-  if (item.nextPaymentDueAt && Date.parse(item.nextPaymentDueAt) < Date.parse(nowIso)) {
+  if (item.nextPaymentDueAt && isPastDueDate(item.nextPaymentDueAt, nowIso)) {
     return `${formatMoney(item.outstandingAmount, item.currency)} overdue`;
   }
   return `${formatMoney(item.outstandingAmount, item.currency)} ${item.nextPaymentDueAt ? daysUntilLabel(item.nextPaymentDueAt, nowIso).toLowerCase() : "outstanding"}`;

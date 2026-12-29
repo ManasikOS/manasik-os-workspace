@@ -266,7 +266,27 @@ export const step1Schema = z.object({
   nights: z.number().min(0, "Nights cannot be negative"),
 });
 
-export const milestoneSchema = paymentMilestoneSchema;
+/** What a milestone needs before it can be sold on. A draft may leave these empty, so they are not part of the wire schema. */
+export const milestoneSchema = paymentMilestoneSchema.superRefine((milestone, ctx) => {
+  const name = milestone.label.trim() || "Untitled milestone";
+  if (milestone.amountType !== "Remaining Balance" && !(Number(milestone.amount) > 0)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["amount"],
+      message: `"${name}" needs ${milestone.amountType === "Percentage" ? "a percentage" : "an amount"} greater than 0.`,
+    });
+  }
+  if (milestone.dueRule === "Fixed Date" && !milestone.dueDate) {
+    ctx.addIssue({ code: "custom", path: ["dueDate"], message: `"${name}" needs a due date.` });
+  }
+  if (milestone.dueRule === "Days Before Departure" && (milestone.daysBeforeDeparture ?? "") === "") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["daysBeforeDeparture"],
+      message: `"${name}" needs the number of days before departure.`,
+    });
+  }
+});
 
 // Pricing POLICY only — the schedule structure and customer-facing terms.
 // Room-occupancy prices are collected per Departure Group, not here (see
@@ -468,6 +488,15 @@ export const isStepValid = (step: number, data: PackageFormData): boolean => {
   if (!schema) return step === 7 ? isPackageComplete(data) : true;
   return schema.safeParse(data).success;
 };
+
+/** Every reason `data` cannot be on sale: each incomplete step's messages, then the rules that compare steps. */
+export function publishProblems(data: PackageFormData): { step?: number; message: string }[] {
+  const stepProblems = PACKAGE_STEP_SCHEMAS.flatMap((schema, index) => {
+    const result = schema.safeParse(data);
+    return result.success ? [] : result.error.issues.map((issue) => ({ step: index + 1, message: issue.message }));
+  });
+  return [...stepProblems, ...crossFieldIssues(data).map((message) => ({ message }))];
+}
 
 export function isPackageComplete(data: PackageFormData): boolean {
   return (

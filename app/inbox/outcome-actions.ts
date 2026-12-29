@@ -2,10 +2,10 @@
 
 import { capabilitiesForInbox } from "@/lib/access/inbox-access";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { loadInboxOutcomeCardsForRole } from "@/lib/data/inbox-commercial-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { loadInboxOutcomeCardsForRole } from "@/lib/data/inbox/inbox-commercial-repository";
 import type { InboxOutcomeCard } from "@/lib/metrics/inbox-outcome-cards";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type LoadInboxOutcomeCardsResult =
   | { ok: true; cards: InboxOutcomeCard[]; unreadableSources: number; generatedAt: string }

@@ -14,7 +14,7 @@ import { hasValidBearerSecret } from "@/lib/security/secure-compare";
 
 import { runHandoffAlertSweep } from "@/lib/followups/handoff-alert-sweep";
 import { runQuietLeadSweep } from "@/lib/followups/quiet-lead-sweep";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const BUDGET_MS = 50_000; // stays under the 55 s pg_net timeout
 

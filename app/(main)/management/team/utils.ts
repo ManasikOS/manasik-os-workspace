@@ -1,7 +1,7 @@
 /**
  * Labels, formatters, sort and filter helpers for the Team list. Mirrors
  * `app/(main)/suppliers/utils.ts`. Status/role labels and tone
- * vocabulary live in `lib/data/team-copy.ts` and `lib/data/team.ts` and are
+ * vocabulary live in `lib/data/team/team-copy.ts` and `lib/data/team/team.ts` and are
  * re-exported here so components import from one place.
  */
 
@@ -14,7 +14,7 @@ export {
   RESPONSIBILITY_LABELS,
   SEASONAL_EXPIRY_WARNING_DAYS,
   WORKLOAD_BAND_LABELS,
-} from "@/lib/data/team-copy";
+} from "@/lib/data/team/team-copy";
 export {
   accountStatusTone,
   effectiveAccountStatus,
@@ -24,11 +24,11 @@ export {
   seasonalAccessExpiringSoon,
   workloadBand,
   workloadTone,
-} from "@/lib/data/team";
+} from "@/lib/data/team/team";
 export { ROLE_LABELS } from "@/lib/access/team-access";
 
 import { ROLE_LABELS } from "@/lib/access/team-access";
-import { effectiveAccountStatus, needsAccessReview, workloadBand } from "@/lib/data/team";
+import { effectiveAccountStatus, needsAccessReview, workloadBand } from "@/lib/data/team/team";
 
 import { ALL, type TeamFilters, type TeamMemberListItem, type TeamSavedView } from "./types";
 

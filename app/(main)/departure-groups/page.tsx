@@ -10,9 +10,9 @@ import {
   getCurrentStaffRole,
   listDepartureGroups,
   listPackageTemplateOptions,
-} from "@/lib/data/departure-groups";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/departure-groups/departure-groups";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import DepartureGroupsList from "./components/departure-groups-list";
 import { DepartureCapabilitiesProvider } from "./capabilities-context";

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Db } from "@/lib/data/whatsapp-repository";
+import type { Db } from "@/lib/data/whatsapp/whatsapp-repository";
 
 /**
  * Thin wrapper over the `whatsapp_store_token` / `whatsapp_read_token` SQL

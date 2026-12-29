@@ -29,7 +29,7 @@ The current Inbox is a useful WhatsApp human-handoff console:
 - `conversation-panel.tsx` renders a text transcript and the WhatsApp AI/staff handoff bar.
 - `actions.ts` supports start chat, take control, release to AI, close, and text reply.
 - `lib/whatsapp/webhook-handler.ts` verifies signatures, records raw deliveries, resolves the tenant from the connected number, deduplicates provider events, stores inbound messages, and queues AI work.
-- `lib/data/whatsapp-repository.ts` consistently scopes service-role operations by `agency_id` and already uses `FOR UPDATE SKIP LOCKED` for worker claims.
+- `lib/data/whatsapp/whatsapp-repository.ts` consistently scopes service-role operations by `agency_id` and already uses `FOR UPDATE SKIP LOCKED` for worker claims.
 - The existing lead agent can find/create a lead by normalized WhatsApp number, recommend live departures, create a held booking, and link it back to the lead.
 - The existing schema already supplies lead interest, desired package, selected departure group, booking, traveller, payment, follow-up, staff, consent, and campaign-attribution data.
 
@@ -295,7 +295,7 @@ Realtime authorization must tie the authenticated user to the agency and Inbox c
 
 Do not grow `page.tsx` into a large multi-table select.
 
-- Add `lib/data/inbox-repository.ts` with typed, cursor-based list/detail methods.
+- Add `lib/data/inbox/inbox-repository.ts` with typed, cursor-based list/detail methods.
 - Use a security-invoker `inbox_conversation_list` view or an RPC that returns only display fields and computed SLA/journey data. Verify grants because new Supabase tables may not be automatically exposed to the Data API.
 - Query list pages by `(last_activity_at, id)` cursor, never offset at scale.
 - Load the newest message page first; fetch older pages by `(provider_timestamp, sequence, id)` cursor.

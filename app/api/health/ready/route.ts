@@ -11,7 +11,7 @@ import { NextResponse } from "next/server";
 
 import { logEvent } from "@/lib/observability/log";
 import { reportHandledError } from "@/lib/observability/report-error";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 

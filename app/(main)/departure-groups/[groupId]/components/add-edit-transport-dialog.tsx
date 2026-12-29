@@ -39,7 +39,8 @@ import {
 import type { DepartureGroupTransport } from "../../types";
 import { SUPPLIER_STATUS_LABELS } from "../../utils";
 import { SUPPLIER_TYPES_BY_CONTEXT } from "./supplier-picker-types";
-import { DateTimePicker } from "@/components/date-time-picker";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
+import { colomboDateTimeInput, colomboLocalDateTimeToIso } from "@/lib/date";
 
 type SupplierStatus = keyof typeof SUPPLIER_STATUS_LABELS;
 
@@ -66,24 +67,12 @@ interface AddEditTransportSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** "2026-09-20T14:30:00.000Z" -> "2026-09-20T14:30" in the browser's local time. */
+/** The agency's Colombo clock, whatever the computer's own time zone is. */
 function toLocalInputValue(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const value = Date.parse(iso);
-  if (Number.isNaN(value)) return "";
-  const date = new Date(value);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`;
+  return iso ? colomboDateTimeInput(iso) : "";
 }
 
-/** "2026-09-20T14:30" (local) -> a real ISO string, or null if empty/invalid. */
-function fromLocalInputValue(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
+const fromLocalInputValue = colomboLocalDateTimeToIso;
 
 /**
  * Creates or edits a transport route — supplier, vehicle, driver, coordinator

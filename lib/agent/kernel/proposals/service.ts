@@ -25,7 +25,7 @@ import type {
   ProposalEventKind,
   ProposalRisk,
 } from "@/lib/agent/kernel/proposals/types";
-import { notifyProposalPending } from "@/lib/data/staff-notifications";
+import { notifyProposalPending } from "@/lib/data/team/staff-notifications";
 import type { GroupActor } from "@/lib/types/departure-groups";
 
 const RISK_ORDER: Record<ProposalRisk, number> = { LOW: 0, MEDIUM: 1, HIGH: 2 };

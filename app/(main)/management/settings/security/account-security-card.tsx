@@ -2,7 +2,7 @@ import { ShieldCheck } from "lucide-react";
 
 import { InputGroupInput } from "@/components/ui/input-group";
 import InputFormCard from "@/components/ui/input-form-card";
-import { ACCOUNT_SECURITY_UNAVAILABLE_REASON } from "@/lib/data/settings-copy";
+import { ACCOUNT_SECURITY_UNAVAILABLE_REASON } from "@/lib/data/settings/settings-copy";
 
 import { Field } from "../components/field";
 import { SettingToggleRow } from "../components/setting-toggle-row";

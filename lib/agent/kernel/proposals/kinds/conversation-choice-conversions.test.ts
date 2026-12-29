@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 
 const createGroupBooking = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 const loadOfferCandidates = vi.fn<(...args: unknown[]) => Promise<unknown[]>>();
-vi.mock("@/lib/data/departure-groups", () => ({ createGroupBooking: (...args: unknown[]) => createGroupBooking(...args) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ createGroupBooking: (...args: unknown[]) => createGroupBooking(...args) }));
 vi.mock("@/lib/copilot/sales/knowledge-context", () => ({ loadOfferCandidates: (...args: unknown[]) => loadOfferCandidates(...args) }));
 
 const { conversationPilgrimProfileExecutor, conversationTravellerRelationshipExecutor } = await import("./conversation-profile");
@@ -126,7 +126,7 @@ describe("CONVERSATION_PILGRIM_PROFILE", () => {
   });
 
   it("retries a clashing reference and fails cleanly on any other error", async () => {
-    const clash = fakeDb(seedEnquiry(), { insertError: { pilgrims: { code: "23505", message: "duplicate key value violates unique constraint pilgrims_reference_key" } } });
+    const clash = fakeDb(seedEnquiry(), { insertError: { pilgrims: { code: "23505", message: "duplicate key value violates unique constraint pilgrims_reference_agency_unique" } } });
     expect(await conversationPilgrimProfileExecutor.execute(base(), ctx(clash.db))).toMatchObject({ ok: false });
     const other = fakeDb(seedEnquiry(), { insertError: { pilgrims: { message: "boom" } } });
     expect(await conversationPilgrimProfileExecutor.execute(base(), ctx(other.db))).toEqual({ ok: false, error: "Could not create the traveller profile: boom" });

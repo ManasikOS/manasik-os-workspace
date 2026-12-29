@@ -14,7 +14,7 @@ import { forEachAgencyWithinBudget } from "@/lib/inbox/cron-agency-run";
 import { repairMissingEnrichJobs, repairMissingMediaJobs } from "@/lib/inbox/jobs/repair";
 import { runSlaSweepForAgency } from "@/lib/inbox/sla/sweep";
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /** How often the sweep is scheduled (every two minutes), so the starting agency moves on by one each run. */
 const SLA_SWEEP_INTERVAL_MS = 2 * 60_000;

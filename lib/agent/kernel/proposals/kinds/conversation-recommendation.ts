@@ -23,7 +23,7 @@ import {
   verifyConversionTarget,
 } from "@/lib/agent/kernel/proposals/kinds/conversation-shared";
 import { CONVERSION_TASK_DUE_HOURS, conversionTitle } from "@/lib/inbox/conversions/catalogue";
-import { notifyWorkflowCreated } from "@/lib/data/staff-notifications";
+import { notifyWorkflowCreated } from "@/lib/data/team/staff-notifications";
 
 /** The status that means a package is open for sale (`packages.status`). */
 export const PACKAGE_OPEN_STATUS = "Open for Sale";

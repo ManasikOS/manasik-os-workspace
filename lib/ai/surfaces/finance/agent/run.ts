@@ -13,7 +13,7 @@ import "server-only";
 import { getClient, isAiConfigured, MODEL_ID } from "@/lib/agent/kernel/runner";
 import type { ToolTelemetry } from "@/lib/agent/kernel/telemetry";
 import { createProposal } from "@/lib/agent/kernel/proposals/service";
-import { createCopilotInsight } from "@/lib/data/insights-repository";
+import { createCopilotInsight } from "@/lib/data/ai/insights-repository";
 import { hashObject } from "@/lib/agent/kernel/hash";
 import { recordAiRun, recordAiToolCalls } from "@/lib/ai/telemetry";
 import type { Db } from "@/lib/ai/db";
@@ -24,6 +24,8 @@ import { buildFinanceOpsToolSet, type FinanceOpsBuffer } from "./tools";
 import { checkCorroboration } from "./guardrails";
 
 const MAX_ITERATIONS = 10;
+/** Under the five minutes after which a running job counts as abandoned. */
+const MODEL_TIMEOUT_MS = 240_000;
 const SURFACE = "FINANCE_OPS";
 
 /** `ai_runs.status`'s own check constraint has no INCOMPLETE value — it maps to MODEL_ERROR for storage; `FinanceOpsRunResult.status` keeps the finer-grained distinction for the caller. */
@@ -96,7 +98,7 @@ export async function executeFinanceOpsTurn(
         },
       ],
       max_iterations: MAX_ITERATIONS,
-    });
+    }, { signal: AbortSignal.timeout(MODEL_TIMEOUT_MS) });
 
     for await (const message of runner) {
       stopReason = message.stop_reason ?? stopReason;

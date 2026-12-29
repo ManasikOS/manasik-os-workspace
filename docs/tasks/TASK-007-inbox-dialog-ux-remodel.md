@@ -213,7 +213,7 @@ None new. Reuse `capabilitiesForInbox`: `sendMessage`, assign, `canUseCopilot`, 
 until the retention task replaces it.
 
 ## UI surfaces touched
-`components/header-inbox-launcher.tsx`, `header-inbox-dialog.tsx`; in `app/inbox/components`:
+`components/app-shell/header-inbox-launcher.tsx`, `header-inbox-dialog.tsx`; in `app/inbox/components`:
 `inbox-view-rail`, `inbox-workspace-content`, `conversation-panel` (header), `customer-context-panel`,
 `inbox-copilot`, `conversation-offer-card`, `select-departure-group-button`, `attachment-intelligence-card`,
 `channel-policy-banner`, `message-composer`, `conversation-convert-menu`, `composer-presence-banner`,

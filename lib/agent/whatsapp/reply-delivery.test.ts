@@ -236,3 +236,17 @@ describe("deliverAgentReply", () => {
     await expect(deliverAgentReply({ ...base, adapter }, deps())).rejects.toThrow("No connected Instagram integration");
   });
 });
+
+describe("deliverAgentReply after the provider accepted", () => {
+  it("still reports SENT when recording the reply fails, so the job is not requeued and sent again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const adapter = fakeAdapter();
+    const d = deps();
+    d.insertMessage.mockRejectedValue(new Error("database down"));
+    d.touchLastOutbound.mockRejectedValue(new Error("database down"));
+
+    await expect(deliverAgentReply({ ...base, adapter }, d)).resolves.toEqual({ status: "SENT", externalMessageId: "wamid.OUT1" });
+    expect(adapter.sendReply).toHaveBeenCalledTimes(1);
+    expect(d.insertMessage).toHaveBeenCalledTimes(3);
+  });
+});

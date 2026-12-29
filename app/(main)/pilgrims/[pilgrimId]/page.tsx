@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForPilgrims, visibleTabsForPilgrim, type PilgrimTabId } from "@/lib/access/pilgrims-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { buildPilgrimProfile } from "@/lib/data/pilgrims";
-import { loadJourneyDocuments, loadPilgrimJourneys, loadPilgrimStore } from "@/lib/data/pilgrims-repository";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { buildPilgrimProfile } from "@/lib/data/pilgrims/pilgrims";
+import { loadJourneyDocuments, loadPilgrimJourneys, loadPilgrimStore } from "@/lib/data/pilgrims/pilgrims-repository";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import PilgrimDetailView from "./components/pilgrim-detail";
 

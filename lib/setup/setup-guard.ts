@@ -3,7 +3,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 
 import { capabilitiesForSetup } from "@/lib/access/setup-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { getSessionUser } from "@/lib/dal";
 import { needsAgencyProvisioning } from "@/lib/onboarding/onboarding-routing";
 

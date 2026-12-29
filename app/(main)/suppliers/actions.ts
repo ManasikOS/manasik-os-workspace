@@ -3,8 +3,9 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
+import { attempt, guarded } from "@/lib/data/operations/attempt";
 import { capabilitiesForSuppliers } from "@/lib/access/suppliers-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   addSupplierNote,
   attachCommitmentEvidence,
@@ -20,7 +21,7 @@ import {
   upsertSupplierService,
   type GroupLinkableEntity,
   type SupplierActor,
-} from "@/lib/data/suppliers-repository";
+} from "@/lib/data/suppliers/suppliers-repository";
 import { requireUser } from "@/lib/dal";
 import {
   addSupplierNoteSchema,
@@ -36,7 +37,7 @@ import {
   upsertContactSchema,
   upsertSupplierServiceSchema,
 } from "@/lib/validations/suppliers";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export interface SupplierActionResult {
   ok: boolean;
@@ -78,7 +79,7 @@ export async function createSupplierAction(input: unknown): Promise<CreateSuppli
   }
 
   const supabase = await db();
-  const result = await createSupplier(supabase, parsed.data, actor);
+  const result = await guarded("Could not add the supplier. Please try again.", () => createSupplier(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers(result.id);
@@ -145,7 +146,7 @@ export async function importSuppliersAction(input: unknown): Promise<ImportSuppl
       continue;
     }
 
-    const result = await createSupplier(supabase, parsed.data, actor);
+    const result = await guarded("This row could not be saved. Please try again.", () => createSupplier(supabase, parsed.data, actor));
     if (!result.ok) {
       results.push({
         rowNumber,
@@ -178,7 +179,7 @@ export async function setReliabilityAction(input: unknown): Promise<SupplierActi
   if (!parsed.success) return { ok: false, error: "Invalid request.", fieldErrors: toSupplierFieldErrors(parsed.error) };
 
   const supabase = await db();
-  const result = await setSupplierReliability(supabase, parsed.data, actor);
+  const result = await guarded("Could not set the reliability. Please try again.", () => setSupplierReliability(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers(parsed.data.supplierId);
@@ -194,7 +195,7 @@ export async function upsertContactAction(input: unknown): Promise<SupplierActio
   if (!parsed.success) return { ok: false, error: "Invalid request.", fieldErrors: toSupplierFieldErrors(parsed.error) };
 
   const supabase = await db();
-  const result = await upsertSupplierContact(supabase, parsed.data, actor);
+  const result = await guarded("Could not save the contact. Please try again.", () => upsertSupplierContact(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers(parsed.data.supplierId);
@@ -210,7 +211,7 @@ export async function upsertServiceAction(input: unknown): Promise<SupplierActio
   if (!parsed.success) return { ok: false, error: "Invalid request.", fieldErrors: toSupplierFieldErrors(parsed.error) };
 
   const supabase = await db();
-  const result = await upsertSupplierService(supabase, parsed.data);
+  const result = await guarded("Could not save the service. Please try again.", () => upsertSupplierService(supabase, parsed.data));
   if (!result.ok) return result;
 
   revalidateSuppliers(parsed.data.supplierId);
@@ -226,7 +227,7 @@ export async function addSupplierNoteAction(input: unknown): Promise<SupplierAct
   if (!parsed.success) return { ok: false, error: "Enter a note." };
 
   const supabase = await db();
-  const result = await addSupplierNote(supabase, parsed.data, actor);
+  const result = await guarded("Could not add the note. Please try again.", () => addSupplierNote(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers(parsed.data.supplierId);
@@ -250,7 +251,9 @@ export async function listGroupLinkableEntitiesAction(departureGroupId: string):
     return { ok: false, error: "Your role cannot view suppliers." };
   }
   const supabase = await db();
-  const { accommodations, transports } = await loadGroupLinkableEntities(supabase, departureGroupId);
+  const outcome = await attempt("Could not load the hotels and transport to link.", () => loadGroupLinkableEntities(supabase, departureGroupId));
+  if (!outcome.ok) return outcome;
+  const { accommodations, transports } = outcome.value;
   return { ok: true, accommodations, transports };
 }
 
@@ -265,7 +268,7 @@ export async function createCommitmentAction(input: unknown): Promise<CreateComm
   }
 
   const supabase = await db();
-  const result = await createCommitment(supabase, parsed.data, actor);
+  const result = await guarded("Could not create the commitment. Refresh the page before trying again.", () => createCommitment(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers(parsed.data.supplierId, parsed.data.departureGroupId);
@@ -286,7 +289,7 @@ export async function updateCommitmentStatusAction(input: unknown): Promise<Supp
   }
 
   const supabase = await db();
-  const result = await updateCommitmentStatus(supabase, parsed.data, actor);
+  const result = await guarded("Could not update the commitment. Please try again.", () => updateCommitmentStatus(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers();
@@ -302,7 +305,7 @@ export async function confirmCommitmentAction(input: unknown): Promise<SupplierA
   if (!parsed.success) return { ok: false, error: "Invalid request." };
 
   const supabase = await db();
-  const result = await confirmCommitment(supabase, parsed.data.commitmentId, actor);
+  const result = await guarded("Could not confirm the commitment. Please try again.", () => confirmCommitment(supabase, parsed.data.commitmentId, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers();
@@ -318,7 +321,7 @@ export async function attachCommitmentEvidenceAction(input: unknown): Promise<Su
   if (!parsed.success) return { ok: false, error: "Invalid request." };
 
   const supabase = await db();
-  const result = await attachCommitmentEvidence(supabase, parsed.data, actor);
+  const result = await guarded("Could not attach the evidence. Please try again.", () => attachCommitmentEvidence(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers();
@@ -334,7 +337,7 @@ export async function recordSupplierPaymentAction(input: unknown): Promise<Suppl
   if (!parsed.success) return { ok: false, error: "Invalid request.", fieldErrors: toSupplierFieldErrors(parsed.error) };
 
   const supabase = await db();
-  const result = await recordSupplierPayment(supabase, parsed.data, actor);
+  const result = await guarded("Could not record the payment. Refresh the page to check before trying again.", () => recordSupplierPayment(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers();
@@ -356,7 +359,7 @@ export async function recordSupplierRefundAction(input: unknown): Promise<Suppli
   if (!parsed.success) return { ok: false, error: "Invalid request.", fieldErrors: toSupplierFieldErrors(parsed.error) };
 
   const supabase = await db();
-  const result = await recordSupplierRefund(supabase, parsed.data, actor);
+  const result = await guarded("Could not record the refund. Refresh the page to check before trying again.", () => recordSupplierRefund(supabase, parsed.data, actor));
   if (!result.ok) return result;
 
   revalidateSuppliers();

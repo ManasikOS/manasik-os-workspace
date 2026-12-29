@@ -12,7 +12,7 @@ import {
   TEMPLATE_AUDIENCE_LABELS,
   TEMPLATE_CATEGORY_LABELS,
   TEMPLATE_CHANNEL_LABELS,
-} from "@/lib/data/settings-copy";
+} from "@/lib/data/settings/settings-copy";
 import type { MessageTemplateRow, TemplateCategory } from "@/lib/types/settings";
 
 import { SectionShell } from "../components/section-shell";

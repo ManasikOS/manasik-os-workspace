@@ -15,7 +15,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export async function markNotificationReadAction(notificationId: string): Promise<void> {
   await requireUser();

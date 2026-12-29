@@ -52,7 +52,8 @@ import {
   formatDate,
   formatDateTime,
 } from "../../utils";
-import { DatePicker } from "@/components/date-time-picker";
+import { DatePicker } from "@/components/shared/date-time-picker";
+import { colomboDateTimeInput, colomboLocalDateTimeToIso } from "@/lib/date";
 
 interface ReadinessItemDrawerProps {
   item: DepartureGroupReadinessItem | null;
@@ -92,24 +93,12 @@ const STATUS_OPTIONS: ReadinessItemStatus[] = [
   "COMPLETE",
 ];
 
-/** "2026-09-20T14:30:00.000Z" -> "2026-09-20T14:30" in the browser's local time. */
-function toLocalInputValue(iso: string | null): string {
-  if (!iso) return "";
-  const value = Date.parse(iso);
-  if (Number.isNaN(value)) return "";
-  const date = new Date(value);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+/** The agency's Colombo clock, whatever the computer's own time zone is. */
+function toLocalInputValue(iso: string | null | undefined): string {
+  return iso ? colomboDateTimeInput(iso) : "";
 }
 
-/** "2026-09-20T14:30" (local) -> a real ISO string, or null if empty/invalid. */
-function fromLocalInputValue(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
+const fromLocalInputValue = colomboLocalDateTimeToIso;
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (

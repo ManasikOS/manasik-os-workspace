@@ -5,7 +5,7 @@ import { format } from "date-fns";
 
 import { header } from "@/components/data-table/sortable-header";
 import { ToneBadge } from "@/components/ui/tone-badge";
-import { AUDIT_SOURCE_LABELS } from "@/lib/data/settings-copy";
+import { AUDIT_SOURCE_LABELS } from "@/lib/data/settings/settings-copy";
 import type { AuditLogRow } from "@/lib/types/settings";
 import type { Tone } from "@/lib/ui/tone";
 

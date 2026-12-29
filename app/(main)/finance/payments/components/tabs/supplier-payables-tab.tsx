@@ -14,8 +14,8 @@ import React from "react";
 import {
   deriveSupplierPayableStatus,
   SUPPLIER_PAYABLE_STATUS_TONE,
-} from "@/lib/data/finance";
-import { SUPPLIER_PAYABLE_STATUS_LABELS } from "@/lib/data/finance-copy";
+} from "@/lib/data/finance/finance";
+import { SUPPLIER_PAYABLE_STATUS_LABELS } from "@/lib/data/finance/finance-copy";
 
 import { useFinance } from "../../finance-store";
 import { formatDate, formatExactCurrency } from "../../utils";

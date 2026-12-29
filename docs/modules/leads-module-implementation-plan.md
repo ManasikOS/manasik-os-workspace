@@ -21,7 +21,7 @@ Product rule the whole plan enforces:
 | Route | `app/(main)/leads/page.tsx` | 42 | Server Component, `force-dynamic`, loads **seed** store |
 | Client store | `app/(main)/leads/leads-store.tsx` | 241 | In-browser mutable store, context provider |
 | Row types | `lib/types/leads.ts` | 153 | Well-shaped snake_case row types (no table behind them) |
-| View models | `lib/data/leads.ts` | 711 | Row→view mapping + pure mutators + duplicate finder |
+| View models | `lib/data/leads/leads.ts` | 711 | Row→view mapping + pure mutators + duplicate finder |
 | Seed | `lib/data/leads-seed.ts` | 655 | Hardcoded staff, packages, leads, activity |
 | UI types | `app/(main)/leads/types.ts` | 122 | Saved views, filters, KPI shape, add-lead form shape |
 | Utils | `app/(main)/leads/utils.ts` | 622 | Labels, tones, formatters, sorting, filtering, KPIs |
@@ -34,11 +34,11 @@ Product rule the whole plan enforces:
 
 ### 1.2 What is already good and must be kept
 
-- **Row-vs-view-model separation.** `lib/types/leads.ts` (rows) → `lib/data/leads.ts` (view models).
+- **Row-vs-view-model separation.** `lib/types/leads.ts` (rows) → `lib/data/leads/leads.ts` (view models).
   No component reaches past `app/(main)/leads/types.ts`. This is the right shape; the DB swap
   should not touch it.
 - **Derived, not stored, follow-up status.** `followUpStatusFor()` computes `OVERDUE / TODAY /
-  UPCOMING` from `next_follow_up_at` against a clock (`lib/data/leads.ts:127`). A stored status
+  UPCOMING` from `next_follow_up_at` against a clock (`lib/data/leads/leads.ts:127`). A stored status
   would go stale. Keep this — it means "overdue" needs **no** cron job, only the *notification* does.
 - **Colombo-calendar day maths** (`colomboDayDiff`, `colomboDayKey`) so server render and hydration
   agree. Keep.
@@ -55,7 +55,7 @@ Product rule the whole plan enforces:
 ### 2.1 Architecture
 
 **F1 — Leads is the only module with no database.** Packages and Departure Groups both run on
-Supabase (`lib/data/packages-repository.ts:125`, `lib/data/departure-groups.ts:176`). Leads runs on
+Supabase (`lib/data/packages/packages-repository.ts:125`, `lib/data/departure-groups/departure-groups.ts:176`). Leads runs on
 `createLeadStore()` from a seed file, mutated **in the browser**. Every lead created is lost on
 refresh, invisible to other staff, and impossible to report on. This is the single blocking defect —
 nothing else in the spec (automation, analytics, conversion, AI) can exist without it.
@@ -136,8 +136,8 @@ supabase/migrations/
 lib/types/leads.ts                   -- row types (extend, don't rewrite)
 lib/access/leads-access.ts           -- LeadCapabilities + capabilitiesForLeads(role)
 lib/validations/leads.ts             -- zod schemas + toLeadFieldErrors()
-lib/data/leads.ts                    -- pure mutators + row→view mapping (KEEP AS IS)
-lib/data/leads-repository.ts         -- Supabase load/persist, the only file that talks SQL
+lib/data/leads/leads.ts                    -- pure mutators + row→view mapping (KEEP AS IS)
+lib/data/leads/leads-repository.ts         -- Supabase load/persist, the only file that talks SQL
 lib/data/leads-quotes.ts             -- quote build + pricing from package/group snapshots
 lib/data/leads-conversion.ts         -- lead → booking, delegating to departure-groups-bookings
 lib/data/leads-analytics.ts          -- source/conversion aggregates
@@ -279,7 +279,7 @@ Follows the spec's own build order. Each phase is independently shippable.
 
 ### Phase 0 — Foundation (prerequisite for everything)
 1. Migration from §3.1, plus a `lead_sources` seed row per current `LeadSource` enum value.
-2. `lib/data/leads-repository.ts` — `loadLeadStore()` / `persistLeadStore()` against Supabase,
+2. `lib/data/leads/leads-repository.ts` — `loadLeadStore()` / `persistLeadStore()` against Supabase,
    same before/after diff-persist pattern as `departure-groups.ts:317-335`.
 3. `lib/access/leads-access.ts`, `lib/validations/leads.ts`.
 4. `app/(main)/leads/actions.ts` — one Server Action per existing mutator, each: resolve role →
@@ -349,7 +349,7 @@ Follows the spec's own build order. Each phase is independently shippable.
 - Panel appears **only** when `selected_departure_group_id is not null` or stage ≥ `DEPOSIT_PENDING`.
 - `lib/data/leads-conversion.ts` runs the spec's 10 steps in **one transaction**, delegating seat
   work to the existing, already-tested `createGroupBookingInStore()`
-  (`lib/data/departure-groups-bookings.ts:115`) rather than reimplementing hold logic:
+  (`lib/data/departure-groups/departure-groups-bookings.ts:115`) rather than reimplementing hold logic:
   create booking → link package + group → create N pilgrim placeholders → hold seats →
   copy document requirements → copy payment milestones → update capacity → `stage = BOOKED` →
   write `BOOKING_CREATED` on both timelines → store `booking_id` on the lead.

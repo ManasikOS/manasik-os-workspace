@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { runWindowReminderSweepForAgency } from "@/lib/inbox/window-sweep";
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const BUDGET_MS = 50_000; // stays under the 55 s pg_net timeout
 

@@ -11,7 +11,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { WhatsAppBillingBudgetRow, WhatsAppVolumeTierRow } from "@/lib/types/whatsapp";
-import type { BillingSummary } from "@/lib/data/whatsapp-billing-view";
+import type { BillingSummary } from "@/lib/data/whatsapp/whatsapp-billing-view";
 
 import { saveBillingBudget } from "./actions";
 

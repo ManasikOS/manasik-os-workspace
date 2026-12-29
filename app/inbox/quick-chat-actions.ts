@@ -6,11 +6,11 @@ import { z } from "zod";
 
 import type { InboxTemplate } from "@/app/inbox/types";
 import { countryForWaId, waIdToMobile } from "@/lib/agent/whatsapp/phone";
-import { findLatestTemplateRates } from "@/lib/data/whatsapp-billing-repository";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { findLatestTemplateRates } from "@/lib/data/whatsapp/whatsapp-billing-repository";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { loadProtectionContext } from "@/lib/data/inbox-risk-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { loadProtectionContext } from "@/lib/data/inbox/inbox-risk-repository";
 import { quickChatSendMode, type QuickChatSendMode } from "@/lib/inbox/quick-chat/access";
 import { processDueInboxOutbox } from "@/lib/inbox/outbox/drain";
 import { decideReplyOnOwnedConversation, type OwnedConversationFacts } from "@/lib/inbox/ownership-guard";
@@ -25,7 +25,7 @@ import {
 } from "@/lib/inbox/quick-chat/resolve-target";
 import { toQuickChatThread, type QuickChatMessage, type QuickChatMessageSource } from "@/lib/inbox/quick-chat/thread";
 import { checkStartChatConsent } from "@/lib/inbox/start-chat-consent";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Read-only actions behind the Quick Chat popup. Sending goes through the Inbox's own `sendStaffMessage`; these two only let the popup

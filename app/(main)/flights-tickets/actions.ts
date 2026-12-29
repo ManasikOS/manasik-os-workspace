@@ -4,14 +4,15 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 import { capabilitiesFor } from "@/lib/access/departure-groups-access";
+import { attempt } from "@/lib/data/operations/attempt";
 import {
   assignPassengerToFlight,
   removePassengerFromFlight,
   updateFlightBaggageRules,
-} from "@/lib/data/flights-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/operations/flights-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;
@@ -39,7 +40,8 @@ export async function assignPassengerToFlightAction(flightId: string, departureG
   if (!ok) return { ok: false, error: "Your role cannot edit this flight's manifest." };
 
   const supabase = await db();
-  await assignPassengerToFlight(supabase, flightId, departureGroupPilgrimId, name ?? "Staff");
+  const result = await attempt("Could not add the passenger. Please try again.", () => assignPassengerToFlight(supabase, flightId, departureGroupPilgrimId, name ?? "Staff"));
+  if (!result.ok) return result;
   revalidateFlight(flightId);
   return { ok: true };
 }
@@ -49,7 +51,8 @@ export async function removePassengerFromFlightAction(flightId: string, departur
   if (!ok) return { ok: false, error: "Your role cannot edit this flight's manifest." };
 
   const supabase = await db();
-  await removePassengerFromFlight(supabase, flightId, departureGroupPilgrimId);
+  const result = await attempt("Could not remove the passenger. Please try again.", () => removePassengerFromFlight(supabase, flightId, departureGroupPilgrimId));
+  if (!result.ok) return result;
   revalidateFlight(flightId);
   return { ok: true };
 }
@@ -62,7 +65,8 @@ export async function updateFlightBaggageRulesAction(
   if (!ok) return { ok: false, error: "Your role cannot edit baggage rules." };
 
   const supabase = await db();
-  await updateFlightBaggageRules(supabase, flightId, input);
+  const result = await attempt("Could not save the baggage rules. Please try again.", () => updateFlightBaggageRules(supabase, flightId, input));
+  if (!result.ok) return result;
   revalidateFlight(flightId);
   return { ok: true };
 }

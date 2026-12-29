@@ -2,7 +2,7 @@ import { FileCheck2 } from "lucide-react";
 
 import { InputGroupInput } from "@/components/ui/input-group";
 import InputFormCard from "@/components/ui/input-form-card";
-import { PASSPORT_PHOTO_REQUIREMENT_OPTIONS } from "@/lib/data/settings-copy";
+import { PASSPORT_PHOTO_REQUIREMENT_OPTIONS } from "@/lib/data/settings/settings-copy";
 
 import { Field } from "../components/field";
 import { SelectDropdown } from "../components/select-dropdown";

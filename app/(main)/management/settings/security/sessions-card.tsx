@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { ROLE_LABELS, type StaffRole } from "@/lib/access/departure-groups-access";
-import type { StaffSessionRow } from "@/lib/data/settings-repository";
+import type { StaffSessionRow } from "@/lib/data/settings/settings-repository";
 
 import { revokeSessionsAction } from "../../team/actions";
 import { SectionShell } from "../components/section-shell";

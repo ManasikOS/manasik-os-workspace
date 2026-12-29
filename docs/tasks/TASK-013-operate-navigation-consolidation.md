@@ -124,7 +124,7 @@ adding another sidebar entry for a sub-view.
 
 ### Slice 3 — Simplify the sidebar and retire duplicate surfaces
 
-1. In `components/app-sidebar.tsx`, rename **Readiness Center** to
+1. In `components/app-shell/app-sidebar.tsx`, rename **Readiness Center** to
    **Operations**, rename **Visas** to **Visa Operations**, and remove Flights
    & Tickets, Hotels & Rooming, Transport & Movements, and Support & Incidents.
 2. Replace retired page implementations with server redirects after Slice 2
@@ -176,7 +176,7 @@ authorization check.
 
 ## UI surfaces
 
-- `components/app-sidebar.tsx`
+- `components/app-shell/app-sidebar.tsx`
 - `app/(main)/operations/**`, including URL-state handling, Support Cases, and
   the Accommodation & Rooming rooming-board view
 - Legacy route pages under `flights-tickets`, `hotels-rooming`,

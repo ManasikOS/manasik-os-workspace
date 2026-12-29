@@ -21,8 +21,8 @@ import {
   isAgencyAssistantEnabled,
   resolveConnectionByAccountId,
   type ChannelConnectionRecord,
-} from "@/lib/data/channel-connection-repository";
-import { resolveAgencyForPhoneNumberId } from "@/lib/data/whatsapp-repository";
+} from "@/lib/data/whatsapp/channel-connection-repository";
+import { resolveAgencyForPhoneNumberId } from "@/lib/data/whatsapp/whatsapp-repository";
 import type { Db } from "@/lib/ai/db";
 import type { WhatsAppWebhookPayload } from "@/lib/types/whatsapp";
 import { ingestWhatsAppInboundMessages, storableInboundMessageIds } from "@/lib/whatsapp/inbound-ingest";

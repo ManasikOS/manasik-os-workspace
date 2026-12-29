@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 
-import { VISA_TYPE_CATALOGUE, batchDeadlineDefault, defaultVisaTypeFor } from "@/lib/data/visa-copy";
+import { VISA_TYPE_CATALOGUE, batchDeadlineDefault, defaultVisaTypeFor } from "@/lib/data/visa/visa-copy";
 
 import { createBatchAction } from "../actions";
 import type { VisaListItem } from "../types";

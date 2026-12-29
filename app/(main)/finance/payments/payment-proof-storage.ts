@@ -3,9 +3,9 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Signed access to the private `payment-proofs` bucket.

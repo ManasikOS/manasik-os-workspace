@@ -5,7 +5,7 @@
  *
  * A metric is only MEASURABLE when stored facts support it exactly. The rest are declared BLOCKED with the reason, so a
  * dashboard shows "not measurable yet" instead of a number that looks real. Zero denominators give `NO_DATA`, never 0.
- * Pure: the repository (`lib/data/inbox-commercial-repository.ts`) reads the agency-scoped rows and this computes.
+ * Pure: the repository (`lib/data/inbox/inbox-commercial-repository.ts`) reads the agency-scoped rows and this computes.
  */
 
 import { capabilitiesForFinance } from "@/lib/access/finance-access";

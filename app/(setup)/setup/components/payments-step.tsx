@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import type { ApprovedPaymentAccount } from "@/lib/data/agency-payment-accounts-repository";
+import type { ApprovedPaymentAccount } from "@/lib/data/finance/agency-payment-accounts-repository";
 
 import { addSetupPaymentAccountAction } from "../actions";
 

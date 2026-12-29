@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { isStepValid, stepFieldErrors } from "../../create-package/schemas";
+import { crossFieldIssues, isStepValid, stepFieldErrors } from "../../create-package/schemas";
 import type { PackageFormData } from "../../create-package/types";
 import { canOpenPackageEditorStep } from "./decide-package-save-route";
 import { PACKAGE_EDITOR_STEPS, preloadPackageEditorStep } from "./package-editor-steps";
@@ -78,7 +78,16 @@ export function usePackageEditorStepper(formData: PackageFormData) {
 
   // The footer always names the first problem; the step itself only shows them once it has been left.
   const currentStepErrors = useMemo(() => stepFieldErrors(activeStep + 1, formData), [activeStep, formData]);
-  const firstStepErrorMessage = currentStepErrors ? Object.values(currentStepErrors).flat()[0] : undefined;
+  // The review step has no fields of its own: what can still stop it is a rule comparing two earlier steps.
+  const firstStepErrorMessage = useMemo(
+    () =>
+      activeStep === PACKAGE_EDITOR_STEPS.length - 1
+        ? crossFieldIssues(formData)[0]
+        : currentStepErrors
+          ? Object.values(currentStepErrors).flat()[0]
+          : undefined,
+    [activeStep, currentStepErrors, formData],
+  );
   const inlineFieldErrors = leftSteps.has(activeStep) || triedSteps.has(activeStep) ? currentStepErrors : null;
 
   // The first earlier step that is incomplete, by its 1-based number. The review step uses it to say where to go.

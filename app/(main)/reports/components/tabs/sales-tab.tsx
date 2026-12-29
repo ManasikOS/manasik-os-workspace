@@ -18,7 +18,7 @@ import {
   buildLeadSourcePerformance,
   buildLostLeadAnalysis,
   buildSalesTeamPerformance,
-} from "@/lib/data/reports-sales";
+} from "@/lib/data/reports/reports-sales";
 
 import { useReports } from "../../reports-store";
 import { formatCurrency, formatPercent } from "../../utils";

@@ -4,8 +4,9 @@
  */
 
 import type { Tone } from "@/lib/ui/tone";
-import { DOCUMENT_TYPE_LABELS, documentTypeLabel } from "@/lib/data/documents-copy";
-import { statusToneFor } from "@/lib/data/documents";
+import { DOCUMENT_TYPE_LABELS, documentTypeLabel } from "@/lib/data/documents/documents-copy";
+import { statusToneFor } from "@/lib/data/documents/documents";
+import { dialDigits } from "@/lib/data/leads/leads";
 
 import {
   ALL,
@@ -78,7 +79,7 @@ export function daysRemainingLabel(days: number): string {
 }
 
 export function whatsappLink(phone: string, message?: string): string {
-  const digits = phone.replace(/[^\d]/g, "");
+  const digits = dialDigits(phone);
   const text = message ? `?text=${encodeURIComponent(message)}` : "";
   return `https://wa.me/${digits}${text}`;
 }

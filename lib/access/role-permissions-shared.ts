@@ -1,6 +1,6 @@
 /**
  * Constants and types shared between the server-only
- * `lib/data/role-permissions-repository.ts` and client components (the
+ * `lib/data/settings/role-permissions-repository.ts` and client components (the
  * Roles & Permissions editor). Deliberately has NO `import "server-only"` —
  * that guard is exactly what broke importing `BASE_ROLES` from a Client
  * Component: any real (non-type) import from a server-only-guarded module

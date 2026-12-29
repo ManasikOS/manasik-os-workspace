@@ -91,7 +91,7 @@ conversations without re-uploading it from disk each time.
 
 ## Server actions
 
-- `app/vault/actions.ts` (new): `listVaultDocumentsAction`,
+- `app/(main)/documents/vault-actions.ts` (new): `listVaultDocumentsAction`,
   `requestVaultUploadUrlAction` (signed upload URL, browser → bucket
   directly), `confirmVaultUploadAction` (re-verifies the uploaded bytes
   before inserting a row — never trusts the browser's claim),
@@ -107,7 +107,7 @@ conversations without re-uploading it from disk each time.
   free.
 - `app/(main)/departure-groups/[groupId]/brochure-actions.ts`: updated to
   insert into `vault_documents` (category "Brochure") via
-  `lib/data/vault-repository.ts` instead of the retired
+  `lib/data/documents/vault-repository.ts` instead of the retired
   `content-repository.ts`.
 
 ## Test plan
@@ -117,7 +117,7 @@ conversations without re-uploading it from disk each time.
   title-cases a custom one) plus schema boundary tests.
 - `lib/access/vault-access.test.ts`: the broadened role set matches
   `vault_documents`' RLS write policy exactly, role by role.
-- `app/vault/actions.test.ts`: capability gates on every write action,
+- `app/(main)/documents/vault-actions.test.ts`: capability gates on every write action,
   read actions open to every role, upload-verification failure blocks the
   insert.
 - `app/inbox/vault-actions.test.ts`: rewritten for

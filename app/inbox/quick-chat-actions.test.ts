@@ -10,7 +10,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({}) }));
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "user-1" }) }));
 
 let role = "OPERATIONS";
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role, agencyId: "agency-1", staffId: "staff-1", name: "Amina" }),
 }));
 
@@ -24,7 +24,7 @@ vi.mock("@/lib/inbox/outbox/drain", () => ({ processDueInboxOutbox: async () => 
 
 let openReviews: unknown[] = [];
 let protectionUnreadable = false;
-vi.mock("@/lib/data/inbox-risk-repository", () => ({
+vi.mock("@/lib/data/inbox/inbox-risk-repository", () => ({
   loadProtectionContext: async () => {
     if (protectionUnreadable) throw new Error("unreadable");
     return { openReviews, approvedAccountDigits: [] };
@@ -34,7 +34,7 @@ vi.mock("@/lib/data/inbox-risk-repository", () => ({
 const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
 let rpcResult: { data: unknown; error: { message: string } | null } = { data: [{ message_id: "msg-1", outbox_id: "out-1" }], error: null };
 
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcCalls.push({ name, args });
@@ -57,8 +57,8 @@ vi.mock("@/utils/supabase/server", () => ({
   }),
 }));
 
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({}) }));
-vi.mock("@/lib/data/whatsapp-billing-repository", () => ({
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/data/whatsapp/whatsapp-billing-repository", () => ({
   findLatestTemplateRates: async (_db: unknown, _agency: string, _country: unknown, categories: string[]) =>
     Object.fromEntries(categories.filter((category) => category === "UTILITY").map((category) => [category, { amount: 0.004, currency: "USD" }])),
 }));

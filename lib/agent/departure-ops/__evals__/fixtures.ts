@@ -16,9 +16,9 @@
  * full breadth Phase 7 originally called for.
  */
 
-import { newId } from "@/lib/data/departure-groups-ids";
-import { buildReadinessItems, TEMPLATE_LIBRARY } from "@/lib/data/departure-groups-copy";
-import { emptyStore } from "@/lib/data/departure-groups-repository";
+import { newId } from "@/lib/data/departure-groups/departure-groups-ids";
+import { buildReadinessItems, TEMPLATE_LIBRARY } from "@/lib/data/departure-groups/departure-groups-copy";
+import { emptyStore } from "@/lib/data/departure-groups/departure-groups-repository";
 import type {
   DepartureGroupAccommodationRow,
   DepartureGroupBookingRow,

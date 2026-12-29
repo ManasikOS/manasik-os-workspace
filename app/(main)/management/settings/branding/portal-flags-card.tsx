@@ -4,13 +4,13 @@ import InputFormCard from "@/components/ui/input-form-card";
 import {
   PORTAL_FLAG_LABELS,
   PORTAL_FORBIDDEN_FIELDS,
-} from "@/lib/data/settings-copy";
+} from "@/lib/data/settings/settings-copy";
 import type { PortalFlags } from "@/lib/types/settings";
 
 import { SettingToggleRow } from "../components/setting-toggle-row";
 import { UnavailableNote } from "../components/unavailable-note";
 import { Card } from "@/components/ui/card";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 export function PortalFlagsCard({
   flags,

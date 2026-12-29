@@ -8,7 +8,7 @@ import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import {
   buildReadinessMatrixRows,
   readinessStatusTone,
-} from "@/lib/data/operations";
+} from "@/lib/data/operations/operations";
 import { percentTone, TONE_TEXT } from "@/lib/ui/tone";
 
 import { useOperations } from "../../operations-store";

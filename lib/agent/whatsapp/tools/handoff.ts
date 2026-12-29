@@ -12,8 +12,8 @@
 import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 
 import type { AgentContext } from "@/lib/agent/whatsapp/context";
-import { resolveHandoffOwner } from "@/lib/data/inbox-routing-repository";
-import { setConversationState } from "@/lib/data/whatsapp-repository";
+import { resolveHandoffOwner } from "@/lib/data/inbox/inbox-routing-repository";
+import { setConversationState } from "@/lib/data/whatsapp/whatsapp-repository";
 
 /**
  * The owner of a handed-off conversation. An agency that turned Inbox routing on (MI3.5) gets the four-step chain, which

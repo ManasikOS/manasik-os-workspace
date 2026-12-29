@@ -13,7 +13,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { pollAgencyMailbox } from "@/lib/channels/email/imap-poll";
 import { forEachAgencyWithinBudget } from "@/lib/inbox/cron-agency-run";
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Stays inside Vercel's function limit even when several mailboxes are slow to answer. */
 const POLL_BUDGET_MS = 45_000;

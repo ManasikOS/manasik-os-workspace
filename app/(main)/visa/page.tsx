@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForVisa } from "@/lib/access/visa-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { toVisaListItems } from "@/lib/data/visa";
-import { loadVisaQueue } from "@/lib/data/visa-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { toVisaListItems } from "@/lib/data/visa/visa";
+import { loadVisaQueue } from "@/lib/data/visa/visa-repository";
+import { createClient } from "@/lib/supabase/server";
 import { withTiming } from "@/lib/timing";
 
 import VisaList from "./components/visa-list";

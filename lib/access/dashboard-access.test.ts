@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { STAFF_ROLES } from "@/lib/access/departure-groups-access";
-import { DASHBOARD_LAYOUTS, DASHBOARD_PANEL_IDS, type DashboardPanelId } from "@/lib/data/dashboard-layout";
+import { DASHBOARD_LAYOUTS, DASHBOARD_PANEL_IDS, type DashboardPanelId } from "@/lib/data/dashboard/dashboard-layout";
 
 import { BLOCK_GATES, baseDashboardCapabilities, visibleBlocks, type DashboardCapabilities } from "./dashboard-access";
 

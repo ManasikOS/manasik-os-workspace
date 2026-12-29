@@ -5,11 +5,11 @@
 
 import { z } from "zod";
 
-import { mutate } from "@/lib/data/departure-groups";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
 import {
   markTransportConfirmedInStore,
   setTransportReferenceInStore,
-} from "@/lib/data/departure-groups-transport";
+} from "@/lib/data/departure-groups/departure-groups-transport";
 import type { LegacyProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 
 /* ── TRANSPORT_MARK_CONFIRMED ─────────────────────────────────────────────── */

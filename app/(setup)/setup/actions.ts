@@ -11,12 +11,13 @@ import { inviteTeamMemberAction } from "@/app/(main)/management/team/actions";
 import { requireUser } from "@/lib/dal";
 import { mergeBasicsIntoOrganisationSettings } from "@/lib/setup/locale-detection";
 import { loadBasicsStepData, loadPrimaryBranchId, loadSeatCapacity } from "@/lib/setup/setup-essentials-data";
+import { SEATS_FULL_MESSAGE } from "@/lib/setup/seat-capacity";
 import { loadSetupProgress, readStoredSetupSteps } from "@/lib/setup/setup-progress";
 import { requireSetupAdmin } from "@/lib/setup/setup-guard";
 import { recordOnboardingEvent } from "@/lib/setup/setup-events-server";
 import { withSetupStepSkipped } from "@/lib/setup/setup-steps";
 import { agencyBasicsSchema, setupPasswordSchema, setupStepSkipSchema, setupTeamInviteSchema } from "@/lib/validations/setup";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * "Do this later". Records the skip (never a warning, never a confirmation),
@@ -148,7 +149,7 @@ export async function inviteSetupTeamMemberAction(input: unknown): Promise<Setup
 
   const capacity = await loadSeatCapacity();
   if (capacity.atLimit) {
-    return { ok: false, error: "All of your plan's team seats are in use. Upgrade your plan or remove someone to invite more people." };
+    return { ok: false, error: SEATS_FULL_MESSAGE };
   }
 
   const branchId = await loadPrimaryBranchId();

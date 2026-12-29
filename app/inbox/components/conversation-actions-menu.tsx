@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { InboxCapabilities } from "@/lib/access/inbox-access";
+import { settleAction } from "@/lib/inbox/settle-action";
 
 import { closeConversation, deleteConversationAction, releaseToAi, takeControl } from "../actions";
 import type { InboxConversation } from "../types";
@@ -61,7 +62,7 @@ export default function ConversationActionsMenu({
     done: { title: string; description?: string },
   ) {
     startTransition(async () => {
-      const result = await action();
+      const result = await settleAction(action);
       if (result.ok) {
         refreshInbox();
         toast.add(done);
@@ -200,7 +201,7 @@ export default function ConversationActionsMenu({
               onClick={() => {
                 setConfirmingDelete(false);
                 startTransition(async () => {
-                  const result = await deleteConversationAction(conversation.id);
+                  const result = await settleAction(() => deleteConversationAction(conversation.id));
                   if (result.ok) {
                     leaveDeletedConversation();
                     toast.add({ title: "Conversation deleted" });

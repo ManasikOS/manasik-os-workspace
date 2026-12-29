@@ -1,4 +1,4 @@
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 import { NewAgencyForm } from "./new-agency-form";
 

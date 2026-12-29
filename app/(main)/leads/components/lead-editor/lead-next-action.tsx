@@ -19,7 +19,7 @@ import React from "react";
 import type { FollowUpType } from "../../types";
 import type { StaffRow } from "@/lib/types/leads";
 import { FOLLOW_UP_TYPE_LABELS } from "../../utils";
-import { DateTimePicker } from "@/components/date-time-picker";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 
 interface LeadNextActionProps {
   /** Who a follow-up task can be given to. */

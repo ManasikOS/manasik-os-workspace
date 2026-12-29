@@ -199,7 +199,7 @@ currency-separated display.
 
 **Verification:**
 
-- [ ] Focused tests pass: `npm run test -- lib/data/finance.test.ts`.
+- [ ] Focused tests pass: `npm run test -- lib/data/finance/finance.test.ts`.
 - [ ] Typecheck passes: `npm run typecheck`.
 - [ ] Manual check: test CEO/Finance visibility and Operations denial.
 
@@ -230,7 +230,7 @@ the canonical URL contract once all corresponding local views work.
   behaviour and no redirect loop.
 
 **Dependencies:** Tasks 2-4.
-**Files likely touched:** `components/app-sidebar.tsx`, Finance wrapper
+**Files likely touched:** `components/app-shell/app-sidebar.tsx`, Finance wrapper
 `page.tsx` files (split across small commits), and Finance deep-link call
 sites.
 **Estimated scope:** M, split by wrapper family if more than five files change.
@@ -290,7 +290,7 @@ currency-separated exception projection. Prefer repository queries or a
 - [ ] Manual check: verify Finance/CEO data and Operations/Marketing redaction.
 
 **Dependencies:** Task 6.
-**Files likely touched:** `lib/data/finance-repository.ts`,
+**Files likely touched:** `lib/data/finance/finance-repository.ts`,
 `app/(main)/finance/payments/load-finance-snapshot.ts`, Finance types, and
 possibly one migration if a view is justified.
 **Estimated scope:** M.
@@ -367,7 +367,7 @@ insufficient-data state rather than an invented cash-gap or margin result.
 
 **Dependencies:** Tasks 7-8.
 **Files likely touched:** new `lib/finance/departure-financial-safety.ts`,
-new test, `lib/data/profitability-repository.ts`, and Finance snapshot types.
+new test, `lib/data/finance/profitability-repository.ts`, and Finance snapshot types.
 **Estimated scope:** M.
 
 ## Task 11: Surface the departure financial-safety view

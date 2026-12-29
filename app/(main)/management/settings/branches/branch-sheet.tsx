@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
-import { CURRENCY_OPTIONS } from "@/lib/data/settings-copy";
+import { CURRENCY_OPTIONS } from "@/lib/data/settings/settings-copy";
 import type { BranchDirectoryRow } from "@/lib/types/settings";
 
 import { saveBranchAction } from "../actions";

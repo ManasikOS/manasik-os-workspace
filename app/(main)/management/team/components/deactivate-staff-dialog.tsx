@@ -53,7 +53,7 @@ export default function DeactivateStaffDialog({ member, onClose }: DeactivateSta
       setError(result.error ?? "Could not deactivate this account.");
       return;
     }
-    toast.add({ title: "Access deactivated", description: `${member.fullName} can no longer sign in.` });
+    toast.add({ title: "Access deactivated", description: result.warning ?? `${member.fullName} can no longer sign in.` });
     onClose();
   };
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 import type { OperatorSetupSources } from "./operator-setup-progress";
 import { summariseOnboardingFunnel, type OnboardingEventRow, type OnboardingFunnelSummary } from "./setup-events";

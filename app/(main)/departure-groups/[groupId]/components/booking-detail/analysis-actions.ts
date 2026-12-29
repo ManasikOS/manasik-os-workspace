@@ -9,14 +9,14 @@ import {
   getCurrentDepartureCapabilities,
   getCurrentStaffRole,
   getDepartureGroupDetail,
-} from "@/lib/data/departure-groups";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
+} from "@/lib/data/departure-groups/departure-groups";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
 import { detectBookingInconsistencies, type BookingInconsistency } from "@/lib/bookings/inconsistencies";
 import { identifyBookingBlockers } from "@/lib/bookings/blockers";
 import { explainBookingAnalysis } from "@/lib/ai/surfaces/bookings/workflows";
 import { consumeInboxRateLimit } from "@/lib/inbox/rate-limit/limiter";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 import { resolveGroupIdForBooking } from "./load-booking-detail";
 

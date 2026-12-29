@@ -37,7 +37,7 @@ and lands on `/login?mode=reset`; that renders `reset-password-dialog.tsx`,
 which calls `updatePasswordAction` and continues to the dashboard.
 
 **Team invitation** — an Admin invites someone from `/management/team`
-(`inviteStaff()` in `lib/data/team-repository.ts`, via
+(`inviteStaff()` in `lib/data/team/team-repository.ts`, via
 `admin.auth.admin.inviteUserByEmail()`). The emailed link, like every other
 Supabase auth email in this app, lands on `/auth/confirm`; the person clicks
 **Confirm and continue** there, which verifies the invite, creates a session,

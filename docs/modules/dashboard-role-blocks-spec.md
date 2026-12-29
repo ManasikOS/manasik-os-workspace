@@ -1,6 +1,6 @@
 # Spec: Dashboard — role-driven block system (v2)
 
-Status: **IN PROGRESS** - Phases 1-2 built (see `tasks/dashboard-todo.md`); §12 lists where the build departed from this text.
+Status: **IN PROGRESS** - Phases 1-2 built (see `docs/plans/dashboard-todo.md`); §12 lists where the build departed from this text.
 Supersedes the *status* of [dashboard-module-implementation-plan.md](dashboard-module-implementation-plan.md)
 (that doc says "nothing implemented"; Phases 0–4 largely are — see §1). Its principles
 (assembler-not-deriver, every tile is a door, no fabricated numbers) stay in force and are not repeated.
@@ -10,7 +10,7 @@ Supersedes the *status* of [dashboard-module-implementation-plan.md](dashboard-m
 ## 0. Assumptions I'm making — correct me now
 
 1. **The dashboard already exists** (`app/(main)/dashboard`, 20 components, layout registry, role-gated repository). This spec is therefore *a v2 that closes the gaps against the rest of the system*, not a greenfield build.
-2. The unit of decision is **"which blocks, in what order, for whom"**, expressed as data in `lib/data/dashboard-layout.ts` — not a second access system.
+2. The unit of decision is **"which blocks, in what order, for whom"**, expressed as data in `lib/data/dashboard/dashboard-layout.ts` — not a second access system.
 3. Block *visibility* is decided by **capabilities (incl. custom-role overrides)**, never by role name. Role only picks the *preset order* and KPI set.
 4. Seven built-in roles (`ADMIN, CEO, FINANCE, MARKETING, OPERATIONS, VISA, GUIDE`) plus **custom roles** that inherit a base role and carry `role_permissions` overrides.
 5. No new migration unless a block below says otherwise; no new dependency.
@@ -114,7 +114,7 @@ Visibility still requires the **gate** in §3; the matrix is the *preset*, not p
 
 | id | Shows (top ≤6 rows, verb + destination) | Gate | Source (existing — confirm in plan) | Dest. |
 |---|---|---|---|---|
-| **visa-queue** | Applications by stage (not submitted / submitted / awaiting embassy / approved / rejected), soonest departure first; "Submit 12 →" | `visa.viewModule` | `loadVisaQueue` + `toVisaListItems` (`lib/data/visa*.ts`) | `/visa?status=` |
+| **visa-queue** | Applications by stage (not submitted / submitted / awaiting embassy / approved / rejected), soonest departure first; "Submit 12 →" | `visa.viewModule` | `loadVisaQueue` + `toVisaListItems` (`lib/data/visa/visa*.ts`) | `/visa?status=` |
 | **document-review** | Docs awaiting review, rejected, passports expiring <6 mo before departure | `documents.viewModule` | `loadDocumentQueue` (`documents-repository.ts`) | `/documents?status=` |
 | **supplier-payables** | Supplier payments due ≤14d, unconfirmed commitments on groups ≤30d | `suppliers.viewPayments` (CEO: `viewModule`, totals only) | `suppliers-repository` commitments | `/suppliers`, `/finance/payables` |
 | **quotes-pending** | Quotes sent & unanswered, expiring ≤3d, drafts unsent | `leads.viewQuotes` | quotes loaders (`quote-transitions`) | `/quotes?status=` |
@@ -178,9 +178,9 @@ npm run build           # next build
 ```text
 app/(main)/dashboard/page.tsx            registry-driven renderer (Server Component)
 app/(main)/dashboard/components/         one file per block
-lib/data/dashboard-layout.ts             role → ordered block ids (pure, client-safe)
-lib/data/dashboard-repository.ts         server-only assembler, capability-gated
-lib/data/dashboard.ts                    pure derivations (ranking, status line, KPI selection)
+lib/data/dashboard/dashboard-layout.ts             role → ordered block ids (pure, client-safe)
+lib/data/dashboard/dashboard-repository.ts         server-only assembler, capability-gated
+lib/data/dashboard/dashboard.ts                    pure derivations (ranking, status line, KPI selection)
 lib/access/dashboard-access.ts           NEW: capability bundle + per-block gate table
 lib/types/dashboard.ts                   view models
 lib/data/dashboard-*.test.ts             co-located unit tests
@@ -213,9 +213,9 @@ Conventions: server-only repositories; `nowIso` injected (one clock); `null` = a
 
 | Level | Where | What |
 |---|---|---|
-| Unit | `lib/data/dashboard-layout.test.ts` | every role resolves a non-empty preset; no preset > 8 blocks; ids unique; GUIDE preset contains no finance/leads/team blocks |
+| Unit | `lib/data/dashboard/dashboard-layout.test.ts` | every role resolves a non-empty preset; no preset > 8 blocks; ids unique; GUIDE preset contains no finance/leads/team blocks |
 | Unit | `lib/access/dashboard-access.test.ts` | gate table is **total** over `DashboardPanelId`; custom-role override removing `finance.viewLedger` removes `collections`, `revenue-trend`, finance KPIs (G1 regression) |
-| Unit | `lib/data/dashboard.test.ts` | KPI selection cap 6, null-gate fills next tile; ranking: critical@T-5 outranks critical@T-90 |
+| Unit | `lib/data/dashboard/dashboard.test.ts` | KPI selection cap 6, null-gate fills next tile; ranking: critical@T-5 outranks critical@T-90 |
 | Unit | repository | skipped loaders **not called** (assert via mocks); GUIDE totals count assigned groups only |
 | Unit | grep test | no hard-coded data arrays under `app/(main)/dashboard/` (inherited from plan §10.1) |
 | E2E | `e2e/dashboard-roles.spec.ts` | one login per role: expected blocks present, forbidden blocks absent from DOM **and** RSC payload |

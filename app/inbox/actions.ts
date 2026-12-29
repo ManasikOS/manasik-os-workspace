@@ -13,7 +13,7 @@ import { BULK_ACTION_LIMIT, CONVERSATION_CLOSED_EVENT_KIND, SPAM_MARKED_EVENT_KI
 import { parseSavedViewInput, SAVED_VIEW_LIMIT, savedViewsFromRows, type SavedView } from "@/lib/inbox/saved-views";
 import { parsePassportDetails } from "@/lib/inbox/passport-fields";
 import { canBeVisaOfficer, VISA_OFFICER_ROLES } from "@/lib/inbox/visa-officer";
-import { insertVisaEvent, updateVisaFields } from "@/lib/data/visa-repository";
+import { insertVisaEvent, updateVisaFields } from "@/lib/data/visa/visa-repository";
 import { dialableDigits } from "@/lib/inbox/new-chat-lead-match";
 import { assignmentNotification, canTakeInboxConversations, OWNER_CHANGED_EVENT_KIND, ownerChangedEventData, planConversationAssignment } from "@/lib/inbox/assignment";
 import { claimRefusalMessage, claimTemplateSend, attachTemplateConversation, recordTemplateFailed, recordTemplateSent } from "@/lib/inbox/template-send-claims";
@@ -22,22 +22,22 @@ import { decideStartOnExistingConversation, type ExistingConversationForStart } 
 import { openStartedConversation } from "@/lib/inbox/start-conversation-write";
 import { checkStartChatConsent } from "@/lib/inbox/start-chat-consent";
 import { consumeInboxRateLimit } from "@/lib/inbox/rate-limit/limiter";
-import { insertReviewEvent } from "@/lib/data/documents-repository";
+import { insertReviewEvent } from "@/lib/data/documents/documents-repository";
 import { INBOX_ATTACHMENT_BUCKET } from "@/lib/inbox/media/handlers";
 import { claimInboxAttachmentForPromotion, markInboxAttachmentPromoted, releaseInboxAttachmentClaim } from "@/lib/inbox/retention/promote-attachment";
 import { checkPassportFileForPromotion, choosePassportChecklistItem, mayRemoveUnsubmittedCopy, passportDocumentPath, resolvePassportTraveller, type PassportChecklistItem } from "@/lib/inbox/retention/promote-passport-plan";
 import { capabilitiesForOperations } from "@/lib/access/operations-access";
 import { capabilitiesForLeads } from "@/lib/access/leads-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createGroupBooking, submitGroupPilgrimDocument, updateGroupPilgrimRecord } from "@/lib/data/departure-groups";
-import { markLeadBookedInStore, pricePerPerson, selectDepartureGroupInStore, setFollowUpInStore } from "@/lib/data/leads";
-import { changeOneLead, loadLeadStore } from "@/lib/data/leads-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createGroupBooking, submitGroupPilgrimDocument, updateGroupPilgrimRecord } from "@/lib/data/departure-groups/departure-groups";
+import { markLeadBookedInStore, pricePerPerson, selectDepartureGroupInStore, setFollowUpInStore } from "@/lib/data/leads/leads";
+import { changeOneLead, loadLeadStore } from "@/lib/data/leads/leads-repository";
 import type { FollowUpType } from "@/lib/types/leads";
 import { requireUser } from "@/lib/dal";
 import { sendApprovedTemplate } from "@/lib/whatsapp/send-template-message";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isInboxEmailMailboxReady } from "@/lib/inbox/email-mailbox-readiness";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { processDueInboxOutbox } from "@/lib/inbox/outbox/drain";
 import { isInboxWorkerActive } from "@/lib/inbox/worker/mode";
 import { createStaffAttachmentUpload, verifyStagedAttachment } from "@/lib/inbox/attachments/staged-file";
@@ -54,25 +54,25 @@ import { suggestConversationReply } from "@/lib/ai/surfaces/inbox/workflows";
 import { checkConsent } from "@/lib/ai/trust/consent-gate";
 import { waIdToMobile } from "@/lib/agent/whatsapp/phone";
 import { loadCopilotKnowledgeContext } from "@/lib/copilot/sales/knowledge-context";
-import { loadIntelligence } from "@/lib/data/conversation-intelligence-repository";
-import { checkStoredOffer } from "@/lib/data/inbox-offer-repository";
+import { loadIntelligence } from "@/lib/data/inbox/conversation-intelligence-repository";
+import { checkStoredOffer } from "@/lib/data/inbox/inbox-offer-repository";
 import { canQuoteOffer, intentCodeSchema, OFFER_CHECK_MESSAGES, type MatchedOfferSnapshot, type OfferCheckState } from "@/lib/inbox/intelligence/contracts";
 import { composeFollowUp, composeOfferReply } from "@/lib/inbox/intelligence/offer";
-import { confirmIdentityLink, recordIdentityKeptSeparate, rejectIdentityLinks, restoreRejectedIdentityLinks, unlinkIdentityLink } from "@/lib/data/identity-graph-repository";
-import { acknowledgeIntervention, listInterventions, openIntervention, resolveIntervention } from "@/lib/data/conversation-intelligence-repository";
-import { loadProtectionContext } from "@/lib/data/inbox-risk-repository";
+import { confirmIdentityLink, recordIdentityKeptSeparate, rejectIdentityLinks, restoreRejectedIdentityLinks, unlinkIdentityLink } from "@/lib/data/inbox/identity-graph-repository";
+import { acknowledgeIntervention, listInterventions, openIntervention, resolveIntervention } from "@/lib/data/inbox/conversation-intelligence-repository";
+import { loadProtectionContext } from "@/lib/data/inbox/inbox-risk-repository";
 import { canCloseIntervention, closingCapability } from "@/lib/inbox/risk/interventions";
 import { resolveCapability } from "@/lib/agent/kernel/proposals/capabilities";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { checkMentionedStaff, MENTION_UNAVAILABLE_MESSAGE, type MentionCandidate } from "@/lib/inbox/mentions";
 import { evaluateProtection, refusalMessage } from "@/lib/inbox/risk/protection-gate";
 import { outboundGateText } from "@/lib/inbox/risk/outbound-gate-text";
-import { claimComposerPresence, releaseComposerPresence, syncConcurrentComposerSignal } from "@/lib/data/inbox-composer-presence-repository";
+import { claimComposerPresence, releaseComposerPresence, syncConcurrentComposerSignal } from "@/lib/data/inbox/inbox-composer-presence-repository";
 import { inboxHandoffAcknowledgementSchema, inboxInterventionDecisionSchema, inboxIdentityLinkRequestSchema, inboxConversationRequestSchema, inboxOfferMessageRequestSchema, inboxOfferRequestSchema, inboxStaffMessageSchema, inboxStaffCaptionSchema, inboxTemplateMessageSchema, inboxEntityIdSchema, inboxStartChatSchema, inboxComposeEmailSchema, inboxInternalNoteSchema, inboxAssignConversationSchema, inboxBulkUpdateSchema, inboxFollowUpRequestSchema, createSavedReplyInputSchema } from "@/lib/validations/inbox";
 import type { InboxSavedReply } from "@/app/inbox/types";
 import { saveQuoteDraftAction } from "@/app/(main)/leads/copilot-actions";
-import { acknowledgeConversationHandoff, attachHandoffNarration, buildHandoffForConversation, createConversationHandoff, handoffNeedsNarration, loadConversationHandoff, type ConversationHandoffRecord } from "@/lib/data/conversation-handoff-repository";
-import { listActiveStaffIdsByRole, notifyConversationWaiting, notifyWorkflowCreated } from "@/lib/data/staff-notifications";
+import { acknowledgeConversationHandoff, attachHandoffNarration, buildHandoffForConversation, createConversationHandoff, handoffNeedsNarration, loadConversationHandoff, type ConversationHandoffRecord } from "@/lib/data/inbox/conversation-handoff-repository";
+import { listActiveStaffIdsByRole, notifyConversationWaiting, notifyWorkflowCreated } from "@/lib/data/team/staff-notifications";
 import { narrateHandoffExpectations } from "@/lib/ai/surfaces/inbox/handoff-narrate";
 import { stampConversationSource } from "@/lib/inbox/conversions/source-link";
 import { resolveEntitlements } from "@/lib/billing/entitlements";
@@ -87,7 +87,7 @@ import { loadInboxMediaContext } from "@/lib/inbox/media/context";
 import { reviewPassportCandidate } from "@/lib/inbox/media/passport";
 import { translateInboxText } from "@/lib/ai/surfaces/inbox/translation";
 import { canCopyReceiptToFinance, copyReceiptToFinanceSchema } from "@/lib/finance/finance-evidence";
-import { createSupabaseFinanceEvidenceRepository } from "@/lib/data/finance-evidence-repository";
+import { createSupabaseFinanceEvidenceRepository } from "@/lib/data/finance/finance-evidence-repository";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
 
@@ -1044,6 +1044,14 @@ function protectionCheckForOutgoingText(supabase: Awaited<ReturnType<typeof db>>
   };
 }
 
+async function linkStartedConversationToLead(admin: ReturnType<typeof createAdminClient>, input: Parameters<typeof linkConversationToLead>[1]): Promise<void> {
+  try {
+    await linkConversationToLead(admin, input);
+  } catch (cause) {
+    console.error("Could not link the new conversation to a lead:", cause instanceof Error ? cause.message : cause);
+  }
+}
+
 export async function startWhatsAppChat(rawInput: {
   phoneNumber: string;
   contactName?: string;
@@ -1142,18 +1150,6 @@ export async function startWhatsAppChat(rawInput: {
 
   await attachTemplateConversation(admin, { agencyId, key: input.clientIdempotencyKey, conversationId: conversation.id as string });
 
-  // A staff-started chat must enter the same CRM path as an inbound message.
-  // Here we only match an existing lead; creating a new record is an explicit
-  // Inbox action so staff never accidentally create leads while composing.
-  await linkConversationToLead(admin, {
-    agencyId,
-    conversationId: conversation.id as string,
-    provider: "WHATSAPP",
-    externalSubjectId: to,
-    displayName: contactName,
-    normalizedPhone: waIdToMobile(to),
-  });
-
   const content = sent.renderedText;
   // The author is set by the database from the signed-in user; staff cannot insert message rows directly.
   const { error: messageError } = await supabase.rpc("record_staff_template_message", {
@@ -1167,6 +1163,19 @@ export async function startWhatsAppChat(rawInput: {
       template_category: template.category,
       body_parameters: bodyParameters,
     },
+  });
+
+  // A staff-started chat must enter the same CRM path as an inbound message.
+  // Here we only match an existing lead; creating a new record is an explicit
+  // Inbox action so staff never accidentally create leads while composing.
+  // After the billed message is on the thread, and never a reason to report the send as failed.
+  await linkStartedConversationToLead(admin, {
+    agencyId,
+    conversationId: conversation.id as string,
+    provider: "WHATSAPP",
+    externalSubjectId: to,
+    displayName: contactName,
+    normalizedPhone: waIdToMobile(to),
   });
   if (messageError) {
     return { ok: false, error: "The message was sent, but the CRM could not save it. Refresh before retrying." };
@@ -1205,12 +1214,17 @@ export async function startEmailConversation(rawInput: {
   body: string;
   cc?: string[];
   bcc?: string[];
+  /** The browser's key for THIS send attempt: a repeat with the same key never queues the email twice. */
+  clientIdempotencyKey?: string;
 }): Promise<StartChatResult> {
   const user = await requireUser();
   const { role, agencyId, staffId, name } = await getCurrentStaffRole();
   if (!capabilitiesForInbox(role).sendMessage) return { ok: false, error: "Not permitted." };
   if (!agencyId) return { ok: false, error: "No agency resolved for your account." };
-  const parsedInput = inboxComposeEmailSchema.safeParse(rawInput);
+  const { clientIdempotencyKey, ...fields } = rawInput;
+  const parsedKey = z.string().uuid().optional().safeParse(clientIdempotencyKey);
+  if (!parsedKey.success) return { ok: false, error: "Close this window and write the email again." };
+  const parsedInput = inboxComposeEmailSchema.safeParse(fields);
   if (!parsedInput.success) return { ok: false, error: parsedInput.error.issues[0]?.message ?? "Check the recipient, subject and message." };
   const input = parsedInput.data;
   const recipient = input.recipientEmail.trim().toLowerCase();
@@ -1234,14 +1248,13 @@ export async function startEmailConversation(rawInput: {
   // After every cheap refusal, so a refused email never uses a slot; given back below if the email is not queued after all.
   const allowance = await consumeInboxRateLimit(admin, { agencyId, userId: user.id, action: "START_EMAIL_CONVERSATION" });
   if (!allowance.ok) return { ok: false, error: allowance.error };
-  const now = new Date().toISOString();
   const opened = await openStartedConversation(supabase, {
     agencyId,
     channel: "GMAIL",
     externalId: recipient,
     staffId,
     staffName: name,
-    fields: { contact_name: existingChat?.contact_name?.trim() || recipient, connection_id: connection.id, last_outbound_at: now },
+    fields: { contact_name: existingChat?.contact_name?.trim() || recipient, connection_id: connection.id },
     existing: existingChat,
     readExisting: () => findExistingConversationForStart(supabase, agencyId, "GMAIL", recipient),
   });
@@ -1267,18 +1280,7 @@ export async function startEmailConversation(rawInput: {
     });
   }
 
-  // Mirrors startWhatsAppChat: only matches an existing lead. Creating one is a separate, explicit Inbox action.
-  await linkConversationToLead(admin, {
-    agencyId,
-    conversationId: conversation.id as string,
-    provider: "GMAIL",
-    externalSubjectId: recipient,
-    displayName: recipient,
-    normalizedPhone: null,
-    email: recipient,
-  });
-
-  const idempotencyKey = crypto.randomUUID();
+  const idempotencyKey = parsedKey.data ?? crypto.randomUUID();
   const { error } = await supabase.rpc("enqueue_inbox_text_message", {
     p_conversation_id: conversation.id,
     p_body: input.body,
@@ -1290,6 +1292,20 @@ export async function startEmailConversation(rawInput: {
   if (error) {
     await allowance.giveBack();
     return { ok: false, error: "The conversation was created, but the message could not be queued. Open it and try sending again." };
+  }
+
+  // Mirrors startWhatsAppChat: only matches an existing lead. Creating one is a separate, explicit Inbox action.
+  await linkStartedConversationToLead(admin, {
+    agencyId,
+    conversationId: conversation.id as string,
+    provider: "GMAIL",
+    externalSubjectId: recipient,
+    displayName: recipient,
+    normalizedPhone: null,
+    email: recipient,
+  });
+  if (!isInboxWorkerActive()) {
+    after(() => processDueInboxOutbox({ budgetMs: 20_000 }).catch((error) => console.error("Inbox outbox drain failed", error)));
   }
 
   return { ok: true, conversationId: conversation.id as string };

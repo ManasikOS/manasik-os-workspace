@@ -4,10 +4,9 @@
 
 Vitest, `node` environment, pure-logic unit tests only (see
 `vitest.config.mts`'s own header comment). No React Testing Library/jsdom
-yet — component tests aren't set up. Tests live either colocated
-(`lib/csv.test.ts`, `lib/validations/packages.test.ts`) or under
-`tests/<domain>/` for suites large enough to want fixtures
-(`tests/departure-groups/`).
+yet — component tests aren't set up. Tests live next to the file they
+test (`lib/csv.test.ts`, `lib/validations/packages.test.ts`), with any
+fixtures beside them.
 
 Run with:
 
@@ -23,7 +22,7 @@ can be silently wrong and only a test would catch it:
 
 - Race conditions and concurrency (seat-hold release vs. new booking,
   capacity checks under contention — see
-  `tests/departure-groups/reconciliation.test.ts`)
+  `scripts/audits/departure-reconcile.test.ts`)
 - Ambiguous/edge-case identity resolution (e.g. the inbox's
   ambiguous-identity and sold-out cases)
 - Billing/pricing math (itemised billing, invoice totals)
@@ -46,7 +45,7 @@ can be silently wrong and only a test would catch it:
 
 ## Structuring tests
 
-- Use fixtures (`tests/departure-groups/fixtures.ts`) for shared setup
+- Use fixtures (`lib/data/departure-groups/departure-groups-phase-a-fixtures.ts`) for shared setup
   across a suite rather than duplicating object literals in every test.
 - Name test files after the module under test, `.test.ts`/`.test.tsx`
   suffix, colocated with the source when the suite is small, under

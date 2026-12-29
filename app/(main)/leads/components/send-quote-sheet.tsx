@@ -12,7 +12,7 @@ import { toast } from "@/components/ui/toast";
 import { FileText, Loader2, Mail, MessageSquare } from "lucide-react";
 import React, { useState } from "react";
 
-import { pricePerPerson, QUOTE_DEPOSIT_RATE } from "@/lib/data/leads";
+import { dialDigits, pricePerPerson, QUOTE_DEPOSIT_RATE } from "@/lib/data/leads/leads";
 import type { LeadPackageRow } from "@/lib/types/leads";
 import { markQuoteSentAction, sendQuoteAction } from "../actions";
 import { isQuickChatAvailable, openQuickChat } from "@/lib/inbox/quick-chat/open-quick-chat-event";
@@ -115,7 +115,7 @@ Quote ${result.reference}`;
         const reference = result.reference;
         const opened = openQuickChat({
           channel: "WHATSAPP",
-          to: `94${lead.mobileRaw}`,
+          to: dialDigits(lead.mobileRaw),
           contactName: lead.name,
           draft: message,
           onSent: async () => {
@@ -143,8 +143,11 @@ Quote ${result.reference}`;
     }
 
     toast.add({
-      title: `Quote ${result.reference} sent`,
-      description: `${lead.name} · ${formatExactLKR(total)}`,
+      title: via === "WHATSAPP" ? `Quote ${result.reference} sent` : `Quote ${result.reference} recorded as sent`,
+      description:
+        via === "EMAIL"
+          ? `No email was sent. Send it to ${lead.name} from your own mail app.`
+          : `${lead.name} · ${formatExactLKR(total)}`,
     });
     onSent();
   };
@@ -224,7 +227,7 @@ Quote ${result.reference}`;
               ) : (
                 <Mail />
               )}
-              Send by Email{!lead.email ? " (no email on file)" : ""}
+              Record as emailed (send it yourself){!lead.email ? " (no email on file)" : ""}
             </Button>
             <Button
               variant="outline"

@@ -3,10 +3,10 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { loadBookingPack } from "@/lib/agent/kernel/proposals/booking-pack";
 import { explainCollectionRisk } from "@/lib/ai/surfaces/finance/payment-plan-workflows";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export interface ExplainCollectionRiskActionResult {
   ok: boolean;

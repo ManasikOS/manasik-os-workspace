@@ -10,12 +10,12 @@
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
-import { deleteTemplateRow, upsertTemplateRow } from "@/lib/data/whatsapp-billing-repository";
+import { deleteTemplateRow, upsertTemplateRow } from "@/lib/data/whatsapp/whatsapp-billing-repository";
 import { createTemplate, deleteTemplate, listTemplates } from "@/lib/whatsapp/client";
 import { readWhatsAppToken } from "@/lib/whatsapp/vault";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { WhatsAppTemplateCategory, WhatsAppTemplateRow } from "@/lib/types/whatsapp";
 
 export type TemplateActionResult = { ok: true } | { ok: false; error: string };

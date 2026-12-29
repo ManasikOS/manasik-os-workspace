@@ -5,7 +5,7 @@ import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 import { toast } from "@/components/ui/toast";
 import React, { useDeferredValue, useMemo, useState } from "react";
 
-import { PAYMENT_LEDGER_SAVED_VIEWS, type PaymentLedgerSavedView } from "@/lib/data/finance-copy";
+import { PAYMENT_LEDGER_SAVED_VIEWS, type PaymentLedgerSavedView } from "@/lib/data/finance/finance-copy";
 import type { FinancePaymentRow } from "@/lib/types/finance";
 
 import { useFinance } from "../../finance-store";

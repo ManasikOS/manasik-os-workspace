@@ -1,4 +1,4 @@
-import { renderTemplatePreview } from "@/lib/data/settings-copy";
+import { renderTemplatePreview } from "@/lib/data/settings/settings-copy";
 
 /** `[Preview with sample data]` — client-safe, no I/O. See the Settings plan §5.5. */
 export function TemplatePreview({ body }: { body: string }) {

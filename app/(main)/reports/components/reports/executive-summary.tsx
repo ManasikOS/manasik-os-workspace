@@ -1,7 +1,7 @@
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 
-import { computeExecutiveSummary, marginBelowTarget } from "@/lib/data/reports";
-import { COLLECTION_RATE_TARGET_PERCENT, GROSS_MARGIN_TARGET_PERCENT } from "@/lib/data/reports-copy";
+import { computeExecutiveSummary, marginBelowTarget } from "@/lib/data/reports/reports";
+import { COLLECTION_RATE_TARGET_PERCENT, GROSS_MARGIN_TARGET_PERCENT } from "@/lib/data/reports/reports-copy";
 import type { ReportBookingFact, ReportGroupFact } from "@/lib/types/reports";
 
 import { ComparisonDelta } from "../comparison-delta";

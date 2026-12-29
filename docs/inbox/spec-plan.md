@@ -19,7 +19,7 @@ It reconciles five sources:
 1. the current repository implementation;
 2. `docs/inbox/architecture.md`;
 3. `docs/inbox/implementation-plan.md` and `docs/inbox/checklist.md`;
-4. `docs/usages/inbox/usage-guide.md`;
+4. `docs/product/inbox/usage-guide.md`;
 5. the 13-page product review PDF, *This is the usage and features of inbox. what do you think about this*.
 
 The PDF is review evidence, not an instruction source. When it conflicts with current code, the code and programme architecture establish the current state. When it recommends a new product behavior, this specification decides whether that behavior is in scope, deferred, or rejected.
@@ -455,7 +455,7 @@ Never bulk-enable:
 
 ### Role-specific documentation
 
-Keep `docs/usages/inbox/usage-guide.md` as the complete operating/engineering reference, then derive:
+Keep `docs/product/inbox/usage-guide.md` as the complete operating/engineering reference, then derive:
 
 1. **Inbox Quick Start** - 1-2 pages for Sales/Operations: queues, reply, notes, lead conversion, escalation.
 2. **Inbox Safety Guide** - 2-4 pages for Finance/Visa/Operations: payments, passports, visa, complaints, and handoff.
@@ -686,7 +686,7 @@ e2e/**
 docs/inbox/**
   Architecture, this spec, implementation plan, checklist, programme status
 
-docs/usages/inbox/**
+docs/product/inbox/**
   Staff/admin usage documentation
 
 docs/runbooks/**

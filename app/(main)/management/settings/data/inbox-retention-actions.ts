@@ -4,9 +4,9 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { inboxRetentionSettingsSchema } from "@/lib/validations/inbox-retention";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export async function updateInboxRetentionSettingsAction(input: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireUser();

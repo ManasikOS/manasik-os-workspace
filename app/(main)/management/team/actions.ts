@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { capabilitiesForTeam, type TeamCapabilities } from "@/lib/access/team-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   TeamPersistenceError,
   assignGroupToStaff,
@@ -21,8 +21,10 @@ import {
   unassignGroupFromStaff,
   updateStaffProfile,
   type TeamActor,
-} from "@/lib/data/team-repository";
+} from "@/lib/data/team/team-repository";
 import { requireUser } from "@/lib/dal";
+import { SEATS_FULL_MESSAGE } from "@/lib/setup/seat-capacity";
+import { loadSeatCapacity } from "@/lib/setup/setup-essentials-data";
 import {
   assignGroupSchema,
   changeRoleSchema,
@@ -38,11 +40,13 @@ import {
   unassignGroupSchema,
   updateStaffProfileSchema,
 } from "@/lib/validations/team";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export interface TeamActionResult {
   ok: boolean;
   error?: string;
+  /** The change was saved, but a follow-up step was not completed. */
+  warning?: string;
   fieldErrors?: Record<string, string>;
 }
 
@@ -115,6 +119,8 @@ export async function inviteTeamMemberAction(input: unknown): Promise<InviteTeam
     if (!parsed.success) {
       return { ok: false, error: "Check the highlighted fields.", fieldErrors: toTeamFieldErrors(parsed.error) };
     }
+
+    if ((await loadSeatCapacity()).atLimit) return { ok: false, error: SEATS_FULL_MESSAGE };
 
     const supabase = await db();
     const result = await inviteStaff(supabase, parsed.data, actor);
@@ -212,7 +218,7 @@ export async function deactivateStaffAction(input: unknown): Promise<TeamActionR
     if (!result.ok) return result;
 
     revalidateTeam(parsed.data.staffId);
-    return { ok: true };
+    return { ok: true, warning: result.warning };
   });
 }
 

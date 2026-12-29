@@ -19,11 +19,11 @@ import {
   type CreateSettlementInput,
   type CreateSubmissionInput,
   type GrantCommissionInput,
-} from "@/lib/data/agent-portal-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/portals/agent-portal-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import type { AgentSubmissionStatus, CommissionAccrualStatus, SalesAgentStatus } from "@/lib/types/agent-portal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 interface ActionResult {
   ok: boolean;
@@ -54,7 +54,7 @@ function revalidateAgentPortal() {
 
 /**
  * Marks an agent as invited to the Agent Portal — sets portal_invited_at,
- * which `linkPortalAgentIfNeeded` (lib/data/agent-portal-auth.ts) requires
+ * which `linkPortalAgentIfNeeded` (lib/data/portals/agent-portal-auth.ts) requires
  * before their first sign-in can link an auth.users row to this agent. Does
  * not send the email itself; the agent requests their own magic link at
  * /agent-portal/login the same way pilgrims do.

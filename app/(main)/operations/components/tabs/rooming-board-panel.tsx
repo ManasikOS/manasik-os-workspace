@@ -23,7 +23,7 @@ import type {
   AccommodationCity,
   CrossGroupRoomRow,
   RoomStatus,
-} from "@/lib/data/hotels-repository";
+} from "@/lib/data/operations/hotels-repository";
 import type { Tone } from "@/lib/ui/tone";
 
 import {

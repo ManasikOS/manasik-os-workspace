@@ -12,7 +12,7 @@ vi.mock("@/lib/inbox/window-reminder", async () => {
   const actual = await vi.importActual<typeof import("@/lib/inbox/window-reminder")>("@/lib/inbox/window-reminder");
   return { ...actual, checkAndRemind: (...args: unknown[]) => checkAndRemind(...args) };
 });
-vi.mock("@/lib/data/conversation-followups-repository", () => ({
+vi.mock("@/lib/data/inbox/conversation-followups-repository", () => ({
   listLedgerForConversations: (...args: unknown[]) => listLedgerForConversations(...args),
 }));
 

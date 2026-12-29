@@ -26,7 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import {
   AlertTriangle,
   Loader2,
@@ -52,7 +52,7 @@ import {
 import type {
   BankTransactionRow,
   ReconciliationMatchRow,
-} from "@/lib/data/reconciliation-repository";
+} from "@/lib/data/finance/reconciliation-repository";
 import {
   isReconciliationCandidatePrefillEligible,
   type MatchConfidence,
@@ -176,7 +176,7 @@ export default function ReconciliationTab() {
       );
     toast.add({
       title: `Imported ${result.imported ?? 0} line(s)`,
-      description: notes.length > 0 ? notes.join(" · ") : result.error,
+      description: [result.error, ...notes].filter(Boolean).join(" · ") || undefined,
     });
     setCsv("");
     refresh();

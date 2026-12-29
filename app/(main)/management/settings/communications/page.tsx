@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { isTemplateAssignedToRole } from "@/lib/data/settings";
-import { listMessageTemplates } from "@/lib/data/settings-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { isTemplateAssignedToRole } from "@/lib/data/settings/settings";
+import { listMessageTemplates } from "@/lib/data/settings/settings-repository";
+import { createClient } from "@/lib/supabase/server";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 
 import { TemplateList } from "./template-list";

@@ -1,7 +1,7 @@
 /**
  * Departure availability tools — the agent's read surface for "what trips do
  * you have", "is X still open", "how many seats are left". Every one of
- * these is a thin wrapper over `lib/data/departure-groups-ai.ts`, which is
+ * these is a thin wrapper over `lib/data/departure-groups/departure-groups-ai.ts`, which is
  * already the customer-safe read model (no cost, no margin, no unconfirmed
  * hotel/flight names, no PII) — this file adds nothing to what that module
  * already strips; it only turns it into tool schemas the model can call.
@@ -19,9 +19,11 @@ import {
   canHoldSeats,
   getSellableGroupForAi,
   listSellableGroupsForAi,
-} from "@/lib/data/departure-groups-ai";
+} from "@/lib/data/departure-groups/departure-groups-ai";
 
 export function createDepartureTools(ctx: AgentContext) {
+  const scope = { client: ctx.db, agencyId: ctx.agencyId };
+
   const getUpcomingDepartures = betaTool({
     name: "get_upcoming_departures",
     description:
@@ -39,7 +41,7 @@ export function createDepartureTools(ctx: AgentContext) {
       additionalProperties: false,
     } as const,
     run: async (args) => {
-      const groups = await listSellableGroupsForAi(args.travellers ?? 1, undefined, ctx.db);
+      const groups = await listSellableGroupsForAi(args.travellers ?? 1, undefined, scope);
       return JSON.stringify(groups.slice(0, 10));
     },
   });
@@ -59,7 +61,7 @@ export function createDepartureTools(ctx: AgentContext) {
       additionalProperties: false,
     } as const,
     run: async (args) => {
-      const groups = await listSellableGroupsForAi(args.travellers ?? 1, args.packageTemplateId, ctx.db);
+      const groups = await listSellableGroupsForAi(args.travellers ?? 1, args.packageTemplateId, scope);
       return JSON.stringify(groups);
     },
   });
@@ -79,7 +81,7 @@ export function createDepartureTools(ctx: AgentContext) {
       additionalProperties: false,
     } as const,
     run: async (args) => {
-      const group = await getSellableGroupForAi(args.groupId, args.travellers ?? 1, ctx.db);
+      const group = await getSellableGroupForAi(args.groupId, args.travellers ?? 1, scope);
       if (!group) {
         return JSON.stringify({ error: "That departure is no longer available for booking." });
       }
@@ -103,7 +105,7 @@ export function createDepartureTools(ctx: AgentContext) {
       additionalProperties: false,
     } as const,
     run: async (args) => {
-      const result = await canHoldSeats(args.groupId, args.travellers, ctx.db);
+      const result = await canHoldSeats(args.groupId, args.travellers, scope);
       return JSON.stringify(result);
     },
   });

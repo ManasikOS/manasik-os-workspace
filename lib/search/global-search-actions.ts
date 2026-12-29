@@ -3,12 +3,12 @@
 import { cookies } from "next/headers";
 
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { searchEverythingForStaff } from "@/lib/data/global-search-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { searchEverythingForStaff } from "@/lib/data/search/global-search-repository";
 import { buildGlobalSearchPattern, isGlobalSearchPatternEmpty } from "@/lib/search/global-search-term";
 import type { GlobalSearchResult } from "@/lib/search/global-search-types";
 import { globalSearchInputSchema } from "@/lib/validations/global-search";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /** Finds records across the agency's modules that match what was typed in the header search. */
 export async function searchEverythingInHeaderAction(

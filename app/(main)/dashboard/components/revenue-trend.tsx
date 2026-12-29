@@ -1,23 +1,9 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Card } from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
-import { formatCurrency } from "@/app/(main)/departure-groups/utils";
 import type { BusinessHealthData } from "@/lib/types/dashboard";
 import { RevenueChart } from "./revenue-chart";
-
-const revenueChartConfig = {
-  bookedValue: { label: "Booked Value", color: "var(--primary)" },
-  cashCollected: { label: "Cash Collected", color: "var(--accent)" },
-} satisfies ChartConfig;
 
 /**
  * Revenue Trend — one half of what used to be the tabbed "Business Health"
@@ -47,7 +33,7 @@ export default function RevenueTrendCard({
           No booking activity in this period.
         </p>
       ) : (
-        <RevenueChart />
+        <RevenueChart points={data.revenueTrend} />
       )}
     </Card>
   );

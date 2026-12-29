@@ -2,9 +2,9 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 
-import { getPortalAgentSession, linkPortalAgentIfNeeded } from "@/lib/data/agent-portal-auth";
-import { createAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+import { getPortalAgentSession, linkPortalAgentIfNeeded } from "@/lib/data/portals/agent-portal-auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Guards everything under `/agent-portal` except `/agent-portal/login`,

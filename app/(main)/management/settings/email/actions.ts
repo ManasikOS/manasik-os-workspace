@@ -4,13 +4,13 @@ import { z } from "zod";
 import nodemailer from "nodemailer";
 import { revalidatePath } from "next/cache";
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import { agencySmtpSettingsSchema } from "@/lib/validations/agency-email-settings";
 import { emailDeliveryProfileSetupSchema } from "@/lib/inbox/email-trust/provider-profiles";
 import { runEmailConnectionChecks } from "@/lib/inbox/email-trust/connection-checks";
 import { inspectDomainAuthentication } from "@/lib/inbox/email-trust/domain-resolver";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCommunicationsSectionData } from "../dialog-actions";
 
 const schema = agencySmtpSettingsSchema;

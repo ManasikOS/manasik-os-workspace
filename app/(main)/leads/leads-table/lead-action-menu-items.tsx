@@ -28,6 +28,7 @@ import {
 import type { StaffRow } from "@/lib/types/leads";
 import type { LeadListItem } from "../types";
 import { STAGE_LABELS, nextStage, whatsappLink } from "../utils";
+import { dialDigits } from "@/lib/data/leads/leads";
 import type { LeadRowActions } from "./leads-columns";
 
 /**
@@ -110,7 +111,7 @@ export function LeadActionMenuItems({
       {lead.mobileRaw && (
         <>
           <MenuSeparator />
-          <MenuItem render={<a href={`tel:+94${lead.mobileRaw}`} />}>
+          <MenuItem render={<a href={`tel:+${dialDigits(lead.mobileRaw)}`} />}>
             <PhoneCall /> Call {lead.mobile}
           </MenuItem>
           <MenuItem

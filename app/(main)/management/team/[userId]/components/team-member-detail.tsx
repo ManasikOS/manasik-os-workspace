@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import {
   Tabs,
   TabsList,
@@ -20,9 +20,9 @@ import React, { useState } from "react";
 
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import type { TeamTabId } from "@/lib/access/team-access";
-import { accountStatusTone } from "@/lib/data/team";
-import type { StaffTaskListItem, TeamMemberProfile } from "@/lib/data/team";
-import type { MergedActivityRow } from "@/lib/data/team-repository";
+import { accountStatusTone } from "@/lib/data/team/team";
+import type { StaffTaskListItem, TeamMemberProfile } from "@/lib/data/team/team";
+import type { MergedActivityRow } from "@/lib/data/team/team-repository";
 import type { TeamCapabilities } from "../../types";
 import { ACCOUNT_STATUS_LABELS, EMPLOYMENT_TYPE_LABELS, ROLE_LABELS, branchLabel } from "../../utils";
 import { reactivateStaffAction } from "../../actions";

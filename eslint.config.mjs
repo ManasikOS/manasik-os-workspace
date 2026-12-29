@@ -87,6 +87,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The bundled worker (npm run worker:build) is generated output, not source.
     "dist-worker/**",
+    // The bundled production gate (npm run verify:production) is generated output too.
+    "dist-gate/**",
   ]),
 ]);
 

@@ -23,7 +23,7 @@ import { STAFF_ATTACHMENT_ACCEPT } from "@/lib/inbox/attachments/staff-attachmen
 import { SUGGESTED_VAULT_CATEGORIES } from "@/lib/types/vault";
 import type { VaultDocumentRow } from "@/lib/types/vault";
 import { normalizeVaultCategoryLabel } from "@/lib/validations/vault";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 import {
   confirmVaultUploadAction,
@@ -31,7 +31,7 @@ import {
   getVaultDocumentDownloadUrlAction,
   listVaultDocumentsAction,
   requestVaultUploadUrlAction,
-} from "@/app/vault/actions";
+} from "@/app/(main)/documents/vault-actions";
 
 const VAULT_BUCKET = "content-vault";
 

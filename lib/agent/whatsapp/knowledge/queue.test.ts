@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const enqueueJob = vi.fn<(...args: unknown[]) => Promise<string>>(async () => "job-1");
-vi.mock("@/lib/data/whatsapp-repository", () => ({ enqueueJob: (...args: unknown[]) => enqueueJob(...args) }));
+vi.mock("@/lib/data/whatsapp/whatsapp-repository", () => ({ enqueueJob: (...args: unknown[]) => enqueueJob(...args) }));
 
 const { queueKnowledgeIngest } = await import("./queue");
 const db = {} as never;

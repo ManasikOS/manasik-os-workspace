@@ -80,6 +80,7 @@ const BulkUploadTicketsDialog = ({
 
   const run = () => {
     startTransition(async () => {
+      let filed = files.filter((f) => f.status === "done").length;
       for (let i = 0; i < files.length; i++) {
         const entry = files[i];
         if (entry.status !== "queued" && entry.status !== "failed") continue;
@@ -126,6 +127,7 @@ const BulkUploadTicketsDialog = ({
             continue;
           }
 
+          filed += 1;
           setFileState(i, {
             status: "done",
             file,
@@ -145,10 +147,9 @@ const BulkUploadTicketsDialog = ({
       }
 
       router.refresh();
-      const done = files.filter((f) => f.status === "done").length;
       toast.add({
         title: "Batch complete",
-        description: `${done} of ${files.length} ticket file${files.length === 1 ? "" : "s"} filed.`,
+        description: `${filed} of ${files.length} ticket file${files.length === 1 ? "" : "s"} filed.`,
       });
     });
   };

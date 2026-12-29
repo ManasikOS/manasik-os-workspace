@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Noto_Kufi_Arabic, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider } from "@/components/app-shell/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toast";
-import { EnvironmentBanner } from "@/components/environment-banner";
+import { EnvironmentBanner } from "@/components/app-shell/environment-banner";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -28,7 +28,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
  */
 export const metadata: Metadata = {
   title: {
-    template: "Manasik OS",
+    template: "%s · Manasik OS",
     default: "Manasik OS",
   },
   description:
@@ -51,7 +51,8 @@ export default function RootLayout({
           attribute="class"
           storageKey="theme"
           defaultTheme="light"
-          enableSystem={false}
+          // Needed by the "System" theme choice in the account menu; the default stays light.
+          enableSystem
         >
           <EnvironmentBanner />
           <TooltipProvider>{children}</TooltipProvider>

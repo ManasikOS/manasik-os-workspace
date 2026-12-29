@@ -18,7 +18,7 @@ import "server-only";
 
 import { INSTAGRAM_LOGIN_CONNECT_METHOD } from "@/lib/channels/instagram/login/oauth";
 import { isSubscribedToLoginMessages, type InstagramLoginSubscription } from "@/lib/channels/instagram/login/client";
-import type { SaveChannelConnectionInput, SaveChannelConnectionResult } from "@/lib/data/channel-connection-repository";
+import type { SaveChannelConnectionInput, SaveChannelConnectionResult } from "@/lib/data/whatsapp/channel-connection-repository";
 
 export interface InstagramLoginConnectDeps {
   ownedByAnotherAgency: (instagramAccountId: string) => Promise<boolean>;

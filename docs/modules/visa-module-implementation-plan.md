@@ -32,7 +32,7 @@ Package Template (declares the requirement)
 | File | State |
 |---|---|
 | `app/(main)/visa/` | **Does not exist.** |
-| [components/app-sidebar.tsx:71](components/app-sidebar.tsx:71) | Nav entry `Visa → /visa`, already inside the sidebar's **Operations** group (`adminBar[2]`, beside Documents and Operations). **It currently 404s.** |
+| [components/app-shell/app-sidebar.tsx:71](components/app-shell/app-sidebar.tsx:71) | Nav entry `Visa → /visa`, already inside the sidebar's **Operations** group (`adminBar[2]`, beside Documents and Operations). **It currently 404s.** |
 | [lib/data/admin-dashboard-data.ts:156](lib/data/admin-dashboard-data.ts:156) | Dashboard tiles already deep-link to `/visas?filter=action_required`, `/visas?filter=ready_submit`, `/visas?filter=rejected`, `/visas/group/AUG-UMR-04` — note the **plural**, which does not match the sidebar. Both must converge on one route. |
 
 ### 1.2 What already exists elsewhere and is the real starting point
@@ -46,18 +46,18 @@ application-level facts (owner, reference, batch, issue details) the spec requir
 |---|---|---|
 | Visa status enum | `departure_group_pilgrims.visa_status` ([20260809090000:348](supabase/migrations/20260809090000_create_departure_groups.sql:348)) | `NOT_STARTED · DOCUMENTS_PENDING · READY_TO_SUBMIT · SUBMITTED · UNDER_REVIEW · APPROVED · REJECTED · REWORK_REQUIRED` — **the spec's lifecycle, already in the database, already indexed** (`departure_group_pilgrims_visa_idx`) |
 | Visa decision columns | same table + [20260811090000:130](supabase/migrations/20260811090000_departure_groups_documents_lifecycle.sql:130) | `visa_submitted_at`, `visa_reviewed_at`, `visa_rejected_at`, `visa_rejection_reason`, `visa_id`, `visa_issue_note`, `visa_file_path`, `visa_expiry_date` |
-| **Readiness derivation** | `derivePreSubmissionVisaStatus()` + `syncPilgrimDerivedState()` ([lib/data/departure-groups-documents.ts:246](lib/data/departure-groups-documents.ts:246), `:291`) | Auto-computes `NOT_STARTED → DOCUMENTS_PENDING → READY_TO_SUBMIT` from the pilgrim's document rows (gating stages `ON_BOOKING` + `BEFORE_VISA_SUBMISSION`) **plus the passport six-month rule**. Auto-sets `REWORK_REQUIRED` when a required document is rejected on a lodged file. This *is* the spec's "Application Readiness" engine |
+| **Readiness derivation** | `derivePreSubmissionVisaStatus()` + `syncPilgrimDerivedState()` ([lib/data/departure-groups/departure-groups-documents.ts:246](lib/data/departure-groups/departure-groups-documents.ts:246), `:291`) | Auto-computes `NOT_STARTED → DOCUMENTS_PENDING → READY_TO_SUBMIT` from the pilgrim's document rows (gating stages `ON_BOOKING` + `BEFORE_VISA_SUBMISSION`) **plus the passport six-month rule**. Auto-sets `REWORK_REQUIRED` when a required document is rejected on a lodged file. This *is* the spec's "Application Readiness" engine |
 | Passport validity rule | `checkPassportValidity()` (`…-documents.ts:78`), `PASSPORT_VALIDITY_MONTHS = 6` | Measured against the group's **return** date, not departure |
 | "Why isn't this submittable?" | `outstandingSummary()` (`…-documents.ts:1034`) | Returns the passport reason, or the first two outstanding requirement names. Feeds the spec's blocker text directly |
 | Bulk submit | `markApplicationsSubmittedInStore()` (`…-documents.ts:931`) | Already returns `{ submittedCount, skipped: { fullName, reason }[] }` — the exact shape the batch screen needs |
 | Under review | `markVisaUnderReviewInStore()` (`…-documents.ts:1076`) | Guards: only `SUBMITTED` may move |
 | Record issued visa | `uploadPilgrimVisaInStore()` (`…-documents.ts:1134`) | Takes visa number, file path, expiry, note. Guards: not already `APPROVED`, must be `SUBMITTED`/`UNDER_REVIEW`/`REJECTED`, expiry must not precede the group's return date |
 | Record refusal | `rejectPilgrimVisaInStore()` (`…-documents.ts:1233`) | Reason mandatory; `canReapply` splits `REWORK_REQUIRED` from terminal `REJECTED` |
-| Server wrappers | [lib/data/departure-groups.ts](lib/data/departure-groups.ts) `:2243`–`:2283` | `markGroupApplicationsSubmitted`, `markGroupVisasUnderReview`, `uploadGroupPilgrimVisa`, `rejectGroupPilgrimVisa` |
+| Server wrappers | [lib/data/departure-groups/departure-groups.ts](lib/data/departure-groups/departure-groups.ts) `:2243`–`:2283` | `markGroupApplicationsSubmitted`, `markGroupVisasUnderReview`, `uploadGroupPilgrimVisa`, `rejectGroupPilgrimVisa` |
 | Server Actions | [app/(main)/departure-groups/actions.ts:1676](app/(main)/departure-groups/actions.ts:1676)–`1795` | All four, gated on `manageDocumentsAndVisa`, validated by `lib/validations/departure-groups.ts` |
 | Group-scoped visa queue | [documents-visa-tab.tsx](app/(main)/departure-groups/[groupId]/components/tabs/documents-visa-tab.tsx) (615 lines) | Subtabs incl. **Visa Queue**, plus export. One group only |
 | Per-pilgrim visa UI | [visa-tab.tsx](app/(main)/pilgrims/[pilgrimId]/components/tabs/visa-tab.tsx) (263 lines) | Status card + Record Submission / Mark Under Review / Mark Approved / Request Rework dialogs |
-| Group visa readiness | `VISAS_ALL_APPROVED` auto-rule ([lib/data/departure-groups-readiness.ts:199](lib/data/departure-groups-readiness.ts:199)) | `BLOCKED` on any `REJECTED`, `AT_RISK` on any `REWORK_REQUIRED`, `COMPLETE` when all `APPROVED` |
+| Group visa readiness | `VISAS_ALL_APPROVED` auto-rule ([lib/data/departure-groups/departure-groups-readiness.ts:199](lib/data/departure-groups/departure-groups-readiness.ts:199)) | `BLOCKED` on any `REJECTED`, `AT_RISK` on any `REWORK_REQUIRED`, `COMPLETE` when all `APPROVED` |
 | Labels + tones | `VISA_STATUS_LABELS`, `visaTone()` ([app/(main)/departure-groups/utils.ts:108](app/(main)/departure-groups/utils.ts:108), `:341`) | Already mapped onto the shared `Tone` scale |
 | Secure storage | [app/(main)/departure-groups/document-storage.ts](app/(main)/departure-groups/document-storage.ts) | Private `pilgrim-documents` bucket, one-shot signed upload URL, 120-second signed download, 10 MB cap, MIME allowlist, server-composed object key. `visa_file_path` already points into it |
 | Cross-group read shape precedent | `document_queue_rows` ([20260814090000:157](supabase/migrations/20260814090000_documents_operations.sql:157)), `pilgrim_journey_rows` ([20260813090000:266](supabase/migrations/20260813090000_create_pilgrims.sql:266)) | The two views this module's own view is modelled on |
@@ -70,7 +70,7 @@ Everything the spec draws already has a component. **This plan adds zero files u
 
 | Spec element | Existing component |
 |---|---|
-| Breadcrumb + title + subtitle + actions | `components/page-header.tsx` |
+| Breadcrumb + title + subtitle + actions | `components/shared/page-header.tsx` |
 | KPI cards row | `components/data-table/kpi-card.tsx` — `KpiCard`, `KpiRow` |
 | Queue tabs / saved views | `components/data-table/saved-view-bar.tsx` — `SavedViewBar` |
 | Filter chips | `components/data-table/filter-select.tsx` — `FilterSelect`, `ALL_FILTER_VALUE` |
@@ -80,7 +80,7 @@ Everything the spec draws already has a component. **This plan adds zero files u
 | Colour vocabulary | `lib/ui/tone.ts` + the existing `visaTone()` |
 | Application drawer | `components/ui/sheet.tsx` (wide right-side Sheet, `sm:max-w-4xl`) |
 | Batch creation, decision and reason dialogs | `components/ui/dialog.tsx`, `dialog-footer.tsx`, `input.tsx`, `textarea.tsx`, `checkbox.tsx`, `calendar.tsx`/`popover.tsx` for dates |
-| Section headers inside cards | `components/section-heading.tsx` |
+| Section headers inside cards | `components/shared/section-heading.tsx` |
 | Batch/bulk menus | `components/ui/dropdown-menu.tsx`, `button-group.tsx` |
 | Feedback | `components/ui/toast.tsx` — `toast.add(...)` |
 | Form reset on open | `hooks/use-reset-on-open.ts` |
@@ -217,7 +217,7 @@ today**:
 
 ### F13 — `getCurrentStaffRole()` defaults everyone to ADMIN
 
-[lib/data/departure-groups.ts:256](lib/data/departure-groups.ts:256) reads
+[lib/data/departure-groups/departure-groups.ts:256](lib/data/departure-groups/departure-groups.ts:256) reads
 `user_metadata.staff_role` and falls back to `ADMIN`. Carried over as R1 from the Pilgrims and
 Documents plans. **This module is where visa numbers and passport numbers are exported together in a
 submission pack**, so it is the module where that default costs the most.
@@ -237,7 +237,7 @@ without a database edit.
 ### F16 — Cancelled seats and cancelled groups must be excluded at the query
 
 `cancelGroupBooking` resets `visa_status` to `NOT_STARTED` for anyone not yet `APPROVED`
-([departure-groups-bookings.ts:1104](lib/data/departure-groups-bookings.ts:1104)) — but an
+([departure-groups-bookings.ts:1104](lib/data/departure-groups/departure-groups-bookings.ts:1104)) — but an
 **approved** visa on a cancelled seat stays `APPROVED` by design. Without a `where` clause it would
 inflate the Issued KPI and every group readiness percentage. Both `document_queue_rows` and this
 module's view must filter `seat_status <> 'CANCELLED'` and `group_status <> 'CANCELLED'`.
@@ -471,13 +471,13 @@ documents.
 
 ```text
 lib/types/visa.ts                 snake_case row types (mirrors lib/types/documents.ts)
-lib/data/visa.ts                  view models + client-safe derivations (KPIs, alerts, risk, boards)
-lib/data/visa-repository.ts       load / persist the fields this module owns
+lib/data/visa/visa.ts                  view models + client-safe derivations (KPIs, alerts, risk, boards)
+lib/data/visa/visa-repository.ts       load / persist the fields this module owns
 lib/data/visa-batches.ts          PURE batch mutators returning { ok, error } over a loaded store
 lib/data/visa-queue.ts            queue predicates, derived expiry states, priority score
 lib/data/visa-readiness.ts        per-group visa readiness %, risk band, blocker list
 lib/data/visa-ai.ts               AI Visa Assistant — server only (see §5)
-lib/data/visa-copy.ts             thresholds, visa-type catalogue, issue-type labels, message templates
+lib/data/visa/visa-copy.ts             thresholds, visa-type catalogue, issue-type labels, message templates
 lib/access/visa-access.ts         VisaCapabilities per StaffRole
 lib/validations/visa.ts           zod schemas for every action input
 ```
@@ -487,7 +487,7 @@ Non-negotiable conventions carried over from Documents and Pilgrims:
 - **Reuse, do not re-implement, the visa mutators in `departure-groups-documents.ts`.**
   `markApplicationsSubmittedInStore`, `markVisaUnderReviewInStore`, `uploadPilgrimVisaInStore` and
   `rejectPilgrimVisaInStore` already encode the guards, the ordering rules and the activity log.
-  The Visa actions call the existing wrappers in `lib/data/departure-groups.ts` and add only the
+  The Visa actions call the existing wrappers in `lib/data/departure-groups/departure-groups.ts` and add only the
   batch/assignment/reference/verification fields and the event write on top. Two transition paths
   that can drift is the failure mode to avoid — the same call the Documents plan made (D3).
 - **Never re-derive readiness.** `READY_TO_SUBMIT` is produced by `syncPilgrimDerivedState()`. This
@@ -543,7 +543,7 @@ distinguished, and the right place for it.
    and every surface renders an unverified issue as `Issued · Unverified` in `warning` tone. Group
    readiness counts only **verified** issues as green (§4.5).
 
-### 3.5 Configuration (`lib/data/visa-copy.ts`)
+### 3.5 Configuration (`lib/data/visa/visa-copy.ts`)
 
 Everything the spec insists must be tunable, in one table — mirroring `documents-copy.ts`:
 
@@ -972,7 +972,7 @@ Phase 7 must not start before 4: an assistant with no decision workflow to feed 
 | D10 | Passport numbers masked by default for every role, revealed only behind an explicit control | Matches the spec's own mock. Cheap to add now, expensive to retrofit once the column is everywhere |
 | D11 | Most AI panel content is deterministic TypeScript; the model writes narrative and drafts only | Counting with an LLM is slow, costly and wrong sometimes. **Risk: the panel must not *look* more intelligent than it is — label the rules** |
 | D12 | No new shared components | Everything the spec draws exists. New work is composition only. The one fork — `visa-data-table.tsx` — copies Documents' fork because the shared `DataTable` has no row selection |
-| R1 | **`getCurrentStaffRole()` defaults everyone to ADMIN** ([lib/data/departure-groups.ts:256](lib/data/departure-groups.ts:256)) | Every capability check routes through it. This module exports passport **and** visa numbers together in a submission pack. **Land a staff-roles table before phase 6 ships exports** |
+| R1 | **`getCurrentStaffRole()` defaults everyone to ADMIN** ([lib/data/departure-groups/departure-groups.ts:256](lib/data/departure-groups/departure-groups.ts:256)) | Every capability check routes through it. This module exports passport **and** visa numbers together in a submission pack. **Land a staff-roles table before phase 6 ships exports** |
 | R2 | **The Finance and Guide projections are the easiest thing in this plan to get wrong** | Both are `select`-list and `where`-clause restrictions in the repository. If they are implemented as UI conditionals, the data still reaches the browser. Write them as query filters, and test them by inspecting the serialised payload, not the screen |
 | R3 | **Visa data leaving the building** | Even the summary path sends names and group data to an external model. Restrict the prompt's field list (§5.4), add a per-agency kill switch alongside the Documents agent's, and do not ship phase 7 without an explicit decision from the agency |
 | R4 | **Signed URLs are 120 seconds** | The drawer's visa-copy preview must re-mint on demand rather than treating a failed load as a missing file. Same as Documents R4 |

@@ -23,11 +23,11 @@ import {
 } from "@/components/data-table/sortable-header";
 import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 
-import { RECEIVABLE_STATUS_LABELS } from "@/lib/data/finance-copy";
+import { RECEIVABLE_STATUS_LABELS } from "@/lib/data/finance/finance-copy";
 import {
   deriveReceivableStatus,
   RECEIVABLE_STATUS_TONE,
-} from "@/lib/data/finance";
+} from "@/lib/data/finance/finance";
 import type { FinanceReceivableRow } from "@/lib/types/finance";
 import { departureCountdown, formatDate, formatExactCurrency } from "../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";

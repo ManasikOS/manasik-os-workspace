@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 
 import { capabilitiesForPackages } from "@/lib/access/packages-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { createClient } from "@/lib/supabase/server";
 
 import PackageEditorScreen from "../components/package-editor/package-editor-screen";
 

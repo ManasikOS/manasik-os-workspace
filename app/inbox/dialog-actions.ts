@@ -22,7 +22,7 @@ import {
   loadInboxPresence,
   loadInboxThreadDelta,
   searchInboxConversations,
-} from "@/lib/data/inbox-repository";
+} from "@/lib/data/inbox/inbox-repository";
 import { requireUser } from "@/lib/dal";
 import type { InboxIntelligenceData } from "@/lib/inbox/intelligence/rail-view";
 import { withTiming } from "@/lib/timing";

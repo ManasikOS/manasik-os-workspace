@@ -10,13 +10,13 @@ import {
   taskPriorityLabel,
   taskPriorityTone,
   taskStatusTone,
-} from "@/lib/data/operations";
+} from "@/lib/data/operations/operations";
 import {
   SUPPLIER_STATUS_LABELS,
   TASK_CATEGORY_LABELS,
   TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
-} from "@/lib/data/operations-copy";
+} from "@/lib/data/operations/operations-copy";
 
 import {
   ALL,
@@ -24,6 +24,7 @@ import {
   type TaskFilters,
   type TaskSavedView,
 } from "./types";
+import { colomboDayKey } from "@/lib/date";
 import type { OperationsSupplierRow, OperationsTaskItem } from "@/lib/types/operations";
 
 export {
@@ -70,16 +71,17 @@ export function applyTaskSavedView(
   view: TaskSavedView,
   currentStaffName: string | null,
   nowIso: string,
+  /** Tasks the activity log shows as completed in the last seven days. */
+  recentlyCompletedTaskIds: readonly string[],
 ): OperationsTaskItem[] {
-  const endOfToday = new Date(nowIso);
-  endOfToday.setHours(23, 59, 59, 999);
+  const today = colomboDayKey(nowIso);
   const now = Date.parse(nowIso);
 
   switch (view) {
     case "My Tasks":
       return tasks.filter((t) => t.ownerName === currentStaffName);
     case "Due Today":
-      return tasks.filter((t) => t.status !== "COMPLETE" && Date.parse(t.dueAt) <= endOfToday.getTime());
+      return tasks.filter((t) => t.status !== "COMPLETE" && colomboDayKey(t.dueAt) <= today);
     case "Overdue":
       return tasks.filter((t) => t.status === "OVERDUE" || (t.status !== "COMPLETE" && Date.parse(t.dueAt) < now));
     case "Critical Blockers":
@@ -95,8 +97,8 @@ export function applyTaskSavedView(
     case "Departing in 7 Days":
       return tasks.filter((t) => t.daysUntilDeparture >= 0 && t.daysUntilDeparture <= 7);
     case "Completed This Week": {
-      const weekAgo = now - 7 * 86_400_000;
-      return tasks.filter((t) => t.status === "COMPLETE" && Date.parse(t.dueAt) >= weekAgo);
+      const completed = new Set(recentlyCompletedTaskIds);
+      return tasks.filter((t) => t.status === "COMPLETE" && completed.has(t.id));
     }
     default:
       return tasks;

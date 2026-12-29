@@ -13,11 +13,11 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 
 const role = { value: "MARKETING" as string, agencyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" as string | null };
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }) }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: role.agencyId, staffId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Test" }), createGroupBooking: vi.fn() }));
-vi.mock("@/lib/data/leads", () => ({ markLeadBookedInStore: vi.fn(), pricePerPerson: vi.fn(), selectDepartureGroupInStore: vi.fn(), setFollowUpInStore: vi.fn() }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: role.value, agencyId: role.agencyId, staffId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", name: "Test" }), createGroupBooking: vi.fn() }));
+vi.mock("@/lib/data/leads/leads", () => ({ markLeadBookedInStore: vi.fn(), pricePerPerson: vi.fn(), selectDepartureGroupInStore: vi.fn(), setFollowUpInStore: vi.fn() }));
 const loadLeadStore = vi.fn();
 const changeOneLead = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ ok: true }));
-vi.mock("@/lib/data/leads-repository", () => ({ loadLeadStore: (...args: unknown[]) => loadLeadStore(...args), changeOneLead: (...args: unknown[]) => changeOneLead(...args), persistLeadStore: vi.fn(), snapshotLeadStore: vi.fn() }));
+vi.mock("@/lib/data/leads/leads-repository", () => ({ loadLeadStore: (...args: unknown[]) => loadLeadStore(...args), changeOneLead: (...args: unknown[]) => changeOneLead(...args), persistLeadStore: vi.fn(), snapshotLeadStore: vi.fn() }));
 vi.mock("@/lib/whatsapp/send-template-message", () => ({ sendApprovedTemplate: vi.fn() }));
 vi.mock("@/lib/inbox/outbox/drain", () => ({ processDueInboxOutbox: vi.fn(async () => undefined) }));
 vi.mock("@/lib/channels/profile", () => ({ getChannelProfile: () => ({ displayName: "WhatsApp" }) }));
@@ -29,8 +29,8 @@ vi.mock("@/lib/ai/surfaces/inbox/workflows", () => ({ suggestConversationReply: 
 vi.mock("@/lib/ai/trust/consent-gate", () => ({ checkConsent: vi.fn() }));
 vi.mock("@/lib/agent/whatsapp/phone", () => ({ waIdToMobile: vi.fn() }));
 vi.mock("@/lib/copilot/sales/knowledge-context", () => ({ loadCopilotKnowledgeContext: vi.fn() }));
-vi.mock("@/lib/data/inbox-offer-repository", () => ({ checkStoredOffer: vi.fn() }));
-vi.mock("@/lib/data/identity-graph-repository", () => ({ confirmIdentityLink: vi.fn(), rejectIdentityLinks: vi.fn(), unlinkIdentityLink: vi.fn() }));
+vi.mock("@/lib/data/inbox/inbox-offer-repository", () => ({ checkStoredOffer: vi.fn() }));
+vi.mock("@/lib/data/inbox/identity-graph-repository", () => ({ confirmIdentityLink: vi.fn(), rejectIdentityLinks: vi.fn(), unlinkIdentityLink: vi.fn() }));
 vi.mock("@/app/(main)/leads/copilot-actions", () => ({ saveQuoteDraftAction: vi.fn() }));
 
 const rpc = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ error: null }));
@@ -47,7 +47,7 @@ const conversationRow = {
 /** Every `.eq(column, value)` a `.select(...)` read chained, in order — so a test can confirm a query was scoped
  * by `agency_id` at the query itself, not only by the value the caller happened to pass in. */
 const conversationReadFilters: Array<{ column: string; value: unknown }> = [];
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     from: () => ({
       select: () => {
@@ -75,15 +75,15 @@ vi.mock("@/utils/supabase/server", () => ({
     rpc: (...args: unknown[]) => rpc(...args),
   }),
 }));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({ admin: true }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ admin: true }) }));
 
 const loadProtectionContext = vi.fn();
-vi.mock("@/lib/data/inbox-risk-repository", () => ({ loadProtectionContext: (...args: unknown[]) => loadProtectionContext(...args) }));
+vi.mock("@/lib/data/inbox/inbox-risk-repository", () => ({ loadProtectionContext: (...args: unknown[]) => loadProtectionContext(...args) }));
 
 const claimComposerPresence = vi.fn();
 const releaseComposerPresence = vi.fn();
 const syncConcurrentComposerSignal = vi.fn();
-vi.mock("@/lib/data/inbox-composer-presence-repository", () => ({
+vi.mock("@/lib/data/inbox/inbox-composer-presence-repository", () => ({
   claimComposerPresence: (...args: unknown[]) => claimComposerPresence(...args),
   releaseComposerPresence: (...args: unknown[]) => releaseComposerPresence(...args),
   syncConcurrentComposerSignal: (...args: unknown[]) => syncConcurrentComposerSignal(...args),
@@ -94,7 +94,7 @@ const buildHandoffForConversation = vi.fn();
 const createConversationHandoff = vi.fn();
 const loadConversationHandoff = vi.fn(async () => null as unknown);
 const attachHandoffNarration = vi.fn();
-vi.mock("@/lib/data/conversation-handoff-repository", () => ({
+vi.mock("@/lib/data/inbox/conversation-handoff-repository", () => ({
   acknowledgeConversationHandoff: (...args: unknown[]) => acknowledgeConversationHandoff(...args),
   buildHandoffForConversation: (...args: unknown[]) => buildHandoffForConversation(...args),
   createConversationHandoff: (...args: unknown[]) => createConversationHandoff(...args),
@@ -103,7 +103,7 @@ vi.mock("@/lib/data/conversation-handoff-repository", () => ({
   handoffNeedsNarration: (record: { acknowledgedAt: string | null; customerExpectations: { items?: string[] } }) => record.acknowledgedAt === null && !(record.customerExpectations.items?.length),
 }));
 const notifyConversationWaiting = vi.fn(async () => ({ ok: true, notified: 1 }));
-vi.mock("@/lib/data/staff-notifications", () => ({
+vi.mock("@/lib/data/team/staff-notifications", () => ({
   notifyConversationWaiting: (...args: unknown[]) => (notifyConversationWaiting as (...a: unknown[]) => unknown)(...args),
   listActiveStaffIdsByRole: async () => ["ops-1", "dddddddd-dddd-4ddd-8ddd-dddddddddddd"],
 }));
@@ -115,7 +115,7 @@ vi.mock("@/lib/ai/surfaces/inbox/handoff-narrate", () => ({
 const listInterventions = vi.fn();
 const acknowledgeIntervention = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({}));
 const resolveIntervention = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({}));
-vi.mock("@/lib/data/conversation-intelligence-repository", () => ({
+vi.mock("@/lib/data/inbox/conversation-intelligence-repository", () => ({
   loadIntelligence: vi.fn(),
   listInterventions: (...args: unknown[]) => listInterventions(...args),
   acknowledgeIntervention: (...args: unknown[]) => acknowledgeIntervention(...args),

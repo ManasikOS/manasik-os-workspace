@@ -14,7 +14,7 @@ mismatches and small UI defects (its B2–B10 are not repeated below).
 `attachments/staged-file.ts`, `attachments/staff-attachment.ts`, `outbound/authorize-provider-send.ts`,
 `search-query.ts`, the five `app/api/cron/inbox-*` routes, both `app/api/oauth/whatsapp/*` routes, the
 WhatsApp webhook entry and the top of its shared handler, `lib/channels/attachment-download.ts`.
-**Read in part:** `lib/data/inbox-repository.ts` (list, search, attachment signing), `leads-repository.ts`
+**Read in part:** `lib/data/inbox/inbox-repository.ts` (list, search, attachment signing), `leads-repository.ts`
 (store load/persist), and the RLS/RPC SQL in `20260825090000_whatsapp_channel.sql`,
 `20260916073247_unified_inbox_core.sql` and `20261214090000_em3_email_subject_cc_bcc.sql`.
 **Searched, not read line by line:** the ~75 components in `app/inbox/components/` (grep for
@@ -125,7 +125,7 @@ actor_kind = 'STAFF' and role = 'staff')`.
 
 ### SEC-3 — Medium — Passport images and numbers are shown to roles that may not see traveller documents
 
-**Where:** `lib/data/inbox-repository.ts:276-350` (`loadMessageArtifacts`), rendered by
+**Where:** `lib/data/inbox/inbox-repository.ts:276-350` (`loadMessageArtifacts`), rendered by
 `app/inbox/components/message-media-reviews.tsx:42-52`.
 
 The read path returns, for every role that can open the Inbox, a five-minute signed URL to each

@@ -52,7 +52,7 @@ Three supporting rules carried into every section below:
 |---|---|
 | `app/(main)/management/settings/` | **Does not exist.** No route, no folder, no page, no layout. |
 | `app/(main)/management/page.tsx` | Exists. Redirects `/management` → `/management/team`. Breadcrumb-only node. |
-| [components/app-sidebar.tsx:134](components/app-sidebar.tsx:134) | The `Management` sidebar group holds exactly one entry — `Team`. The `Settings` entry was **deliberately removed** ([app-sidebar.tsx:50](components/app-sidebar.tsx:50): *"Only routes that actually exist are listed — Tasks, Settings, Help… had no page behind them"*). This module is what puts it back. |
+| [components/app-shell/app-sidebar.tsx:134](components/app-shell/app-sidebar.tsx:134) | The `Management` sidebar group holds exactly one entry — `Team`. The `Settings` entry was **deliberately removed** ([app-sidebar.tsx:50](components/app-shell/app-sidebar.tsx:50): *"Only routes that actually exist are listed — Tasks, Settings, Help… had no page behind them"*). This module is what puts it back. |
 | [app/(main)/dashboard/components/system-health.tsx:67](app/\(main\)/dashboard/components/system-health.tsx:67) | `<Link href="/settings/integrations">` — **a live dead link, 404s today.** Fixed in Phase 8. |
 
 ### 1.2 What already exists and is the real starting point
@@ -67,22 +67,22 @@ a writer and a reader; it is a **centralisation** exercise, not a new-domain exe
 | Agency identity (name, address, registration, email, WhatsApp) | **Nowhere.** Hardcoded strings in invoice/voucher/portal copy | **Missing.** Blocking for Organisation, Branding, Finance |
 | Branches | `staff_profiles.branch text check (branch in ('COLOMBO','KANDY','ALL'))` — [20260820090000:25](supabase/migrations/20260820090000_team_access.sql:25); `departure_groups.branch text` + an unused reserved `branch_id uuid` — [20260809090000:27](supabase/migrations/20260809090000_create_departure_groups.sql:27); `packages.branch text default ''` — [20260808090000:32](supabase/migrations/20260808090000_create_packages.sql:32) | **Three incompatible representations, one of them a hard `CHECK`.** "Add Branch" is impossible without a migration (F1) |
 | Reserved multi-tenant columns | `agency_id` / `branch_id` uuid on `departure_groups`, no FK — the migration's own comment says *"the agencies/branches tables do not exist in this schema"* ([20260809090000:17](supabase/migrations/20260809090000_create_departure_groups.sql:17)) | **The hook is already cut.** This module supplies the table it was reserved for |
-| Currency | `"LKR"` fallback in ~12 places — [departure-groups.ts:1207](lib/data/departure-groups.ts:1207), [finance.ts:167](lib/data/finance.ts:167), [validations/finance.ts:65](lib/validations/finance.ts:65), [departure-groups-ai.ts:141](lib/data/departure-groups-ai.ts:141) | **Hardcoded default, consistently.** One `defaultCurrency` setting replaces every `?? "LKR"` |
+| Currency | `"LKR"` fallback in ~12 places — [departure-groups.ts:1207](lib/data/departure-groups/departure-groups.ts:1207), [finance.ts:167](lib/data/finance/finance.ts:167), [validations/finance.ts:65](lib/validations/finance.ts:65), [departure-groups-ai.ts:141](lib/data/departure-groups/departure-groups-ai.ts:141) | **Hardcoded default, consistently.** One `defaultCurrency` setting replaces every `?? "LKR"` |
 | Supported currencies | `["SAR","LKR","USD","AED","OTHER"]` — [validations/suppliers.ts:24](lib/validations/suppliers.ts:24), [types/suppliers.ts:29](lib/types/suppliers.ts:29) | Static union type. Settings can drive the *picker*; the type stays (D6) |
-| Invoice / receipt numbering | `nextReferenceNumber(db, table, column, prefix)` — [finance-repository.ts:90](lib/data/finance-repository.ts:90), called with literal `"INV"` ([:511](lib/data/finance-repository.ts:511), [:688](lib/data/finance-repository.ts:688)) and `"RCT"` ([:333](lib/data/finance-repository.ts:333)) | **Already a single choke point.** Prefix becomes an argument from settings — a 3-line change (§9.1) |
+| Invoice / receipt numbering | `nextReferenceNumber(db, table, column, prefix)` — [finance-repository.ts:90](lib/data/finance/finance-repository.ts:90), called with literal `"INV"` ([:511](lib/data/finance/finance-repository.ts:511), [:688](lib/data/finance/finance-repository.ts:688)) and `"RCT"` ([:333](lib/data/finance/finance-repository.ts:333)) | **Already a single choke point.** Prefix becomes an argument from settings — a 3-line change (§9.1) |
 | Payment methods | `check (method in ('CASH','BANK_TRANSFER','CARD','ONLINE','CHEQUE','OTHER'))` — [20260818090000:193](supabase/migrations/20260818090000_finance_payments.sql:193) | The six the spec lists, exactly. Settings toggles which are **offered**, never widens the CHECK (D5) |
 | Group capacity / min size / seat hold | Per-group columns with defaults: `seat_hold_expiry_hours default 24` ([20260809090000:56](supabase/migrations/20260809090000_create_departure_groups.sql:56)), `capacity`, `minimum_group_size` with a cross-check constraint ([:86](supabase/migrations/20260809090000_create_departure_groups.sql:86)) | **Per-group storage is right.** Settings supplies the *create-form default*, never rewrites a group (D2) |
-| Readiness | `lib/data/departure-groups-readiness.ts` — per-item `NOT_STARTED / COMPLETE` states, no percentage banding | **No 90 / 70 threshold exists yet.** `percentTone()` in [lib/ui/tone.ts:31](lib/ui/tone.ts:31) bands at 90/60/30 for *colour only* (F4) |
-| Operational windows | `UPCOMING_DEPARTURE_WINDOW_DAYS = 30`, `CRITICAL_DEPARTURE_WINDOW_DAYS = 14`, `TICKETING_DEADLINE_RISK_DAYS = 7`, `TRANSPORT_PICKUP_REQUIRED_HOURS = 48` — [operations-copy.ts:9](lib/data/operations-copy.ts:9) | **Exactly the shape Settings should own.** Module-level `*-copy.ts` constants are the migration target (§9.3) |
-| Passport validity threshold | [reports-copy.ts:18](lib/data/reports-copy.ts:18); "Passport expiring within 6 months" — [admin-dashboard-data.ts:369](lib/data/admin-dashboard-data.ts:369) | Hardcoded 6 months in two places that already disagree in *phrasing* |
+| Readiness | `lib/data/departure-groups/departure-groups-readiness.ts` — per-item `NOT_STARTED / COMPLETE` states, no percentage banding | **No 90 / 70 threshold exists yet.** `percentTone()` in [lib/ui/tone.ts:31](lib/ui/tone.ts:31) bands at 90/60/30 for *colour only* (F4) |
+| Operational windows | `UPCOMING_DEPARTURE_WINDOW_DAYS = 30`, `CRITICAL_DEPARTURE_WINDOW_DAYS = 14`, `TICKETING_DEADLINE_RISK_DAYS = 7`, `TRANSPORT_PICKUP_REQUIRED_HOURS = 48` — [operations-copy.ts:9](lib/data/operations/operations-copy.ts:9) | **Exactly the shape Settings should own.** Module-level `*-copy.ts` constants are the migration target (§9.3) |
+| Passport validity threshold | [reports-copy.ts:18](lib/data/reports/reports-copy.ts:18); "Passport expiring within 6 months" — [admin-dashboard-data.ts:369](lib/data/admin-dashboard-data.ts:369) | Hardcoded 6 months in two places that already disagree in *phrasing* |
 | Communication templates | **No template store.** `whatsappLink` / `guide_whatsapp_link` build `wa.me` deep links; [request-rework-dialog.tsx:55](app/\(main\)/documents/components/request-rework-dialog.tsx:55) hardcodes its message | **Missing entirely.** The largest single build in this module (§5.5) |
 | Portal visibility flags | `visibleInPortal` per document requirement — [step-5-traveller-requirements.tsx:90](app/\(main\)/packages/create-package/components/step-5-traveller-requirements.tsx:90); `packages.visibility in ('Internal Only','Pilgrim Portal','Website & Portal')` | **Per-package flags exist. There is no pilgrim portal app** and no agency-wide portal switch (F5) |
-| Margin visibility | `capabilitiesForSuppliers(role).viewCosts`, `capabilitiesFor(role).viewSupplierCosts`, `stripReceivable(row, can)` — [finance-repository.ts:107](lib/data/finance-repository.ts:107) | **Enforced in code, per role, correctly.** Settings makes the matrix *editable*, and must not weaken the server-side strip (D4) |
+| Margin visibility | `capabilitiesForSuppliers(role).viewCosts`, `capabilitiesFor(role).viewSupplierCosts`, `stripReceivable(row, can)` — [finance-repository.ts:107](lib/data/finance/finance-repository.ts:107) | **Enforced in code, per role, correctly.** Settings makes the matrix *editable*, and must not weaken the server-side strip (D4) |
 | Audit trail | Three append-only tables: `departure_group_activity_logs` ([20260809090000:451](supabase/migrations/20260809090000_create_departure_groups.sql:451)), `pilgrim_activity_logs` ([20260813090000:119](supabase/migrations/20260813090000_create_pilgrims.sql:119)), `staff_activity_logs` ([20260820090000:117](supabase/migrations/20260820090000_team_access.sql:117)). All carry `actor_id`, `actor_name_snapshot`, `before_value` / `after_value` | **The data the spec's Audit Log wants already exists, in three shapes.** One `union all` view, no data migration (§5.9) |
 | Integrations | **Nothing.** No provider table, no OAuth, no secret storage | Missing. Ships as honest status cards, not fake connectors (D9) |
-| Security policy | `auth.users` / `auth.sessions` via `createAdminClient()` — [utils/supabase/admin.ts](utils/supabase/admin.ts). Team already ships `revokeSessions`, `sendPasswordReset` ([team-repository.ts](lib/data/team-repository.ts)) | **The admin client and both mutators exist.** Password policy and 2FA enforcement are Supabase project config, not app config (F6) |
+| Security policy | `auth.users` / `auth.sessions` via `createAdminClient()` — [lib/supabase/admin.ts](lib/supabase/admin.ts). Team already ships `revokeSessions`, `sendPasswordReset` ([team-repository.ts](lib/data/team/team-repository.ts)) | **The admin client and both mutators exist.** Password policy and 2FA enforcement are Supabase project config, not app config (F6) |
 | Import / export | `toCsv` / `parseCsv` — [lib/csv.ts](lib/csv.ts), plus per-module `csv.ts` | **Export is solved.** Import has parsing but no importer (F7) |
-| Role resolution | `getCurrentStaffRole()` — [departure-groups.ts:286](lib/data/departure-groups.ts:286). Reads `staff_profiles`, denies on non-`ACTIVE` or expired access window | **Real, and shipped.** Unlike every plan before Team, this module can rely on it from day one |
+| Role resolution | `getCurrentStaffRole()` — [departure-groups.ts:286](lib/data/departure-groups/departure-groups.ts:286). Reads `staff_profiles`, denies on non-`ACTIVE` or expired access window | **Real, and shipped.** Unlike every plan before Team, this module can rely on it from day one |
 | Singleton-config precedent | **None.** Every table in the schema is per-entity | New pattern; §4 defines it once |
 
 ### 1.3 The UI vocabulary to reuse — no new components
@@ -93,9 +93,9 @@ typography, and defines no new theme tokens.** New work is composition only, ins
 
 | Spec element | Existing component |
 |---|---|
-| Breadcrumb + title + subtitle + header action | [components/page-header.tsx](components/page-header.tsx) — `breadcrumb`, `title`, `subTitle`, `action` |
-| Left settings sub-navigation | **Compose**: `<nav>` + `Link` + `usePathname()` + `cn()`, reusing the exact active/hover classes from [app-sidebar.tsx:251](components/app-sidebar.tsx:251) (`bg-primary/20` active, `hover:bg-primary/10`). **Do not add a component under `components/`** (D10) |
-| Section card / form grouping | [components/ui/card.tsx](components/ui/card.tsx) + [components/section-heading.tsx](components/section-heading.tsx); [components/ui/input-form-card.tsx](components/ui/input-form-card.tsx) for titled form blocks with an icon |
+| Breadcrumb + title + subtitle + header action | [components/shared/page-header.tsx](components/shared/page-header.tsx) — `breadcrumb`, `title`, `subTitle`, `action` |
+| Left settings sub-navigation | **Compose**: `<nav>` + `Link` + `usePathname()` + `cn()`, reusing the exact active/hover classes from [app-sidebar.tsx:251](components/app-shell/app-sidebar.tsx:251) (`bg-primary/20` active, `hover:bg-primary/10`). **Do not add a component under `components/`** (D10) |
+| Section card / form grouping | [components/ui/card.tsx](components/ui/card.tsx) + [components/shared/section-heading.tsx](components/shared/section-heading.tsx); [components/ui/input-form-card.tsx](components/ui/input-form-card.tsx) for titled form blocks with an icon |
 | Text / number fields | [components/ui/input.tsx](components/ui/input.tsx), [components/ui/textarea.tsx](components/ui/textarea.tsx), [components/ui/input-group.tsx](components/ui/input-group.tsx) (prefix affixes, e.g. `INV-`) |
 | Currency amounts | [components/ui/currency-input.tsx](components/ui/currency-input.tsx) |
 | Dropdowns (country, timezone, currency, role, retention period) | [components/ui/combobox.tsx](components/ui/combobox.tsx) |
@@ -333,7 +333,7 @@ Seeded with one row in the migration. `singleton` + its unique index is what mak
 `upsert(..., { onConflict: 'singleton' })` safe and makes a second row impossible.
 
 `jsonb` is used **only** for fixed-key boolean bags (`portal_flags`, `critical_flags`,
-`access_restriction_flags`) whose keys are declared in `lib/data/settings-copy.ts` and validated
+`access_restriction_flags`) whose keys are declared in `lib/data/settings/settings-copy.ts` and validated
 by Zod on write. Anything the app filters, sorts or joins on is a real column.
 
 ### B. `branches` — the entity F1 requires
@@ -386,7 +386,7 @@ unique (category, channel, language)
 
 Seeded with one starter template per spec category on the WhatsApp channel, using the
 `{{variable}}` vocabulary. Variable *definitions* are code, not data —
-`TEMPLATE_VARIABLES` in `lib/data/settings-copy.ts` — so an unknown `{{foo}}` is a validation
+`TEMPLATE_VARIABLES` in `lib/data/settings/settings-copy.ts` — so an unknown `{{foo}}` is a validation
 error at save time, not a broken message at send time.
 
 ### D. `integration_connections` — §5.7
@@ -675,7 +675,7 @@ Team profile, exactly as `/management/team` already does for them
 not two.
 
 **Sidebar.** `Settings → /management/settings` returns to the `Management` group in
-[app-sidebar.tsx:156](components/app-sidebar.tsx:156), with
+[app-sidebar.tsx:156](components/app-shell/app-sidebar.tsx:156), with
 `visible: capabilitiesForSettings(role).viewModule`, following the file's stated rule that
 visibility is the real capability check and that only live routes are listed.
 
@@ -740,15 +740,15 @@ app/(main)/management/settings/
                              import-card.tsx, retention-card.tsx
   danger/page.tsx          + danger-actions.tsx, confirm-danger-dialog.tsx
 
-utils/supabase/
+lib/supabase/
   storage.ts                                 F8 — bucket name, upload helper, public URL resolver
 
 Modified:
-  components/app-sidebar.tsx                 Re-add the Settings nav entry (§6)
+  components/app-shell/app-sidebar.tsx                 Re-add the Settings nav entry (§6)
   lib/access/team-access.ts:189              describeRoleAccess() reads the real gate (§6)
   app/(main)/dashboard/components/system-health.tsx:67   Fix the dead link (F9)
   next.config.ts                             Add the Supabase storage host to images.remotePatterns (F8)
-  lib/data/finance-repository.ts             nextReferenceNumber takes the prefix from settings (§9.1)
+  lib/data/finance/finance-repository.ts             nextReferenceNumber takes the prefix from settings (§9.1)
 ```
 
 `layout.tsx` uses async `params`-free props; no `params` or `searchParams` are read in the layout,
@@ -793,7 +793,7 @@ A setting nobody reads is decoration. Each item names the exact call site.
 
 ### 9.1 Finance numbering (Phase 4)
 
-[finance-repository.ts:90](lib/data/finance-repository.ts:90) `nextReferenceNumber(db, table, column, prefix)`
+[finance-repository.ts:90](lib/data/finance/finance-repository.ts:90) `nextReferenceNumber(db, table, column, prefix)`
 is already the single choke point; its three call sites pass literals. Change to read
 `invoice_prefix` / `receipt_prefix` from cached settings. The uniqueness scan
 (`.like(column, `${prefix}-${year}-%`)`) already scopes by prefix, so changing the prefix starts a
@@ -809,12 +809,12 @@ untouched (D2). Guide ratio drives a *warning* on the assign-guide surface, neve
 
 ### 9.3 Readiness and operational windows (Phase 5b)
 
-Write `bandReadiness(percent, settings): 'READY' | 'AT_RISK' | 'BLOCKED'` in `lib/data/settings.ts`
+Write `bandReadiness(percent, settings): 'READY' | 'AT_RISK' | 'BLOCKED'` in `lib/data/settings/settings.ts`
 and consume it from `departure-groups-readiness.ts`, Operations and `reports-groups.ts`.
 `percentTone()` in [lib/ui/tone.ts:31](lib/ui/tone.ts:31) stays a *colour* function and is
 explicitly not repurposed (F4). The four `critical_flags` replace the implicit criticality in
 `operations-copy.ts`; `passport_validity_months` replaces the hardcoded 6 in
-[reports-copy.ts:18](lib/data/reports-copy.ts:18) and
+[reports-copy.ts:18](lib/data/reports/reports-copy.ts:18) and
 [admin-dashboard-data.ts:369](lib/data/admin-dashboard-data.ts:369).
 
 ### 9.4 Team invite defaults (Phase 8)
@@ -838,7 +838,7 @@ dialogs.
 ### 9.7 The read path
 
 `getAgencySettings()` in `settings-repository.ts`, wrapped in `React.cache` exactly as
-`getCurrentStaffRole()` is ([departure-groups.ts:286](lib/data/departure-groups.ts:286)) — one
+`getCurrentStaffRole()` is ([departure-groups.ts:286](lib/data/departure-groups/departure-groups.ts:286)) — one
 round trip per render pass, however many consumers read it. Server Actions call
 `revalidatePath('/', 'layout')` after a settings write, since settings reach nearly every route.
 

@@ -2,7 +2,7 @@
  * Context Pack loader for `subjectType: "QUOTE"` — Phase 1 (P1.4). Backs
  * the three quote proposal kinds in `kinds/quotes.ts`. Follows the same
  * direct-query shape as `booking-pack.ts`'s `loadBookingPack` rather than
- * the whole-lead-store loader `lib/data/leads-repository.ts` uses — a
+ * the whole-lead-store loader `lib/data/leads/leads-repository.ts` uses — a
  * single quote by id doesn't need the rest of the leads graph.
  */
 

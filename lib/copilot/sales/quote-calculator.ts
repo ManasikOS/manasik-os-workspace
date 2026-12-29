@@ -8,6 +8,7 @@
  * as `resolveNextMilestoneDueDate()` in departure-groups-money.ts.
  */
 
+import { colomboDayKey } from "@/lib/date";
 import type { PaymentMilestoneSnapshot } from "@/lib/types/departure-groups";
 
 import { formatLongDate, shiftIsoDate } from "./format";
@@ -63,7 +64,7 @@ function dueFor(
 }
 
 export function calculateQuote(input: QuoteCalculationInput): QuoteCalculation {
-  const today = input.nowIso.slice(0, 10);
+  const today = colomboDayKey(input.nowIso);
   const adultCents = toCents(input.adultPricePerPerson);
   const childCents = toCents(input.childPrice ?? input.adultPricePerPerson);
   const infantCents = toCents(input.infantPrice ?? 0);

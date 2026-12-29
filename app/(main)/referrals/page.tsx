@@ -2,14 +2,14 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForLeads } from "@/lib/access/leads-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   listReferralsWithReferrer,
   listReferrersWithMetrics,
   listRewardAccrualsWithContext,
   listRewardRules,
-} from "@/lib/data/referrals-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/marketing/referrals-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import ReferralsView from "./components/referrals-view";
 

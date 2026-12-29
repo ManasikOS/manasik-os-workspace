@@ -53,10 +53,10 @@ import type {
   SalesStrategy,
   TravelIntent,
 } from "@/lib/copilot/sales/types";
-import { describeLeadFailure } from "@/lib/data/lead-errors";
-import { allocateReferences } from "@/lib/data/lead-references";
-import { consumeLeadRateLimit, type LeadRateLimitedAction } from "@/lib/data/lead-rate-limits";
-import { getLeadActor } from "@/lib/data/leads-actor";
+import { describeLeadFailure } from "@/lib/data/leads/lead-errors";
+import { allocateReferences } from "@/lib/data/leads/lead-references";
+import { consumeLeadRateLimit, type LeadRateLimitedAction } from "@/lib/data/leads/lead-rate-limits";
+import { getLeadActor } from "@/lib/data/leads/leads-actor";
 import {
   applyTravelIntentInStore,
   createQuoteDraftInStore,
@@ -64,11 +64,11 @@ import {
   logCopilotActivityInStore,
   saveCommunicationDraftInStore,
   selectOfferInStore,
-} from "@/lib/data/leads-copilot";
-import { persistLeadStore, snapshotLeadStore, type LeadStore } from "@/lib/data/leads-repository";
+} from "@/lib/data/leads/leads-copilot";
+import { persistLeadStore, snapshotLeadStore, type LeadStore } from "@/lib/data/leads/leads-repository";
 import { requireUser } from "@/lib/dal";
 import type { LeadActivityType } from "@/lib/types/leads";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 type Failure = { ok: false; error: string };
 

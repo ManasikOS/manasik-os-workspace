@@ -1,5 +1,5 @@
 import type { PilgrimCapabilities } from "@/lib/access/pilgrims-access";
-import type { CrossPilgrimSupportRow } from "@/lib/data/support-repository";
+import type { CrossPilgrimSupportRow } from "@/lib/data/operations/support-repository";
 import type { PilgrimSupportPriority, PilgrimSupportStatus } from "@/lib/types/pilgrims";
 
 /**

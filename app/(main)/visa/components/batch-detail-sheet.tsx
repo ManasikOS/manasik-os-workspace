@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { ToneBadge } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
-import { visaStatusTone } from "@/lib/data/visa";
+import { visaStatusTone } from "@/lib/data/visa/visa";
 
 import { markBatchSubmittedAction } from "../actions";
 import { visaApplicationsToManifestCsv, downloadTextFile, timestampedFilename } from "../csv";

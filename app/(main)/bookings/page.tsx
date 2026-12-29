@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesFor } from "@/lib/access/departure-groups-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   listAllBookings,
   listOpenGroupsForBookingPicker,
-} from "@/lib/data/bookings-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/operations/bookings-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import BookingsListView from "./components/bookings-list-view";
 

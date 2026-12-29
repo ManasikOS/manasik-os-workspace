@@ -7,7 +7,7 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
  * role string, usable from Server and Client Components. Capabilities decide
  * what is *fetched*, not merely what is rendered — Finance's payment-blocker
  * scope and Guide's group restriction are query filters in
- * `lib/data/visa-repository.ts`, not UI conditionals. Passport and visa
+ * `lib/data/visa/visa-repository.ts`, not UI conditionals. Passport and visa
  * numbers are masked by default for every role and only unmasked behind
  * `viewFullPassportNumber` / `viewVisaNumberAndFile`.
  */

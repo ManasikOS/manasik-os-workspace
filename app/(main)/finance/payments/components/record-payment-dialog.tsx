@@ -34,7 +34,8 @@ import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { colomboDayKey } from "@/lib/date";
-import { PAYMENT_METHOD_LABELS } from "@/lib/data/finance-copy";
+import { PAYMENT_METHOD_LABELS } from "@/lib/data/finance/finance-copy";
+import { capAllocations } from "@/lib/finance/allocate-payment";
 import type {
   BookingPaymentMilestoneRow,
   PaymentMethod,
@@ -44,7 +45,7 @@ import { getBookingMilestonesAction, recordPaymentAction } from "../actions";
 import { useFinance } from "../finance-store";
 import { formatDate, formatExactCurrency } from "../utils";
 import { createPaymentProofUploadUrl } from "../payment-proof-storage";
-import { DateTimePicker } from "@/components/date-time-picker";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 interface RecordPaymentBooking {
@@ -226,25 +227,29 @@ export default function RecordPaymentDialog({
       return;
     }
 
-    const allocations = Array.from(selectedMilestoneIds).map((id) => {
-      const m = milestones.find((mm) => mm.id === id)!;
-      return { milestoneId: id, amount: Math.max(m.amount - m.paid_amount, 0) };
-    });
+    const allocations = capAllocations(milestones.filter((m) => selectedMilestoneIds.has(m.id)), amount);
 
     setSubmitting(true);
     setError(null);
-    const result = await recordPaymentAction({
-      bookingId: chosen.id,
-      departureGroupId: chosen.departureGroupId,
-      amount,
-      paidAt: new Date(paidAt).toISOString(),
-      method,
-      referenceNumber: referenceNumber.trim() || undefined,
-      proofPath: proofPath ?? undefined,
-      allocations,
-      internalNote: note.trim() || undefined,
-    });
-    setSubmitting(false);
+    let result: Awaited<ReturnType<typeof recordPaymentAction>>;
+    try {
+      result = await recordPaymentAction({
+        bookingId: chosen.id,
+        departureGroupId: chosen.departureGroupId,
+        amount,
+        paidAt: new Date(paidAt).toISOString(),
+        method,
+        referenceNumber: referenceNumber.trim() || undefined,
+        proofPath: proofPath ?? undefined,
+        allocations,
+        internalNote: note.trim() || undefined,
+      });
+    } catch {
+      setError("Could not confirm the payment was saved. Check the ledger before trying again.");
+      return;
+    } finally {
+      setSubmitting(false);
+    }
 
     if (!result.ok) {
       setError(result.error ?? "Could not record this payment.");

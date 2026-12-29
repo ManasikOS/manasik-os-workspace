@@ -4,7 +4,7 @@
  * Keep these in sync with `supabase/migrations/20260809090000_create_departure_groups.sql`.
  * Same convention as `lib/types/database.ts`: snake_case, exactly the shape a
  * `select *` returns, so swapping the seeded repository for a real Supabase
- * query is a one-line change in `lib/data/departure-groups.ts`.
+ * query is a one-line change in `lib/data/departure-groups/departure-groups.ts`.
  */
 
 /* ── The acting staff member ──────────────────────────────────────────────── */
@@ -983,7 +983,7 @@ export interface DepartureGroupPilgrimRow {
 /**
  * `departure_group_pilgrim_charges` — one priced line per chargeable thing on
  * one traveller. A booking's total is the sum of its pilgrims' live
- * (non-voided) lines; see `sumChargeLines()` in `lib/data/departure-groups-money.ts`.
+ * (non-voided) lines; see `sumChargeLines()` in `lib/data/departure-groups/departure-groups-money.ts`.
  */
 export interface DepartureGroupPilgrimChargeRow {
   id: string;
@@ -1161,7 +1161,7 @@ export interface DepartureGroupPaymentSummaryRow {
 
 /**
  * L. In-memory unit of work for one mutation — the slice of Departure Groups
- * tables `lib/data/departure-groups.ts`'s `mutate()` loads, hands to a pure
+ * tables `lib/data/departure-groups/departure-groups.ts`'s `mutate()` loads, hands to a pure
  * mutator, and writes back the diff of. See `MUTABLE_COLLECTIONS` there for
  * which of these collections a given mutation actually touches.
  */

@@ -34,12 +34,12 @@ import {
   getActiveConnectionForAgency,
   markConnectionDisconnected,
   setConnectionAiEnabled,
-} from "@/lib/data/channel-connection-repository";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+} from "@/lib/data/whatsapp/channel-connection-repository";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import { buildMessengerConnectDeps } from "@/lib/meta/connect-deps";
 import { debugToken, exchangeCodeForToken } from "@/lib/whatsapp/client";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type MessengerConnectResult =
   | { ok: true; pageName: string }

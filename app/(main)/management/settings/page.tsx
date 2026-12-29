@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { defaultSettingsSection } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 
 /**
  * `/management/settings` has no page of its own — it redirects to the first

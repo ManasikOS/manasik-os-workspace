@@ -10,7 +10,7 @@ import type { NextRequest } from "next/server";
 
 import { connectWhatsApp } from "@/app/(main)/management/settings/integrations/whatsapp-actions";
 import { requireUser } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { sealPendingRef } from "@/lib/channels/pending-token-cookie";
 import { secureSecretEquals } from "@/lib/security/secure-compare";
 import { getSiteUrl } from "@/lib/site-url";

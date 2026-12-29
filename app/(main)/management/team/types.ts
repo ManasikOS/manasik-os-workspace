@@ -1,13 +1,13 @@
 /**
  * View models and UI-only types for the Team module.
  *
- * Row-level derivation lives in `lib/data/team.ts` (client-safe) and
- * `lib/data/team-repository.ts` (server only); the flat shapes they produce
+ * Row-level derivation lives in `lib/data/team/team.ts` (client-safe) and
+ * `lib/data/team/team-repository.ts` (server only); the flat shapes they produce
  * are re-exported here so no component reaches past this file — same
  * convention as `app/(main)/suppliers/types.ts`.
  */
 
-export type { TeamInvitationListItem, TeamKpis, TeamMemberListItem, WorkloadBand } from "@/lib/data/team";
+export type { TeamInvitationListItem, TeamKpis, TeamMemberListItem, WorkloadBand } from "@/lib/data/team/team";
 export type { RoleAccessSummary, TeamCapabilities, TeamTabId } from "@/lib/access/team-access";
 export type { StaffRole } from "@/lib/access/departure-groups-access";
 export type {

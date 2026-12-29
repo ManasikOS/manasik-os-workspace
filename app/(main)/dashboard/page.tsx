@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Card } from "@/components/ui/card";
 import DashboardMetrics from "./components/metrics";
 import MyDay from "./components/my-day";
@@ -24,14 +24,14 @@ import RecentActivity from "./components/recent-activity";
 import AiBriefing from "./components/ai-briefing";
 import SetupGuideCard from "./components/setup-guide-card";
 import PeriodSelector from "./components/period-selector";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { getCurrentDashboardCapabilities } from "@/lib/data/dashboard-capabilities";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { getCurrentDashboardCapabilities } from "@/lib/data/dashboard/dashboard-capabilities";
 import {
   loadDashboardData,
   loadInboxOwnerIntelligence,
-} from "@/lib/data/dashboard-repository";
+} from "@/lib/data/dashboard/dashboard-repository";
 import { withTiming } from "@/lib/timing";
-import { resolveDashboardPeriod } from "@/lib/data/dashboard";
+import { resolveDashboardPeriod } from "@/lib/data/dashboard/dashboard";
 import {
   emptyDashboardMessage,
   resolveDashboardLayout,
@@ -39,7 +39,7 @@ import {
   type DashboardBannerBlockId,
   type DashboardGridPanelId,
   type DashboardPanelId,
-} from "@/lib/data/dashboard-layout";
+} from "@/lib/data/dashboard/dashboard-layout";
 import { visibleBlocks } from "@/lib/access/dashboard-access";
 import { reportHandledError } from "@/lib/observability/report-error";
 import BlockBoundary, { BlockErrorCard } from "./components/block-boundary";
@@ -48,15 +48,15 @@ import type { DashboardData } from "@/lib/types/dashboard";
 import {
   InboxIntelligencePanel,
 } from "./components/inbox-intelligence-panel";
-import type { InboxOwnerIntelligence } from "@/lib/data/dashboard-repository";
+import type { InboxOwnerIntelligence } from "@/lib/data/dashboard/dashboard-repository";
 
 /**
  * Dashboard — the landing route (`/` redirects here). A Server Component so
  * the KPIs, tasks and readiness figures below are all measured against one
  * clock and fetched once per render, same reasoning as
- * `app/(main)/documents/page.tsx`. See `lib/data/dashboard-repository.ts` for
+ * `app/(main)/documents/page.tsx`. See `lib/data/dashboard/dashboard-repository.ts` for
  * how each section is assembled and role-gated, and
- * `lib/data/dashboard-layout.ts` for which blocks a role's page prefers and
+ * `lib/data/dashboard/dashboard-layout.ts` for which blocks a role's page prefers and
  * in what order, and `lib/access/dashboard-access.ts` for which of those the
  * signed-in person may actually see
  * (docs/modules/dashboard-role-blocks-spec.md). Everything below the header

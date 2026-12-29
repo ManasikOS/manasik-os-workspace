@@ -11,7 +11,7 @@ import {
   TabsTrigger,
 } from "@/components/animate-ui/components/animate/tabs";
 import { ToneBadge, ProgressBar, EmptyState } from "@/components/ui/tone-badge";
-import type { DepartureGroupUsingPackage } from "@/lib/data/packages-repository";
+import type { DepartureGroupUsingPackage } from "@/lib/data/packages/packages-repository";
 import {
   GROUP_STATUS_LABELS,
   SALES_STATUS_LABELS,

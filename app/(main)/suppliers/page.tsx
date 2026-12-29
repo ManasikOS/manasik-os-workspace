@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForSuppliers } from "@/lib/access/suppliers-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { toSupplierListItems } from "@/lib/data/suppliers";
-import { loadDepartureGroupPickerOptions, loadSupplierDirectory } from "@/lib/data/suppliers-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { toSupplierListItems } from "@/lib/data/suppliers/suppliers";
+import { loadDepartureGroupPickerOptions, loadSupplierDirectory } from "@/lib/data/suppliers/suppliers-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import SuppliersList from "./components/suppliers-list";
 import { SuppliersProvider } from "./suppliers-store";

@@ -15,7 +15,7 @@ import * as Sentry from "@sentry/node";
 
 import { buildSentryOptions } from "@/lib/observability/sentry-options";
 
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { processDueJobs } from "@/lib/agent/whatsapp/drain";
 import { everyMs, reconcileRawEvents } from "@/lib/inbox/reconcile/raw-events";
 import { drainDeliveryEvents } from "@/lib/inbox/delivery/delivery-updates";

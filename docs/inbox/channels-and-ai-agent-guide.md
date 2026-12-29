@@ -96,7 +96,7 @@ Three rules explain most of the design:
 
 The Inbox is a **dialog**, not a page. Three ways in:
 
-- the **Inbox icon in the application header** (`components/header-inbox-launcher.tsx`);
+- the **Inbox icon in the application header** (`components/app-shell/header-inbox-launcher.tsx`);
 - a **notification** (for example an @mention or a handoff alert) — opens straight onto that conversation;
 - a **dashboard "Inbox intelligence" number** — opens the Inbox already filtered to the queue behind that
   number (`openInboxView`). Each figure is a shortcut to its records, not an unexplained model total.
@@ -1197,10 +1197,10 @@ named AI capability with its own mode/autonomy.
 
 | Area | Files |
 |---|---|
-| Dialog UI | `app/inbox/components/*`, `app/inbox/actions.ts`, `dialog-actions.ts`, `conversion-actions.ts`, `components/header-inbox-launcher.tsx` |
+| Dialog UI | `app/inbox/components/*`, `app/inbox/actions.ts`, `dialog-actions.ts`, `conversion-actions.ts`, `components/app-shell/header-inbox-launcher.tsx` |
 | Composer/window rules | `lib/inbox/composer-state.ts`, `lib/channels/policy-state.ts`, `lib/channels/profile.ts` |
 | Queues & views | `lib/inbox/queues.ts`, `lib/inbox/views.ts`, SQL `compute_conversation_queues` |
-| Ingest | `lib/inbox/ingest.ts`, `lib/inbox/lead-linking.ts`, `lib/data/whatsapp-repository.ts` |
+| Ingest | `lib/inbox/ingest.ts`, `lib/inbox/lead-linking.ts`, `lib/data/whatsapp/whatsapp-repository.ts` |
 | WhatsApp | `lib/whatsapp/*`, `app/api/webhooks/whatsapp`, `app/api/oauth/whatsapp`, `lib/channels/whatsapp-adapter.ts` |
 | Messenger / Instagram | `lib/channels/messenger/*`, `lib/channels/instagram/*`, `lib/channels/page-channel-adapter.ts`, `app/api/webhooks/{messenger,instagram}`, `app/api/oauth/{messenger,instagram,instagram-login}` |
 | Outbound | `lib/inbox/outbox/drain.ts`, `lib/inbox/outbound/authorize-provider-send.ts`, `lib/agent/whatsapp/reply-delivery.ts`, `lib/channels/text-split.ts` |

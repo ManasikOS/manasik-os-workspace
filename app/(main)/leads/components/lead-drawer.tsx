@@ -41,10 +41,10 @@ import {
 import React, { useId, useState } from "react";
 
 import type { AvailableGroupOption } from "../actions";
-import { PendingActionButton } from "@/components/pending-action-button";
+import { PendingActionButton } from "@/components/shared/pending-action-button";
 import { updateLeadConsentAction } from "../actions";
 import { setLeadCampaignAction } from "@/app/(main)/campaigns/actions";
-import ConsentCard from "@/components/consent-card";
+import ConsentCard from "@/components/shared/consent-card";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import {
   Select,
@@ -73,6 +73,7 @@ import {
   pastLabel,
   whatsappLink,
 } from "../utils";
+import { dialDigits } from "@/lib/data/leads/leads";
 import ConvertToBookingDialog from "./convert-to-booking-dialog";
 import ManasikDecision from "./copilot/manasik-decision";
 import { QUOTE_STATUS_LABEL, QUOTE_STATUS_TONE } from "./copilot/offer-parts";
@@ -226,7 +227,9 @@ const LeadDrawer = ({
   } = useLeads();
   const router = useRouter();
 
-  const [noteDraft, setNoteDraft] = useState("");
+  // Keyed by lead: a note typed on one lead must never be offered on the next one opened.
+  const [draft, setDraft] = useState({ leadId: "", text: "" });
+  const noteDraft = draft.leadId === lead?.id ? draft.text : "";
   const [addingNote, setAddingNote] = useState(false);
   const [followUpTarget, setFollowUpTarget] = useState<LeadListItem | null>(
     null,
@@ -246,7 +249,7 @@ const LeadDrawer = ({
       toast.add({ title: "Could not add note", description: result.error });
       return;
     }
-    setNoteDraft("");
+    setDraft({ leadId: "", text: "" });
   };
 
   const handleSelectGroup = async (
@@ -398,7 +401,7 @@ const LeadDrawer = ({
                       <Button
                         size="sm"
                         variant="outline_without_border"
-                        render={<a href={`tel:+94${lead.mobileRaw}`} />}
+                        render={<a href={`tel:+${dialDigits(lead.mobileRaw)}`} />}
                       >
                         <PhoneCall /> Call
                       </Button>
@@ -622,7 +625,7 @@ const LeadDrawer = ({
                         )}
                         {lead.mobileRaw && (
                           <CopyButton
-                            value={`+94${lead.mobileRaw}`}
+                            value={`+${dialDigits(lead.mobileRaw)}`}
                             label="mobile number"
                           />
                         )}
@@ -791,7 +794,7 @@ const LeadDrawer = ({
                         <InputGroupTextarea
                           rows={2}
                           value={noteDraft}
-                          onChange={(event) => setNoteDraft(event.target.value)}
+                          onChange={(event) => setDraft({ leadId: lead.id, text: event.target.value })}
                           placeholder="Add an internal note…"
                           aria-label="Add an internal note"
                           className="p-2.5 text-sm"

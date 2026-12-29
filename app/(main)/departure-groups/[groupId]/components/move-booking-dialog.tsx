@@ -139,7 +139,11 @@ const MoveBookingDialog = ({
   const newPrice = willReprice
     ? (parsedOverride ?? rate)
     : (booking?.packagePricePerPerson ?? 0);
-  const newTotal = newPrice * (booking?.travellerCount ?? 0);
+  // An unchanged rate leaves the total alone: discounts, add-ons and child fares are already in it.
+  const newTotal =
+    newPrice === booking?.packagePricePerPerson
+      ? booking.totalBookingValue
+      : newPrice * (booking?.travellerCount ?? 0);
   const newOutstanding = Math.max(newTotal - (booking?.amountPaid ?? 0), 0);
   const belowCollected = newTotal < (booking?.amountPaid ?? 0);
 

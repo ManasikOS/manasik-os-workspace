@@ -2,8 +2,8 @@ import "server-only";
 
 import type { Db } from "@/lib/ai/db";
 import { resolveChannelPolicyState } from "@/lib/channels/policy-state";
-import { loadIntelligence } from "@/lib/data/conversation-intelligence-repository";
-import { checkStoredOffer } from "@/lib/data/inbox-offer-repository";
+import { loadIntelligence } from "@/lib/data/inbox/conversation-intelligence-repository";
+import { checkStoredOffer } from "@/lib/data/inbox/inbox-offer-repository";
 import type { OpenReview } from "@/lib/inbox/risk/protection-gate";
 import type { ReplyContextPack } from "@/lib/inbox/reply-context";
 import { buildInboxReplyPack, type InboxReplyPack } from "@/lib/inbox/reply-pack";

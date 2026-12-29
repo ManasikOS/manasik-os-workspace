@@ -5,10 +5,10 @@ vi.mock("next/headers", () => ({ cookies: async () => ({}) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const requireUser = vi.fn(async () => ({ id: "11111111-1111-4111-8111-111111111111" }));
 vi.mock("@/lib/dal", () => ({ requireUser: () => requireUser() }));
-vi.mock("@/lib/data/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: "MARKETING", roleId: "role-1", agencyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }) }));
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({ getCurrentStaffRole: async () => ({ role: "MARKETING", roleId: "role-1", agencyId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }) }));
 const loadDynamicCapabilities = vi.fn(async () => ({ approveInboxAnswer: false }));
 vi.mock("@/lib/access/dynamic-capabilities", () => ({ loadDynamicCapabilities: () => loadDynamicCapabilities() }));
-vi.mock("@/utils/supabase/server", () => ({ createClient: () => ({ from: vi.fn() }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: () => ({ from: vi.fn() }) }));
 
 const { reviewInboxApprovedAnswerAction } = await import("./approved-answer-actions");
 

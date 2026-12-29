@@ -72,7 +72,7 @@ order; each is a real dependency of the next.
 validation, and a unified `ai_runs`/`ai_tool_calls` telemetry write for
 **every** AI call in the codebase — including the two that currently write
 nothing (sales copilot, marketing copilot) and the one with its own private
-client (`lib/data/documents-ai.ts`).
+client (`lib/data/documents/documents-ai.ts`).
 
 **Depends on.** Nothing (first slice).
 
@@ -115,7 +115,7 @@ client (`lib/data/documents-ai.ts`).
 
 **Files to modify.**
 - `lib/agent/kernel/runner.ts` — re-export `getClient`/`isAiConfigured`/`MODEL_ID` from `lib/ai/provider.ts` (no duplicate client construction); keep the file so nothing importing it breaks.
-- `lib/data/documents-ai.ts` — drop its private `client`/`MODEL_ID`/`getClient()`; call `lib/ai/provider.ts`'s client accessor instead. No change to `ANALYSIS_SCHEMA` or the analysis pipeline itself.
+- `lib/data/documents/documents-ai.ts` — drop its private `client`/`MODEL_ID`/`getClient()`; call `lib/ai/provider.ts`'s client accessor instead. No change to `ANALYSIS_SCHEMA` or the analysis pipeline itself.
 - `lib/copilot/sales/provider.ts`, `lib/copilot/marketing/provider.ts` — `extractIntent`/`answerFreeform`/`polishReply`/`proposeAudience`/`draftContent` now call `lib/ai/provider.ts`'s `generateStructured` (tier `"draft"` or `"reason"` per call site) instead of raw `openRouterChat`/`openRouterJson`; `ReasoningSource` return values unchanged, so no caller-visible change.
 - `lib/agent/whatsapp/runtime.ts`, `lib/agent/departure-ops/run.ts` — call `lib/ai/telemetry.ts`'s writers instead of the old `lib/agent/kernel/telemetry.ts` ones (same table, same shape, just the shared entry point).
 
@@ -207,7 +207,7 @@ proposal service itself doesn't call the model).
   `surface` if that table exists yet (P0.3 adds it — until then, fall back to
   `ai_settings.departure_ops_high_risk_roles` exactly as today, so P0.2 can
   merge before P0.3).
-- `lib/data/staff-notifications.ts` — `notifyProposalPending` resolves
+- `lib/data/team/staff-notifications.ts` — `notifyProposalPending` resolves
   recipients by `(module, requiredCapability)` via the same
   `dynamic-capabilities` lookup instead of assuming departure-group
   capabilities.
@@ -349,7 +349,7 @@ to add a check constraint to a populated table.
   checking each against a flattened, normalised set of values pulled from
   `pack.facts`.
 - `lib/ai/trust/consent-gate.ts` — thin wrapper over the existing consent
-  logic already in `lib/data/announcements-repository.ts` (extract that
+  logic already in `lib/data/marketing/announcements-repository.ts` (extract that
   logic into this shared module; `announcements-repository.ts` imports it
   back — no behaviour change to Announcements).
 - `lib/ai/evals/runner.ts` + `lib/ai/evals/types.ts` — generalised from
@@ -368,7 +368,7 @@ to add a check constraint to a populated table.
 - `lib/access/role-permissions-shared.ts` — `KNOWN_MODULES` grows to 24
   entries; `PermissionModule` type widens accordingly.
 - `app/(main)/analytics/page.tsx`, `.../ai-insights/page.tsx`,
-  `components/app-sidebar.tsx` — swap every borrowed capability check
+  `components/app-shell/app-sidebar.tsx` — swap every borrowed capability check
   (`capabilitiesForLeads(role).viewModule` used for Campaigns/Audiences/
   Content/Referrals/Announcements; `capabilitiesForReports(role).viewOverview`
   used for Analytics/AI Insights) for the new dedicated module's
@@ -384,7 +384,7 @@ to add a check constraint to a populated table.
   `outcome_detail`/`helpful`/`correction` when provided.
 - `lib/agent/kernel/telemetry.ts` — `FORBIDDEN_KEYS` re-exported from
   `lib/ai/trust/redaction.ts` instead of defined twice.
-- `lib/data/announcements-repository.ts` — consent-check block replaced by a
+- `lib/data/marketing/announcements-repository.ts` — consent-check block replaced by a
   call into `lib/ai/trust/consent-gate.ts` (extracted logic, identical
   output).
 
@@ -476,10 +476,10 @@ RLS agency-scoped, unique `(agency_id, metric_key, grain, date, currency)`.
   `finance-repository.ts` data — **this step alone, with no new features, is
   the master plan's A3 slice**; do it before adding anything AI so the route
   split is provably behaviour-neutral.
-- `components/app-sidebar.tsx` — Finance sidebar entries already point at
+- `components/app-shell/app-sidebar.tsx` — Finance sidebar entries already point at
   these URLs; no change needed (confirms the redirect removal is invisible
   to navigation).
-- `lib/data/finance-repository.ts` — no logic change; registry metrics call
+- `lib/data/finance/finance-repository.ts` — no logic change; registry metrics call
   into it, don't duplicate it.
 
 **Tests & evals.** Registry metric values equal `finance-repository.ts`'s
@@ -560,7 +560,7 @@ signal when violated on a seeded-broken fixture.
 - `app/(main)/finance/reconciliation/components/{unmatched,suggested,payment-proof-review,cash-reconciliation,gateway-settlements,supplier-reconciliation,period-close}-view.tsx`.
 
 **Files to modify.**
-- `lib/data/reconciliation-repository.ts` — `suggestMatchesForTransaction`
+- `lib/data/finance/reconciliation-repository.ts` — `suggestMatchesForTransaction`
   gains many-to-many support (returns split suggestions summing to the
   transaction amount); `confirmMatch` accepts multiple `reconciliation_match_lines`;
   no AI caller added to `confirmMatch` — it stays human-only per Plan §4.19.
@@ -664,7 +664,7 @@ gains statuses (`CANCELLATION_REQUESTED`, `TRAVELLED`, `TRANSFERRED`,
   existing deep links.
 - `app/(main)/bookings/page.tsx` / `components/bookings-list-view.tsx` — list
   views per spec, new columns (readiness state, next hard cutoff, owners).
-- `lib/data/bookings-repository.ts` — `listAllBookings` extended with the new
+- `lib/data/operations/bookings-repository.ts` — `listAllBookings` extended with the new
   columns; add `getBookingDetail` (currently detail lives entirely under the
   group route's data functions — extract a cross-group-safe reader here).
 
@@ -701,7 +701,7 @@ function; trigger rejecting line/total updates once `status <> 'DRAFT'`;
 **Files to modify.**
 - `app/(main)/finance/invoices/page.tsx` — real views (All/Draft/Issued/
   Partially Paid/Overdue/Void/Credit Notes/Templates).
-- `lib/data/finance-repository.ts` — `createInvoice`/`issueInvoice`/
+- `lib/data/finance/finance-repository.ts` — `createInvoice`/`issueInvoice`/
   `voidInvoice`/`createCreditNote` unchanged in behaviour; add
   `getInvoiceDetail` if not already present for the new detail page.
 
@@ -838,9 +838,9 @@ CHANGED/CANCELLED/REFUNDED), e-ticket number, PNR, `delivered_at`;
 **Files to modify.**
 - `app/(main)/flights-tickets/page.tsx` — tabs Schedule/Allocations/PNRs/
   Ticketing Queue/Airport Manifests/Baggage Rules/Flight Changes.
-- `lib/data/flights-repository.ts` — every flight-field edit writes a
+- `lib/data/operations/flights-repository.ts` — every flight-field edit writes a
   `flight_change_events` row (wrap the existing mutators, don't duplicate them).
-- `lib/data/departure-groups-flights.ts` — same wrap for group-scoped edits
+- `lib/data/departure-groups/departure-groups-flights.ts` — same wrap for group-scoped edits
   (single source of truth for the audit trail regardless of entry point).
 
 **Tests & evals.** Impact-graph fixtures (a 3h delay flags transfer + hotel +
@@ -884,7 +884,7 @@ silently just because new kinds exist.
 
 **Files to modify.**
 - `app/(main)/transport-movements/page.tsx` — full tab rebuild.
-- `lib/data/departure-groups-transport.ts` — link movements to the new
+- `lib/data/departure-groups/departure-groups-transport.ts` — link movements to the new
   vehicle/driver/assignment tables while keeping `departure_group_transports`
   as the parent record (master plan posture: never fork).
 
@@ -914,7 +914,7 @@ manual review rather than guessing). New `itinerary_versions`.
 
 **Files to create.**
 - `app/(main)/itinerary-services/[groupId]/components/{daily-ops-plan,pilgrim-view}.tsx`.
-- `lib/data/itinerary-repository.ts` (extend) — `publishGate(itineraryId):
+- `lib/data/operations/itinerary-repository.ts` (extend) — `publishGate(itineraryId):
   { blockingEvents: {...}[] }` deterministic check (every `visibleToPilgrims`
   event must be `confirmed` and, if it has a supplier, linked to a CONFIRMED
   commitment).
@@ -985,7 +985,7 @@ New `hotel_profiles`, `hotel_room_blocks`, `room_assignment_events`;
 **Files to modify.**
 - `app/(main)/hotels-rooming/rooming-board/*` — board UX gains live
   constraint-violation display and per-assignment "lock."
-- `lib/data/departure-groups-rooming.ts` — `assignPilgrimToRoomInStore`
+- `lib/data/departure-groups/departure-groups-rooming.ts` — `assignPilgrimToRoomInStore`
   called by the new executor one assignment at a time (no new mutator
   needed — the plan is just a sequence of existing calls).
 - `lib/access/pilgrims-access.ts` / passport verification flow — wherever
@@ -1088,7 +1088,7 @@ the new provider seam).
 - `lib/agent/kernel/proposals/kinds/supplier-bills.ts` —
   `SUPPLIER_BILL_SUBMIT_FOR_APPROVAL` (LOW).
 
-**Files to modify.** `lib/data/suppliers-repository.ts` — commitment
+**Files to modify.** `lib/data/suppliers/suppliers-repository.ts` — commitment
 mutators gain the new columns; approval workflow (`confirmCommitment`
 capability) unchanged in who can approve.
 
@@ -1162,7 +1162,7 @@ without a new migration.
 - `app/(main)/finance/refunds-credits/page.tsx` — views (Refund Requests/
   Pending Approval/Approved/Pending Payout/Paid/Rejected/Credit Notes/Policy
   Exceptions), two-step approval above threshold.
-- `lib/data/finance-repository.ts` — `createRefundRequest`/`decideRefund`/
+- `lib/data/finance/finance-repository.ts` — `createRefundRequest`/`decideRefund`/
   `payRefund` call `lib/refunds/policy.ts` for the calculation display; no
   change to who can call these.
 
@@ -1242,7 +1242,7 @@ exists as `departure_group_costing`.
   proven reliable (per Plan §4.20's own sequencing note — package/branch/
   agent aggregation is explicitly a follow-on, not blocking this slice's
   merge).
-- `lib/data/profitability-repository.ts` — extend `listGroupProfitability`
+- `lib/data/finance/profitability-repository.ts` — extend `listGroupProfitability`
   with the confirmed/committed/estimate split and currency-mixing guard
   (margin shown only with an explicit FX assumption, else "margin
   unavailable — mixed currency").
@@ -1339,7 +1339,7 @@ read-compatible — do not drop it this slice). New `audience_snapshots`,
   `NO_CONTACT_VALUE`, `MANUAL_EXCLUDE`, `DUPLICATE_PERSON`).
 
 **Files to modify.**
-- `lib/data/audiences-repository.ts` — live sizing calls `audience_resolve`
+- `lib/data/marketing/audiences-repository.ts` — live sizing calls `audience_resolve`
   instead of its current inline filter logic (behaviour-preserving
   refactor — test against the existing test suite's fixtures first).
 - `app/(main)/audiences/components/audiences-list-view.tsx` — new columns
@@ -1431,7 +1431,7 @@ QUEUED/SENT/DELIVERED/READ/FAILED/EXCLUDED, exclusion reason, error,
   Scheduled/Sent/Delivery Status/Departure-Specific/Audience/Templates/
   Approval Queue), approver ≠ sender option, final-confirmation dialog
   showing recipient count + exclusions by reason + channel cost estimate.
-- `lib/data/announcements-repository.ts` — channel gating (SMS hidden while
+- `lib/data/marketing/announcements-repository.ts` — channel gating (SMS hidden while
   unconfigured; WhatsApp outside the 24h window requires an APPROVED
   template reference); language routing to the matching content variant,
   `NO_VARIANT` exclusion reason on miss.
@@ -1598,7 +1598,7 @@ escalated).
   Delivery/Activity Log.
 
 **Files to modify.**
-- `lib/data/pilgrim-portal-repository.ts` — extend for the new read
+- `lib/data/portals/pilgrim-portal-repository.ts` — extend for the new read
   features, still session-client-only, no new admin-client read path.
 - `supabase/migrations/20261026090000_pilgrim_portal_auth.sql`'s RLS — audit
   every new query added this slice against it; add a test proving cross-

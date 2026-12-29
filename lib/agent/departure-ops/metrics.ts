@@ -23,8 +23,8 @@
 
 import "server-only";
 
-import { daysBetween } from "@/lib/data/departure-groups-copy";
-import type { Db } from "@/lib/data/departure-groups-repository";
+import { daysBetween } from "@/lib/data/departure-groups/departure-groups-copy";
+import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
 
 export interface ApprovalRateRow {
   key: string; // a kind, or a risk level

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => { throw new Error("tests inject a db"); } }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => { throw new Error("tests inject a db"); } }));
 
 const { createInboxWorker } = await import("./worker-runtime");
 const { loadWorkerConfig } = await import("./config");

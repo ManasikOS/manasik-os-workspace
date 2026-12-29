@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
-import { colomboDayDiff, type CreateLeadInput } from "@/lib/data/leads";
+import { colomboDayDiff, type CreateLeadInput } from "@/lib/data/leads/leads";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
@@ -104,6 +104,11 @@ function matchesQuickFilter(
     default:
       return true;
   }
+}
+
+/** What a partly successful bulk action left behind, if anything. */
+function notChanged(result: { failed?: number; error?: string }): string | undefined {
+  return result.failed ? `${result.failed} not changed: ${result.error ?? "unknown reason"}` : undefined;
 }
 
 const LeadsList = () => {
@@ -281,7 +286,7 @@ const LeadsList = () => {
     setLostLeadIds(null);
     toast.add({
       title: `${result.changed} lead${result.changed === 1 ? "" : "s"} marked lost`,
-      description: targets.map((lead) => lead.reference).join(", "),
+      description: notChanged(result) ?? targets.map((lead) => lead.reference).join(", "),
     });
   };
 
@@ -694,6 +699,7 @@ const LeadsList = () => {
                                     title: `${result.changed} lead${
                                       result.changed === 1 ? "" : "s"
                                     } moved to ${STAGE_LABELS[stage]}`,
+                                    description: notChanged(result),
                                   });
                                 }}
                               >
@@ -734,6 +740,7 @@ const LeadsList = () => {
                                     title: `${result.changed} lead${
                                       result.changed === 1 ? "" : "s"
                                     } reassigned to ${staff.name}`,
+                                    description: notChanged(result),
                                   });
                                 }}
                               >

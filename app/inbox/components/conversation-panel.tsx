@@ -432,6 +432,7 @@ export default function ConversationPanel({
             request.proposalId,
             request.key,
             request.attachment,
+            request.emailFields ?? null,
           ),
         onAccepted: acceptPending,
         onFailed: failPending,

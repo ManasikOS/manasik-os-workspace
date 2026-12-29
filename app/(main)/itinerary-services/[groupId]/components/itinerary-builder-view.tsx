@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -40,8 +40,9 @@ import type {
   ItineraryEventType,
   ItineraryRow,
   VoucherWithPilgrim,
-} from "@/lib/data/itinerary-repository";
+} from "@/lib/data/operations/itinerary-repository";
 
+import { nextItineraryDayNumber } from "../next-day-number";
 import {
   addItineraryDayAction,
   addItineraryEventAction,
@@ -330,7 +331,7 @@ export default function ItineraryBuilderView({
         onClose={() => setDayDialogOpen(false)}
         departureGroupId={group.id}
         itineraryId={itinerary?.id ?? ""}
-        nextDayNumber={days.length + 1}
+        nextDayNumber={nextItineraryDayNumber(days)}
         onDone={refresh}
       />
 
@@ -419,6 +420,8 @@ function AttendanceDialog({
       getEventAttendanceAction(departureGroupId, event.id),
       getEventVouchersAction(event.id),
     ]).then(([attendanceResult, vouchersResult]) => {
+      const failure = attendanceResult.error ?? vouchersResult.error;
+      if (failure) toast.add({ title: "Could not load attendance", description: failure });
       setAttendanceRows(attendanceResult.attendance ?? []);
       setVouchers(vouchersResult.vouchers ?? []);
     });

@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/tone-badge";
 import { CHANNEL_LABEL, isAgentChannel } from "@/lib/agent/whatsapp/analytics";
-import type { ResponseTimeSummary } from "@/lib/data/response-time";
+import type { ResponseTimeSummary } from "@/lib/data/ai/response-time";
 
 const RESPONDER_LABEL = { STAFF: "Your team", AI: "The assistant" } as const;
 

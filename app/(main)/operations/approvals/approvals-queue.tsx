@@ -4,12 +4,12 @@ import { ChevronRight, Sparkles } from "lucide-react";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
-import type { AgencyOpenProposal } from "@/lib/data/departure-groups-agent";
+import type { AgencyOpenProposal } from "@/lib/data/departure-groups/departure-groups-agent";
 
 import ProposalDecisionDialog from "@/app/(main)/departure-groups/[groupId]/components/proposal-decision-dialog";
 import { riskTone } from "@/app/(main)/departure-groups/components/agent-tone";

@@ -8,9 +8,9 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 
-import { formatLastActive } from "@/lib/data/team";
-import type { TeamMemberProfile } from "@/lib/data/team";
-import type { MergedActivityRow } from "@/lib/data/team-repository";
+import { formatLastActive } from "@/lib/data/team/team";
+import type { TeamMemberProfile } from "@/lib/data/team/team";
+import type { MergedActivityRow } from "@/lib/data/team/team-repository";
 import { revokeSessionsAction, sendPasswordResetAction } from "../../../actions";
 import type { TeamCapabilities } from "../../../types";
 
@@ -62,7 +62,7 @@ const ActivitySecurityTab = ({ profile, nowIso, can, activity, hasAdminClient }:
               <Card key={`${event.source}-${event.id}`} className="gap-1 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm text-foreground">
-                    {/* Every message built in lib/data/team-repository.ts already opens with
+                    {/* Every message built in lib/data/team/team-repository.ts already opens with
                         the actor's name ("X changed the role…", "X assigned…") — prefixing it
                         again duplicated the name on nearly every row (D3 of the remediation
                         plan). The one exception is a system-authored message ("Invitation

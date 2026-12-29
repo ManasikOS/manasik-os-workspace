@@ -12,7 +12,7 @@
 import "server-only";
 
 import type { ToolCallRecord } from "@/lib/agent/kernel/telemetry";
-import type { Db } from "@/lib/data/departure-groups-repository";
+import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
 import type { GuardrailViolation } from "@/lib/agent/departure-ops/guardrails";
 
 export interface DepartureOpsRunInput {

@@ -12,14 +12,14 @@ import {
   type PageMessagingChannel,
   type ParsedMessengerEvent,
 } from "@/lib/channels/messenger/webhook";
-import type { ChannelConnectionRecord } from "@/lib/data/channel-connection-repository";
+import type { ChannelConnectionRecord } from "@/lib/data/whatsapp/channel-connection-repository";
 import {
   enqueueJob,
   getConversationContactName,
   markOutboundMessagesReadUpTo,
   messageExistsByExternalId,
   type Db,
-} from "@/lib/data/whatsapp-repository";
+} from "@/lib/data/whatsapp/whatsapp-repository";
 import { recordMessageDelivery } from "@/lib/inbox/delivery/delivery-updates";
 import { ingestInboundMessage } from "@/lib/inbox/ingest";
 import { sendPageChannelUnsupportedNotice } from "@/lib/inbox/media/unsupported-notice";

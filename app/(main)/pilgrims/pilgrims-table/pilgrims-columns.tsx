@@ -182,7 +182,7 @@ export function buildPilgrimColumns(
               <DropdownMenuItem onClick={() => actions.onSendWhatsapp(item)}>Send WhatsApp</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => actions.onSendPaymentReminder(item)}>
-                Send payment reminder
+                Log payment reminder
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

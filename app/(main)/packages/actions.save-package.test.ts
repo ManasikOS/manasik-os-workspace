@@ -11,13 +11,13 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const USER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: USER }) }));
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role: "ADMIN", roleId: null, agencyId: null }),
 }));
 vi.mock("@/lib/access/dynamic-capabilities", () => ({
   loadDynamicCapabilities: async (_db: unknown, _roleId: unknown, _module: unknown, defaults: unknown) => defaults,
 }));
-vi.mock("@/lib/data/packages-repository", () => ({ listPendingPackageChanges: async () => [] }));
+vi.mock("@/lib/data/packages/packages-repository", () => ({ listPendingPackageChanges: async () => [] }));
 
 const PACKAGE_ID = "11111111-1111-4111-8111-111111111111";
 type Row = Record<string, unknown>;
@@ -28,7 +28,7 @@ const rpcCalls: Array<{ name: string; args: Row }> = [];
 let currentRow: Row | null = null;
 let rpcResult: { data: unknown; error: { code: string; message: string } | null } = { data: null, error: null };
 
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     from: () => ({
       insert: (row: Row) => {
@@ -152,9 +152,15 @@ describe("savePackageAction: a package that is on sale", () => {
     expect(rpcCalls[0].args).toMatchObject({ p_reason: "Airline deadline moved", p_supersede: true, p_content: { payment_terms: "Pay in full 45 days before departure." } });
   });
 
+  it("refuses an edit that would leave the package unfit for sale", async () => {
+    const result = await savePackageAction({ packageId: PACKAGE_ID, form: { ...BASE_FORM, defaultCapacity: 55 }, expectedUpdatedAt: UPDATED_AT });
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("Default capacity cannot exceed the maximum pilgrims.") });
+    expect(rpcCalls).toHaveLength(0);
+  });
+
   it("reports a change applied at once when approval is switched off", async () => {
     rpcResult = { data: { status: "APPLIED", request_id: "x", applied_columns: ["default_capacity"], pending_columns: [] }, error: null };
-    const result = await savePackageAction({ packageId: PACKAGE_ID, form: { ...BASE_FORM, defaultCapacity: 55 }, expectedUpdatedAt: UPDATED_AT, reason: "Bigger coach" });
+    const result = await savePackageAction({ packageId: PACKAGE_ID, form: { ...BASE_FORM, defaultCapacity: 55, defaultGroupCapacity: 55, maxPilgrims: 55 }, expectedUpdatedAt: UPDATED_AT, reason: "Bigger coach" });
     expect(result).toMatchObject({ ok: true, kind: "APPLIED", appliedColumns: ["default_capacity"] });
   });
 

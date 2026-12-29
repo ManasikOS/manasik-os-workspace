@@ -7,7 +7,7 @@ context: [`docs/architecture/dynamic-roles-permissions-plan.md`](../architecture
 ## Model
 
 - **Role** — `staff_profiles.role`, resolved server-side via
-  `getCurrentStaffRole()` (`lib/data/departure-groups.ts`). This is the
+  `getCurrentStaffRole()` (`lib/data/departure-groups/departure-groups.ts`). This is the
   identity the rest of the app trusts; it is never read from the client.
 - **Capability** — a named permission for one module/action, keyed in
   `lib/access/module-capability-keys.ts`.

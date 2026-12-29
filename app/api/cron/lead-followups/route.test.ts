@@ -6,7 +6,7 @@ const handoffSweep = vi.fn();
 const quietSweep = vi.fn();
 vi.mock("@/lib/followups/handoff-alert-sweep", () => ({ runHandoffAlertSweep: (...args: unknown[]) => handoffSweep(...args) }));
 vi.mock("@/lib/followups/quiet-lead-sweep", () => ({ runQuietLeadSweep: (...args: unknown[]) => quietSweep(...args) }));
-vi.mock("@/utils/supabase/admin", () => ({
+vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ from: () => ({ select: async () => ({ data: [{ id: "agency-a" }, { id: "agency-b" }], error: null }) }) }),
 }));
 

@@ -26,17 +26,17 @@ import { z } from "zod";
 
 import type { Db } from "@/lib/ai/db";
 import { readTravelIntent } from "@/lib/ai/surfaces/inbox/travel-intent";
-import { loadCommercialRecords } from "@/lib/data/inbox-commercial-repository";
-import { matchOffersForConversation } from "@/lib/data/inbox-offer-repository";
-import { assignConversationOwner } from "@/lib/data/inbox-routing-repository";
-import { loadApprovedAccounts, openInterventionsForSignals, runRiskForConversation } from "@/lib/data/inbox-risk-repository";
+import { loadCommercialRecords } from "@/lib/data/inbox/inbox-commercial-repository";
+import { matchOffersForConversation } from "@/lib/data/inbox/inbox-offer-repository";
+import { assignConversationOwner } from "@/lib/data/inbox/inbox-routing-repository";
+import { loadApprovedAccounts, openInterventionsForSignals, runRiskForConversation } from "@/lib/data/inbox/inbox-risk-repository";
 import { triageConversation } from "@/lib/ai/surfaces/inbox/triage";
 import {
   loadIntelligence,
   recordSignals,
   upsertIntelligence,
   type RecordSignalInput,
-} from "@/lib/data/conversation-intelligence-repository";
+} from "@/lib/data/inbox/conversation-intelligence-repository";
 import type { ConversationHandlingMode } from "@/lib/inbox/contracts";
 import { COMMERCIAL_INTENT_CODES, travelIntentSchema, type ConversationIntelligence, type GateReason, type IntentCode } from "@/lib/inbox/intelligence/contracts";
 import { buildDigest, updateDigest, type DigestTurn } from "@/lib/inbox/intelligence/digest";

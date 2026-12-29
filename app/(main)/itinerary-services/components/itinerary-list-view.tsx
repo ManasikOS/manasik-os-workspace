@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { DataTableSurface } from "@/components/data-table/data-table-surface";
 import {
   Tabs,
@@ -24,7 +24,7 @@ import { Route, TriangleAlert } from "lucide-react";
 
 import { EmptyState } from "@/app/(main)/departure-groups/components/status-badges";
 import { formatDate } from "@/app/(main)/departure-groups/utils";
-import type { CrossGroupItinerarySummary } from "@/lib/data/itinerary-repository";
+import type { CrossGroupItinerarySummary } from "@/lib/data/operations/itinerary-repository";
 import { TONE_TEXT, type Tone } from "@/lib/ui/tone";
 
 const STATUS_LABELS: Record<CrossGroupItinerarySummary["status"], string> = {

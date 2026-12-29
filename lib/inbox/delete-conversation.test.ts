@@ -63,7 +63,7 @@ describe("deleteConversationPermanently", () => {
 
     expect(result).toMatchObject({ ok: true, channel: "WHATSAPP" });
     const deletes = fake.steps.filter((step) => step.op === "delete");
-    expect(deletes.map((step) => step.table)).toEqual(["outbox_messages", "conversation_messages", "ai_runs", "agent_runs", "conversations"]);
+    expect(deletes.map((step) => step.table)).toEqual(["outbox_messages", "outbox_messages", "conversation_messages", "ai_runs", "agent_runs", "conversations"]);
     for (const step of deletes) expect(step.filters.agency_id).toBe(AGENCY);
     expect(deletes[0].filters.conversation_id).toEqual([CONVERSATION]);
     expect(deletes.at(-1)?.filters.id).toEqual([CONVERSATION]);

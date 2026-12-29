@@ -1,7 +1,7 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
-import SectionHeading from "@/components/section-heading";
+import PageHeader from "@/components/shared/page-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

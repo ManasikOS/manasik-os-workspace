@@ -10,8 +10,8 @@ import React, { useState } from "react";
 import type { PilgrimCapabilities } from "@/lib/access/pilgrims-access";
 import type { PilgrimRow } from "@/lib/types/pilgrims";
 import { updatePersonalDetailsAction, updatePilgrimConsentAction } from "../../../actions";
-import ConsentCard from "@/components/consent-card";
-import SectionHeading from "@/components/section-heading";
+import ConsentCard from "@/components/shared/consent-card";
+import SectionHeading from "@/components/shared/section-heading";
 import {
   InputGroup,
   InputGroupAddon,

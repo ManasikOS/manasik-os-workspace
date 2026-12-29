@@ -1,7 +1,7 @@
 /**
  * Turns a booking's live charge lines into the shape the existing
  * `invoices` / `invoice_line_items` tables want — see
- * `createInvoice()` in `lib/data/finance-repository.ts:586-598`, which
+ * `createInvoice()` in `lib/data/finance/finance-repository.ts:586-598`, which
  * already inserts `{ description, quantity, unitAmount }` rows unchanged.
  *
  * This is deliberately the only new code the invoice needs: `createInvoice`,

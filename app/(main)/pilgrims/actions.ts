@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   rejectGroupPilgrimDocument,
   submitGroupPilgrimDocument,
@@ -15,11 +15,10 @@ import {
   uploadGroupPilgrimVisa,
   rejectGroupPilgrimVisa,
   recordBookingPayment,
-} from "@/lib/data/departure-groups";
+} from "@/lib/data/departure-groups/departure-groups";
 import {
   addSupportCaseAttachmentInStore,
   addSupportCaseCommentInStore,
-  allocatePaymentToMilestonesInStore,
   createSupportRequestInStore,
   escalateSupportRequestInStore,
   linkSupportCaseSupplierInStore,
@@ -30,7 +29,7 @@ import {
   updatePilgrimConsentInStore,
   updateSupportRequestStatusInStore,
   type MutationOutcome,
-} from "@/lib/data/pilgrims";
+} from "@/lib/data/pilgrims/pilgrims";
 import { deleteSupportCaseAttachmentObject } from "./attachment-storage";
 import type { ConsentChannel, ConsentStatus } from "@/lib/types/consent";
 import {
@@ -40,7 +39,7 @@ import {
   resolveOrCreatePilgrimPerson,
   updateJourneyFields,
   type PilgrimStore,
-} from "@/lib/data/pilgrims-repository";
+} from "@/lib/data/pilgrims/pilgrims-repository";
 import { requireUser } from "@/lib/dal";
 import {
   addSupportCaseCommentSchema,
@@ -53,7 +52,7 @@ import {
   updateMedicalRecordSchema,
   updatePersonalDetailsSchema,
 } from "@/lib/validations/pilgrims";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 async function db() {
   return createClient(await cookies());
@@ -300,6 +299,18 @@ export async function removeSupportCaseAttachmentAction(input: unknown): Promise
 
 /* ── Consent ──────────────────────────────────────────────────────────────── */
 
+/** The same rule `set_lead_consent` applies to leads: name the change that happened, not the state it ended in. */
+function consentAuditAction(
+  previous: { status: ConsentStatus; doNotContact: boolean } | null,
+  next: { consentStatus: ConsentStatus; doNotContact: boolean },
+) {
+  if (next.doNotContact && !previous?.doNotContact) return "DNC_SET";
+  if (!next.doNotContact && previous?.doNotContact) return "DNC_CLEARED";
+  if (next.consentStatus === "OPTED_IN" && previous?.status !== "OPTED_IN") return "OPT_IN";
+  if (next.consentStatus === "OPTED_OUT" && previous?.status !== "OPTED_OUT") return "OPT_OUT";
+  return "CHANNELS_UPDATED";
+}
+
 /**
  * Records an explicit consent/do-not-contact decision on a pilgrim. Gated
  * by `editPersonalDetails` — the same capability that already lets a role
@@ -325,8 +336,12 @@ export async function updatePilgrimConsentAction(input: {
   }
 
   const actorName = name ?? "Staff";
-  const outcome = await mutate(input.pilgrimId, (store) =>
-    updatePilgrimConsentInStore(
+  // The audit action describes what changed, so the earlier state is read before it is overwritten.
+  let previous: { status: ConsentStatus; doNotContact: boolean } | null = null;
+  const outcome = await mutate(input.pilgrimId, (store) => {
+    const pilgrim = store.pilgrims.find((p) => p.id === input.pilgrimId);
+    previous = pilgrim ? { status: pilgrim.consent_status, doNotContact: pilgrim.do_not_contact } : null;
+    return updatePilgrimConsentInStore(
       store,
       {
         pilgrimId: input.pilgrimId,
@@ -337,15 +352,15 @@ export async function updatePilgrimConsentAction(input: {
         actorName,
       },
       new Date().toISOString(),
-    ),
-  );
+    );
+  });
   if (!outcome.ok) return outcome;
 
   const supabase = await db();
   const { error } = await supabase.from("consent_events").insert({
     subject_type: "PILGRIM",
     subject_id: input.pilgrimId,
-    action: input.doNotContact ? "DNC_SET" : input.consentStatus === "OPTED_IN" ? "OPT_IN" : "OPT_OUT",
+    action: consentAuditAction(previous, input),
     channel: null,
     source: input.source.trim(),
     note: input.note?.trim() || null,
@@ -628,15 +643,15 @@ export async function recordPilgrimPaymentAction(input: {
   });
   if (!bookingResult.ok) return bookingResult;
 
-  const outcome = await mutate(input.pilgrimId, (store, actorName) =>
-    allocatePaymentToMilestonesInStore(
-      store,
-      { bookingId: input.bookingId, amount: input.amount, note: input.note, recordedByName: actorName },
-      new Date().toISOString(),
-    ),
+  // `recordBookingPayment` already allocates the money to the traveller milestones; only the timeline line is added here.
+  await logJourneyEvent(
+    input.pilgrimId,
+    input.departureGroupId,
+    "PAYMENT",
+    `Payment of LKR ${input.amount.toLocaleString("en-US")} recorded.${input.note?.trim() ? ` ${input.note.trim()}` : ""}`,
   );
-  if (outcome.ok) revalidatePilgrims(input.pilgrimId);
-  return outcome;
+  revalidatePilgrims(input.pilgrimId);
+  return { ok: true };
 }
 
 export async function sendPaymentReminderAction(input: {
@@ -649,7 +664,7 @@ export async function sendPaymentReminderAction(input: {
     input.pilgrimId,
     input.departureGroupId,
     "PAYMENT",
-    `Payment reminder sent for LKR ${input.amountDue.toLocaleString("en-US")}.`,
+    `Payment reminder noted for LKR ${input.amountDue.toLocaleString("en-US")}. No message was sent from the system.`,
   );
   revalidatePilgrims(input.pilgrimId);
   return { ok: true };

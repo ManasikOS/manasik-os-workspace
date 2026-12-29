@@ -12,7 +12,7 @@ import { Field } from "../components/field";
 import { SectionShell } from "../components/section-shell";
 import { LogoUpload } from "./logo-upload";
 import { PortalFlagsCard } from "./portal-flags-card";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import {
   InputGroupInput,
   InputGroupTextarea,

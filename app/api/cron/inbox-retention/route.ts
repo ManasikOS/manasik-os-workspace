@@ -3,7 +3,7 @@ import { forEachAgencyWithinBudget } from "@/lib/inbox/cron-agency-run";
 import { runInboxHousekeeping } from "@/lib/inbox/retention/housekeeping";
 import { runRetentionSweepForAgency } from "@/lib/inbox/retention/sweep";
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Scheduled once a day, so the starting agency moves on by one each day. */
 const RETENTION_SWEEP_INTERVAL_MS = 24 * 60 * 60_000;

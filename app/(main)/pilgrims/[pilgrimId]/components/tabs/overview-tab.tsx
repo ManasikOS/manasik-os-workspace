@@ -9,7 +9,7 @@ import React from "react";
 import type { PilgrimTabId } from "@/lib/access/pilgrims-access";
 import type { PilgrimProfile } from "../../../types";
 import { JOURNEY_TYPE_LABELS } from "../../../utils";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { cn } from "@/lib/utils";
 import { TONE_BAR, TONE_TEXT } from "@/lib/ui/tone";
 

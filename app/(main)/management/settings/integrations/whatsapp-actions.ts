@@ -14,12 +14,12 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
 import {
   generateConnectionKey,
   recordConnectionEvent,
-} from "@/lib/data/whatsapp-connection-repository";
+} from "@/lib/data/whatsapp/whatsapp-connection-repository";
 import {
   classifyWhatsAppError,
   debugToken,
@@ -34,7 +34,7 @@ import { finishWhatsAppConnection, type WhatsAppConnectResult } from "@/lib/what
 import { openPendingRef } from "@/lib/channels/pending-token-cookie";
 import { WHATSAPP_PENDING_TOKEN_COOKIE } from "@/lib/whatsapp/embedded-signup-redirect";
 import { deleteWhatsAppSecret, readWhatsAppToken, storeWhatsAppToken } from "@/lib/whatsapp/vault";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const META_APP_ID = process.env.META_APP_ID;
 const META_APP_SECRET = process.env.META_APP_SECRET;

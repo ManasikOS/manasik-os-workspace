@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
-import type { GroupAgentPanel, GroupAgentProposal } from "@/lib/data/departure-groups-agent";
+import type { GroupAgentPanel, GroupAgentProposal } from "@/lib/data/departure-groups/departure-groups-agent";
 
 import { setGroupAgentSuppressionAction } from "../../../agent-proposal-actions";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";

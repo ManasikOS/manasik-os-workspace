@@ -31,7 +31,7 @@ import React, { useState, useTransition } from "react";
 import { createOperationsTaskAction } from "../actions";
 import { useOperations } from "../operations-store";
 import { TASK_CATEGORY_LABELS } from "../utils";
-import { DateTimePicker } from "@/components/date-time-picker";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 
 interface CreateTaskDialogProps {
   open: boolean;

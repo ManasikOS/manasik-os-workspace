@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
@@ -39,8 +39,8 @@ import {
   RELIABILITY_LABELS,
   SERVICE_CATEGORY_LABELS,
   SUPPLIER_TYPE_LABELS,
-} from "@/lib/data/suppliers-copy";
-import { computeSupplierKpis, largestCurrencyDue } from "@/lib/data/suppliers";
+} from "@/lib/data/suppliers/suppliers-copy";
+import { computeSupplierKpis, largestCurrencyDue } from "@/lib/data/suppliers/suppliers";
 import { useSuppliers } from "../suppliers-store";
 import {
   EMPTY_SUPPLIER_FILTERS,

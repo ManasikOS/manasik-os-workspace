@@ -11,7 +11,7 @@ const MESSAGE = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 function mediaDb(analysis: { kind: string; status: string } | null, rpc = vi.fn(async () => ({ data: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", error: null }))) {
   const chain = (rows: unknown[]) => {
     const builder: Record<string, unknown> = {};
-    for (const name of ["select", "eq", "is", "lt", "gt", "in"]) builder[name] = () => builder;
+    for (const name of ["select", "eq", "is", "lt", "gt", "in", "order"]) builder[name] = () => builder;
     builder.limit = async () => ({ data: rows, error: null });
     builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: rows, error: null });
     return builder;

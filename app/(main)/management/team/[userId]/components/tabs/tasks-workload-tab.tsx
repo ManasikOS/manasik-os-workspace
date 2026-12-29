@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 
-import { TASK_CATEGORY_LABELS } from "@/lib/data/operations-copy";
-import type { StaffTaskListItem, TeamMemberProfile } from "@/lib/data/team";
+import { TASK_CATEGORY_LABELS } from "@/lib/data/operations/operations-copy";
+import type { StaffTaskListItem, TeamMemberProfile } from "@/lib/data/team/team";
 
 interface TasksWorkloadTabProps {
   profile: TeamMemberProfile;
@@ -19,7 +19,7 @@ interface TasksWorkloadTabProps {
  * The four counters come off `team_directory_rows` / `completedThisWeekCount`.
  * The task rows below require `departure_group_tasks.owner_id` to be set,
  * which only happens once a task's free-text "Owner" resolves to a real
- * staff member (`resolveStaffIdByName()` in `lib/data/team-repository.ts`) —
+ * staff member (`resolveStaffIdByName()` in `lib/data/team/team-repository.ts`) —
  * so a person with tasks assigned by name only will show the counters above
  * but an empty table here until that resolution catches up.
  */

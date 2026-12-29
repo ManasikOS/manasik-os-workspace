@@ -10,7 +10,7 @@ import { TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 
 import type { OperationsBlocker, OperationsTabId } from "../types";
 import { daysRemainingLabel } from "../utils";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 const URGENCY_TONE: Record<OperationsBlocker["urgency"], Tone> = {
   CRITICAL: "danger",

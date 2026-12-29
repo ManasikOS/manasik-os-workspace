@@ -9,7 +9,7 @@ import { canViewPassportMedia } from "./passport-visibility";
 
 /** SEC-3: the database must name the same roles as the screen, and the repository must apply the screen's rule on every path that signs attachments. */
 const migration = readFileSync(join(process.cwd(), "supabase/migrations/20270113090000_inbox_passport_media_visibility.sql"), "utf8").replace(/^\s*--.*$/gm, "");
-const repository = readFileSync(join(process.cwd(), "lib/data/inbox-repository.ts"), "utf8");
+const repository = readFileSync(join(process.cwd(), "lib/data/inbox/inbox-repository.ts"), "utf8");
 const allowedRoles = STAFF_ROLES.filter((role) => canViewPassportMedia(role)).sort();
 
 function roleListsAfter(text: string): string[][] {

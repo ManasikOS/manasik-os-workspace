@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * T5 (tasks/plan.md): pg_cron fires a job on a clock, so a run that takes longer than its interval overlaps the next one.
+ * T5 (docs/plans/supabase-scheduling-plan.md): pg_cron fires a job on a clock, so a run that takes longer than its interval overlaps the next one.
  * For every cron route this starts TWO authorised requests at the same moment, holds the underlying work open until both have
  * started, then lets them finish. It proves the routes themselves are safe to overlap: neither request blocks, shares state with,
  * or alters the answer of the other, and a missing or wrong secret never reaches any work.
@@ -55,7 +55,7 @@ vi.mock("@/lib/inbox/jobs/repair", () => ({
 vi.mock("@/lib/inbox/retention/sweep", () => ({ runRetentionSweepForAgency: work.runRetentionSweepForAgency }));
 vi.mock("@/lib/inbox/retention/housekeeping", () => ({ runInboxHousekeeping: work.runInboxHousekeeping }));
 vi.mock("@/lib/channels/email/imap-poll", () => ({ pollAgencyMailbox: work.pollAgencyMailbox }));
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   listGroupIdsWithExpiredSeatHolds: work.listGroupIdsWithExpiredSeatHolds,
   releaseGroupExpiredSeatHolds: work.releaseGroupExpiredSeatHolds,
 }));
@@ -68,7 +68,7 @@ const tables: Record<string, unknown[]> = {
   channel_connections: [{ agency_id: "agency-a" }],
 };
 
-vi.mock("@/utils/supabase/admin", () => ({
+vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => {
     const query = (table: string) => {
       const builder: Record<string, unknown> = {

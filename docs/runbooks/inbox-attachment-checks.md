@@ -51,7 +51,7 @@ Every read is bounded, so a crafted file cannot make the server use unbounded me
 | `CLEAN` | a file a customer sends on WhatsApp (`lib/inbox/media/handlers.ts`) or by email (`lib/channels/email/imap-poll.ts`) | **Fetched and stored. Not scanned.** |
 | `QUARANTINED`, `FAILED` | nothing | Never written. |
 
-The one place that *reads* the value is Finance evidence (`lib/data/finance-evidence-repository.ts`), which accepts only `CLEAN`. Because inbound files are marked
+The one place that *reads* the value is Finance evidence (`lib/data/finance/finance-evidence-repository.ts`), which accepts only `CLEAN`. Because inbound files are marked
 `CLEAN` without a scan, that is **not a security control today**: it only excludes outbound `PENDING` files.
 
 ## The upload size limit

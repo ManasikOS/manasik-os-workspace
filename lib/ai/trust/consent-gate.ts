@@ -6,7 +6,7 @@
  * Extracted so every future Class 2 proposal that ends in a message
  * (payment reminders, referral/loyalty outreach, guide announcements) can
  * re-check consent at *execute* time through the same rule
- * `lib/data/announcements-repository.ts`'s reach computation already
+ * `lib/data/marketing/announcements-repository.ts`'s reach computation already
  * uses, rather than each proposal kind growing its own copy of "is this
  * person opted out." `announcements-repository.ts` itself is left calling
  * its existing inline logic unchanged in this slice — adopting this

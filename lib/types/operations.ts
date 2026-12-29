@@ -1,12 +1,12 @@
 /**
  * Flat, JSON-serialisable view models for the Operations Control Center.
  *
- * These are built once, server-side, in `lib/data/operations-repository.ts`
+ * These are built once, server-side, in `lib/data/operations/operations-repository.ts`
  * (which reuses `buildBlockers` / `buildSupplierLines` / `scoreReadiness` from
- * `lib/data/departure-groups.ts`) and handed to the Client Components as plain
+ * `lib/data/departure-groups/departure-groups.ts`) and handed to the Client Components as plain
  * objects — no raw database row and no Supabase client ever crosses that
- * boundary. `lib/data/operations.ts` re-derives KPIs, alerts and tones from
- * these arrays client-side, exactly as `lib/data/visa.ts` does from
+ * boundary. `lib/data/operations/operations.ts` re-derives KPIs, alerts and tones from
+ * these arrays client-side, exactly as `lib/data/visa/visa.ts` does from
  * `VisaListItem[]`.
  */
 

@@ -10,7 +10,7 @@
  * through Excel and a bit of manual editing.
  */
 
-import { normaliseMobile, type CreateLeadInput, type LeadListItem } from "@/lib/data/leads";
+import { normaliseMobile, type CreateLeadInput, type LeadListItem } from "@/lib/data/leads/leads";
 import { toCsv } from "@/lib/csv";
 import type {
   FollowUpType,

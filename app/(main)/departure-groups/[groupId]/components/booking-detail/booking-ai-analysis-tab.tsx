@@ -6,7 +6,7 @@ import { Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 import { identifyBookingBlockers, type BookingBlockerTravellerInput } from "@/lib/bookings/blockers";
 import type { BookingInconsistency } from "@/lib/bookings/inconsistencies";

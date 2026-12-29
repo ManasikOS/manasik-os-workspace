@@ -7,18 +7,18 @@ import {
   type TeamTabId,
 } from "@/lib/access/team-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listBranches } from "@/lib/data/settings-repository";
-import { buildTeamMemberProfile, toStaffTaskListItems } from "@/lib/data/team";
-import { ACTIVITY_FEED_CAP } from "@/lib/data/team-copy";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listBranches } from "@/lib/data/settings/settings-repository";
+import { buildTeamMemberProfile, toStaffTaskListItems } from "@/lib/data/team/team";
+import { ACTIVITY_FEED_CAP } from "@/lib/data/team/team-copy";
 import {
   loadAssignableDepartureGroups,
   loadMergedActivityFeed,
   loadStaffProfile,
   loadTasksForStaff,
-} from "@/lib/data/team-repository";
-import { hasAdminClient } from "@/utils/supabase/admin";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/team/team-repository";
+import { hasAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 import TeamMemberDetailView from "./components/team-member-detail";
 

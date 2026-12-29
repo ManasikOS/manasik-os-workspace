@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForLeads } from "@/lib/access/leads-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listAudiences } from "@/lib/data/audiences-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listAudiences } from "@/lib/data/marketing/audiences-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import AudiencesListView from "./components/audiences-list-view";
 

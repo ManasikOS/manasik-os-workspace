@@ -14,6 +14,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { colomboDayKey } from "@/lib/date";
+
 import type { ScopedCopilotContext } from "../ask-manasik";
 import { extractTravelIntent } from "../intent-extraction";
 import { deterministicProvider, type CopilotReasoningProvider } from "../provider";
@@ -66,7 +68,7 @@ export const openRouterProvider: CopilotReasoningProvider = {
         travelIntentSchema,
         [
           { role: "system", content: INTENT_SYSTEM },
-          { role: "user", content: `TODAY: ${input.now.slice(0, 10)}\n\nENQUIRY:\n${fenceUntrusted("enquiry", redactForModel(input.text))}${notes}` },
+          { role: "user", content: `TODAY: ${colomboDayKey(input.now)}\n\nENQUIRY:\n${fenceUntrusted("enquiry", redactForModel(input.text))}${notes}` },
         ],
         { maxTokens: 1500 },
       );

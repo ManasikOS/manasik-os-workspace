@@ -105,7 +105,7 @@ Do 0.2 before the pause ends on 16 Nov (or before upgrading), or the team burns 
 
 ### Slice 1: `prefetch={false}` on navigation links (code, 1 PR)
 
-Files: `components/app-sidebar.tsx` (about 19 `<Link>`s), the header and any other nav component that renders many links on every page.
+Files: `components/app-shell/app-sidebar.tsx` (about 19 `<Link>`s), the header and any other nav component that renders many links on every page.
 Change: add `prefetch={false}` to each link that targets a `force-dynamic` page.
 Tests: a component test that renders the sidebar and asserts no link has default prefetch; a snapshot is not enough.
 Verify: on a fresh load in staging with `PERF_TIMING=1` (`lib/timing.ts`), the network tab shows no RSC prefetch burst; clicking a link still shows `loading.tsx` at once.

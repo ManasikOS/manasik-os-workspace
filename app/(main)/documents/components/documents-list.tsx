@@ -1,6 +1,6 @@
 "use client";
 
-import PageHeader from "@/components/page-header";
+import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/data-table/filter-select";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
@@ -32,7 +32,7 @@ import {
   computeGroupDocumentBoards,
   deriveCriticalAlerts,
   scoreDocument,
-} from "@/lib/data/documents";
+} from "@/lib/data/documents/documents";
 
 import { useDocuments } from "../documents-store";
 import {
@@ -67,7 +67,6 @@ import {
   timestampedFilename,
 } from "../csv";
 import AgentSettingsSheet from "./agent-settings-sheet";
-import AiAgentPanel from "./ai-agent-panel";
 import AssignReviewerDialog from "./assign-reviewer-dialog";
 import BulkActionsBar from "./bulk-actions-bar";
 import CriticalAlerts from "./critical-alerts";

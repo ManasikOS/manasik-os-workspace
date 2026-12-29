@@ -3,10 +3,10 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { formatCurrencyCompact } from "@/lib/data/dashboard";
+import { formatCurrencyCompact } from "@/lib/data/dashboard/dashboard";
 import type { SupplierPayablesData } from "@/lib/types/dashboard";
 import { TONE_CLASS, TONE_STAT_CARD, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";

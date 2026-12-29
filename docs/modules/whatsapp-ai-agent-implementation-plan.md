@@ -48,8 +48,8 @@ Three rules carried into every section:
 | Framework | Next.js **16.2.12**, App Router, Server Components + Server Actions ([package.json:26](package.json:26)) | Route Handlers under `app/api/` are the webhook surface. `after()` is available for post-response work |
 | Database | Supabase Postgres, RLS enforced ([20260822090000_rls_hardening.sql](supabase/migrations/20260822090000_rls_hardening.sql)) | Every new table needs a policy. A webhook has no session — see D3 |
 | Auth | Supabase SSR cookies, session refreshed in [proxy.ts](proxy.ts) | **The proxy matcher covers `/api/*`. An unauthenticated POST is 302'd to `/login`** — F1 |
-| Service role | `createAdminClient()` — [utils/supabase/admin.ts](utils/supabase/admin.ts), `server-only`, gated on `SUPABASE_SECRET_KEY` | The only way a webhook or worker reads the database. Already exists, already documented |
-| LLM | `@anthropic-ai/sdk` ^0.116.0, already a dependency; one call site — [lib/data/documents-ai.ts](lib/data/documents-ai.ts) | Model id, lazy client, and the `isAiConfigured()` gate are established patterns to copy verbatim |
+| Service role | `createAdminClient()` — [lib/supabase/admin.ts](lib/supabase/admin.ts), `server-only`, gated on `SUPABASE_SECRET_KEY` | The only way a webhook or worker reads the database. Already exists, already documented |
+| LLM | `@anthropic-ai/sdk` ^0.116.0, already a dependency; one call site — [lib/data/documents/documents-ai.ts](lib/data/documents/documents-ai.ts) | Model id, lazy client, and the `isAiConfigured()` gate are established patterns to copy verbatim |
 | Validation | `zod` ^4.4.3, per-module files in `lib/validations/` | Tool input schemas live here, same as form schemas |
 | Roles | 7 roles on `staff_profiles`; `capabilitiesFor*(role)` in `lib/access/*-access.ts`; `current_staff_role()` in SQL | The Inbox and AI Agent screens need their own capability matrix — §11 |
 | Queue / worker | **None.** No Redis, no job table, no cron | Built here as a Postgres job table + a cron route — D5 |
@@ -76,20 +76,20 @@ This is **not** greenfield. Two files were written specifically for an AI agent 
 
 | Concern | Where it lives today | Fitness |
 |---|---|---|
-| Customer-safe availability read model | [lib/data/departure-groups-ai.ts](lib/data/departure-groups-ai.ts) — `listSellableGroupsForAi()`, `getSellableGroupForAi()`, `isGroupEligible()`, `canHoldSeats()`. Its header comment: *"the **only** surface the agent should read"*; it strips supplier cost, margin, visa state, PII, and hides unconfirmed hotel names | **Purpose-built for this module and already correct.** §7.1 wraps it; it is not rewritten |
-| An Anthropic call site to copy | [lib/data/documents-ai.ts](lib/data/documents-ai.ts) — `MODEL_ID = "claude-opus-5"`, lazy `getClient()`, `isAiConfigured()` gating every call site, JSON-schema structured output | The exact posture §8 needs. Model id and gate are lifted unchanged |
-| Booking creation | `createGroupBookingInStore()` — [lib/data/departure-groups-bookings.ts:120](lib/data/departure-groups-bookings.ts:120), inside the `mutate(store, actor)` unit of work in [lib/data/departure-groups.ts:385](lib/data/departure-groups.ts:385) | **A `HELD` status and `seat_hold_expires_at` already exist**, plus `releaseExpiredSeatHoldsInStore()` and `promoteWaitlistBookingInStore()`. The agent's booking flow is a *caller* of this, not a parallel path — D8 |
+| Customer-safe availability read model | [lib/data/departure-groups/departure-groups-ai.ts](lib/data/departure-groups/departure-groups-ai.ts) — `listSellableGroupsForAi()`, `getSellableGroupForAi()`, `isGroupEligible()`, `canHoldSeats()`. Its header comment: *"the **only** surface the agent should read"*; it strips supplier cost, margin, visa state, PII, and hides unconfirmed hotel names | **Purpose-built for this module and already correct.** §7.1 wraps it; it is not rewritten |
+| An Anthropic call site to copy | [lib/data/documents/documents-ai.ts](lib/data/documents/documents-ai.ts) — `MODEL_ID = "claude-opus-5"`, lazy `getClient()`, `isAiConfigured()` gating every call site, JSON-schema structured output | The exact posture §8 needs. Model id and gate are lifted unchanged |
+| Booking creation | `createGroupBookingInStore()` — [lib/data/departure-groups/departure-groups-bookings.ts:120](lib/data/departure-groups/departure-groups-bookings.ts:120), inside the `mutate(store, actor)` unit of work in [lib/data/departure-groups/departure-groups.ts:385](lib/data/departure-groups/departure-groups.ts:385) | **A `HELD` status and `seat_hold_expires_at` already exist**, plus `releaseExpiredSeatHoldsInStore()` and `promoteWaitlistBookingInStore()`. The agent's booking flow is a *caller* of this, not a parallel path — D8 |
 | Leads | `leads` table — [20260812100000_create_leads.sql](supabase/migrations/20260812100000_create_leads.sql). `source` CHECK already includes `'WHATSAPP'`; `preferred_channel` defaults `'WHATSAPP'`; `mobile` is a normalised 9-digit subscriber number; `booking_id` FK to `departure_group_bookings` | The "customer" entity the spec describes **is** `leads` + `pilgrims` here. No new customer table — D6 |
 | WhatsApp integration row | `integration_connections` seeded with `('WHATSAPP_BUSINESS', 'NOT_CONNECTED', …)` — [20260821090000_agency_settings.sql:271](supabase/migrations/20260821090000_agency_settings.sql:271). Table comment: *"Never stores a usable secret — real credentials stay in environment variables"* | **The status card the connect flow flips.** Its no-secrets contract is kept — D4 |
 | Outbound copy | `message_templates` — channel `WHATSAPP`, `requires_approval` default `true`. Table comment: *"there is deliberately no scheduler or autonomous-send path in V1"* | **Directly in tension with an AI that replies on its own.** Resolved in §7.4 / D9 |
 | Agency identity & languages | `agency_settings` singleton — `supported_languages` default `{en,si,ta}`, `timezone` `Asia/Colombo`, `default_currency` `LKR`, `primary_whatsapp` | The system prompt reads these instead of hardcoding. `ai_settings` extends this row rather than starting a second singleton — D10 |
-| Role resolution | `getCurrentStaffRole()` — [lib/data/departure-groups.ts:318](lib/data/departure-groups.ts:318); `current_staff_role()` / `staff_role_in()` in SQL | Real and shipped. The Inbox can rely on it from day one. The *webhook* cannot — it has no user |
+| Role resolution | `getCurrentStaffRole()` — [lib/data/departure-groups/departure-groups.ts:318](lib/data/departure-groups/departure-groups.ts:318); `current_staff_role()` / `staff_role_in()` in SQL | Real and shipped. The Inbox can rely on it from day one. The *webhook* cannot — it has no user |
 | Reserved multi-tenant column | `departure_groups.agency_id uuid` with no FK — [20260809090000:17](supabase/migrations/20260809090000_create_departure_groups.sql:17) | One dangling column, on one table. Not a multi-tenant schema — §2 |
 
 ### 1.4 The UI vocabulary to reuse
 
 This plan adds **zero** files under `components/`. The Inbox is built from existing primitives
-(`components/ui/*`, the sidebar item pattern in [components/app-sidebar.tsx](components/app-sidebar.tsx),
+(`components/ui/*`, the sidebar item pattern in [components/app-shell/app-sidebar.tsx](components/app-shell/app-sidebar.tsx),
 the drawer/sheet pattern used by `lead-drawer.tsx`). No new colours, no new spacing scale.
 
 ---
@@ -140,7 +140,7 @@ CRM keeps two agencies' bookings apart*.
 > globally unique (a phone number belongs to exactly one WABA, and a second agency claiming it is a
 > takeover attempt that must fail loudly). Everything else — `message_templates`, `lead_sources`,
 > branch codes, booking and lead reference sequences — is scoped `unique (agency_id, …)`. **Reference
-> generators are the easy thing to miss**: `nextReferenceNumber()` ([finance-repository.ts:90](lib/data/finance-repository.ts:90))
+> generators are the easy thing to miss**: `nextReferenceNumber()` ([finance-repository.ts:90](lib/data/finance/finance-repository.ts:90))
 > and the `LD-YYYY-NNNN` / group-code generators currently compute a global max and will collide or
 > leak row counts across agencies until they are scoped.
 
@@ -467,9 +467,9 @@ export interface AgentContext {
 
 | File | Tools | Wraps |
 |---|---|---|
-| `departures.ts` | `get_upcoming_departures`, `search_departures`, `get_departure_details`, `check_departure_availability` | `listSellableGroupsForAi`, `getSellableGroupForAi`, `canHoldSeats` — [departure-groups-ai.ts](lib/data/departure-groups-ai.ts) |
-| `packages.ts` | `get_package_details`, `search_packages` | `lib/data/packages-repository.ts`, filtered to `visibility in ('Pilgrim Portal','Website & Portal')` |
-| `leads.ts` | `find_or_create_lead`, `update_lead`, `add_lead_note` | `lib/data/leads-repository.ts`. Never sets `stage` past `QUALIFIED`; never sets `estimated_value_lkr` |
+| `departures.ts` | `get_upcoming_departures`, `search_departures`, `get_departure_details`, `check_departure_availability` | `listSellableGroupsForAi`, `getSellableGroupForAi`, `canHoldSeats` — [departure-groups-ai.ts](lib/data/departure-groups/departure-groups-ai.ts) |
+| `packages.ts` | `get_package_details`, `search_packages` | `lib/data/packages/packages-repository.ts`, filtered to `visibility in ('Pilgrim Portal','Website & Portal')` |
+| `leads.ts` | `find_or_create_lead`, `update_lead`, `add_lead_note` | `lib/data/leads/leads-repository.ts`. Never sets `stage` past `QUALIFIED`; never sets `estimated_value_lkr` |
 | `booking.ts` | `start_booking`, `record_traveller`, `review_booking`, `confirm_and_hold_booking`, `get_booking_status` | §9 + `createGroupBookingInStore` |
 | `knowledge.ts` | `search_knowledge_base` | §13 |
 | `handoff.ts` | `transfer_to_staff` | §10 |
@@ -573,7 +573,7 @@ hand-written `while (stop_reason === "tool_use")` loop — the per-turn hooks gi
 not cover.
 
 ```typescript
-const MODEL_ID = "claude-opus-5";      // matches lib/data/documents-ai.ts
+const MODEL_ID = "claude-opus-5";      // matches lib/data/documents/documents-ai.ts
 
 const runner = client.beta.messages.toolRunner({
   model: MODEL_ID,

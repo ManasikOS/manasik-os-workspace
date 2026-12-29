@@ -8,7 +8,8 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Button } from "@/components/ui/button";
 
-import { buildRevenueTrend, type TrendGranularity } from "@/lib/data/reports";
+import { buildRevenueTrend, type TrendGranularity } from "@/lib/data/reports/reports";
+import { supplierOutstandingByCurrency } from "@/lib/data/reports/reports-suppliers";
 import type { ReportBookingFact, ReportGroupFact, ReportPaymentFact } from "@/lib/types/reports";
 
 import { formatCurrency, formatExactCurrency } from "../../utils";
@@ -49,16 +50,7 @@ export function RevenueTrendChart({
     totals[currency] = (totals[currency] ?? 0) + g.outstanding_amount;
     return totals;
   }, {});
-  const supplierByCurrency = groups.reduce<Record<string, number>>((totals, g) => {
-    const buckets = g.supplier_cost_by_currency;
-    if (buckets && Object.keys(buckets).length > 0) {
-      for (const [currency, amount] of Object.entries(buckets)) totals[currency] = (totals[currency] ?? 0) + amount;
-    } else {
-      const currency = g.currency ?? "LKR";
-      totals[currency] = (totals[currency] ?? 0) + g.supplier_cost_mixed_currency;
-    }
-    return totals;
-  }, {});
+  const supplierByCurrency = supplierOutstandingByCurrency(groups);
   const outstandingLabel = Object.entries(outstandingByCurrency).map(([currency, amount]) => formatExactCurrency(amount, currency)).join(" · ") || "—";
   const supplierLabel = Object.entries(supplierByCurrency).map(([currency, amount]) => formatExactCurrency(amount, currency)).join(" · ") || "—";
 

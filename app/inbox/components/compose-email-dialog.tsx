@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Mail } from "lucide-react";
 
@@ -26,6 +26,7 @@ import {
   startEmailConversation,
 } from "../actions";
 import { parseAddressList } from "@/lib/inbox/email-message-metadata";
+import { settleAction } from "@/lib/inbox/settle-action";
 
 /** Unlike Messenger/Instagram, email lets staff start a brand-new conversation (docs/inbox/email-channel-implementation-plan.md, D3). */
 export default function ComposeEmailDialog({
@@ -84,7 +85,11 @@ export default function ComposeEmailDialog({
   const isCheckingMailbox = open && checkedMailboxReady === null;
   const isMailboxReady = checkedMailboxReady ?? mailboxReady;
 
+  // One key per email as written: sending it again after no answer cannot queue it twice.
+  const attempt = useRef<{ email: string; key: string } | null>(null);
+
   function reset() {
+    attempt.current = null;
     setRecipientEmail("");
     setSubject("");
     setBody("");
@@ -98,13 +103,21 @@ export default function ComposeEmailDialog({
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await startEmailConversation({
+      const email = {
         recipientEmail,
         subject,
         body,
         cc: parseAddressList(ccInput),
         bcc: parseAddressList(bccInput),
-      });
+      };
+      const written = JSON.stringify(email);
+      if (attempt.current?.email !== written) {
+        attempt.current = { email: written, key: crypto.randomUUID() };
+      }
+      const clientIdempotencyKey = attempt.current.key;
+      const result = await settleAction(() =>
+        startEmailConversation({ ...email, clientIdempotencyKey }),
+      );
       if (!result.ok) {
         setError(result.error);
         return;

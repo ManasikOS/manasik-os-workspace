@@ -1,5 +1,5 @@
 "use client";
 
-import { createRouteErrorBoundary } from "@/components/route-error-boundary";
+import { createRouteErrorBoundary } from "@/components/shared/route-error-boundary";
 
 export default createRouteErrorBoundary("operations");

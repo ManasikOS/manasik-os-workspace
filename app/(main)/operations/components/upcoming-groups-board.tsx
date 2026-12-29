@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
 import { percentTone } from "@/lib/ui/tone";
 
-import { readinessStatusTone, supplierStatusTone } from "@/lib/data/operations";
+import { readinessStatusTone, supplierStatusTone } from "@/lib/data/operations/operations";
 import type { OperationsGroupSummary } from "../types";
 import { daysRemainingLabel } from "../utils";
 

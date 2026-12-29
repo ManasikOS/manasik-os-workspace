@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import InputFormCard from "@/components/ui/input-form-card";
 import { toast } from "@/components/ui/toast";
 import { downloadTextFile, timestampedFilename } from "@/lib/csv";
-import { EXPORT_ENTITY_LABELS } from "@/lib/data/settings-copy";
+import { EXPORT_ENTITY_LABELS } from "@/lib/data/settings/settings-copy";
 import type { AuditLogRow } from "@/lib/types/settings";
 
 import { auditLogToCsv } from "../csv";

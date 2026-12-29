@@ -3,11 +3,11 @@
 import { cookies } from "next/headers";
 
 import { canRoleActOnGroup, type StaffRole } from "@/lib/access/departure-groups-access";
-import { getCurrentDepartureCapabilities, getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { isUuid, parseTravellerFilePath } from "@/lib/data/departure-groups-upload-guard";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
+import { getCurrentDepartureCapabilities, getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { isUuid, parseTravellerFilePath } from "@/lib/data/departure-groups/departure-groups-upload-guard";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
 import { requireUser } from "@/lib/dal";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Signed access to the private `pilgrim-documents` bucket.

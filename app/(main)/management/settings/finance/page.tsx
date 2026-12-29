@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
 
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listApprovedPaymentAccounts } from "@/lib/data/agency-payment-accounts-repository";
-import { getAgencySettings } from "@/lib/data/settings-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listApprovedPaymentAccounts } from "@/lib/data/finance/agency-payment-accounts-repository";
+import { getAgencySettings } from "@/lib/data/settings/settings-repository";
+import { createClient } from "@/lib/supabase/server";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 
 import { FinanceDefaultsForm } from "./finance-defaults-form";

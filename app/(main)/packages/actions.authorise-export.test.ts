@@ -8,18 +8,18 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 let role = "FINANCE";
 vi.mock("@/lib/dal", () => ({ requireUser: async () => ({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }) }));
-vi.mock("@/lib/data/departure-groups", () => ({
+vi.mock("@/lib/data/departure-groups/departure-groups", () => ({
   getCurrentStaffRole: async () => ({ role, roleId: null, agencyId: null }),
 }));
 vi.mock("@/lib/access/dynamic-capabilities", () => ({
   loadDynamicCapabilities: async (_db: unknown, _roleId: unknown, _module: unknown, defaults: unknown) => defaults,
 }));
-vi.mock("@/lib/data/packages-repository", () => ({ listPendingPackageChanges: async () => [] }));
+vi.mock("@/lib/data/packages/packages-repository", () => ({ listPendingPackageChanges: async () => [] }));
 
 const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
 let rpcResult: { data: unknown; error: { code: string; message: string } | null } = { data: { allowed: true, remaining: 9 }, error: null };
 
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/lib/supabase/server", () => ({
   createClient: () => ({
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcCalls.push({ name, args });

@@ -11,7 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hasValidBearerSecret } from "@/lib/security/secure-compare";
 
 import { rollupDaysFor } from "@/lib/ai/usage-rollup";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request: NextRequest) {
   const expected = process.env.CRON_SECRET;

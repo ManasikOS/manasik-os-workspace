@@ -43,7 +43,7 @@ The last two rows are dependency inventory, not a claim of a separate defect in 
 
 ### DG-01 — P1: Group payments and initial deposits bypass the finance ledger
 
-**Evidence:** `app/(main)/departure-groups/actions.ts:759` calls `recordBookingPayment`; `lib/data/departure-groups.ts:2927` updates the group store and pilgrim schedule only. `lib/data/departure-groups-bookings.ts:333` stores initial `amount_paid` directly. Neither path inserts a `payments` record. Finance uses a different entry point, `lib/data/finance-repository.ts:600`.
+**Evidence:** `app/(main)/departure-groups/actions.ts:759` calls `recordBookingPayment`; `lib/data/departure-groups/departure-groups.ts:2927` updates the group store and pilgrim schedule only. `lib/data/departure-groups/departure-groups-bookings.ts:333` stores initial `amount_paid` directly. Neither path inserts a `payments` record. Finance uses a different entry point, `lib/data/finance/finance-repository.ts:600`.
 
 **Impact:** A group payment raises collected money on the group and reduces its balance while Finance collections, receipts, payment history, reconciliation and reporting cannot see the payment. Initial deposits have the same gap. The group flow also bypasses Finance's pending-verification rule.
 
@@ -53,7 +53,7 @@ The last two rows are dependency inventory, not a claim of a separate defect in 
 
 ### DG-02 — P1: New bookings do not get Finance's payment milestones
 
-**Evidence:** `lib/data/departure-groups.ts:2748` calls only `seedPilgrimPaymentMilestones`. Runtime references to `booking_payment_milestones` read/update it; the insert/backfill exists in `supabase/migrations/20260818090000_finance_payments.sql:107`, without a new-booking trigger.
+**Evidence:** `lib/data/departure-groups/departure-groups.ts:2748` calls only `seedPilgrimPaymentMilestones`. Runtime references to `booking_payment_milestones` read/update it; the insert/backfill exists in `supabase/migrations/20260818090000_finance_payments.sql:107`, without a new-booking trigger.
 
 **Impact:** Bookings created after that migration can have a balance but no Finance payment plan, aging entry, overdue milestone or reminder. Allocating a payment to an empty schedule silently allocates nothing.
 
@@ -63,7 +63,7 @@ The last two rows are dependency inventory, not a claim of a separate defect in 
 
 ### DG-03 — P1: Pilgrim schedules miscalculate percentages and remaining balances
 
-**Evidence:** `lib/data/departure-groups.ts:2800` maps percentage amounts to `null` and drops relative due rules. `lib/data/pilgrims.ts:923` replaces every null amount with the whole per-person booking price. The seed reads the original package schedule, while booking due dates read group pricing.
+**Evidence:** `lib/data/departure-groups/departure-groups.ts:2800` maps percentage amounts to `null` and drops relative due rules. `lib/data/pilgrims/pilgrims.ts:923` replaces every null amount with the whole per-person booking price. The seed reads the original package schedule, while booking due dates read group pricing.
 
 **Example:** A 30% / 70% schedule on a traveller priced at 1,000 becomes two 1,000 milestones. Relative due dates become null. Different traveller fares are replaced with a blended booking rate.
 

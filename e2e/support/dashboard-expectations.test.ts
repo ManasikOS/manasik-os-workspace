@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DASHBOARD_PANEL_IDS } from "@/lib/data/dashboard-layout";
+import { DASHBOARD_PANEL_IDS } from "@/lib/data/dashboard/dashboard-layout";
 import { STAFF_ROLES } from "@/lib/access/departure-groups-access";
 
 import {

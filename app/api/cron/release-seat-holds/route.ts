@@ -1,7 +1,7 @@
 /**
  * Releases expired seat holds, on a schedule.
  *
- * `releaseGroupExpiredSeatHolds()` (lib/data/departure-groups.ts) has always
+ * `releaseGroupExpiredSeatHolds()` (lib/data/departure-groups/departure-groups.ts) has always
  * existed and is correct, but the only caller was the group screen's own
  * "release expired holds" Server Action — a staff member has to actually
  * open the group and click it. Nothing ever swept holds on its own, so a
@@ -22,9 +22,9 @@ import { hasValidBearerSecret } from "@/lib/security/secure-compare";
 import {
   listGroupIdsWithExpiredSeatHolds,
   releaseGroupExpiredSeatHolds,
-} from "@/lib/data/departure-groups";
+} from "@/lib/data/departure-groups/departure-groups";
 import type { GroupActor } from "@/lib/types/departure-groups";
-import { createAdminClient } from "@/utils/supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const CRON_SECRET = process.env.CRON_SECRET;
 

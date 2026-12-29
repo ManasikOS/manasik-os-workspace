@@ -1,4 +1,4 @@
-import type { AccommodationCity, CrossGroupRoomRow } from "@/lib/data/hotels-repository";
+import type { AccommodationCity, CrossGroupRoomRow } from "@/lib/data/operations/hotels-repository";
 
 /**
  * Cross-group rooming board rules: rooms of different groups that share a

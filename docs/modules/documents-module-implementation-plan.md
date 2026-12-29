@@ -29,7 +29,7 @@ Package Template (defines the requirement)
 | File | Lines | State |
 |---|---|---|
 | `app/(main)/documents/page.tsx` | 7 | `<div>DocumentsPage</div>`. Placeholder only, untracked in git. |
-| `components/app-sidebar.tsx:66`–`70` | — | Nav entry `Documents → /documents`, already grouped under the sidebar's **Operations** section (`adminBar[2]`, alongside Visa and Operations). |
+| `components/app-shell/app-sidebar.tsx:66`–`70` | — | Nav entry `Documents → /documents`, already grouped under the sidebar's **Operations** section (`adminBar[2]`, alongside Visa and Operations). |
 
 Nothing else in `app/(main)/documents/` exists.
 
@@ -43,20 +43,20 @@ them.
 |---|---|---|
 | Per-document record | `public.departure_group_pilgrim_documents` (migration `20260811090000`, lines 49–102) | One row per requirement per pilgrim. Carries `name`, `category`, `required`, `required_by_stage`, `verified_by_role`, `status`, `file_path`, `file_name`, `file_size_bytes`, `rejection_reason`, `submitted_at`, `verified_at`, `verified_by`, `verified_by_name`, `notes`, plus `visible_in_portal` and `due_at` added by `20260813090000` |
 | Status lifecycle | `status` check constraint | `NOT_SUBMITTED · SUBMITTED · VERIFIED · REJECTED · NOT_APPLICABLE` |
-| Lifecycle rules | `lib/data/departure-groups-documents.ts` (1,325 lines) | `submitPilgrimDocumentInStore` / `verifyPilgrimDocumentInStore` / `rejectPilgrimDocumentInStore` / `waivePilgrimDocumentInStore`, plus `syncPilgrimDerivedState()` which recomputes counters, percent and the visa gate |
+| Lifecycle rules | `lib/data/departure-groups/departure-groups-documents.ts` (1,325 lines) | `submitPilgrimDocumentInStore` / `verifyPilgrimDocumentInStore` / `rejectPilgrimDocumentInStore` / `waivePilgrimDocumentInStore`, plus `syncPilgrimDerivedState()` which recomputes counters, percent and the visa gate |
 | Passport expiry rule | `checkPassportValidity()` (`…-documents.ts:78`) | Six-month rule measured against the group's **return** date, not departure |
 | Self-clearing requirements | `evaluateDerivableDocuments()` (`…-documents.ts:146`) | Three requirements are facts the CRM already holds: `PASSPORT_VALIDITY`, `EMERGENCY_CONTACT`, `DEPOSIT_THRESHOLD` — matched by regex against the requirement `name` |
 | Role gate on sign-off | `canRoleVerify()` (`…-documents.ts:1306`) | Admin signs anything; everyone else only what the template assigned them |
 | Secure storage | `app/(main)/departure-groups/document-storage.ts` | Private `pilgrim-documents` bucket, one-shot signed upload URL, 120-second signed download, 10 MB cap, MIME allowlist (`jpeg/png/webp/heic/pdf`), server-composed object key `<groupId>/<pilgrimId>/<documentId>.<ext>` |
 | Requirement catalogue | `app/(main)/packages/create-package/types.ts:369` — `DEFAULT_DOCUMENT_REQUIREMENTS` | The eight shipped requirements: passport bio-page, passport validity, white-background photo, meningitis/vaccination certificate, NIC copy, travel & medical insurance, emergency-contact form, deposit threshold |
-| Snapshot copy | `lib/data/departure-groups-copy.ts:622`–`630` | Maps the template's requirements into `traveller_requirements_snapshot` |
-| Checklist expansion | `lib/data/departure-groups-bookings.ts` | Expands one document row per traveller per requirement at booking time |
+| Snapshot copy | `lib/data/departure-groups/departure-groups-copy.ts:622`–`630` | Maps the template's requirements into `traveller_requirements_snapshot` |
+| Checklist expansion | `lib/data/departure-groups/departure-groups-bookings.ts` | Expands one document row per traveller per requirement at booking time |
 | Group-scoped queue | `app/(main)/departure-groups/[groupId]/components/tabs/documents-visa-tab.tsx` (615 lines) | Five subtabs — All Requirements / Missing Documents / Under Review / Visa Queue / Rejected — over one group's manifest |
 | Per-pilgrim checklist | `…/components/pilgrim-documents-drawer.tsx` (625 lines) | Upload, open, verify, reject, waive, plus the traveller-record fields the derivable requirements read |
 | Per-person view | `app/(main)/pilgrims/[pilgrimId]/components/tabs/documents-tab.tsx` (331 lines) | Card list with a status filter bar and the request/receive/verify/send-back actions |
 | Cross-module read shape | `public.pilgrim_journey_rows` view (`20260813090000:266`) | Person + enrolment + booking + group in one row. Read by `loadPilgrimJourneys()` |
 | Role model | `lib/access/departure-groups-access.ts` (`manageDocumentsAndVisa`, `viewSensitiveTravellerData`) and `lib/access/pilgrims-access.ts` (`viewDocuments`, `uploadDocuments`, `verifyDocuments`) | Both already model the seven `STAFF_ROLES` |
-| Group readiness | `lib/data/departure-groups-readiness.ts` | `auto_source = 'DOCUMENTS_ALL_VERIFIED'` already derives a readiness item from document rows |
+| Group readiness | `lib/data/departure-groups/departure-groups-readiness.ts` | `auto_source = 'DOCUMENTS_ALL_VERIFIED'` already derives a readiness item from document rows |
 
 ### 1.3 The UI vocabulary to reuse — no new components
 
@@ -65,7 +65,7 @@ Everything the spec draws already has a component. **The plan adds zero new file
 
 | Spec element | Existing component |
 |---|---|
-| Breadcrumb + title + subtitle + actions | `components/page-header.tsx` |
+| Breadcrumb + title + subtitle + actions | `components/shared/page-header.tsx` |
 | KPI cards row | `components/data-table/kpi-card.tsx` — `KpiCard`, `KpiRow` |
 | Work-queue tabs / saved views | `components/data-table/saved-view-bar.tsx` — `SavedViewBar` |
 | Filter chips | `components/data-table/filter-select.tsx` — `FilterSelect`, `ALL_FILTER_VALUE` |
@@ -75,7 +75,7 @@ Everything the spec draws already has a component. **The plan adds zero new file
 | Colour vocabulary | `lib/ui/tone.ts` — `Tone`, `TONE_CLASS`, `TONE_BAR`, `percentTone` |
 | Review drawer | `components/ui/sheet.tsx` (wide right-side Sheet) |
 | Rework / reason dialogs | `components/ui/dialog.tsx`, `dialog-footer.tsx`, `textarea.tsx` |
-| Section headers inside cards | `components/section-heading.tsx` |
+| Section headers inside cards | `components/shared/section-heading.tsx` |
 | Bulk-action menus | `components/ui/dropdown-menu.tsx`, `button-group.tsx` |
 | Feedback | `components/ui/toast.tsx` — `toast.add(...)` |
 | Form reset on open | `hooks/use-reset-on-open.ts` |
@@ -107,7 +107,7 @@ Two existing pieces are close enough to **lift and generalise** rather than rewr
 
 Every read of `departure_group_pilgrim_documents` in the codebase is scoped:
 
-- `loadJourneyDocuments()` (`lib/data/pilgrims-repository.ts:335`) filters `.eq("pilgrim_id", …)`
+- `loadJourneyDocuments()` (`lib/data/pilgrims/pilgrims-repository.ts:335`) filters `.eq("pilgrim_id", …)`
 - the group manifest loads documents `.eq("departure_group_id", …)`
 
 There is **no query that answers "every outstanding document across every active group"**, and no
@@ -156,7 +156,7 @@ portal-visible regardless of what the package said.
 ### F7 — There is no AI anything
 
 No LLM dependency in `package.json`, no findings table, no confidence field, no extraction store, no
-override log. `lib/data/departure-groups-ai.ts` is a *sales* read model (customer-safe availability
+override log. `lib/data/departure-groups/departure-groups-ai.ts` is a *sales* read model (customer-safe availability
 for a quoting agent) and shares nothing with document verification beyond the name.
 
 ### F8 — There is no bulk anything
@@ -182,7 +182,7 @@ that has one, or a service-role client is introduced. This is a security decisio
 ### F11 — `getCurrentStaffRole()` defaults everyone to ADMIN
 
 Carried over from the Pilgrims plan (R2). Every capability check in this module routes through
-`lib/data/departure-groups.ts:256`, which reads `user_metadata.staff_role` and falls back to
+`lib/data/departure-groups/departure-groups.ts:256`, which reads `user_metadata.staff_role` and falls back to
 `ADMIN`. This module is where passports and medical certificates are read in bulk and exported, so
 it is the module where that default is most dangerous.
 
@@ -396,12 +396,12 @@ a given passport stays an application-layer decision, exactly as
 
 ```text
 lib/types/documents.ts                snake_case row types (mirrors lib/types/pilgrims.ts)
-lib/data/documents.ts                 view models + PURE mutators returning { ok, error }
-lib/data/documents-repository.ts      load / persist by diff (mirrors pilgrims-repository.ts)
+lib/data/documents/documents.ts                 view models + PURE mutators returning { ok, error }
+lib/data/documents/documents-repository.ts      load / persist by diff (mirrors pilgrims-repository.ts)
 lib/data/documents-queue.ts           queue derivation: status axis, due/expiry, priority score
 lib/data/documents-readiness.ts       per-group, per-requirement completion + readiness percent
-lib/data/documents-ai.ts              pipeline orchestration (see §5) — server only
-lib/data/documents-copy.ts            reason codes, message templates, WhatsApp/portal drafts
+lib/data/documents/documents-ai.ts              pipeline orchestration (see §5) — server only
+lib/data/documents/documents-copy.ts            reason codes, message templates, WhatsApp/portal drafts
 lib/access/documents-access.ts        DocumentCapabilities per StaffRole
 lib/validations/documents.ts          zod schemas for every action input
 ```
@@ -419,7 +419,7 @@ Non-negotiable conventions carried over from Pilgrims and Leads:
 - **Reuse, do not re-implement, `departure-groups-documents.ts`.** `verifyPilgrimDocumentInStore`
   and friends already encode the role gate, the derivable-requirement guard, the "nothing received
   yet" guard and the counter/visa resync. The Documents module's actions call the existing wrappers
-  in `lib/data/departure-groups.ts` and add only the review-event write and the assignment/AI
+  in `lib/data/departure-groups/departure-groups.ts` and add only the review-event write and the assignment/AI
   fields on top. Two verify paths that can drift is the failure mode to avoid.
 
 **Two derived values are persisted deliberately**, for the same reason `journey_status` is:
@@ -704,7 +704,7 @@ JSON — dates, name matching and threshold arithmetic are deterministic and do 
 
 ### 5.3 Implementation
 
-`lib/data/documents-ai.ts`, server-only, using the official SDK:
+`lib/data/documents/documents-ai.ts`, server-only, using the official SDK:
 
 - **Dependency:** `@anthropic-ai/sdk`. `ANTHROPIC_API_KEY` in `.env.local` (currently only the two
   Supabase vars are set) — **server-side only, never `NEXT_PUBLIC_`**.
@@ -737,7 +737,7 @@ kicks off `analyseDocument()` after recording the file; the Server Action return
 credential and no new trust boundary.
 
 The cost is that a batch re-scan of 400 documents cannot be driven this way. When that is needed,
-introduce a **service-role Supabase client confined to `lib/data/documents-ai.ts`**, never exported,
+introduce a **service-role Supabase client confined to `lib/data/documents/documents-ai.ts`**, never exported,
 never imported by a component — and document it as the one place the module bypasses RLS. Prefer
 deferring this until batch volume actually justifies it.
 
@@ -810,7 +810,7 @@ start before 4 — an AI finding with no human review workflow to feed is a demo
 | D9 | Structured outputs + zod re-validation | The API guarantees the shape; only zod and the rule checks guarantee it is sane. Never persist a model's field straight into `passport_expiry` |
 | D10 | Day-one extraction limited to passport, photo, NIC, insurance, payment proof | The spec explicitly warns against claiming every type works. The UI must label classification-only types |
 | D11 | No new shared components | Everything the spec draws exists in `components/`. New work is composition only |
-| R1 | **`getCurrentStaffRole()` defaults everyone to ADMIN** (`lib/data/departure-groups.ts:256`) | Every capability check in this module routes through it. This module reads passports and medical certificates in bulk and exports them. **Recommend landing a staff-roles table before phase 6 (bulk exports), not after** |
+| R1 | **`getCurrentStaffRole()` defaults everyone to ADMIN** (`lib/data/departure-groups/departure-groups.ts:256`) | Every capability check in this module routes through it. This module reads passports and medical certificates in bulk and exports them. **Recommend landing a staff-roles table before phase 6 (bulk exports), not after** |
 | R2 | **AI cost is unbounded by default** | 400 documents per group × re-uploads × re-scans. Mitigations: cache the system prompt, skip re-analysis when `file_checksum` is unchanged, use the Batches API for anything bulk, cap the manual scan button, and record `input_tokens`/`output_tokens` per analysis so cost is measurable from day one |
 | R3 | **Extraction is PII leaving the building** | Passport numbers, DOBs and NIC numbers go to an external API. This needs an explicit decision from the agency, a note in the AI card that analysis is performed by a third-party model, and a per-agency kill switch in Agent Settings. Do not ship phase 8 without it |
 | R4 | **Signed URLs are 120 seconds** | Long PDFs and slow connections will fail mid-preview. The drawer must re-mint on demand rather than treating a failed load as a missing document |

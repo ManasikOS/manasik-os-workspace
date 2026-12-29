@@ -13,8 +13,8 @@
  *    is a hydration mismatch on every timestamp on the page.
  */
 
-import type { LeadListItem } from "@/lib/data/leads";
-import { colomboDayDiff, normaliseMobile } from "@/lib/data/leads";
+import type { LeadListItem } from "@/lib/data/leads/leads";
+import { colomboDayDiff, dialDigits, normaliseMobile } from "@/lib/data/leads/leads";
 import { COLOMBO_TZ, colomboDayKey } from "@/lib/date";
 import type { Tone } from "@/lib/ui/tone";
 import { LEAD_STAGE_LABELS } from "@/lib/types/leads";
@@ -639,7 +639,7 @@ export function nextStage(stage: LeadStage): LeadStage | null {
 
 /** `wa.me` deep link for the lead's WhatsApp number. */
 export function whatsappLink(mobileRaw: string): string {
-  return `https://wa.me/94${mobileRaw}`;
+  return `https://wa.me/${dialDigits(mobileRaw)}`;
 }
 
 export function partySizeLabel(adults: number, children: number): string {

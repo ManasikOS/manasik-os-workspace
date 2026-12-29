@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-import type { PortalBookingSummary } from "@/lib/data/pilgrim-portal-repository";
+import type { PortalBookingSummary } from "@/lib/data/portals/pilgrim-portal-repository";
 
 import { signOutPortalAction } from "../actions";
 

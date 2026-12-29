@@ -13,7 +13,7 @@ import {
   type InboxEventBatcher,
   type InboxSyncPlan,
 } from "@/lib/inbox/realtime/inbox-sync-plan";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 /**
  * Realtime is intentionally an invalidation mechanism, not a second data source (docs/inbox/scaling.md §6, §8). The

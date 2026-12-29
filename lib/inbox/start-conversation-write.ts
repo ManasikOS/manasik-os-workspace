@@ -39,7 +39,7 @@ export async function openStartedConversation(
     externalId: string;
     staffId: string | null;
     staffName: string | null;
-    /** The columns that depend on the channel and contact (name, phone, connection) plus `last_outbound_at`. */
+    /** The columns that depend on the channel and contact (name, phone, connection), and `last_outbound_at` when something was already sent. */
     fields: Record<string, unknown>;
     /** The conversation as the check before sending saw it; null when there was none. */
     existing: ExistingConversationRow | null;

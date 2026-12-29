@@ -2,9 +2,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import SuspendedPage from "@/app/(main)/suspended/page";
-import RouteProgressBar from "@/components/route-progress-bar";
+import RouteProgressBar from "@/components/app-shell/route-progress-bar";
 import { getSessionUser, touchSessionActivity } from "@/lib/dal";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 
 /** Authenticated Inbox shell without the main application's header and sidebar. */
 export default async function InboxStandaloneLayout({

@@ -2,12 +2,12 @@
  * Who may see which Dashboard block — pure, client-safe, no I/O
  * (docs/modules/dashboard-role-blocks-spec.md §3, §7).
  *
- * The layout registry (`lib/data/dashboard-layout.ts`) says which blocks a
+ * The layout registry (`lib/data/dashboard/dashboard-layout.ts`) says which blocks a
  * role's page *prefers* and in what order; this file says whether the
  * signed-in person may see each one, from capabilities alone — never from
  * the role's name, so a custom role's saved overrides are honoured.
  * Resolving those capabilities (the database read) is
- * `lib/data/dashboard-capabilities.ts`.
+ * `lib/data/dashboard/dashboard-capabilities.ts`.
  */
 
 import type { StaffRole } from "@/lib/access/departure-groups-access";
@@ -22,7 +22,7 @@ import { capabilitiesForQuotes, type QuotesCapabilities } from "@/lib/access/quo
 import { capabilitiesForReports, type ReportsCapabilities } from "@/lib/access/reports-access";
 import { capabilitiesForSuppliers, type SupplierCapabilities } from "@/lib/access/suppliers-access";
 import { capabilitiesForVisa, type VisaCapabilities } from "@/lib/access/visa-access";
-import type { DashboardPanelId } from "@/lib/data/dashboard-layout";
+import type { DashboardPanelId } from "@/lib/data/dashboard/dashboard-layout";
 
 /** The modules the Dashboard's blocks and loaders gate on. Extend alongside a block that needs another. */
 export interface DashboardCapabilities {

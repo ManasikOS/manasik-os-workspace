@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/tone-badge";
 import { cn } from "@/lib/utils";

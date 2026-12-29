@@ -46,7 +46,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 
 import { displayActorName } from "@/lib/agent/identity";
 export type ReminderKind = "PAYMENT" | "DOCUMENT";

@@ -2,7 +2,7 @@
  * View models for the Departure Groups module.
  *
  * The database rows (snake_case) live in `lib/types/departure-groups.ts`;
- * these are what the components render. `lib/data/departure-groups.ts` owns the
+ * these are what the components render. `lib/data/departure-groups/departure-groups.ts` owns the
  * row → view-model mapping, so no component ever touches a raw row.
  */
 

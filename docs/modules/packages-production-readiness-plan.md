@@ -2,7 +2,7 @@
 
 **Scope:** Packages module (`app/(main)/packages/**`, `lib/data/packages-*.ts`,
 `lib/validations/packages.ts`, `lib/access/packages-access.ts`, package migrations), its
-contract with Departure Groups (`lib/data/departure-groups*.ts`,
+contract with Departure Groups (`lib/data/departure-groups/departure-groups*.ts`,
 `app/(main)/departure-groups/**`), and every other module that reads `packages`
 (Leads / Sales Copilot, AI agents, Reports, Costing).
 
@@ -58,7 +58,7 @@ behaviour or integrity gaps. **S3** = UX, performance or maintainability.
 | # | Sev | Finding | Evidence |
 |---|-----|---------|----------|
 | A1 | S1 | **Autosave can publish, archive and feature a package.** `formDataToRow` writes `status` and `featured` from the form. Both `saveDraftAction` (update path) and `savePackagePatchAction` accept them. Step 1 renders a Status selector. This skips publish validation, the `publishPackage` capability and the `toggleFeatured` capability. Setting "Archived" this way leaves `archived_at` null, so the package shows up in the *active* list as Archived. | `create-package/mappers.ts:53-54`, `actions.ts:112-117`, `actions.ts:196-217`, `step-1-commercial-identity.tsx:310-326`, `lib/validations/packages.ts:113` |
-| A2 | S1 | **Package-status gate for group creation is client-trusted.** `allowDraftTemplate` is a client flag. `createDepartureGroup()` never checks `template.status`, so Draft, Sales Closed and Archived packages can all be used. The comment says the result is "always a PLANNING group", but `salesStatus` also comes from input and can be `SELLING`. | `departure-groups/actions.ts:204-212`, `lib/data/departure-groups.ts:2241-2287`, `create-departure-group-sheet.tsx:439` |
+| A2 | S1 | **Package-status gate for group creation is client-trusted.** `allowDraftTemplate` is a client flag. `createDepartureGroup()` never checks `template.status`, so Draft, Sales Closed and Archived packages can all be used. The comment says the result is "always a PLANNING group", but `salesStatus` also comes from input and can be `SELLING`. | `departure-groups/actions.ts:204-212`, `lib/data/departure-groups/departure-groups.ts:2241-2287`, `create-departure-group-sheet.tsx:439` |
 | A3 | S1 | **RLS is looser than the app.** Update is allowed for `ADMIN, OPERATIONS, FINANCE, MARKETING` on *every* package. MARKETING's "own drafts or Open for Sale" rule and FINANCE's lack of `editPackage` exist only in server actions, so the Supabase REST API gets around both. | `20260822090000_rls_hardening.sql:86-90`, `lib/access/packages-access.ts:111-121` |
 | A4 | S1 | **Dynamic roles are ignored.** Packages uses the hard-coded `capabilitiesForPackages(role)` everywhere and never calls `loadDynamicCapabilities`. Package permissions saved in Management → Roles have no effect. | `lib/access/packages-access.ts:106`, `lib/access/dynamic-capabilities.ts` (used only by Team) |
 | A5 | S2 | **Missing object-level checks.** `publishPackageAction` (update path), `publishExistingPackageAction`, `unpublishPackageAction`, `setPackageFeaturedAction`, `archive/restore`, `duplicatePackageAction` and `getPackageForEditAction` don't call `canRoleViewPackage`. `getPackage()` used by `/packages/[id]/edit` does no role or visibility check. | `actions.ts:268-274, 297-333, 350-377, 379-563`, `packages-repository.ts:254-269`, `[packageId]/edit/page.tsx:22` |
@@ -84,23 +84,23 @@ behaviour or integrity gaps. **S3** = UX, performance or maintainability.
 
 | # | Sev | Finding | Evidence |
 |---|-----|---------|----------|
-| C1 | S1 | **Group creation is not atomic.** `persistStore` issues sequential PostgREST writes: group, then snapshot, pricing, cost, readiness, accommodations, transports, flights. A mid-way failure leaves a half-built group. `DeparturePartialWriteError` exists because this happens. | `lib/data/departure-groups.ts:2416`, `departure-groups-repository.ts:603-660` |
-| C2 | S1 | **Status is not re-checked at creation.** See A2. There's also no re-check that the package is still complete, and the picker offers Drafts to every creator. | `lib/data/departure-groups.ts:2025` |
-| C3 | S2 | **Picker shows the wrong journey type.** `listPackageTemplateOptions` maps `journeyType` from `row.category` (Umrah/Hajj), not `journey_type`. Early Registration packages show as Umrah, and the suggested group code uses the `UM-` prefix. Creation itself uses the correct type, so the code and the group type disagree. | `lib/data/departure-groups.ts:2043` |
+| C1 | S1 | **Group creation is not atomic.** `persistStore` issues sequential PostgREST writes: group, then snapshot, pricing, cost, readiness, accommodations, transports, flights. A mid-way failure leaves a half-built group. `DeparturePartialWriteError` exists because this happens. | `lib/data/departure-groups/departure-groups.ts:2416`, `departure-groups-repository.ts:603-660` |
+| C2 | S1 | **Status is not re-checked at creation.** See A2. There's also no re-check that the package is still complete, and the picker offers Drafts to every creator. | `lib/data/departure-groups/departure-groups.ts:2025` |
+| C3 | S2 | **Picker shows the wrong journey type.** `listPackageTemplateOptions` maps `journeyType` from `row.category` (Umrah/Hajj), not `journey_type`. Early Registration packages show as Umrah, and the suggested group code uses the `UM-` prefix. Creation itself uses the correct type, so the code and the group type disagree. | `lib/data/departure-groups/departure-groups.ts:2043` |
 | C4 | S2 | **"Create Departure Group" deep link does nothing.** The package list and detail pages push `/departure-groups?create=1&template=<id>`. Neither `departure-groups/page.tsx` nor the list reads those params, so the user lands on the list with nothing open. | `packages-list.tsx:248,273`, `package-detail.tsx:215`, `departure-groups/page.tsx` |
-| C5 | S2 | **Snapshot leaves out contractual terms.** `buildPackageSnapshot` freezes itinerary, inclusions, requirements and payment schedule, but not `cancellation_policy`, `payment_terms`, `late_payment_policy`, `price_change_disclaimer`, `included_services`, `days/nights`, or the document `visibleInPortal` flag. Those are the terms a pilgrim bought under, and a later template edit changes what staff see for old bookings. | `lib/data/departure-groups-copy.ts:336-382` |
+| C5 | S2 | **Snapshot leaves out contractual terms.** `buildPackageSnapshot` freezes itinerary, inclusions, requirements and payment schedule, but not `cancellation_policy`, `payment_terms`, `late_payment_policy`, `price_change_disclaimer`, `included_services`, `days/nights`, or the document `visibleInPortal` flag. Those are the terms a pilgrim bought under, and a later template edit changes what staff see for old bookings. | `lib/data/departure-groups/departure-groups-copy.ts:336-382` |
 | C6 | S2 | **Several group defaults are collected but never used.** `default_group_status`, `seat_reservation_rule`, `selected_communication_templates`, `suggested_guide_ratio` and `finance_role_view` are authored and never consumed by group creation. Groups are always `PLANNING`. | grep: consumed only by `packages/**` |
-| C7 | S2 | **Duration mismatches aren't flagged.** Group duration comes only from dates. There's no warning when the chosen dates don't match the package's `days/nights`, and accommodation blocks are laid out from `makkah/madinah_nights` regardless. So a 15-day group from an 11-day template gets hotel rows that end on day 11. | `lib/data/departure-groups.ts:2264-2291`, `departure-groups-copy.ts:613-655` |
-| C8 | S2 | **"Compare with Package Template" compares the snapshot with itself.** `group.packageTemplateName` comes from the snapshot, so the "live" column is never the live package and drift is never detected. | `lib/data/departure-groups.ts:829,880`, `template-comparison-dialog.tsx:~150` |
-| C9 | S3 | **Demo template library is still wired into production paths.** Non-UUID ids resolve to `TEMPLATE_LIBRARY` in `resolveTemplate`, and the AI sales model falls back to `findTemplate()` itineraries. That demo content can reach a customer through the AI. | `lib/data/departure-groups.ts:4105-4119`, `departure-groups-ai.ts:149,187-190` |
+| C7 | S2 | **Duration mismatches aren't flagged.** Group duration comes only from dates. There's no warning when the chosen dates don't match the package's `days/nights`, and accommodation blocks are laid out from `makkah/madinah_nights` regardless. So a 15-day group from an 11-day template gets hotel rows that end on day 11. | `lib/data/departure-groups/departure-groups.ts:2264-2291`, `departure-groups-copy.ts:613-655` |
+| C8 | S2 | **"Compare with Package Template" compares the snapshot with itself.** `group.packageTemplateName` comes from the snapshot, so the "live" column is never the live package and drift is never detected. | `lib/data/departure-groups/departure-groups.ts:829,880`, `template-comparison-dialog.tsx:~150` |
+| C9 | S3 | **Demo template library is still wired into production paths.** Non-UUID ids resolve to `TEMPLATE_LIBRARY` in `resolveTemplate`, and the AI sales model falls back to `findTemplate()` itineraries. That demo content can reach a customer through the AI. | `lib/data/departure-groups/departure-groups.ts:4105-4119`, `departure-groups-ai.ts:149,187-190` |
 | C10 | S3 | **No group → package link.** The group detail page shows "From: <name>" as plain text. The package Groups tab mixes archived and cancelled groups with live ones and has no filter. | `departure-group-detail.tsx:381`, `tabs/groups-tab.tsx` |
-| C11 | S3 | `createDepartureGroupAction` maps *every* failure, including "template not found", onto the `groupCode` field error. `isGroupCodeTaken` uses `ilike`, so `_` and `%` in a code act as wildcards. | `departure-groups/actions.ts:236`, `lib/data/departure-groups.ts:2176` |
+| C11 | S3 | `createDepartureGroupAction` maps *every* failure, including "template not found", onto the `groupCode` field error. `isGroupCodeTaken` uses `ilike`, so `_` and `%` in a code act as wildcards. | `departure-groups/actions.ts:236`, `lib/data/departure-groups/departure-groups.ts:2176` |
 
 ### 2.4 Other relations
 
 | # | Sev | Finding | Evidence |
 |---|-----|---------|----------|
-| D1 | S1 | **Leads quotes the wrong price.** `loadLeadPackages` reads the deprecated `quad/triple/double/single_price`, which are null for every package made since the realignment, so it falls back to `BASELINE_PRICE_LKR`. `findAvailableGroups` reads `pricing_snapshot`, which is now always empty. Both should read `departure_group_pricing`. | `lib/data/leads-repository.ts:111-130`, `app/(main)/leads/actions.ts:399-420`, `departure-groups-copy.ts:322-333` |
+| D1 | S1 | **Leads quotes the wrong price.** `loadLeadPackages` reads the deprecated `quad/triple/double/single_price`, which are null for every package made since the realignment, so it falls back to `BASELINE_PRICE_LKR`. `findAvailableGroups` reads `pricing_snapshot`, which is now always empty. Both should read `departure_group_pricing`. | `lib/data/leads/leads-repository.ts:111-130`, `app/(main)/leads/actions.ts:399-420`, `departure-groups-copy.ts:322-333` |
 | D2 | S2 | **The costing seed is dead.** The migration comment says costing is seeded from `packages.finance_estimate`, which the wizard no longer writes. Reports docs still describe it as the estimate source. Either give costing a template-level default cost model, or remove the capability, masking code and docs. | `20260909090000_departure_group_costing.sql:49-76`, `packages-access.ts:24-25` |
 | D3 | S3 | Unused or misleading capabilities: `editPricing` is never checked. MARKETING can `duplicatePackage` but has no `editPackage`, so it creates drafts it can't edit. `createGroupFromPackage` gates only a menu item, while the server checks the Departure-Groups `createGroup`. | `packages-access.ts:45-104` |
 
@@ -183,10 +183,10 @@ Each phase can ship on its own. Phase 0 is a hotfix and should go out before any
 |------|--------|-------|
 | 0.1 | Remove `status` and `featured` from `formDataToRow`'s draft path. Add a `formDataToDraftRow` that omits lifecycle columns, and use it in `saveDraftAction` and `savePackagePatchAction`. Server-side, strip `status`/`featured` from the patch schema (`packageFormPatchSchema.omit`). | `create-package/mappers.ts`, `actions.ts`, `lib/validations/packages.ts` |
 | 0.2 | Make Step 1's Status control read-only (a badge plus a link to the lifecycle actions). Remove the "Archived" option. | `step-1-commercial-identity.tsx` |
-| 0.3 | In `createDepartureGroup()`, reject templates whose *database* status is not Open for Sale, except for ADMIN on Draft, which also forces `sales_status` to `SALES_CLOSED` and `group_status` to `PLANNING`. Always reject Archived. Delete the `allowDraftTemplate` input. | `lib/data/departure-groups.ts:2241`, `departure-groups/actions.ts:204,395`, `lib/validations/departure-groups.ts`, sheet + CSV import |
+| 0.3 | In `createDepartureGroup()`, reject templates whose *database* status is not Open for Sale, except for ADMIN on Draft, which also forces `sales_status` to `SALES_CLOSED` and `group_status` to `PLANNING`. Always reject Archived. Delete the `allowDraftTemplate` input. | `lib/data/departure-groups/departure-groups.ts:2241`, `departure-groups/actions.ts:204,395`, `lib/validations/departure-groups.ts`, sheet + CSV import |
 | 0.4 | Tighten RLS with a migration. UPDATE only for roles with `editPackage` (ADMIN, OPERATIONS). MARKETING gets `owner_id = auth.uid() AND status = 'Draft'`. FINANCE loses write access. Add a trigger that blocks non-ADMIN/OPERATIONS changes to `status`, `published_at`, `archived_at` and `featured`, and allows MARKETING to change `featured` only. | new `supabase/migrations/2026100509_packages_rls_lifecycle.sql` |
 | 0.5 | Add a `requirePackageAccess(id, capability)` helper that loads the row and runs `canRoleViewPackage`. Use it in every action and in `getPackage`. | `actions.ts`, `packages-repository.ts` |
-| 0.6 | Stop-gap for D1: point Leads' price source at `departure_group_pricing` (min price across live groups per package), and point "Find groups" at `departure_group_pricing` via `getGroupPricingRow` or a join. | `lib/data/leads-repository.ts`, `app/(main)/leads/actions.ts` |
+| 0.6 | Stop-gap for D1: point Leads' price source at `departure_group_pricing` (min price across live groups per package), and point "Find groups" at `departure_group_pricing` via `getGroupPricingRow` or a join. | `lib/data/leads/leads-repository.ts`, `app/(main)/leads/actions.ts` |
 
 **Acceptance:** Scripted Server Action and REST calls, one per role, show that none of these
 work: publishing via autosave, creating a group from a Draft, Sales Closed or Archived
@@ -408,7 +408,7 @@ route guard, and `getPackageDetail`'s finance-estimate masking.
 - **A6/D2 (the finance-estimate/cost-model decision)** — left alone. This depends on Q3 above,
   which only the business can answer; implementing either option (bring back a template cost
   model, or delete the dead capability) pre-empts that decision rather than waiting for it.
-- **Sidebar dynamic-capability-awareness** — `components/app-sidebar.tsx` still calls
+- **Sidebar dynamic-capability-awareness** — `components/app-shell/app-sidebar.tsx` still calls
   `capabilitiesForPackages(role)` directly for the nav link's visibility. Every other module's
   sidebar entry has the same limitation; fixing it for Packages alone would be inconsistent
   with the rest of the sidebar, and the actual enforcement (page-level `notFound()`, every
@@ -469,7 +469,7 @@ reasons explained below rather than attempted blind. New migration:
 
 **Item 3 (atomic group creation), re-scoped:** the plan called for moving group creation into a
 single Postgres transaction via an RPC. `DeparturePartialWriteError`'s own existing class
-comment in `lib/data/departure-groups-repository.ts` already says this "needs a live database
+comment in `lib/data/departure-groups/departure-groups-repository.ts` already says this "needs a live database
 to build and verify against, not a blind rewrite" — and that class is shared by every
 departure-group mutator, not just creation, so a mistake there has a far larger blast radius
 than this finding. Shipped instead: `createDepartureGroup()` now catches
@@ -558,7 +558,7 @@ five items landed; item 2 turned out to already be satisfied by existing code.
   `loadLeadPackages()` already uses, and the Overview tab reads that instead. The "Season"
   field was removed from the Overview tab entirely — nothing to show once the column is gone.
 - **Item 2 (Reports from group facts, not template estimates)** — already true. Re-checked
-  `lib/data/reports-finance.ts`'s `buildPackageProfitability()` and the reports SQL migration:
+  `lib/data/reports/reports-finance.ts`'s `buildPackageProfitability()` and the reports SQL migration:
   neither reads `packages.finance_estimate` or any other package-template column; package
   profitability was already built entirely from `ReportGroupFact[]` (group-level facts). No
   code changed for this item. The "filter by package **and version**" half of this item was
@@ -752,7 +752,7 @@ attempted — see their own write-ups below for why.
   - `lib/csv.test.ts` — the formula-injection prefix (`= + - @` and tab/CR) for the finding-A7
     export-safety fix, quote-doubling, the BOM, and a full `toCsv`/`parseCsv` round trip.
   - `lib/utils.test.ts` — `isUuid()`'s accept/reject cases for finding E7's `notFound()` guard.
-  - `lib/data/departure-groups-copy.test.ts` — the plan's own "copy engine, milestone arithmetic"
+  - `lib/data/departure-groups/departure-groups-copy.test.ts` — the plan's own "copy engine, milestone arithmetic"
     ask, covering the Package → Departure Group copy engine's pure functions:
     `resolveDueAt()`/`addDays()`/`daysBetween()` (readiness due-date arithmetic, including that
     `BEFORE_GROUP_OPENS`/`BEFORE_FIRST_BOOKING` correctly resolve to `null` — they're gates, not
@@ -760,7 +760,7 @@ attempted — see their own write-ups below for why.
     for `amount`/`daysBeforeDeparture`), and `buildGroupPricing()`/`buildGroupCostEstimate()`.
     This file turned out to carry its own `isUuid()` — identical regex to the one added to
     `lib/utils.ts` in Phase 3 (finding E7), pre-existing and not introduced by this phase. Left
-    un-deduplicated: it's imported by `lib/data/departure-groups.ts`, outside this phase's actual
+    un-deduplicated: it's imported by `lib/data/departure-groups/departure-groups.ts`, outside this phase's actual
     scope, and merging it isn't a testing task — flagging it here rather than fixing it
     unilaterally, same principle as every other out-of-scope observation in this plan.
 
@@ -842,7 +842,7 @@ attempted — see their own write-ups below for why.
   Departure Groups picker and the Leads catalogue"), and the first pass through this item only
   did the first. Both routes gate on the exact same predicate: the Departure Groups create
   flow's template picker (`PackageTemplateOption.isOpenForSale`, sourced from `packages.status`
-  in `lib/data/departure-groups.ts`) and `loadLeadPackages()` in `lib/data/leads-repository.ts`
+  in `lib/data/departure-groups/departure-groups.ts`) and `loadLeadPackages()` in `lib/data/leads/leads-repository.ts`
   (`.eq("status", "Open for Sale")`, backing the sales-copilot quoting flow) both only offer
   Open for Sale packages. Without revalidating `/leads` too, a package published or archived
   from the Packages module kept quoting off a stale package list on that route specifically,

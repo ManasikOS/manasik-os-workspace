@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesForQuotes } from "@/lib/access/quotes-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { loadLeadStore } from "@/lib/data/leads-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { loadLeadStore } from "@/lib/data/leads/leads-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import QuotesListView, { type QuoteListRow } from "./components/quotes-list-view";
 

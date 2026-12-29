@@ -9,7 +9,7 @@ import InputFormCard from "@/components/ui/input-form-card";
 import { InputGroupInput } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
-import { CURRENCY_OPTIONS, PAYMENT_METHOD_LABELS } from "@/lib/data/settings-copy";
+import { CURRENCY_OPTIONS, PAYMENT_METHOD_LABELS } from "@/lib/data/settings/settings-copy";
 import type { AgencySettingsRow } from "@/lib/types/settings";
 
 import { updateFinanceDefaultsAction } from "../actions";

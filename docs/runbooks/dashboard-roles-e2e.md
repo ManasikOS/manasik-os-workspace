@@ -65,7 +65,7 @@ HTML report: `playwright-report/dashboard-roles/`.
 - **Custom roles are not covered.** The plan asked for one restricted custom
   role; that needs a custom role with a saved override in the fixture agency,
   which no existing seeder creates. The same property is asserted at unit level
-  (`lib/data/dashboard-repository.test.ts`, `lib/access/dashboard-access.test.ts`).
+  (`lib/data/dashboard/dashboard-repository.test.ts`, `lib/access/dashboard-access.test.ts`).
 - **The owner panel is optional** by design (plan entitlement).
 - **Expectations come from the registry**, so a spec failure means "the page
   disagrees with the registry". The hard-coded boundaries above are the

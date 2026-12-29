@@ -46,8 +46,8 @@ import {
 import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
-import SectionHeading from "@/components/section-heading";
-import { CURRENCY_LABELS, CURRENT_CURRENCY } from "@/lib/data/suppliers-copy";
+import SectionHeading from "@/components/shared/section-heading";
+import { CURRENCY_LABELS, CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
 
 interface AddBookingSheetProps {
   open: boolean;
@@ -177,10 +177,8 @@ const AddBookingSheet = ({
       : can.recordPayments
         ? "CONFIRMED"
         : "DEPOSIT_PENDING";
-  const startingAmountPaid =
-    can.recordPayments && pricing.advanceDeposit
-      ? String(pricing.advanceDeposit)
-      : "0";
+  // Nothing is counted as paid until someone types what was actually received.
+  const startingAmountPaid = "0";
 
   const [form, setForm] = useState<FormState>({
     primaryContactName: "",

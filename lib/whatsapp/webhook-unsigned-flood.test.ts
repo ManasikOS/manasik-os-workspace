@@ -10,8 +10,8 @@ vi.mock("@/lib/agent/whatsapp/drain", () => ({ processDueJobs: vi.fn() }));
 vi.mock("@/lib/inbox/intelligence/register-handlers", () => ({}));
 vi.mock("@/lib/inbox/jobs/drain", () => ({ drainRealtimeLaneAfterWebhook: vi.fn() }));
 vi.mock("@/lib/inbox/worker/mode", () => ({ isInboxWorkerActive: () => false }));
-vi.mock("@/lib/data/whatsapp-connection-repository", () => ({ markWebhookVerified: vi.fn(), recordConnectionEvent: vi.fn() }));
-vi.mock("@/lib/data/whatsapp-billing-repository", () => ({ findMessageAttribution: vi.fn(), upsertMessageCharge: vi.fn(), upsertVolumeTierIfEarlier: vi.fn(), syncTemplateStatus: vi.fn() }));
+vi.mock("@/lib/data/whatsapp/whatsapp-connection-repository", () => ({ markWebhookVerified: vi.fn(), recordConnectionEvent: vi.fn() }));
+vi.mock("@/lib/data/whatsapp/whatsapp-billing-repository", () => ({ findMessageAttribution: vi.fn(), upsertMessageCharge: vi.fn(), upsertVolumeTierIfEarlier: vi.fn(), syncTemplateStatus: vi.fn() }));
 vi.mock("@/lib/inbox/delivery/delivery-updates", () => ({ recordMessageDelivery: vi.fn() }));
 vi.mock("@/lib/whatsapp/inbound-ingest", () => ({
   extractMessageText: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock("@/lib/inbox/media/unsupported-notice", () => ({ isUnsupportedWhatsAppMe
 
 let storedStubs = 0;
 const recorded: Array<{ agencyId: string | null; signatureValid: boolean; payload: unknown }> = [];
-vi.mock("@/lib/data/whatsapp-repository", () => ({
+vi.mock("@/lib/data/whatsapp/whatsapp-repository", () => ({
   insertMessage: vi.fn(),
   markConversationHandledFromBusinessApp: vi.fn(),
   resolveAgencyForPhoneNumberId: vi.fn(async () => null),
@@ -35,7 +35,7 @@ vi.mock("@/lib/data/whatsapp-repository", () => ({
   }),
 }));
 
-vi.mock("@/utils/supabase/admin", () => ({
+vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: () => {
       const query: Record<string, unknown> = {};

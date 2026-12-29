@@ -26,12 +26,12 @@ database and never built.
 | Fact | Where | Grain |
 | --- | --- | --- |
 | One priced line per chargeable thing | `departure_group_pilgrim_charges` ([migration](supabase/migrations/20260823090000_pilgrim_customisation.sql):72) | **Pilgrim** |
-| Booking total = sum of live charge lines | [`recomputeBookingTotalsInStore()`](lib/data/departure-groups-charges.ts:52) | Booking, derived |
+| Booking total = sum of live charge lines | [`recomputeBookingTotalsInStore()`](lib/data/departure-groups/departure-groups-charges.ts:52) | Booking, derived |
 | Rollup views | `pilgrim_price_rows`, `booking_price_rows` ([migration](supabase/migrations/20260823090000_pilgrim_customisation.sql):248) | Pilgrim / Booking |
 | Lines reach the client | `DepartureGroupManifestRow.charges` ([types](<app/(main)/departure-groups/types.ts>):335) | Pilgrim |
 
 `booking.total_booking_value` is **already** `sum(amount × quantity)` over every non-voided
-charge line ([charges](lib/data/departure-groups-charges.ts:61-68)). So when the user says
+charge line ([charges](lib/data/departure-groups/departure-groups-charges.ts:61-68)). So when the user says
 "it shows in booking value as an amount" — that is the system working as designed. The
 number is correct. What is missing is everything *around* the number.
 
@@ -69,14 +69,14 @@ paired deviation:
 
 The link is `departure_group_pilgrim_deviations.charge_id → departure_group_pilgrim_charges.id`
 — one-way, already present, already used by the decline→void cascade
-([deviations](lib/data/departure-groups-deviations.ts):430,548). **No schema change is
+([deviations](lib/data/departure-groups/departure-groups-deviations.ts):430,548). **No schema change is
 needed to join a charge back to its description.**
 
 ### 1.4 Bug: the add-on catalogue link is dropped
 
 `departure_group_pilgrim_charges` has `addon_id` (FK → `agency_service_addons`) and
 `source in ('SNAPSHOT','MANUAL','ADDON_CATALOGUE','SYSTEM')`. `addChargeInStore()` sets
-both correctly ([charges](lib/data/departure-groups-charges.ts:379,384)):
+both correctly ([charges](lib/data/departure-groups/departure-groups-charges.ts:379,384)):
 
 ```ts
 addon_id: input.addonId ?? null,
@@ -110,8 +110,8 @@ lifecycle already works:
 
 | Function | File |
 | --- | --- |
-| `createInvoice()` — inserts invoice **+ line items** | [finance-repository.ts:586-598](lib/data/finance-repository.ts) |
-| `issueInvoice()` — DRAFT → ISSUED | [finance-repository.ts:614](lib/data/finance-repository.ts) |
+| `createInvoice()` — inserts invoice **+ line items** | [finance-repository.ts:586-598](lib/data/finance/finance-repository.ts) |
+| `issueInvoice()` — DRAFT → ISSUED | [finance-repository.ts:614](lib/data/finance/finance-repository.ts) |
 | `createInvoiceAction()` — role-gated by `can.createInvoices` | [actions.ts:156](<app/(main)/finance/payments/actions.ts>) |
 | `sendInvoiceSchema` — records channel WHATSAPP/EMAIL/PORTAL/MANUAL | [validations/finance.ts:80](lib/validations/finance.ts) |
 
@@ -237,7 +237,7 @@ Gate the whole section behind `can.viewFinance`, consistent with the existing Fi
 | File | Change |
 | --- | --- |
 | [validations/departure-groups.ts:1255](lib/validations/departure-groups.ts) | Add `addonId: z.string().trim().min(1).optional()` to the `charge` sub-object of `requestDeviationWithChargeSchema` |
-| [departure-groups.ts:2371](lib/data/departure-groups.ts) | Add `addonId?: string` to `requestPilgrimCustomisation`'s `charge` param; forward it into the `addChargeInStore()` call at :2384 |
+| [departure-groups.ts:2371](lib/data/departure-groups/departure-groups.ts) | Add `addonId?: string` to `requestPilgrimCustomisation`'s `charge` param; forward it into the `addChargeInStore()` call at :2384 |
 | `customisation/dialogs/common.tsx` | `useDeviationSubmit` accepts and forwards `addonId` |
 | `customisation/dialogs/service-addon-dialog.tsx` | Pass the selected `addonId` into the charge, not just into `detail` |
 | [add-charge-dialog.tsx](<app/(main)/departure-groups/[groupId]/components/add-charge-dialog.tsx>) | Add an optional "From catalogue" picker that seeds `label`/`amount` and sets `addonId` |
@@ -401,7 +401,7 @@ Real email attachment is out of scope here and needs its own decision (Resend/SE
 | 2 | `[groupId]/components/booking-detail-dialog.tsx` | edit |
 | 2 | `[groupId]/components/tabs/pilgrims-bookings-tab.tsx` | edit (props) |
 | 2 | `lib/validations/departure-groups.ts` | edit (`addonId`) |
-| 2 | `lib/data/departure-groups.ts` | edit (forward `addonId`) |
+| 2 | `lib/data/departure-groups/departure-groups.ts` | edit (forward `addonId`) |
 | 2 | `[groupId]/components/customisation/dialogs/common.tsx` | edit |
 | 2 | `[groupId]/components/customisation/dialogs/service-addon-dialog.tsx` | edit |
 | 2 | `[groupId]/components/add-charge-dialog.tsx` | edit (catalogue picker) |

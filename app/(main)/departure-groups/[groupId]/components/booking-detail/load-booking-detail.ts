@@ -15,10 +15,10 @@ import {
   getCurrentStaffRole,
   getDepartureGroupDetail,
   listMoveTargetGroups,
-} from "@/lib/data/departure-groups";
-import { getBookingCampaignAttribution, listCampaignOptions } from "@/lib/data/campaigns-repository";
-import { loadAssignedGroupIds } from "@/lib/data/team-repository";
-import { createClient } from "@/utils/supabase/server";
+} from "@/lib/data/departure-groups/departure-groups";
+import { getBookingCampaignAttribution, listCampaignOptions } from "@/lib/data/marketing/campaigns-repository";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
+import { createClient } from "@/lib/supabase/server";
 
 export async function loadBookingDetailData(groupId: string, bookingId: string) {
   const { role, staffId } = await getCurrentStaffRole();

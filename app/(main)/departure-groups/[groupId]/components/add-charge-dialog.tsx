@@ -33,7 +33,7 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { CURRENT_CURRENCY } from "@/lib/data/suppliers-copy";
+import { CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Card } from "@/components/ui/card";
 

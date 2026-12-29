@@ -9,7 +9,7 @@ import type { NextConfig } from "next";
  * that requires wiring a per-request nonce through `proxy.ts` and is tracked
  * separately (docs/architecture/production-readiness-plan.md P0-7). `connect-src` is
  * scoped to Supabase, since that is the only external origin the app talks
- * to from the browser (see `utils/supabase/client.ts`).
+ * to from the browser (see `lib/supabase/client.ts`).
  *
  * In development only, `'unsafe-eval'` and a localhost `connect-src` are
  * added — Next's dev server uses `eval()` for React's debug stack
@@ -101,7 +101,7 @@ const nextConfig: NextConfig = {
   // than `.next` so it cannot clobber a running `next dev`. Unset in normal use.
   distDir: process.env.NEXT_DIST_DIR || ".next",
 
-  // `pdf-parse` (lib/data/ticket-pdf-extraction.ts) wraps `pdfjs-dist`, which
+  // `pdf-parse` (lib/data/documents/ticket-pdf-extraction.ts) wraps `pdfjs-dist`, which
   // touches Node-specific internals pdfjs was never designed to survive being
   // bundled/transformed by webpack or Turbopack — left un-externalized, the
   // bundler silently mangles it and `PDFParse.getText()` throws inside the

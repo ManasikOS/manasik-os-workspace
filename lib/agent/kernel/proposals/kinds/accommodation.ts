@@ -7,13 +7,13 @@
 
 import { z } from "zod";
 
-import { mutate } from "@/lib/data/departure-groups";
+import { mutate } from "@/lib/data/departure-groups/departure-groups";
 import {
   markAccommodationConfirmedInStore,
   setAccommodationReferenceInStore,
   setAccommodationVoucherInStore,
   updateAccommodationInStore,
-} from "@/lib/data/departure-groups-rooming";
+} from "@/lib/data/departure-groups/departure-groups-rooming";
 import type { LegacyProposalExecutor } from "@/lib/agent/kernel/proposals/executor";
 
 /* ── ACCOMMODATION_MARK_CONFIRMED ─────────────────────────────────────────── */

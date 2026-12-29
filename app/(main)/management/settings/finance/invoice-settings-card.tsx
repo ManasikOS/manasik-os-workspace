@@ -2,8 +2,8 @@ import { Receipt } from "lucide-react";
 
 import { InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group";
 import InputFormCard from "@/components/ui/input-form-card";
-import { REFERENCE_PREFIX_FIELDS } from "@/lib/data/settings-copy";
-import { previewReferenceNumber } from "@/lib/data/settings";
+import { REFERENCE_PREFIX_FIELDS } from "@/lib/data/settings/settings-copy";
+import { previewReferenceNumber } from "@/lib/data/settings/settings";
 
 import { Field } from "../components/field";
 import { SettingToggleRow } from "../components/setting-toggle-row";

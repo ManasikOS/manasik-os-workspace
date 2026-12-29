@@ -18,7 +18,7 @@ import {
   type KnowledgeDocumentKind,
   type KnowledgeLanguage,
 } from "@/lib/validations/knowledge-base";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 import { registerKnowledgeDocumentAction } from "./actions";
 

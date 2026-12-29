@@ -6,7 +6,7 @@ inviting a team member does not produce a working user, and the ordered work to 
 
 **Status: plan only. Nothing here is implemented.**
 
-Scope: `app/(main)/management/team/**`, `lib/data/team-repository.ts`, `lib/data/team.ts`,
+Scope: `app/(main)/management/team/**`, `lib/data/team/team-repository.ts`, `lib/data/team/team.ts`,
 `lib/access/team-access.ts`, `lib/validations/team.ts`, `lib/dal.ts`, `app/auth/**`,
 `app/(auth)/login/**`, and the RLS/schema for `staff_profiles`, `staff_invitations`,
 `staff_group_assignments`, `staff_activity_logs`, `agency_members`.
@@ -49,7 +49,7 @@ The rest of this document is the defect register (§1–§5, severity ordered) a
 
 ### B1. The invitation link bypasses `/auth/confirm` and has no destination
 
-- **Evidence:** `lib/data/team-repository.ts:267` and `:362` —
+- **Evidence:** `lib/data/team/team-repository.ts:267` and `:362` —
   `inviteUserByEmail(email, { redirectTo: "${siteUrl}/login?mode=setup" })`.
   `app/(auth)/login/page.tsx:64` only understands `mode === "reset"`. `app/(auth)/README.md` lists
   only `/auth/confirm` and `/auth/callback` as configured Supabase redirect URLs.
@@ -79,7 +79,7 @@ The rest of this document is the defect register (§1–§5, severity ordered) a
   `staff_profiles_write` and `staff_invitations_write` are
   `for all ... using (current_staff_role() = 'ADMIN')`. There is **no self-update policy**. The
   `catch {}` at `lib/dal.ts:81` hides the denial.
-- **Downstream:** `getCurrentStaffRole()` (`lib/data/departure-groups.ts:465`) returns
+- **Downstream:** `getCurrentStaffRole()` (`lib/data/departure-groups/departure-groups.ts:465`) returns
   `role: GUIDE, staffId: null` for any non-`ACTIVE` profile.
   `app/(main)/management/team/page.tsx:37` then calls `notFound()` because there is no `staffId` to
   redirect to. Every non-admin invitee is bricked. It also means `last_active_at` is never stamped
@@ -101,7 +101,7 @@ The rest of this document is the defect register (§1–§5, severity ordered) a
 
 ### B3. A failed invite orphans the `auth.users` row and permanently poisons the email
 
-- **Evidence:** `lib/data/team-repository.ts:266-296`. The admin `inviteUserByEmail` runs first; the
+- **Evidence:** `lib/data/team/team-repository.ts:266-296`. The admin `inviteUserByEmail` runs first; the
   `staff_profiles` insert (`:288`) and `staff_invitations` insert (`:300`) can each throw
   `TeamPersistenceError` with no cleanup. `staff_profiles_email_unique` is global on `lower(email)`,
   and the pre-check at `:243` is RLS-scoped, so it cannot see the orphan either.
@@ -124,7 +124,7 @@ The rest of this document is the defect register (§1–§5, severity ordered) a
 
 - **Evidence:** `supabase/migrations/20260829090000_agency_membership.sql:55-90` backfills existing
   profiles once and then grants `authenticated` **no** INSERT/UPDATE/DELETE policy. `inviteStaff()`
-  never touches the table. `getCurrentStaffRole()` (`lib/data/departure-groups.ts:427`) reads it for
+  never touches the table. `getCurrentStaffRole()` (`lib/data/departure-groups/departure-groups.ts:427`) reads it for
   the agency switcher.
 - **Consequence:** an invitee has no membership; the switcher shows nothing; `switch_active_agency()`
   raises `Not an active member of that agency.` If they are ever added to a second agency they can
@@ -173,7 +173,7 @@ exactly as `DeactivateStaffDialog` is rendered. Roughly a ten-line change.
 
 `ExtendAccessDialog` renders only inside the list's expiring-soon banner (`team-list.tsx`, gated on
 `can.editProfile && expiringSoon.length > 0`). A seasonal account that has **already lapsed** never
-appears in that banner — `seasonalAccessExpiringSoon()` in `lib/data/team.ts` returns `false` once
+appears in that banner — `seasonalAccessExpiringSoon()` in `lib/data/team/team.ts` returns `false` once
 expired — so there is no way to extend it. That is exactly the case `extendSeasonalAccess()` was
 written for; its `wasExpired` branch is currently unreachable from the UI.
 
@@ -182,7 +182,7 @@ and add a row action in the list for any member whose access has lapsed.
 
 ### C5. Seasonal expiry has no scheduler — `SEASONAL_INACTIVE` is never written
 
-`lib/data/team.ts` documents this ("only flips when a job runs — there is none yet"). Display is
+`lib/data/team/team.ts` documents this ("only flips when a job runs — there is none yet"). Display is
 reconciled at read time by `effectiveAccountStatus()` and access is denied at read time by
 `getCurrentStaffRole()`, so nothing is *unsafe* — but the stored status is permanently wrong, which
 is why `extendSeasonalAccess`'s `current.status === "SEASONAL_INACTIVE"` branch never fires and an
@@ -233,7 +233,7 @@ this trigger is the last guard between an agency and having zero admins.
 ### H2. Branch is still hardcoded to `COLOMBO | KANDY | ALL`
 
 `lib/validations/team.ts:9` pins `BRANCHES` to those three literals and `BRANCH_LABELS` in
-`lib/data/team-copy.ts` hardcodes their labels — but
+`lib/data/team/team-copy.ts` hardcodes their labels — but
 `supabase/migrations/20260821090000_agency_settings.sql:40-62` created a per-agency `branches` table,
 added `staff_profiles.branch_id`, and **dropped** `staff_profiles_branch_check` precisely because the
 hardcoding was the defect. `inviteStaff()` never populates `branch_id`.
@@ -241,7 +241,7 @@ hardcoding was the defect. `inviteStaff()` never populates `branch_id`.
 **Consequence:** any agency other than the seeded one gets meaningless branch options, and the
 `branch_id` FK is dead everywhere in Team.
 
-**Fix:** load branches per agency (`lib/data/settings-repository.ts` already queries `branches`), pass
+**Fix:** load branches per agency (`lib/data/settings/settings-repository.ts` already queries `branches`), pass
 them into the invite dialog and the new edit sheet as picker options, validate `branchId` as a uuid
 belonging to the caller's agency, and write **both** `branch_id` and the `branch` display snapshot.
 Keep `BRANCH_LABELS` only as a fallback for legacy rows.
@@ -369,7 +369,7 @@ report is resolved by the end of Phase 1.
    - Trigger `staff_profiles_sync_agency_membership` mirroring `role` / `status` onto `agency_members`.
    - `enforce_last_admin()` gains `and agency_id = old.agency_id`.
    - `revoke all from public; grant execute to authenticated` on each new function.
-2. `lib/data/team-repository.ts`
+2. `lib/data/team/team-repository.ts`
    - `inviteStaff`: call `create_staff_invitation`; on any failure after `inviteUserByEmail`, call
      `admin.auth.admin.deleteUser(staffId)`; adopt orphaned auth users on `email_exists`.
    - Both `redirectTo` values → `/auth/confirm?next=%2Flogin%3Fmode%3Dsetup`.
@@ -512,7 +512,7 @@ for that, so a write blocked by RLS (or a stale id) reported `{ ok: true }` back
 updated" toast, `router.refresh()`, nothing in the row had actually changed — with no way for an
 operator to tell a real success from a silent no-op. This is the most likely explanation for "changing
 role / assigning permission did nothing." Fixed: a new `assertRowUpdated()` helper in
-`lib/data/team-repository.ts` requires `.select("id").maybeSingle()` after every such UPDATE and turns
+`lib/data/team/team-repository.ts` requires `.select("id").maybeSingle()` after every such UPDATE and turns
 a null result into a thrown `TeamPersistenceError`, which `runTeamAction()` (D2) already converts into
 an honest `{ ok: false }` instead of a false positive. `reactivateStaff()` needed restructuring first
 (select-then-update) since it has a *legitimate* zero-row case — already-active — that must stay a

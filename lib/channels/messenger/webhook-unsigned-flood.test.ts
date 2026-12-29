@@ -18,7 +18,7 @@ vi.mock("@/lib/channels/messenger/process-events", () => ({ processMessengerEven
 
 let storedStubs = 0;
 const recorded: Array<{ provider: string; agencyId: string | null; signatureValid: boolean; payload: unknown }> = [];
-vi.mock("@/lib/data/channel-connection-repository", () => ({
+vi.mock("@/lib/data/whatsapp/channel-connection-repository", () => ({
   isAgencyAssistantEnabled: vi.fn(),
   resolveConnectionByAccountId: vi.fn(),
   touchConnectionInbound: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock("@/lib/data/channel-connection-repository", () => ({
   }),
 }));
 
-vi.mock("@/utils/supabase/admin", () => ({
+vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: () => {
       const query: Record<string, unknown> = {};

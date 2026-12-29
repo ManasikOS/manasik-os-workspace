@@ -16,7 +16,7 @@ already written, styled, dark-mode-correct, and accessible.
 
 | Block                                 | File                                                                  | Notes                                                                                                    |
 | ------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Page shell + breadcrumb + action slot | `components/page-header.tsx`                                          | `PageHeader`                                                                                             |
+| Page shell + breadcrumb + action slot | `components/shared/page-header.tsx`                                          | `PageHeader`                                                                                             |
 | KPI row (4-up)                        | `app/(main)/departure-groups/components/departure-groups-kpi-cards/`  | `Card` + `text-4xl tabular-nums` + caption                                                               |
 | Saved-view chip bar                   | `departure-groups-list.tsx:495-512`                                   | `bg-card/60 backdrop-blur-md border-border/40` pill group                                                |
 | Filter chips (`FilterSelect`)         | `departure-groups-list.tsx:117-163`                                   | dropdown chip, active state `bg-primary/10 text-primary`                                                 |
@@ -254,7 +254,7 @@ Deleted in phase 0: the 12 dead files in §2.4.
 ### 3.3 Data contracts
 
 ```ts
-// lib/data/packages-repository.ts
+// lib/data/packages/packages-repository.ts
 export interface PackageListQuery {
   view: PackageSavedView; // 'All' | 'Open for Sale' | 'My Drafts' | 'Featured' | 'Selling Now' | 'Needs Attention' | 'Archived'
   q?: string; // title / internal_code / season
@@ -565,7 +565,7 @@ Each phase is independently shippable and leaves `main` green.
 6. `supabase/migrations/<ts>_packages_module_v2.sql` (§3.4).
 7. `lib/access/packages-access.ts` (§3.6) + `lib/validations/packages.ts` (merging `schemas.ts` and
    `server-schema.ts`, F7) + `toPackageFieldErrors`.
-8. `lib/data/packages-repository.ts`: `listPackages(query, role)`, `getPackageDetail(id, role)` with
+8. `lib/data/packages/packages-repository.ts`: `listPackages(query, role)`, `getPackageDetail(id, role)` with
    finance nulling (F4), `getPackageUsage(id)`, `listPackageFacets()`. Narrow projections; no
    `itinerary` in list queries (F1).
 9. `lib/data/packages-kpis.ts`.

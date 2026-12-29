@@ -569,7 +569,7 @@ in-flight caps, delayed retry, dead-letter inspection and auditability.
 
 ### 10.4 Update: the hybrid runtime (decision R8)
 
-> **Superseded 2026-10-01 by decision R9** ([`architecture.md`](./architecture.md) §16): scheduled jobs and the reply-window reminder move from Inngest to `pg_cron` and a Postgres sweep, and `inngest_outbox` is removed. The bullets below describe the live system until the steps in `tasks/plan.md` land; the first bullet (Postgres owns state, `channel_jobs` owns per-message work) still stands. See [`supabase-native-scheduling-plan.md`](./supabase-native-scheduling-plan.md).
+> **Superseded 2026-10-01 by decision R9** ([`architecture.md`](./architecture.md) §16): scheduled jobs and the reply-window reminder move from Inngest to `pg_cron` and a Postgres sweep, and `inngest_outbox` is removed. The bullets below describe the live system until the steps in `docs/plans/supabase-scheduling-plan.md` land; the first bullet (Postgres owns state, `channel_jobs` owns per-message work) still stands. See [`supabase-native-scheduling-plan.md`](./supabase-native-scheduling-plan.md).
 
 Recorded after §10.2 and §10.3 were written; the gates above still stand.
 
@@ -724,7 +724,7 @@ Each optimization is a separate experiment:
 - **Migration.** Create the service-role-only atomic persistence function and
   any bounded reconciliation index proven necessary.
 - **Modify/Create.** `lib/inbox/ingest.ts`,
-  `lib/data/whatsapp-repository.ts`, their existing tests, one migration-content
+  `lib/data/whatsapp/whatsapp-repository.ts`, their existing tests, one migration-content
   test, and checklist/doc updates.
 - **Tests.** Concurrent duplicate events produce one message and one logical job;
   failure before commit produces neither; a committed duplicate returns the
@@ -762,7 +762,7 @@ Each optimization is a separate experiment:
 - **Goal.** Provide the narrow reads required for incremental synchronization.
 - **Depends on.** SC2.
 - **Modify/Create.** `lib/validations/inbox.ts`,
-  `lib/data/inbox-repository.ts`, `app/inbox/dialog-actions.ts`,
+  `lib/data/inbox/inbox-repository.ts`, `app/inbox/dialog-actions.ts`,
   `app/inbox/types.ts`, and focused repository/action tests.
 - **Work.** Add list patch, thread delta, note delta, message-by-id and presence
   reads; reuse existing lead-context and intelligence loaders.

@@ -1,7 +1,7 @@
 import type { FinanceTabId } from "@/lib/access/finance-access";
 import type { FinanceExceptionProjection } from "@/lib/finance/finance-exception-projection";
 import type { DepartureFinancialSafetyResult } from "@/lib/finance/departure-financial-safety";
-import type { GroupProfitabilityRow } from "@/lib/data/profitability-repository";
+import type { GroupProfitabilityRow } from "@/lib/data/finance/profitability-repository";
 import type {
   FinanceInvoiceRow,
   FinanceMilestoneRow,
@@ -26,7 +26,7 @@ export interface FinanceSnapshot {
   refundRequests: FinanceRefundRequestRow[];
   exceptions: FinanceExceptionProjection;
   refundsPendingCount: number;
-  refundsPendingAmount: number;
+  refundsPendingByCurrency: Record<string, number>;
   nowIso: string;
 }
 

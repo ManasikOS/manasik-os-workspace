@@ -15,7 +15,7 @@ import { header, sortableHeader } from "@/components/data-table/sortable-header"
 import type { DataTableSort } from "@/components/data-table/data-table";
 import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 
-import { RELIABILITY_LABELS, SERVICE_CATEGORY_LABELS, SUPPLIER_TYPE_LABELS } from "@/lib/data/suppliers-copy";
+import { RELIABILITY_LABELS, SERVICE_CATEGORY_LABELS, SUPPLIER_TYPE_LABELS } from "@/lib/data/suppliers/suppliers-copy";
 import type { SupplierListItem } from "../types";
 import {
   confirmationHealthLabel,

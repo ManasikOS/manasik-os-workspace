@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
-import { getLeadActor } from "@/lib/data/leads-actor";
-import { projectLeadStoreForRole } from "@/lib/data/leads-projection";
-import { loadAssignableStaff, loadLeadStore } from "@/lib/data/leads-repository";
-import { listCampaignOptions } from "@/lib/data/campaigns-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getLeadActor } from "@/lib/data/leads/leads-actor";
+import { projectLeadStoreForRole } from "@/lib/data/leads/leads-projection";
+import { loadAssignableStaff, loadLeadStore } from "@/lib/data/leads/leads-repository";
+import { listCampaignOptions } from "@/lib/data/marketing/campaigns-repository";
+import { createClient } from "@/lib/supabase/server";
 import { withTiming } from "@/lib/timing";
 
 import LeadsList from "./components/leads-list";
@@ -19,7 +19,7 @@ import { LeadsProvider } from "./leads-store";
  * server render and the browser calling `new Date()` and disagreeing about
  * which follow-ups are overdue.
  *
- * Backed by Supabase via `lib/data/leads-repository.ts`. Every access
+ * Backed by Supabase via `lib/data/leads/leads-repository.ts`. Every access
  * decision flows through `getCurrentStaffRole()`, which reads the real
  * `staff_profiles` row for the signed-in user.
  */

@@ -1,6 +1,6 @@
 "use client";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -40,7 +40,7 @@ import { TONE_CLASS } from "@/lib/ui/tone";
 import { Loader2, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import React, { useState, useTransition } from "react";
 
-import type { ServiceAddonRow } from "@/lib/data/service-addons";
+import type { ServiceAddonRow } from "@/lib/data/settings/service-addons";
 import {
   deleteServiceAddonAction,
   toggleAddonActiveAction,

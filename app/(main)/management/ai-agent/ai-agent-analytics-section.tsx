@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 
-import SectionHeading from "@/components/section-heading";
+import SectionHeading from "@/components/shared/section-heading";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -9,10 +9,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/tone-badge";
 import { AGENT_CHANNELS, CHANNEL_LABEL, type AgentActivitySummary, type AgentChannel } from "@/lib/agent/whatsapp/analytics";
 import type { AiMonthToDateUsage } from "@/lib/ai/usage-rollup";
-import { getAgentActivitySummary } from "@/lib/data/ai-agent-analytics";
-import { getAiMonthToDateUsage } from "@/lib/data/ai-usage";
-import { getResponseTimeSummary, type ResponseTimeSummary } from "@/lib/data/response-time";
-import { createClient } from "@/utils/supabase/server";
+import { getAgentActivitySummary } from "@/lib/data/ai/ai-agent-analytics";
+import { getAiMonthToDateUsage } from "@/lib/data/ai/ai-usage";
+import { getResponseTimeSummary, type ResponseTimeSummary } from "@/lib/data/ai/response-time";
+import { createClient } from "@/lib/supabase/server";
 
 import { AiAgentAnalyticsSummary } from "./ai-agent-analytics-summary";
 import { AiMonthlyCostCard } from "./ai-monthly-cost-card";

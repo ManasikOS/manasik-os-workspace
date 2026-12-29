@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesFor } from "@/lib/access/departure-groups-access";
-import { getCurrentStaffRole } from "@/lib/data/departure-groups";
-import { listAllItinerarySummaries } from "@/lib/data/itinerary-repository";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
+import { listAllItinerarySummaries } from "@/lib/data/operations/itinerary-repository";
+import { createClient } from "@/lib/supabase/server";
 
 import ItineraryListView from "./components/itinerary-list-view";
 
