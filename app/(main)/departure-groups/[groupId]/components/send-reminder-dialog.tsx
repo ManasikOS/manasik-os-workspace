@@ -65,6 +65,8 @@ interface SendReminderDialogProps {
   currency?: string;
   open: boolean;
   onClose: () => void;
+  /** Called only after something was saved, so callers can reload just then. */
+  onSaved?: () => void;
 }
 
 const CHANNELS: { value: Channel; label: string; icon: React.ReactNode }[] = [
@@ -101,6 +103,7 @@ const SendReminderDialog = ({
   currency = "LKR",
   open,
   onClose,
+  onSaved,
 }: SendReminderDialogProps) => {
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
@@ -227,6 +230,7 @@ const SendReminderDialog = ({
         }). Send the copied draft from your device — nothing was transmitted.`,
       });
       onClose();
+      onSaved?.();
     });
   };
 

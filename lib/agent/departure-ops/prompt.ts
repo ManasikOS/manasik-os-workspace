@@ -67,7 +67,8 @@ export function buildDepartureOpsSystemPrompt(ctx: DeparturePromptContext): stri
     // Cache breakpoint: everything above is stable per agency; everything
     // below is specific to this group, this run.
     `Escalation tier for this group: ${ctx.snapshot.group.tier} (${ctx.snapshot.group.daysUntilDeparture} days to departure). ${TIER_GUIDANCE[ctx.snapshot.group.tier]}`,
-    `Group snapshot:\n${JSON.stringify(ctx.snapshot, null, 2)}`,
+    // Compact: indentation is billed tokens on every turn and tells the model nothing.
+    `Group snapshot:\n${JSON.stringify(ctx.snapshot)}`,
   ];
 
   return sections.join("\n\n");

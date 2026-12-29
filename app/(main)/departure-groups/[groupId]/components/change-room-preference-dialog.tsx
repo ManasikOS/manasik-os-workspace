@@ -18,7 +18,6 @@ import { cn } from "@/lib/utils";
 import { changeRoomPreferenceSchema } from "@/lib/validations/departure-groups";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { BedDouble, Loader2, TriangleAlert } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useMemo, useState, useTransition } from "react";
 
 import { changeRoomPreferenceAction } from "../../actions";
@@ -76,7 +75,6 @@ const ChangeRoomPreferenceDialog = ({
   embedded = false,
 }: ChangeRoomPreferenceDialogProps) => {
   const can = useDepartureCapabilities(role);
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const current = booking?.roomOccupancyPreference ?? "QUAD";
@@ -238,7 +236,6 @@ const ChangeRoomPreferenceDialog = ({
         description: parts.join(" "),
       });
       onClose();
-      router.refresh();
     });
   };
 

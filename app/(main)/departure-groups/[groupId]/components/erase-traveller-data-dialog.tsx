@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
 import { eraseTravellerDataAction } from "../../actions";
 
@@ -43,7 +42,6 @@ const EraseTravellerDataDialog = ({
   open,
   onClose,
 }: EraseTravellerDataDialogProps) => {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +73,6 @@ const EraseTravellerDataDialog = ({
         } removed.`,
       });
       onClose();
-      router.refresh();
     });
   };
 

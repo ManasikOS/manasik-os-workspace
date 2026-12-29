@@ -72,6 +72,38 @@ async function resolveDecisionActor(): Promise<
   };
 }
 
+/**
+ * A guide may only decide proposals on their own groups, and Marketing only on
+ * groups on sale. The proposal's executor writes with an explicit actor, which
+ * `mutate()` does not scope, so the rule has to hold here.
+ */
+async function isOutsideRoleScope(
+  { actor, client }: NonNullable<Awaited<ReturnType<typeof resolveDecisionActor>>>,
+  proposalId: string,
+): Promise<boolean> {
+  const { role, agencyId } = actor;
+  if (role !== "GUIDE" && role !== "MARKETING") return false;
+
+  const { data: proposal } = await client
+    .from("agent_proposals")
+    .select("departure_group_id")
+    .eq("id", proposalId)
+    .eq("agency_id", agencyId)
+    .maybeSingle();
+  // Proposals about something other than a departure are scoped by their own module.
+  if (!proposal?.departure_group_id) return false;
+
+  const { data: group } = await client
+    .from("departure_groups")
+    .select("id, sales_status")
+    .eq("id", proposal.departure_group_id)
+    .maybeSingle();
+  if (!group) return true;
+
+  const assignedGroupIds = role === "GUIDE" ? await loadAssignedGroupIds(client, actor.actor.id as string) : [];
+  return !canRoleActOnGroup(group, role, assignedGroupIds);
+}
+
 export async function approveAgentProposalAction(
   proposalId: string,
   editedPayload?: unknown,
@@ -83,6 +115,9 @@ export async function approveAgentProposalAction(
 
   const resolved = await resolveDecisionActor();
   if (!resolved) return { ok: false, error: "No active agency for your account." };
+  if (await isOutsideRoleScope(resolved, parsed.data.proposalId)) {
+    return { ok: false, error: "You do not have access to that departure group." };
+  }
 
   const outcome = await approveProposal(parsed.data.proposalId, resolved.actor, resolved.client, {
     editedPayload: parsed.data.editedPayload,
@@ -106,6 +141,9 @@ export async function rejectAgentProposalAction(
 
   const resolved = await resolveDecisionActor();
   if (!resolved) return { ok: false, error: "No active agency for your account." };
+  if (await isOutsideRoleScope(resolved, parsed.data.proposalId)) {
+    return { ok: false, error: "You do not have access to that departure group." };
+  }
 
   const outcome = await rejectProposal(
     parsed.data.proposalId,

@@ -54,6 +54,8 @@ interface RecordPaymentDialogProps {
   currency?: string;
   open: boolean;
   onClose: () => void;
+  /** Called only after something was saved, so callers can reload just then. */
+  onSaved?: () => void;
 }
 
 /**
@@ -66,6 +68,7 @@ const RecordPaymentDialog = ({
   currency = "LKR",
   open,
   onClose,
+  onSaved,
 }: RecordPaymentDialogProps) => {
   const [isPending, startTransition] = useTransition();
   // Held as a number so a typed decimal survives round-tripping through the
@@ -139,6 +142,7 @@ const RecordPaymentDialog = ({
         )}.`,
       });
       onClose();
+      onSaved?.();
     });
   };
 

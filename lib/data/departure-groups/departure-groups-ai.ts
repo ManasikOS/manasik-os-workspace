@@ -139,6 +139,7 @@ export async function listSellableGroupsForAi(
   requestedTravellers = 1,
   packageTemplateId?: string,
   scope?: AiAgencyScope,
+  onlyGroupId?: string,
 ): Promise<AiGroupAvailability[]> {
   const client = scope?.client;
   const groups = await listGroupsInScope(scope);
@@ -147,7 +148,8 @@ export async function listSellableGroupsForAi(
     .filter((group) => isGroupEligible(group, requestedTravellers))
     .filter(
       (group) =>
-        !packageTemplateId || group.packageTemplateId === packageTemplateId,
+        (!packageTemplateId || group.packageTemplateId === packageTemplateId) &&
+        (!onlyGroupId || group.id === onlyGroupId),
     );
 
   // Each group needs its own snapshot and confirmed-supplier reads, so they go
@@ -229,8 +231,14 @@ export async function getSellableGroupForAi(
   requestedTravellers = 1,
   scope?: AiAgencyScope,
 ): Promise<AiGroupAvailability | null> {
-  const groups = await listSellableGroupsForAi(requestedTravellers, undefined, scope);
-  return groups.find((group) => group.groupId === groupId) ?? null;
+  // Narrowed before the per-group reads, so one departure costs one set of them.
+  const [group] = await listSellableGroupsForAi(
+    requestedTravellers,
+    undefined,
+    scope,
+    groupId,
+  );
+  return group ?? null;
 }
 
 /**

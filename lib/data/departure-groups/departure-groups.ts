@@ -20,6 +20,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 
 import { colomboDayKey } from "@/lib/date";
+import { escapeLikePattern } from "@/lib/supabase/escape-like";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
 import { verifyStoredTravellerFile, TRAVELLER_FILE_BUCKET } from "@/lib/data/departure-groups/departure-groups-uploads";
@@ -228,6 +229,10 @@ import {
   type WaiveDocumentInput,
 } from "@/lib/data/departure-groups/departure-groups-documents";
 import {
+  groupRowsBy,
+  splitStoreByGroup,
+} from "@/lib/data/departure-groups/departure-groups-slices";
+import {
   setGroupLifecycleInStore,
   updateGroupDetailsInStore,
   type GroupLifecycleAction,
@@ -365,17 +370,19 @@ const MUTABLE_COLLECTIONS = [
 const LIST_COLLECTIONS = [
   "groups",
   "snapshots",
-  "pricing",
   "readinessItems",
   "pilgrims",
   "pilgrimDeviations",
   "accommodations",
-  "rooms",
   "roomAssignments",
   "transports",
   "flights",
   "bookings",
 ] as const;
+
+/** The list shows only these from the snapshot; its itinerary and policy JSON is far larger than the rest. */
+const LIST_SNAPSHOT_COLUMNS =
+  "departure_group_id, package_name_snapshot, package_code_snapshot, source_template_key";
 
 /**
  * `client` lets a caller with no browser session — the WhatsApp webhook, the
@@ -757,15 +764,12 @@ export async function mutate<T extends { ok: boolean }>(
  * Overview used to exhibit against each other.
  */
 function syncDerivedColumns(store: DepartureGroupStore): void {
-  for (const group of store.groups) {
-    syncGroupDerivedState(store, group.id);
-    deriveReadinessStatuses(store, group.id);
+  for (const [groupId, slice] of splitStoreByGroup(store)) {
+    syncGroupDerivedState(slice, groupId);
+    deriveReadinessStatuses(slice, groupId);
 
-    const summary = scoreReadiness(
-      store.readinessItems.filter(
-        (item) => item.departure_group_id === group.id,
-      ),
-    );
+    const [group] = slice.groups;
+    const summary = scoreReadiness(slice.readinessItems);
     group.readiness_score = summary.score;
     group.readiness_status = summary.status;
   }
@@ -1574,29 +1578,27 @@ export const listDepartureGroups = cache(
   }): Promise<DepartureGroupListItem[]> => {
     const data = await loadStore(await db(options?.client), {
       only: LIST_COLLECTIONS,
+      columns: { snapshots: LIST_SNAPSHOT_COLUMNS },
       includeArchived: options?.includeArchived ?? false,
       agencyId: options?.agencyId,
     });
 
+    const slices = splitStoreByGroup(data);
+
     return data.groups
       .map((row) => {
+        const slice = slices.get(row.id)!;
         // Derived items are recomputed on read as well as on write, so a hotel
         // confirmed in another session moves this row's badge immediately
         // rather than at the next mutation of this group.
-        deriveReadinessStatuses(data, row.id);
-        const items = data.readinessItems.filter(
-          (item) => item.departure_group_id === row.id,
-        );
-        const readiness = scoreReadiness(items);
-        const pilgrims = data.pilgrims.filter(
-          (p) => p.departure_group_id === row.id,
-        );
-        const blockers = buildBlockers(row, data, items, pilgrims);
+        deriveReadinessStatuses(slice, row.id);
+        const readiness = scoreReadiness(slice.readinessItems);
+        const blockers = buildBlockers(row, slice, slice.readinessItems, slice.pilgrims);
 
         return toGroup(
           row,
           readiness,
-          snapshotFor(row.id, data),
+          slice.snapshots[0],
           primaryBlockerLabel(blockers),
         );
       })
@@ -1617,7 +1619,7 @@ async function resolveBranchId(client: Db, agencyId: string | null, branchName: 
     .from("branches")
     .select("id")
     .eq("agency_id", agencyId)
-    .ilike("name", branchName)
+    .ilike("name", escapeLikePattern(branchName))
     .maybeSingle();
   return (data as { id: string } | null)?.id ?? null;
 }
@@ -1656,6 +1658,7 @@ export const listMoveTargetGroups = cache(
   async (excludeGroupId: string): Promise<MoveTargetGroupOption[]> => {
     const data = await loadStore(await db(), {
       only: ["groups", "snapshots", "pricing"],
+      columns: { snapshots: "departure_group_id, package_name_snapshot, pricing_snapshot" },
     });
 
     return data.groups
@@ -1791,9 +1794,21 @@ export const getDepartureGroupDetail = cache(
     // Margin is a Finance-only figure — not fetched at all for a role that
     // could never see it, the same posture as `viewSupplierCosts` elsewhere
     // in this function.
-    const costingRow = can.viewFinance
-      ? await getGroupCostingRow(groupId, detailClient)
-      : null;
+    // These three reads do not depend on each other, so they go out together.
+    const livePackageId = snapshotFor(groupId, data)?.package_template_id;
+    const [costingRow, { data: liveRow }, { data: addonRows }] = await Promise.all([
+      can.viewFinance ? getGroupCostingRow(groupId, detailClient) : null,
+      livePackageId
+        ? detailClient.from("packages").select("title, published_version_id").eq("id", livePackageId).maybeSingle()
+        : Promise.resolve({ data: null }),
+      // Filtered by agency too: a service-role caller is not filtered by RLS.
+      detailClient
+        .from("agency_service_addons")
+        .select("id, code, name, category, default_amount, unit, creates_deviation")
+        .eq("agency_id", row.agency_id)
+        .eq("active", true)
+        .order("name"),
+    ]);
 
     // Everything derived is brought current before anything is read off it:
     // document counters and visa stages first, then the readiness items that
@@ -1834,6 +1849,10 @@ export const getDepartureGroupDetail = cache(
     // stay a simple "do they have a room" rollup while the per-city detail
     // lives in `roomAssignments`. See `departure_group_room_assignments`'s
     // `unique (pilgrim_id, accommodation_id)` constraint.
+    const documentsByPilgrim = groupRowsBy(data.pilgrimDocuments, (d) => d.pilgrim_id);
+    const chargesByPilgrim = groupRowsBy(data.pilgrimCharges, (c) => c.group_pilgrim_id);
+    const deviationsByPilgrim = groupRowsBy(data.pilgrimDeviations, (d) => d.group_pilgrim_id);
+
     const roomAssignmentsByPilgrim = new Map<
       string,
       { accommodationId: string; city: AccommodationCity; roomId: string; roomLabel: string }[]
@@ -1881,7 +1900,7 @@ export const getDepartureGroupDetail = cache(
         // The checklist itself, not just its length — this is what makes
         // "4 / 8" answerable on screen.
         documents: (can.viewSensitiveTravellerData
-          ? data.pilgrimDocuments.filter((d) => d.pilgrim_id === p.id)
+          ? (documentsByPilgrim.get(p.id) ?? [])
           : []
         ).map((d) => ({
           id: d.id,
@@ -1910,7 +1929,8 @@ export const getDepartureGroupDetail = cache(
         visaFilePath: can.viewSensitiveTravellerData ? p.visa_file_path : null,
         visaAiStatus: p.visa_ai_status,
         visaAiExtracted: can.viewSensitiveTravellerData ? p.visa_ai_extracted : null,
-        visaAiIssues: p.visa_ai_issues,
+        // The messages quote passport and visa numbers.
+        visaAiIssues: can.viewSensitiveTravellerData ? p.visa_ai_issues : null,
         visaAiAnalyzedAt: p.visa_ai_analyzed_at,
         visaAiError: p.visa_ai_error,
         ticketFilePath: can.viewSensitiveTravellerData ? p.ticket_file_path : null,
@@ -1918,7 +1938,7 @@ export const getDepartureGroupDetail = cache(
         ticketUploadedAt: p.ticket_uploaded_at,
         ticketAiStatus: p.ticket_ai_status,
         ticketAiExtracted: can.viewSensitiveTravellerData ? p.ticket_ai_extracted : null,
-        ticketAiIssues: p.ticket_ai_issues,
+        ticketAiIssues: can.viewSensitiveTravellerData ? p.ticket_ai_issues : null,
         ticketAiAnalyzedAt: p.ticket_ai_analyzed_at,
         ticketAiError: p.ticket_ai_error,
         paymentStatus: p.payment_status,
@@ -1942,16 +1962,14 @@ export const getDepartureGroupDetail = cache(
         roomOccupancyType:
           p.room_occupancy_type ?? booking?.room_occupancy_preference ?? null,
         totalPrice: can.viewPilgrimPricing
-          ? sumChargeLines(data.pilgrimCharges.filter((c) => c.group_pilgrim_id === p.id))
+          ? sumChargeLines(chargesByPilgrim.get(p.id) ?? [])
           : null,
         charges: can.viewPilgrimPricing
-          ? data.pilgrimCharges
-              .filter((c) => c.group_pilgrim_id === p.id)
+          ? [...(chargesByPilgrim.get(p.id) ?? [])]
               .sort((a, b) => a.created_at.localeCompare(b.created_at))
               .map(toPilgrimCharge)
           : [],
-        deviations: data.pilgrimDeviations
-          .filter((d) => d.group_pilgrim_id === p.id)
+        deviations: [...(deviationsByPilgrim.get(p.id) ?? [])]
           .sort((a, b) => a.requested_at.localeCompare(b.requested_at))
           .map(toPilgrimDeviation),
         hasCustomisations: p.has_customisations,
@@ -2036,17 +2054,8 @@ export const getDepartureGroupDetail = cache(
     // or unreadable package (deleted, or this role's RLS predicate
     // excludes it) leaves both fields null rather than failing the whole
     // group-detail read.
-    let livePackageTitle: string | null = null;
-    let livePackagePublishedVersionId: string | null = null;
-    if (snapshotRow?.package_template_id) {
-      const { data: liveRow } = await detailClient
-        .from("packages")
-        .select("title, published_version_id")
-        .eq("id", snapshotRow.package_template_id)
-        .maybeSingle();
-      livePackageTitle = liveRow?.title ?? null;
-      livePackagePublishedVersionId = liveRow?.published_version_id ?? null;
-    }
+    const livePackageTitle: string | null = liveRow?.title ?? null;
+    const livePackagePublishedVersionId: string | null = liveRow?.published_version_id ?? null;
 
     const snapshot: DepartureGroupPackageSnapshot = {
       packageTemplateId: snapshotRow?.package_template_id ?? "",
@@ -2111,13 +2120,6 @@ export const getDepartureGroupDetail = cache(
       suppliers: buildSupplierLines(groupId, data),
       recentActivity: activity.filter((a) => a.isHighImpact).slice(0, 6),
     };
-
-    const supabase = await db();
-    const { data: addonRows } = await supabase
-      .from("agency_service_addons")
-      .select("id, code, name, category, default_amount, unit, creates_deviation")
-      .eq("active", true)
-      .order("name");
 
     const serviceAddons = (addonRows ?? []).map((a: Record<string, unknown>) => ({
       id: a.id as string,
@@ -2401,12 +2403,14 @@ export async function listConfirmedFlights(groupId: string, client?: Db) {
  * rather than the active list — reusing an archived group's code would collide
  * on `departure_groups_code_unique` at insert time.
  */
-export async function isGroupCodeTaken(groupCode: string): Promise<boolean> {
+export async function isGroupCodeTaken(groupCode: string, exceptGroupId?: string): Promise<boolean> {
   const supabase = await db();
-  const { count, error } = await supabase
+  let query = supabase
     .from("departure_groups")
     .select("id", { count: "exact", head: true })
-    .ilike("group_code", groupCode.trim());
+    .ilike("group_code", escapeLikePattern(groupCode.trim()));
+  if (exceptGroupId) query = query.neq("id", exceptGroupId);
+  const { count, error } = await query;
 
   if (error) throw error;
   return (count ?? 0) > 0;
@@ -2421,7 +2425,7 @@ const JOURNEY_CODE_PREFIX: Record<GroupJourneyType, string> = {
 /**
  * Suggests a group code for the create form: `{journey prefix}-{month}-{yy}-{seq}`,
  * e.g. `UM-AUG-26-01`, matching the convention used across the seeded groups.
- * The sequence is probed against the store rather than derived from a count,
+ * The codes already used under this prefix are read rather than counted,
  * since archived and cancelled groups still hold their codes forever.
  */
 export async function generateGroupCode(
@@ -2440,14 +2444,20 @@ export async function generateGroupCode(
     valid ? parsed.getUTCFullYear() : new Date().getUTCFullYear(),
   ).slice(-2);
 
+  const stem = `${prefix}-${monthLabel}-${yearLabel}-`;
+  const supabase = await db();
+  const { data, error } = await supabase.from("departure_groups").select("group_code").ilike("group_code", `${stem}%`);
+  if (error) throw error;
+  const taken = new Set((data ?? []).map((row) => String(row.group_code).toUpperCase()));
+
   for (let seq = 1; seq <= 99; seq++) {
-    const candidate = `${prefix}-${monthLabel}-${yearLabel}-${String(seq).padStart(2, "0")}`;
-    if (!(await isGroupCodeTaken(candidate))) return candidate;
+    const candidate = `${stem}${String(seq).padStart(2, "0")}`;
+    if (!taken.has(candidate)) return candidate;
   }
 
   // The two-digit sequence is exhausted (99 groups in one prefix/month) —
   // fall back to a suffix that cannot collide.
-  return `${prefix}-${monthLabel}-${yearLabel}-${Date.now().toString(36).toUpperCase()}`;
+  return `${stem}${Date.now().toString(36).toUpperCase()}`;
 }
 
 /* ── Writes ───────────────────────────────────────────────────────────────── */
@@ -2827,7 +2837,7 @@ export async function createGroupBooking(
     let query = supabase
       .from("departure_group_bookings")
       .select("id", { count: "exact", head: true })
-      .ilike("booking_reference", input.bookingReference.trim());
+      .ilike("booking_reference", escapeLikePattern(input.bookingReference.trim()));
     if (options?.agencyId) query = query.eq("agency_id", options.agencyId);
     const { count, error } = await query;
 
@@ -2934,7 +2944,7 @@ async function loadTakenReferences(supabase: Db, groupCode: string, agencyId?: s
     let query = supabase
       .from("departure_group_bookings")
       .select("booking_reference")
-      .ilike("booking_reference", `${groupCode}-BK%`);
+      .ilike("booking_reference", `${escapeLikePattern(groupCode)}-BK%`);
     if (agencyId) query = query.eq("agency_id", agencyId);
     return query.order("id", { ascending: true }).range(from, to);
   });
@@ -3037,14 +3047,17 @@ async function seedPilgrimPaymentMilestones(
         { bookingId, amount: booking.amount_paid, recordedByName: "System" },
         now,
       );
-      for (const row of rows) {
-        if (row.paid_amount > 0) {
-          await supabase
-            .from("pilgrim_payment_milestones")
-            .update({ paid_amount: row.paid_amount, paid_at: row.paid_at })
-            .eq("id", row.id);
-        }
-      }
+      await Promise.all(
+        rows
+          .filter((row) => row.paid_amount > 0)
+          .map(async (row) => {
+            const { error } = await supabase
+              .from("pilgrim_payment_milestones")
+              .update({ paid_amount: row.paid_amount, paid_at: row.paid_at })
+              .eq("id", row.id);
+            if (error) throw error;
+          }),
+      );
     }
   } catch (error) {
     // Milestones are a convenience projection of the booking's own money
@@ -3114,6 +3127,7 @@ async function reconcilePilgrimPaymentMilestones(
     };
     const now = new Date().toISOString();
     const input = { bookingId, amount: Math.abs(signedAmount), recordedByName };
+    const paidBefore = new Map(store.paymentMilestones.map((row) => [row.id, row.paid_amount]));
 
     if (signedAmount > 0) {
       allocatePaymentToMilestonesInStore(store, input, now);
@@ -3121,12 +3135,18 @@ async function reconcilePilgrimPaymentMilestones(
       deallocatePaymentFromMilestonesInStore(store, input, now);
     }
 
-    for (const row of store.paymentMilestones) {
-      await supabase
-        .from("pilgrim_payment_milestones")
-        .update({ paid_amount: row.paid_amount, paid_at: row.paid_at, note: row.note, recorded_by_name: row.recorded_by_name })
-        .eq("id", row.id);
-    }
+    // Allocation only ever changes a row by moving money on it, so the rest need no write.
+    await Promise.all(
+      store.paymentMilestones
+        .filter((row) => row.paid_amount !== paidBefore.get(row.id))
+        .map(async (row) => {
+          const { error } = await supabase
+            .from("pilgrim_payment_milestones")
+            .update({ paid_amount: row.paid_amount, paid_at: row.paid_at, note: row.note, recorded_by_name: row.recorded_by_name })
+            .eq("id", row.id);
+          if (error) throw error;
+        }),
+    );
   } catch (error) {
     console.error(
       `[departure-groups] reconcilePilgrimPaymentMilestones failed for booking ${bookingId}:`,
@@ -3988,56 +4008,20 @@ export async function matchAndFileGroupTicket(
       continue;
     }
 
-    const recorded = await mutate([departureGroupId], (data2, actor2) =>
-      recordTicketUploadInStore(
-        data2,
-        { departureGroupId, pilgrimId, filePath: finalPath, fileName: finalFileName },
-        actor2,
-      ),
-    );
-    if (!recorded.ok) {
-      await supabase.storage.from("pilgrim-documents").remove([finalPath]);
-      notFiled.push(pilgrim.full_name_snapshot);
-      continue;
-    }
-
-    let reviewIssues: AiReviewIssue[];
-    let reviewExtracted: Record<string, string>;
+    let review: TicketVisaAiOutcome;
     if (usedFreeExtraction) {
       // Stay free end to end: no model call for the review either, just the
       // facts the text layer can actually confirm — whether either of the
       // group's own flight numbers shows up anywhere on this ticket, and
       // whether the PNR it read off the ticket matches the flight's own.
-      reviewIssues = freeTicketIssues(
-        freeExtraction.rawText,
-        freeExtraction.flightNumbers,
-        outboundFlight,
-        returnFlight,
-      );
-      const pnrIssue = pnrMismatchIssue(
-        freeExtraction.pnr,
-        outboundFlight?.pnr ?? returnFlight?.pnr,
-      );
-      if (pnrIssue) reviewIssues.push(pnrIssue);
-      reviewExtracted = freeExtraction.pnr ? { PNR: freeExtraction.pnr } : {};
-
-      await mutate([departureGroupId], (data2, actor2) => {
-        recordTicketAiResultInStore(
-          data2,
-          {
-            departureGroupId,
-            pilgrimId,
-            status: "COMPLETE",
-            extracted: reviewExtracted,
-            issues: reviewIssues,
-            error: null,
-          },
-          actor2,
-        );
-        return { ok: true as const };
-      });
+      review = {
+        ok: true,
+        extracted: freeExtraction.pnr ? { PNR: freeExtraction.pnr } : {},
+        issues: freeTicketIssues(freeExtraction.rawText, freeExtraction.flightNumbers, outboundFlight, returnFlight),
+        error: null,
+      };
     } else {
-      const review = await analyseTicket(storage, {
+      review = await analyseTicket(storage, {
         filePath: finalPath,
         fileName: finalFileName,
         pilgrimName: pilgrim.full_name_snapshot,
@@ -4045,31 +4029,44 @@ export async function matchAndFileGroupTicket(
         outboundFlight,
         returnFlight,
       });
-      reviewIssues = review.issues;
-      reviewExtracted = review.extracted;
-      if (review.ok && !reviewIssues.some((i) => i.code === "PNR_MISMATCH")) {
-        const pnrIssue = pnrMismatchIssue(
-          extractedPnr(review.extracted),
-          outboundFlight?.pnr ?? returnFlight?.pnr,
-        );
-        if (pnrIssue) reviewIssues = [...reviewIssues, pnrIssue];
-      }
+    }
 
-      await mutate([departureGroupId], (data2, actor2) => {
+    let reviewIssues = review.issues;
+    if (review.ok && !reviewIssues.some((i) => i.code === "PNR_MISMATCH")) {
+      const pnrIssue = pnrMismatchIssue(
+        usedFreeExtraction ? freeExtraction.pnr : extractedPnr(review.extracted),
+        outboundFlight?.pnr ?? returnFlight?.pnr,
+      );
+      if (pnrIssue) reviewIssues = [...reviewIssues, pnrIssue];
+    }
+
+    // The upload and its review are saved together.
+    const recorded = await mutate([departureGroupId], (data2, actor2) => {
+      const upload = recordTicketUploadInStore(
+        data2,
+        { departureGroupId, pilgrimId, filePath: finalPath, fileName: finalFileName },
+        actor2,
+      );
+      if (upload.ok) {
         recordTicketAiResultInStore(
           data2,
           {
             departureGroupId,
             pilgrimId,
             status: review.ok ? "COMPLETE" : "FAILED",
-            extracted: reviewExtracted,
+            extracted: review.extracted,
             issues: reviewIssues,
             error: review.error,
           },
           actor2,
         );
-        return { ok: true as const };
-      });
+      }
+      return upload;
+    });
+    if (!recorded.ok) {
+      await supabase.storage.from("pilgrim-documents").remove([finalPath]);
+      notFiled.push(pilgrim.full_name_snapshot);
+      continue;
     }
 
     matched.push({ pilgrimId, fullName: pilgrim.full_name_snapshot, issues: reviewIssues });
@@ -4495,22 +4492,11 @@ export async function updateGroupDetails(
   input: UpdateGroupDetailsInput,
 ): Promise<UpdateGroupDetailsOutcome> {
   const code = input.groupCode?.trim();
-  if (code) {
-    const supabase = await db();
-    const { data, error } = await supabase
-      .from("departure_groups")
-      .select("id")
-      .ilike("group_code", code)
-      .neq("id", input.groupId)
-      .limit(1);
-
-    if (error) throw error;
-    if ((data ?? []).length > 0) {
-      return {
-        ok: false,
-        error: `Group code ${code.toUpperCase()} is already in use.`,
-      };
-    }
+  if (code && (await isGroupCodeTaken(code, input.groupId))) {
+    return {
+      ok: false,
+      error: `Group code ${code.toUpperCase()} is already in use.`,
+    };
   }
 
   return mutate([input.groupId], (data, actor) =>

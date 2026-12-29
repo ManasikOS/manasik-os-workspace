@@ -49,10 +49,13 @@ import type {
   GroupActivityLog,
 } from "../../../types";
 import { formatDate, formatExactCurrency } from "../../../utils";
-import RecordPaymentDialog from "../record-payment-dialog";
-import SelectBookingDialog from "../select-booking-dialog";
-import SendReminderDialog from "../send-reminder-dialog";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import dynamic from "next/dynamic";
+import MountWhenOpened from "../../../components/mount-when-opened";
+
+const RecordPaymentDialog = dynamic(() => import("../record-payment-dialog"));
+const SelectBookingDialog = dynamic(() => import("../select-booking-dialog"));
+const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
 
 interface PaymentsTabProps {
   payments: DepartureGroupPaymentSummary | null;
@@ -496,55 +499,61 @@ const PaymentsTab = ({
         )}
       </Card>
 
-      <SelectBookingDialog
-        title={
-          picking === "PAYMENT"
-            ? "Record a payment for which booking?"
-            : "Send a reminder to which booking?"
-        }
-        description={`${owingBookings.length} booking${
-          owingBookings.length === 1 ? " has" : "s have"
-        } an outstanding balance.`}
-        bookings={owingBookings}
-        currency={currency}
-        open={picking !== null}
-        onSelect={(id) => {
-          if (picking === "PAYMENT") setPaymentBookingId(id);
-          else setReminderBookingId(id);
-          setPicking(null);
-        }}
-        onClose={() => setPicking(null)}
-      />
+      <MountWhenOpened open={picking !== null}>
+        <SelectBookingDialog
+          title={
+            picking === "PAYMENT"
+              ? "Record a payment for which booking?"
+              : "Send a reminder to which booking?"
+          }
+          description={`${owingBookings.length} booking${
+            owingBookings.length === 1 ? " has" : "s have"
+          } an outstanding balance.`}
+          bookings={owingBookings}
+          currency={currency}
+          open={picking !== null}
+          onSelect={(id) => {
+            if (picking === "PAYMENT") setPaymentBookingId(id);
+            else setReminderBookingId(id);
+            setPicking(null);
+          }}
+          onClose={() => setPicking(null)}
+        />
+      </MountWhenOpened>
 
       {can.recordPayments && (
-        <RecordPaymentDialog
-          booking={
-            paymentBookingId
-              ? (bookingsById.get(paymentBookingId) ?? null)
-              : null
-          }
-          currency={currency}
-          open={paymentBookingId !== null}
-          onClose={() => setPaymentBookingId(null)}
-        />
+        <MountWhenOpened open={paymentBookingId !== null}>
+          <RecordPaymentDialog
+            booking={
+              paymentBookingId
+                ? (bookingsById.get(paymentBookingId) ?? null)
+                : null
+            }
+            currency={currency}
+            open={paymentBookingId !== null}
+            onClose={() => setPaymentBookingId(null)}
+          />
+        </MountWhenOpened>
       )}
 
       {can.sendGroupCommunications && (
-        <SendReminderDialog
-          kind={reminderBookingId ? "PAYMENT" : null}
-          booking={
-            reminderBookingId
-              ? (bookingsById.get(reminderBookingId) ?? null)
-              : null
-          }
-          travellers={travellersByBooking.get(reminderBookingId ?? "") ?? []}
-          group={group}
-          activity={activity}
-          role={role}
-          currency={currency}
-          open={reminderBookingId !== null}
-          onClose={() => setReminderBookingId(null)}
-        />
+        <MountWhenOpened open={reminderBookingId !== null}>
+          <SendReminderDialog
+            kind={reminderBookingId ? "PAYMENT" : null}
+            booking={
+              reminderBookingId
+                ? (bookingsById.get(reminderBookingId) ?? null)
+                : null
+            }
+            travellers={travellersByBooking.get(reminderBookingId ?? "") ?? []}
+            group={group}
+            activity={activity}
+            role={role}
+            currency={currency}
+            open={reminderBookingId !== null}
+            onClose={() => setReminderBookingId(null)}
+          />
+        </MountWhenOpened>
       )}
     </div>
   );

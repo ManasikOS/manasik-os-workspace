@@ -258,7 +258,9 @@ export async function approveProposal(
   }
 
   const decidedAt = new Date().toISOString();
-  await client
+  // Only the call that moves the row out of PROPOSED may execute it: a double click, or two
+  // approvers at once, would otherwise both run the change.
+  const { data: claimed, error: claimError } = await client
     .from("agent_proposals")
     .update({
       status: "APPROVED",
@@ -267,7 +269,12 @@ export async function approveProposal(
       decided_at: decidedAt,
     })
     .eq("id", row.id)
-    .eq("status", "PROPOSED");
+    .eq("status", "PROPOSED")
+    .select("id");
+  if (claimError) return { ok: false, status: "REFUSED", error: `Failed to approve proposal: ${claimError.message}` };
+  if (!claimed || claimed.length === 0) {
+    return { ok: false, status: "REFUSED", error: "This proposal has already been decided." };
+  }
   await writeEvent(client, ctx.agencyId, row.id, "APPROVED", ctx.actor.id, ctx.actor.name, {});
 
   const result = await executor.execute(payload, {

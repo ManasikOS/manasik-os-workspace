@@ -28,6 +28,8 @@ interface EditBookingDialogProps {
   booking: DepartureGroupBooking | null;
   open: boolean;
   onClose: () => void;
+  /** Called only after something was saved, so callers can reload just then. */
+  onSaved?: () => void;
 }
 
 /**
@@ -40,7 +42,12 @@ interface EditBookingDialogProps {
  * the two fields typed once at "Add Booking" time that had no way back to
  * fix a typo.
  */
-const EditBookingDialog = ({ booking, open, onClose }: EditBookingDialogProps) => {
+const EditBookingDialog = ({
+  booking,
+  open,
+  onClose,
+  onSaved,
+}: EditBookingDialogProps) => {
   const [isPending, startTransition] = useTransition();
 
   const [primaryContactName, setPrimaryContactName] = useState("");
@@ -89,6 +96,7 @@ const EditBookingDialog = ({ booking, open, onClose }: EditBookingDialogProps) =
         description: `${result.bookingReference} now shows ${result.primaryContactName} (${result.primaryContactPhone}).`,
       });
       onClose();
+      onSaved?.();
     });
   };
 

@@ -276,7 +276,14 @@ export async function buildOpsSnapshot(
         "tasks",
         "activity",
         "pilgrimDeviations",
+        // Read by the derivations below: a table left out comes back empty, which reads as
+        // "no documents outstanding" and "nobody has a room".
+        "pilgrimDocuments",
+        "roomAssignments",
+        "snapshots",
+        "pricing",
       ],
+      columns: { snapshots: "departure_group_id, package_name_snapshot, pricing_snapshot" },
       activityLimit: 50,
     }),
     // agent_proposals isn't part of DepartureGroupStore (it's kernel/shared

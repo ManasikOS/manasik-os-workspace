@@ -59,13 +59,24 @@ import {
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import { markAccommodationConfirmedAction } from "../../../actions";
-import AccommodationReferenceDialog from "../accommodation-reference-dialog";
-import AccommodationVoucherDialog from "../accommodation-voucher-dialog";
-import AssignRoomDialog from "../assign-room-dialog";
-import AutoAssignRoomsDialog from "../auto-assign-rooms-dialog";
-import EditAccommodationSheet from "../edit-accommodation-dialog";
-import EditRoomDialog from "../edit-room-dialog";
-import GenerateRoomsDialog from "../generate-rooms-dialog";
+import dynamic from "next/dynamic";
+import MountWhenOpened from "../../../components/mount-when-opened";
+
+const AccommodationReferenceDialog = dynamic(
+  () => import("../accommodation-reference-dialog"),
+);
+const AccommodationVoucherDialog = dynamic(
+  () => import("../accommodation-voucher-dialog"),
+);
+const AssignRoomDialog = dynamic(() => import("../assign-room-dialog"));
+const AutoAssignRoomsDialog = dynamic(
+  () => import("../auto-assign-rooms-dialog"),
+);
+const EditAccommodationSheet = dynamic(
+  () => import("../edit-accommodation-dialog"),
+);
+const EditRoomDialog = dynamic(() => import("../edit-room-dialog"));
+const GenerateRoomsDialog = dynamic(() => import("../generate-rooms-dialog"));
 
 interface HotelsRoomsTabProps {
   groupId: string;
@@ -248,61 +259,77 @@ const HotelsRoomsTab = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <EditAccommodationSheet
-        accommodation={editAccommodation}
-        departureGroupId={groupId}
-        role={role}
-        open={editAccommodation !== null}
-        setOpen={(open) => {
-          if (!open) setEditAccommodation(null);
-        }}
-      />
-      <EditAccommodationSheet
-        accommodation={null}
-        departureGroupId={groupId}
-        role={role}
-        open={addAccommodationOpen}
-        setOpen={setAddAccommodationOpen}
-      />
-      <AccommodationVoucherDialog
-        accommodation={voucherAccommodation}
-        departureGroupId={groupId}
-        open={voucherAccommodation !== null}
-        onClose={() => setVoucherAccommodation(null)}
-      />
-      <AccommodationReferenceDialog
-        accommodation={referenceAccommodation}
-        departureGroupId={groupId}
-        open={referenceAccommodation !== null}
-        onClose={() => setReferenceAccommodation(null)}
-      />
-      <GenerateRoomsDialog
-        accommodation={generateRoomsAccommodation}
-        departureGroupId={groupId}
-        open={generateRoomsAccommodation !== null}
-        onClose={() => setGenerateRoomsAccommodation(null)}
-      />
-      <EditRoomDialog
-        room={editRoom}
-        departureGroupId={groupId}
-        open={editRoom !== null}
-        onClose={() => setEditRoom(null)}
-      />
-      <AssignRoomDialog
-        accommodations={accommodations}
-        manifest={manifest}
-        role={role}
-        departureGroupId={groupId}
-        open={assignOpen}
-        onClose={() => setAssignOpen(false)}
-      />
-      <AutoAssignRoomsDialog
-        accommodation={activeAccommodation}
-        manifest={manifest}
-        departureGroupId={groupId}
-        open={autoAssignOpen}
-        onClose={() => setAutoAssignOpen(false)}
-      />
+      <MountWhenOpened open={editAccommodation !== null}>
+        <EditAccommodationSheet
+          accommodation={editAccommodation}
+          departureGroupId={groupId}
+          role={role}
+          open={editAccommodation !== null}
+          setOpen={(open) => {
+            if (!open) setEditAccommodation(null);
+          }}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={addAccommodationOpen}>
+        <EditAccommodationSheet
+          accommodation={null}
+          departureGroupId={groupId}
+          role={role}
+          open={addAccommodationOpen}
+          setOpen={setAddAccommodationOpen}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={voucherAccommodation !== null}>
+        <AccommodationVoucherDialog
+          accommodation={voucherAccommodation}
+          departureGroupId={groupId}
+          open={voucherAccommodation !== null}
+          onClose={() => setVoucherAccommodation(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={referenceAccommodation !== null}>
+        <AccommodationReferenceDialog
+          accommodation={referenceAccommodation}
+          departureGroupId={groupId}
+          open={referenceAccommodation !== null}
+          onClose={() => setReferenceAccommodation(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={generateRoomsAccommodation !== null}>
+        <GenerateRoomsDialog
+          accommodation={generateRoomsAccommodation}
+          departureGroupId={groupId}
+          open={generateRoomsAccommodation !== null}
+          onClose={() => setGenerateRoomsAccommodation(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={editRoom !== null}>
+        <EditRoomDialog
+          room={editRoom}
+          departureGroupId={groupId}
+          open={editRoom !== null}
+          onClose={() => setEditRoom(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={assignOpen}>
+        <AssignRoomDialog
+          accommodations={accommodations}
+          manifest={manifest}
+          role={role}
+          departureGroupId={groupId}
+          open={assignOpen}
+          onClose={() => setAssignOpen(false)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={autoAssignOpen}>
+        <AutoAssignRoomsDialog
+          accommodation={activeAccommodation}
+          manifest={manifest}
+          departureGroupId={groupId}
+          open={autoAssignOpen}
+          onClose={() => setAutoAssignOpen(false)}
+        />
+      </MountWhenOpened>
 
       {accommodations.length === 0 ? (
         <Card>

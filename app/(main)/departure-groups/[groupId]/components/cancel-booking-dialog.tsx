@@ -17,7 +17,6 @@ import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cancelBookingSchema } from "@/lib/validations/departure-groups";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Loader2, TriangleAlert } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useState, useTransition } from "react";
 
 import { cancelGroupBookingAction } from "../../actions";
@@ -43,6 +42,8 @@ interface CancelBookingDialogProps {
   currency?: string;
   open: boolean;
   onClose: () => void;
+  /** Called only after something was saved, so callers can reload just then. */
+  onSaved?: () => void;
 }
 
 /**
@@ -62,9 +63,9 @@ const CancelBookingDialog = ({
   currency = "LKR",
   open,
   onClose,
+  onSaved,
 }: CancelBookingDialogProps) => {
   const can = useDepartureCapabilities(role);
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const [typedReference, setTypedReference] = useState("");
@@ -174,7 +175,7 @@ const CancelBookingDialog = ({
         description: parts.join(" "),
       });
       onClose();
-      router.refresh();
+      onSaved?.();
     });
   };
 

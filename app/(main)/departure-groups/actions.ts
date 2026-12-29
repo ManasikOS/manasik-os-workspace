@@ -298,7 +298,9 @@ export async function createDepartureGroupAction(
     }
   );
   if (!outcome.ok) {
-    return { ok: false, error: outcome.error, fieldErrors: { groupCode: [outcome.error] } };
+    // Only a code clash belongs under the code field; other refusals are not about it.
+    const fieldErrors = /group code/i.test(outcome.error) ? { groupCode: [outcome.error] } : undefined;
+    return { ok: false, error: outcome.error, fieldErrors };
   }
 
   revalidatePath("/departure-groups");
@@ -3329,6 +3331,10 @@ export async function loadMoreGroupActivityAction(input: {
   before: string;
 }): Promise<LoadMoreActivityResult> {
   await requireUser();
+
+  if (!(await getCurrentDepartureCapabilities()).viewModule) {
+    return { ok: false, error: "Your role cannot view this group's activity trail." };
+  }
 
   const { role } = await getCurrentStaffRole();
   // Matches `visibleTabsFor()` (lib/access/departure-groups-access.ts): the

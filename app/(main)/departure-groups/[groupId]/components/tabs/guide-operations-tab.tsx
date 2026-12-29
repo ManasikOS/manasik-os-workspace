@@ -41,7 +41,10 @@ import type {
   DepartureGroupTransport,
 } from "../../../types";
 import { formatDate, formatDateTime, formatTime } from "../../../utils";
-import CreateTaskDialog from "../create-task-dialog";
+import dynamic from "next/dynamic";
+import MountWhenOpened from "../../../components/mount-when-opened";
+
+const CreateTaskDialog = dynamic(() => import("../create-task-dialog"));
 
 interface GuideOperationsTabProps {
   group: DepartureGroupListItem;
@@ -185,12 +188,14 @@ const GuideOperationsTab = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <CreateTaskDialog
-        group={group}
-        readinessItems={readinessItems}
-        open={createTaskOpen}
-        onClose={() => setCreateTaskOpen(false)}
-      />
+      <MountWhenOpened open={createTaskOpen}>
+        <CreateTaskDialog
+          group={group}
+          readinessItems={readinessItems}
+          open={createTaskOpen}
+          onClose={() => setCreateTaskOpen(false)}
+        />
+      </MountWhenOpened>
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Assignments */}

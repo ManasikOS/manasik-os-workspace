@@ -62,11 +62,18 @@ import type {
 } from "../../../types";
 import { formatDate } from "../../../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
-import MarkApplicationsSubmittedDialog from "../mark-applications-submitted-dialog";
-import PilgrimDocumentsDrawer from "../pilgrim-documents-drawer";
-import RejectVisaDialog from "../reject-visa-dialog";
-import SendReminderDialog from "../send-reminder-dialog";
-import UploadVisaDialog from "../upload-visa-dialog";
+import dynamic from "next/dynamic";
+import MountWhenOpened from "../../../components/mount-when-opened";
+
+const MarkApplicationsSubmittedDialog = dynamic(
+  () => import("../mark-applications-submitted-dialog"),
+);
+const PilgrimDocumentsDrawer = dynamic(
+  () => import("../pilgrim-documents-drawer"),
+);
+const RejectVisaDialog = dynamic(() => import("../reject-visa-dialog"));
+const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
+const UploadVisaDialog = dynamic(() => import("../upload-visa-dialog"));
 
 interface DocumentsVisaTabProps {
   manifest: DepartureGroupManifestRow[];
@@ -342,43 +349,53 @@ const DocumentsVisaTab = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <MarkApplicationsSubmittedDialog
-        manifest={manifest}
-        departureGroupId={group.id}
-        open={submittedDialogOpen}
-        onClose={() => setSubmittedDialogOpen(false)}
-      />
-      <UploadVisaDialog
-        manifest={manifest}
-        departureGroupId={group.id}
-        open={uploadVisaOpen}
-        onClose={() => setUploadVisaOpen(false)}
-      />
-      <PilgrimDocumentsDrawer
-        row={manifest.find((r) => r.id === openPilgrimId) ?? null}
-        departureGroupId={group.id}
-        role={role}
-        open={openPilgrimId !== null}
-        onClose={() => setOpenPilgrimId(null)}
-      />
-      <RejectVisaDialog
-        row={rejectingVisaFor}
-        departureGroupId={group.id}
-        open={rejectingVisaFor !== null}
-        onClose={() => setRejectingVisaFor(null)}
-      />
-      {can.sendGroupCommunications && (
-        <SendReminderDialog
-          kind={reminderBookingId ? "DOCUMENT" : null}
-          booking={reminderBooking}
-          travellers={travellersByBooking.get(reminderBookingId ?? "") ?? []}
-          group={group}
-          activity={activity}
-          role={role}
-          currency={snapshot.currency || "LKR"}
-          open={reminderBookingId !== null}
-          onClose={() => setReminderBookingId(null)}
+      <MountWhenOpened open={submittedDialogOpen}>
+        <MarkApplicationsSubmittedDialog
+          manifest={manifest}
+          departureGroupId={group.id}
+          open={submittedDialogOpen}
+          onClose={() => setSubmittedDialogOpen(false)}
         />
+      </MountWhenOpened>
+      <MountWhenOpened open={uploadVisaOpen}>
+        <UploadVisaDialog
+          manifest={manifest}
+          departureGroupId={group.id}
+          open={uploadVisaOpen}
+          onClose={() => setUploadVisaOpen(false)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={openPilgrimId !== null}>
+        <PilgrimDocumentsDrawer
+          row={manifest.find((r) => r.id === openPilgrimId) ?? null}
+          departureGroupId={group.id}
+          role={role}
+          open={openPilgrimId !== null}
+          onClose={() => setOpenPilgrimId(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={rejectingVisaFor !== null}>
+        <RejectVisaDialog
+          row={rejectingVisaFor}
+          departureGroupId={group.id}
+          open={rejectingVisaFor !== null}
+          onClose={() => setRejectingVisaFor(null)}
+        />
+      </MountWhenOpened>
+      {can.sendGroupCommunications && (
+        <MountWhenOpened open={reminderBookingId !== null}>
+          <SendReminderDialog
+            kind={reminderBookingId ? "DOCUMENT" : null}
+            booking={reminderBooking}
+            travellers={travellersByBooking.get(reminderBookingId ?? "") ?? []}
+            group={group}
+            activity={activity}
+            role={role}
+            currency={snapshot.currency || "LKR"}
+            open={reminderBookingId !== null}
+            onClose={() => setReminderBookingId(null)}
+          />
+        </MountWhenOpened>
       )}
       <Dialog
         open={reminderPickerOpen}

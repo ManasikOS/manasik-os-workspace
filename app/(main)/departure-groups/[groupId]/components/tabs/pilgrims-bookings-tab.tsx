@@ -64,22 +64,34 @@ import type {
   ServiceAddon,
 } from "../../../types";
 import { matrixToXlsx, XLSX_MIME } from "../../../xlsx";
-import BookingDetailDialog from "../booking-detail/booking-detail-dialog";
-import CancelBookingDialog from "../cancel-booking-dialog";
-import CustomiseTravellerDialog from "../customisation/dialogs/customise-traveller-dialog";
-import EraseTravellerDataDialog from "../erase-traveller-data-dialog";
-import EditBookingDialog from "../edit-booking-dialog";
-import ImportPilgrimsDialog from "../import-pilgrims-dialog";
-import InvoicePreviewDialog from "../invoice-preview-dialog";
-import MoveBookingDialog from "../move-booking-dialog";
-import PilgrimCustomisationDrawer from "../pilgrim-customisation-drawer";
-import RecordPaymentDialog from "../record-payment-dialog";
-import SendReminderDialog, { type ReminderKind } from "../send-reminder-dialog";
 import {
   buildDepartureBookingColumns,
   buildDeparturePilgrimColumns,
   DepartureCustomisationCountBadge,
 } from "./pilgrims-bookings-columns";
+import dynamic from "next/dynamic";
+import MountWhenOpened from "../../../components/mount-when-opened";
+import { type ReminderKind } from "../send-reminder-dialog";
+
+const BookingDetailDialog = dynamic(
+  () => import("../booking-detail/booking-detail-dialog"),
+);
+const CancelBookingDialog = dynamic(() => import("../cancel-booking-dialog"));
+const CustomiseTravellerDialog = dynamic(
+  () => import("../customisation/dialogs/customise-traveller-dialog"),
+);
+const EraseTravellerDataDialog = dynamic(
+  () => import("../erase-traveller-data-dialog"),
+);
+const EditBookingDialog = dynamic(() => import("../edit-booking-dialog"));
+const ImportPilgrimsDialog = dynamic(() => import("../import-pilgrims-dialog"));
+const InvoicePreviewDialog = dynamic(() => import("../invoice-preview-dialog"));
+const MoveBookingDialog = dynamic(() => import("../move-booking-dialog"));
+const PilgrimCustomisationDrawer = dynamic(
+  () => import("../pilgrim-customisation-drawer"),
+);
+const RecordPaymentDialog = dynamic(() => import("../record-payment-dialog"));
+const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
 
 interface PilgrimsBookingsTabProps {
   manifest: DepartureGroupManifestRow[];
@@ -148,11 +160,11 @@ const PilgrimsBookingsTab = ({
   );
   const travellersByBooking = useMemo(() => {
     const result = new Map<string, DepartureGroupManifestRow[]>();
-    for (const pilgrim of manifest)
-      result.set(pilgrim.bookingId, [
-        ...(result.get(pilgrim.bookingId) ?? []),
-        pilgrim,
-      ]);
+    for (const pilgrim of manifest) {
+      const travellers = result.get(pilgrim.bookingId);
+      if (travellers) travellers.push(pilgrim);
+      else result.set(pilgrim.bookingId, [pilgrim]);
+    }
     return result;
   }, [manifest]);
   const bookingOf = (id: string | null) =>
@@ -591,133 +603,156 @@ const PilgrimsBookingsTab = ({
         />
       </Card>
 
-      <BookingDetailDialog
-        bookingId={detailBookingId}
-        onClose={() => setDetailBookingId(null)}
-      />
-      <RecordPaymentDialog
-        booking={bookingOf(paymentBookingId)}
-        currency={snapshot.currency || "LKR"}
-        open={paymentBookingId !== null}
-        onClose={() => setPaymentBookingId(null)}
-      />
-      {(can.manageTravellerCustomisations || can.approveDiscounts) && (
-        <PilgrimCustomisationDrawer
-          row={
-            manifest.find((pilgrim) => pilgrim.id === reviewCustomisationsId) ??
-            null
-          }
-          departureGroupId={group.id}
-          open={reviewCustomisationsId !== null}
-          onClose={() => setReviewCustomisationsId(null)}
-          flights={flights}
-          accommodations={accommodations}
-          transports={transports}
-          itinerary={snapshot.itinerary}
-          groupTravellers={manifest.map((pilgrim) => ({
-            id: pilgrim.id,
-            name: pilgrim.fullName,
-          }))}
-          addons={serviceAddons}
-          role={role}
+      <MountWhenOpened open={detailBookingId !== null}>
+        <BookingDetailDialog
+          bookingId={detailBookingId}
+          onClose={() => setDetailBookingId(null)}
         />
+      </MountWhenOpened>
+      <MountWhenOpened open={paymentBookingId !== null}>
+        <RecordPaymentDialog
+          booking={bookingOf(paymentBookingId)}
+          currency={snapshot.currency || "LKR"}
+          open={paymentBookingId !== null}
+          onClose={() => setPaymentBookingId(null)}
+        />
+      </MountWhenOpened>
+      {(can.manageTravellerCustomisations || can.approveDiscounts) && (
+        <MountWhenOpened open={reviewCustomisationsId !== null}>
+          <PilgrimCustomisationDrawer
+            row={
+              manifest.find(
+                (pilgrim) => pilgrim.id === reviewCustomisationsId,
+              ) ?? null
+            }
+            departureGroupId={group.id}
+            open={reviewCustomisationsId !== null}
+            onClose={() => setReviewCustomisationsId(null)}
+            flights={flights}
+            accommodations={accommodations}
+            transports={transports}
+            itinerary={snapshot.itinerary}
+            groupTravellers={manifest.map((pilgrim) => ({
+              id: pilgrim.id,
+              name: pilgrim.fullName,
+            }))}
+            addons={serviceAddons}
+            role={role}
+          />
+        </MountWhenOpened>
       )}
       {can.manageTravellerCustomisations && (
-        <CustomiseTravellerDialog
-          row={
-            manifest.find((pilgrim) => pilgrim.id === customiseTravellerId) ??
-            null
-          }
-          departureGroupId={group.id}
-          open={customiseTravellerId !== null}
-          onClose={() => setCustomiseTravellerId(null)}
-          flights={flights}
-          accommodations={accommodations}
-          transports={transports}
-          itinerary={snapshot.itinerary}
-          groupTravellers={manifest.map((pilgrim) => ({
-            id: pilgrim.id,
-            name: pilgrim.fullName,
-          }))}
-          addons={serviceAddons}
-          bookings={bookings}
-          manifest={manifest}
-          pricing={pricing}
-          role={role}
-        />
+        <MountWhenOpened open={customiseTravellerId !== null}>
+          <CustomiseTravellerDialog
+            row={
+              manifest.find((pilgrim) => pilgrim.id === customiseTravellerId) ??
+              null
+            }
+            departureGroupId={group.id}
+            open={customiseTravellerId !== null}
+            onClose={() => setCustomiseTravellerId(null)}
+            flights={flights}
+            accommodations={accommodations}
+            transports={transports}
+            itinerary={snapshot.itinerary}
+            groupTravellers={manifest.map((pilgrim) => ({
+              id: pilgrim.id,
+              name: pilgrim.fullName,
+            }))}
+            addons={serviceAddons}
+            bookings={bookings}
+            manifest={manifest}
+            pricing={pricing}
+            role={role}
+          />
+        </MountWhenOpened>
       )}
       {can.editGroupDetails && (
-        <MoveBookingDialog
-          booking={bookingOf(moveBookingId)}
-          travellers={travellersOf(moveBookingId)}
-          targets={moveTargets}
-          role={role}
-          open={moveBookingId !== null}
-          onClose={() => setMoveBookingId(null)}
-        />
+        <MountWhenOpened open={moveBookingId !== null}>
+          <MoveBookingDialog
+            booking={bookingOf(moveBookingId)}
+            travellers={travellersOf(moveBookingId)}
+            targets={moveTargets}
+            role={role}
+            open={moveBookingId !== null}
+            onClose={() => setMoveBookingId(null)}
+          />
+        </MountWhenOpened>
       )}
       {can.sendGroupCommunications && (
-        <SendReminderDialog
-          kind={reminder?.kind ?? null}
-          booking={bookingOf(reminder?.bookingId ?? null)}
-          travellers={travellersOf(reminder?.bookingId ?? null)}
-          group={group}
-          activity={activity}
-          role={role}
-          currency={snapshot.currency || "LKR"}
-          open={reminder !== null}
-          onClose={() => setReminder(null)}
-        />
+        <MountWhenOpened open={reminder !== null}>
+          <SendReminderDialog
+            kind={reminder?.kind ?? null}
+            booking={bookingOf(reminder?.bookingId ?? null)}
+            travellers={travellersOf(reminder?.bookingId ?? null)}
+            group={group}
+            activity={activity}
+            role={role}
+            currency={snapshot.currency || "LKR"}
+            open={reminder !== null}
+            onClose={() => setReminder(null)}
+          />
+        </MountWhenOpened>
       )}
       {can.addBookings && (
-        <ImportPilgrimsDialog
-          open={importOpen}
-          onOpenChange={setImportOpen}
-          group={group}
-          pricing={pricing}
-          existingBookingCount={bookings.length}
-        />
+        <MountWhenOpened open={importOpen}>
+          <ImportPilgrimsDialog
+            open={importOpen}
+            onOpenChange={setImportOpen}
+            group={group}
+            pricing={pricing}
+            existingBookingCount={bookings.length}
+          />
+        </MountWhenOpened>
       )}
       {can.addBookings && (
-        <EditBookingDialog
-          booking={bookingOf(editBookingId)}
-          open={editBookingId !== null}
-          onClose={() => setEditBookingId(null)}
-        />
+        <MountWhenOpened open={editBookingId !== null}>
+          <EditBookingDialog
+            booking={bookingOf(editBookingId)}
+            open={editBookingId !== null}
+            onClose={() => setEditBookingId(null)}
+          />
+        </MountWhenOpened>
       )}
       {can.eraseTravellerData && (
-        <EraseTravellerDataDialog
-          traveller={eraseTraveller}
-          departureGroupId={group.id}
-          open={eraseTraveller !== null}
-          onClose={() => setEraseTraveller(null)}
-        />
+        <MountWhenOpened open={eraseTraveller !== null}>
+          <EraseTravellerDataDialog
+            traveller={eraseTraveller}
+            departureGroupId={group.id}
+            open={eraseTraveller !== null}
+            onClose={() => setEraseTraveller(null)}
+          />
+        </MountWhenOpened>
       )}
       {can.addBookings && (
-        <CancelBookingDialog
-          booking={bookingOf(cancelBookingId)}
-          travellers={travellersOf(cancelBookingId)}
-          role={role}
-          currency={snapshot.currency || "LKR"}
-          open={cancelBookingId !== null}
-          onClose={() => setCancelBookingId(null)}
-        />
+        <MountWhenOpened open={cancelBookingId !== null}>
+          <CancelBookingDialog
+            booking={bookingOf(cancelBookingId)}
+            travellers={travellersOf(cancelBookingId)}
+            role={role}
+            currency={snapshot.currency || "LKR"}
+            open={cancelBookingId !== null}
+            onClose={() => setCancelBookingId(null)}
+          />
+        </MountWhenOpened>
       )}
       {canInvoice && (
-        <InvoicePreviewDialog
-          booking={bookingOf(invoiceBookingId)}
-          travellers={travellersOf(invoiceBookingId)}
-          group={group}
-          role={role}
-          currency={snapshot.currency || "LKR"}
-          open={invoiceBookingId !== null}
-          onClose={() => setInvoiceBookingId(null)}
-          accommodations={accommodations}
-          flights={flights}
-          transports={transports}
-          serviceAddons={serviceAddons}
-          itinerary={snapshot.itinerary}
-        />
+        <MountWhenOpened open={invoiceBookingId !== null}>
+          <InvoicePreviewDialog
+            booking={bookingOf(invoiceBookingId)}
+            travellers={travellersOf(invoiceBookingId)}
+            group={group}
+            role={role}
+            currency={snapshot.currency || "LKR"}
+            open={invoiceBookingId !== null}
+            onClose={() => setInvoiceBookingId(null)}
+            accommodations={accommodations}
+            flights={flights}
+            transports={transports}
+            serviceAddons={serviceAddons}
+            itinerary={snapshot.itinerary}
+          />
+        </MountWhenOpened>
       )}
     </div>
   );
