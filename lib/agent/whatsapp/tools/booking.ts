@@ -73,23 +73,6 @@ async function loadActiveSession(ctx: AgentContext): Promise<BookingSessionRow |
   return (data as BookingSessionRow | null) ?? null;
 }
 
-/** First unused `${groupCode}-BK###` reference for this agency's bookings on this group. */
-async function nextBookingReferenceForAgency(ctx: AgentContext, groupCode: string): Promise<string> {
-  const { data, error } = await ctx.db
-    .from("departure_group_bookings")
-    .select("booking_reference")
-    .eq("agency_id", ctx.agencyId)
-    .like("booking_reference", `${groupCode}-BK%`);
-  if (error) throw new Error(`Failed to read booking references: ${error.message}`);
-
-  const highest = ((data ?? []) as { booking_reference: string }[]).reduce((max, row) => {
-    const parsed = Number.parseInt(row.booking_reference.slice(`${groupCode}-BK`.length), 10);
-    return Number.isFinite(parsed) ? Math.max(max, parsed) : max;
-  }, 0);
-
-  return `${groupCode}-BK${String(highest + 1).padStart(3, "0")}`;
-}
-
 export function createBookingTools(ctx: AgentContext) {
   const startBooking = betaTool({
     name: "start_booking",
@@ -352,13 +335,13 @@ export function createBookingTools(ctx: AgentContext) {
         });
       }
 
-      const bookingReference = await nextBookingReferenceForAgency(ctx, group.groupCode);
       const seatHoldExpiresAt = new Date(Date.now() + settings.seat_hold_hours * 60 * 60 * 1000).toISOString();
 
       const input: CreateGroupBookingInput = {
         departureGroupId: row.departure_group_id,
         leadId: row.lead_id,
-        bookingReference,
+        // Empty: `createGroupBooking` numbers it from every reference this group has already used.
+        bookingReference: "",
         bookingStatus: "HELD",
         primaryContactName: primary?.fullName || conv?.contact_name || `${ctx.profile.displayName} customer`,
         primaryContactPhone: contactPhone,

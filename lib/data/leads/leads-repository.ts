@@ -30,6 +30,7 @@ import type {
   LeadSourceRow,
   StaffRow,
 } from "@/lib/types/leads";
+import { escapeLikePattern } from "@/lib/supabase/escape-like";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Db = SupabaseClient<any, any, any>;
@@ -274,12 +275,6 @@ export interface DuplicateLeadSummary {
   stage: LeadRow["stage"];
   assignedToName: string;
   interestedIn: string;
-}
-
-/** Escapes `%`, `_` and `\` so an email is matched as typed, not as a pattern. */
-function escapeLikePattern(value: string): string {
-  // `*` is PostgREST's alias for `%` in like / ilike; it must be escaped too.
-  return value.replace(/[\\%_*]/g, (character) => `\\${character}`);
 }
 
 /**

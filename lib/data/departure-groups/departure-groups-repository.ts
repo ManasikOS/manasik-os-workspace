@@ -326,6 +326,11 @@ export interface LoadStoreOptions {
    * a narrow set so it does not drag every activity row across the wire.
    */
   only?: readonly CollectionName[];
+  /**
+   * Columns to read per collection (default all). For reads only: a store loaded this way is
+   * missing fields, so it must never be handed to `persistStore()`.
+   */
+  columns?: Partial<Record<CollectionName, string>>;
   /** Newest-first cap on the activity trail. */
   activityLimit?: number;
   /** Include groups whose `archived` flag is set. */
@@ -454,12 +459,18 @@ export async function loadStore(
   const results = await Promise.all(
     groupScoped.map((name) => {
       const spec = COLLECTIONS[name];
-      return selectRows(db, spec.table, spec.pk, (query) => {
-        const q = scopeTo(query, spec.groupColumn!);
-        return name === "groups" && !options.includeArchived
-          ? q.eq("archived", false)
-          : q;
-      });
+      return selectRows(
+        db,
+        spec.table,
+        spec.pk,
+        (query) => {
+          const q = scopeTo(query, spec.groupColumn!);
+          return name === "groups" && !options.includeArchived
+            ? q.eq("archived", false)
+            : q;
+        },
+        options.columns?.[name],
+      );
     }),
   );
 
