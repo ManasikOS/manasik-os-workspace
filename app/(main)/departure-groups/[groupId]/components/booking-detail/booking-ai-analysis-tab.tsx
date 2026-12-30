@@ -13,6 +13,7 @@ import type { BookingInconsistency } from "@/lib/bookings/inconsistencies";
 import type { Tone } from "@/lib/ui/tone";
 
 import { analyzeBookingAction } from "./analysis-actions";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const SEVERITY_TONE: Record<"CRITICAL" | "WARNING", Tone> = { CRITICAL: "danger", WARNING: "warning" };
 
@@ -72,7 +73,7 @@ export default function BookingAiAnalysisTab({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
       <div>
         <SectionHeading title="Blockers" description="Computed deterministically from this booking's own data — never from a model guess." />
         {blockers.length === 0 ? (
@@ -82,14 +83,14 @@ export default function BookingAiAnalysisTab({
             {blockers.map((b) => (
               <div key={b.id} className="flex items-center gap-3 px-4 py-3">
                 <ToneBadge tone={SEVERITY_TONE[b.severity]} label={b.severity} />
-                <p className="text-sm text-foreground">{b.message}</p>
+                <p className={UI_TEXT.body}>{b.message}</p>
               </div>
             ))}
           </Card>
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className={UI_ROW.default}>
         <Sparkles className="size-4 text-primary" />
         <Button size="sm" variant="outline_without_border" onClick={analyze} disabled={pending}>
           {pending ? <Loader2 className="animate-spin" /> : null}
@@ -97,11 +98,11 @@ export default function BookingAiAnalysisTab({
         </Button>
       </div>
 
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className={UI_TEXT.error}>{error}</p>}
 
       {narration && (
-        <Card className="flex flex-col gap-2 p-4">
-          <p className="text-sm text-foreground">{narration.resolutionSequence}</p>
+        <Card className={`${UI_STACK.sm} p-4`}>
+          <p className={UI_TEXT.body}>{narration.resolutionSequence}</p>
         </Card>
       )}
 
@@ -114,12 +115,12 @@ export default function BookingAiAnalysisTab({
             <Card className="p-0 divide-y divide-border/20 mt-3">
               {inconsistencies.map((i) => (
                 <div key={i.id} className="px-4 py-3">
-                  <p className="text-sm text-foreground">{i.message}</p>
+                  <p className={UI_TEXT.body}>{i.message}</p>
                 </div>
               ))}
             </Card>
           )}
-          {narration && <p className="text-xs text-muted-foreground">{narration.inconsistencyNotes}</p>}
+          {narration && <p className={UI_TEXT.meta}>{narration.inconsistencyNotes}</p>}
         </div>
       )}
     </div>

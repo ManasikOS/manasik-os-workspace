@@ -70,11 +70,13 @@ import OverviewTab from "./tabs/overview-tab";
 import MountWhenOpened from "../../components/mount-when-opened";
 import type { GroupAgentPanel } from "@/lib/data/departure-groups/departure-groups-agent";
 import { Card } from "@/components/ui/card";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 // Only one tab is ever mounted, so each one (with its dialogs and drawers) is downloaded when first
 // opened. Overview stays in the page's own bundle: it is where the page lands.
 const tabLoading = () => (
-  <p className="text-sm text-muted-foreground">Loading…</p>
+  <p className={UI_TEXT.bodyMuted}>Loading…</p>
 );
 const ActivityTab = dynamic(() => import("./tabs/activity-tab"), {
   loading: tabLoading,
@@ -109,15 +111,15 @@ const TransportTab = dynamic(() => import("./tabs/transport-tab"), {
   loading: tabLoading,
 });
 
-const AddBookingSheet = dynamic(
-  () => import("../../components/add-booking-sheet"),
-);
-const EditGroupDetailsSheet = dynamic(
-  () => import("./edit-group-details-sheet"),
-);
-const TemplateComparisonDialog = dynamic(
-  () => import("./template-comparison-dialog"),
-);
+const loadAddBookingSheet = () =>
+  import("../../components/add-booking-sheet");
+const AddBookingSheet = lazyDialog(loadAddBookingSheet);
+const loadEditGroupDetailsSheet = () =>
+  import("./edit-group-details-sheet");
+const EditGroupDetailsSheet = lazyDialog(loadEditGroupDetailsSheet);
+const loadTemplateComparisonDialog = () =>
+  import("./template-comparison-dialog");
+const TemplateComparisonDialog = lazyDialog(loadTemplateComparisonDialog);
 
 interface DepartureGroupDetailViewProps {
   detail: DepartureGroupDetail;
@@ -286,7 +288,10 @@ const DepartureGroupDetailView = ({
         return (
           <OverviewTab
             overview={detail.overview}
-            queueProposals={proposalsByBlocker(detail, agentPanel.openProposals)}
+            queueProposals={proposalsByBlocker(
+              detail,
+              agentPanel.openProposals,
+            )}
             hasAgentProposals={agentPanel.openProposals.length > 0}
             snapshot={detail.snapshot}
             pricing={detail.pricing}
@@ -295,7 +300,9 @@ const DepartureGroupDetailView = ({
             manifest={detail.manifest}
             role={role}
             onNavigate={goToTab}
-            onEditDecision={can.editGroupDetails ? () => setEditOpen(true) : undefined}
+            onEditDecision={
+              can.editGroupDetails ? () => setEditOpen(true) : undefined
+            }
             agentState={
               agentPanel.state
                 ? {
@@ -403,7 +410,7 @@ const DepartureGroupDetailView = ({
         return (
           <GuideOperationsTab
             onEditAssignment={
-              focusedBlocker && can.editGroupDetails
+              can.editGroupDetails
                 ? () => setEditOpen(true)
                 : undefined
             }
@@ -419,7 +426,11 @@ const DepartureGroupDetailView = ({
         return <AgentTab groupId={group.id} panel={agentPanel} role={role} />;
       case "activity":
         return (
-          <ActivityTab departureGroupId={group.id} activity={detail.activity} />
+          <ActivityTab
+            departureGroupId={group.id}
+            activity={detail.activity}
+            currency={detail.pricing.currency || "LKR"}
+          />
         );
       default:
         return null;
@@ -637,16 +648,16 @@ const DepartureGroupDetailView = ({
 
           {/* Identity strip: status language plus the three live counts. */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={UI_ROW.actions}>
               <JourneyTypeBadge value={group.journeyType} />
               <SalesStatusBadge value={group.salesStatus} />
               <GroupStatusBadge value={group.groupStatus} />
               <ReadinessStatusBadge value={group.readinessStatus} />
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <CalendarDays className="size-3.5" />
+            <div className={`${UI_TEXT.bodyMuted} flex flex-wrap items-center gap-x-5 gap-y-1`}>
+              <span className={UI_ROW.icon}>
+                <CalendarDays className={UI_ICON.sm} />
                 {formatDate(group.departureDate)} –{" "}
                 {formatDate(group.returnDate)}
               </span>
@@ -660,8 +671,8 @@ const DepartureGroupDetailView = ({
               >
                 {departureCountdown(group.daysUntilDeparture)}
               </span>
-              <span className="flex items-center gap-1.5">
-                <Users className="size-3.5" />
+              <span className={UI_ROW.icon}>
+                <Users className={UI_ICON.sm} />
                 <strong className="tabular-nums text-foreground">
                   {group.bookedSeats}
                 </strong>{" "}
@@ -688,7 +699,10 @@ const DepartureGroupDetailView = ({
             value={tab}
             onValueChange={(next) => goToTab(next as DepartureGroupTabId)}
           >
-            <TabsList className="h-auto w-full flex-nowrap justify-start overflow-x-auto no-scrollbar">
+            <TabsList
+              mdShadow
+              className="w-full"
+            >
               {tabs.map((entry) => (
                 <TabsTrigger key={entry.id} value={entry.id}>
                   {entry.label}
@@ -710,13 +724,13 @@ const DepartureGroupDetailView = ({
                 )}
               >
                 <div>
-                  <p className="text-xs text-muted-foreground">Action queue</p>
+                  <p className={UI_TEXT.meta}>Action queue</p>
                   <p className="text-sm font-medium">
                     {focusedBlocker?.message ??
                       "This issue is no longer in the action queue."}
                   </p>
                   {focusedBlocker?.deadline && focusedBlocker.dueAt && (
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className={`${UI_TEXT.meta} mt-1`}>
                       {focusedBlocker.deadline.source} ·{" "}
                       <time dateTime={focusedBlocker.dueAt}>
                         {formatDateTime(focusedBlocker.dueAt)}
@@ -724,7 +738,7 @@ const DepartureGroupDetailView = ({
                     </p>
                   )}
                   {focusedBlocker?.deadline && (
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className={`${UI_TEXT.bodyMuted} mt-1`}>
                       {focusedBlocker.deadline.nextStep}
                     </p>
                   )}

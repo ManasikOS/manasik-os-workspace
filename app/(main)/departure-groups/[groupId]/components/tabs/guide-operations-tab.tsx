@@ -4,7 +4,6 @@ import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import {
   Table,
   TableBody,
@@ -22,9 +21,11 @@ import {
   Phone,
   Plus,
   RotateCcw,
-  Users,
 } from "lucide-react";
+import Link from "next/link";
 import React, { useState, useTransition } from "react";
+
+import { cn } from "@/lib/utils";
 
 import { updateGroupTaskStatusAction } from "../../../actions";
 import {
@@ -41,10 +42,13 @@ import type {
   DepartureGroupTransport,
 } from "../../../types";
 import { formatDate, formatDateTime, formatTime } from "../../../utils";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
-const CreateTaskDialog = dynamic(() => import("../create-task-dialog"));
+const loadCreateTaskDialog = () =>
+  import("../create-task-dialog");
+const CreateTaskDialog = lazyDialog(loadCreateTaskDialog);
 
 interface GuideOperationsTabProps {
   group: DepartureGroupListItem;
@@ -66,22 +70,42 @@ const TASK_CATEGORY_LABELS: Record<string, string> = {
   OTHER: "Other",
 };
 
+/** A team role. Filled, it names the person; empty, it offers the way to fill it. */
 function Assignment({
   label,
   name,
-  fallback,
+  action,
 }: {
   label: string;
   name: string | null;
-  fallback?: string;
+  action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <PersonChip name={name} fallback={fallback} />
+    <div className={`${UI_STACK.field} items-start`}>
+      <span className={UI_TEXT.caption}>{label}</span>
+      {name ? (
+        <PersonChip name={name} />
+      ) : (
+        (action ?? <span className={UI_TEXT.bodyMuted}>—</span>)
+      )}
     </div>
   );
 }
+
+/** Quiet until pointed at, so a group with nothing set up is not a wall of buttons. */
+const SLOT_CLASS =
+  "inline-flex min-h-6 items-center gap-1 whitespace-nowrap text-sm text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary";
+
+function AddSlot({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className={SLOT_CLASS} onClick={onClick}>
+      <Plus className={UI_ICON.sm} /> {label}
+    </button>
+  );
+}
+
+/** Airline check-in for an international departure opens three hours ahead. */
+const CHECK_IN_LEAD_MS = 3 * 60 * 60 * 1000;
 
 const GuideOperationsTab = ({
   group,
@@ -101,6 +125,52 @@ const GuideOperationsTab = ({
   const firstTransport = transports.find(
     (transport) => transport.pickupAt !== null,
   );
+
+  const checkInAt = outbound?.departureAt
+    ? new Date(
+        Date.parse(outbound.departureAt) - CHECK_IN_LEAD_MS,
+      ).toISOString()
+    : null;
+  // A pickup after the flight has left is a transfer abroad, not the assembly.
+  const assemblyAt =
+    firstTransport?.pickupAt &&
+    (!outbound?.departureAt ||
+      Date.parse(firstTransport.pickupAt) < Date.parse(outbound.departureAt))
+      ? firstTransport.pickupAt
+      : null;
+  const meetingPoint =
+    (assemblyAt && firstTransport?.pickupLocation) || "Airport departure hall";
+  const emergencyContact =
+    group.localCoordinatorPhone ?? group.emergencyPhone ?? null;
+
+  const timeline = [
+    { label: "Assembly", at: assemblyAt, note: meetingPoint },
+    { label: "Check-in opens", at: checkInAt, note: null },
+    {
+      label: "Flight departure",
+      at: outbound?.departureAt ?? null,
+      note: null,
+    },
+  ]
+    .filter((step): step is typeof step & { at: string } => step.at !== null)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+
+  const assigned = [
+    group.primaryGuideName,
+    group.backupGuideName,
+    group.operationsOwnerName,
+    group.visaOwnerName,
+    group.financeOwnerName,
+    group.localCoordinatorName,
+  ].filter(Boolean).length;
+
+  const addSlot = (label: string) =>
+    onEditAssignment && <AddSlot label={label} onClick={onEditAssignment} />;
+
+  const hasChannels =
+    group.guideWhatsappLink ||
+    group.pilgrimBroadcastLink ||
+    group.emergencyPhone;
 
   const setTaskStatus = (task: DepartureGroupTask, complete: boolean) => {
     setBusyTaskId(task.id);
@@ -136,21 +206,14 @@ const GuideOperationsTab = ({
       ["Day-of-departure run sheet"],
       ["Group", `${group.groupName} (${group.groupCode})`],
       ["Departure", formatDate(group.departureDate)],
-      [
-        "Meeting point",
-        firstTransport?.pickupLocation ?? "Airport departure hall",
-      ],
+      ["Meeting point", meetingPoint],
       [
         "Assembly time",
-        firstTransport?.pickupAt
-          ? formatDateTime(firstTransport.pickupAt)
-          : "To be confirmed",
+        assemblyAt ? formatDateTime(assemblyAt) : "To be confirmed",
       ],
       [
         "Check-in opens",
-        outbound
-          ? `${formatTime(outbound.departureAt)} minus 3h`
-          : "To be confirmed",
+        checkInAt ? formatDateTime(checkInAt) : "To be confirmed",
       ],
       [
         "Flight departure",
@@ -160,10 +223,7 @@ const GuideOperationsTab = ({
       ["Backup guide", group.backupGuideName ?? "None"],
       ["Operations owner", group.operationsOwnerName ?? "Unassigned"],
       ["Local coordinator", group.localCoordinatorName ?? "Not appointed"],
-      [
-        "Emergency contact",
-        group.localCoordinatorPhone ?? group.emergencyPhone ?? "—",
-      ],
+      ["Emergency contact", emergencyContact ?? "—"],
       ["Transport pickup", firstTransport?.routeLabel ?? "Not scheduled"],
       ["Pilgrims booked", `${group.bookedSeats} of ${group.capacity}`],
       [],
@@ -189,7 +249,7 @@ const GuideOperationsTab = ({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <MountWhenOpened open={createTaskOpen}>
         <CreateTaskDialog
           group={group}
@@ -199,71 +259,92 @@ const GuideOperationsTab = ({
         />
       </MountWhenOpened>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        {/* Assignments */}
-        <Card className="gap-4">
+      {/* Who and how: one card, split by a single rule. */}
+      <Card className="grid gap-0 lg:grid-cols-2 lg:divide-x lg:divide-border">
+        <section className={`${UI_STACK.card} pb-6 lg:pr-6 lg:pb-0`}>
           <SectionHeading
             title="Assignments"
-            act={onEditAssignment ? (
-              <Button variant="outline" size="sm" onClick={onEditAssignment}>
-                Edit guide assignment
-              </Button>
-            ) : <Users className="size-4 text-muted-foreground" />}
+            act={
+              <div className="flex items-center gap-3">
+                <span className={UI_TEXT.numberMuted}>
+                  {assigned}/6 assigned
+                </span>
+                {onEditAssignment && assigned > 0 && (
+                  <Button variant="ghost" size="sm" onClick={onEditAssignment}>
+                    Edit
+                  </Button>
+                )}
+              </div>
+            }
           />
           <div className="grid grid-cols-2 gap-4">
             <Assignment
               label="Primary guide"
               name={group.primaryGuideName}
-              fallback="Unassigned"
+              action={addSlot("Assign guide")}
             />
             <Assignment
               label="Backup guide"
               name={group.backupGuideName}
-              fallback="None"
+              // Backup guides are assigned from the team screen.
+              action={
+                onEditAssignment && (
+                  <Link href="/management/team" className={SLOT_CLASS}>
+                    <Plus className={UI_ICON.sm} /> Assign backup
+                  </Link>
+                )
+              }
             />
             <Assignment
               label="Operations owner"
               name={group.operationsOwnerName}
+              action={addSlot("Assign owner")}
             />
-            <Assignment label="Visa owner" name={group.visaOwnerName} />
-            <Assignment label="Finance owner" name={group.financeOwnerName} />
+            <Assignment
+              label="Visa owner"
+              name={group.visaOwnerName}
+              action={addSlot("Assign owner")}
+            />
+            <Assignment
+              label="Finance owner"
+              name={group.financeOwnerName}
+              action={addSlot("Assign owner")}
+            />
             <Assignment
               label="Local coordinator"
               name={group.localCoordinatorName}
-              fallback="Not appointed"
+              action={addSlot("Appoint coordinator")}
             />
           </div>
-          <Separator />
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">
+          <div className={`${UI_STACK.xs} items-start`}>
+            <span className={UI_TEXT.caption}>
               Local emergency contact
             </span>
-            <span className="text-sm tabular-nums text-foreground">
-              {group.localCoordinatorPhone ?? group.emergencyPhone ?? "—"}
-            </span>
+            {emergencyContact ? (
+              <span className={UI_TEXT.figure}>
+                {emergencyContact}
+              </span>
+            ) : (
+              (addSlot("Set emergency contact") ?? (
+                <span className={UI_TEXT.bodyMuted}>—</span>
+              ))
+            )}
           </div>
-        </Card>
+        </section>
 
-        {/* Communication. No messaging gateway is connected, so this card
-            routes to the channels that do exist rather than offering a send
-            button that cannot send. Per-booking reminders — which are real, and
-            logged — live on the Pilgrims and Documents tabs. */}
-        <Card className="gap-4">
-          <SectionHeading
-            title="Communication"
-            act={
-              <span className="text-xs text-muted-foreground">
-                Channels for this group
-              </span>
-            }
-          />
-          <div className="flex flex-col divide-y divide-border/30">
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-xs text-muted-foreground">
-                Guide WhatsApp group
-              </span>
-              {group.guideWhatsappLink ? (
-                <a
+        {/* No messaging gateway is connected, so this routes to the channels
+            that do exist rather than offering a send button that cannot send.
+            Per-booking reminders, which are real and logged, live on the
+            Pilgrims and Documents tabs. */}
+        <section className={`${UI_STACK.card} border-t border-border pt-6 lg:border-t-0 lg:pt-0 lg:pl-6`}>
+          <SectionHeading title="Communication" />
+          {hasChannels ? (
+            <dl className="flex flex-col divide-y divide-border/60">
+              {group.guideWhatsappLink && (
+              <div className="flex items-center justify-between py-2.5">
+                <dt className={UI_TEXT.meta}>Guide WhatsApp group</dt>
+                <dd>
+                  <a
                   href={group.guideWhatsappLink}
                   target="_blank"
                   rel="noreferrer"
@@ -271,18 +352,14 @@ const GuideOperationsTab = ({
                 >
                   Open group chat
                 </a>
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  Not set up
-                </span>
+                </dd>
+              </div>
               )}
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-xs text-muted-foreground">
-                Pilgrim broadcast list
-              </span>
-              {group.pilgrimBroadcastLink ? (
-                <a
+              {group.pilgrimBroadcastLink && (
+              <div className="flex items-center justify-between py-2.5">
+                <dt className={UI_TEXT.meta}>Pilgrim broadcast list</dt>
+                <dd>
+                  <a
                   href={group.pilgrimBroadcastLink}
                   target="_blank"
                   rel="noreferrer"
@@ -290,32 +367,31 @@ const GuideOperationsTab = ({
                 >
                   Open broadcast list
                 </a>
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  Not set up
-                </span>
+                </dd>
+              </div>
               )}
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-xs text-muted-foreground">
-                Emergency phone
-              </span>
-              <span className="text-xs tabular-nums text-foreground flex items-center gap-1.5">
-                <Phone className="size-3.5 text-muted-foreground" />
-                {group.emergencyPhone ?? "—"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-xs text-muted-foreground">
-                Saudi local coordinator
-              </span>
-              <span className="text-xs text-foreground">
-                {group.localCoordinatorName ?? "Not appointed"}
-              </span>
-            </div>
-          </div>
-        </Card>
-      </div>
+              {group.emergencyPhone && (
+              <div className="flex items-center justify-between py-2.5">
+                <dt className={UI_TEXT.meta}>Emergency phone</dt>
+                <dd>
+                  <a
+                    href={`tel:${group.emergencyPhone}`}
+                    className="flex items-center gap-1.5 text-xs tabular-nums text-foreground hover:text-primary"
+                  >
+                    <Phone className={UI_ICON.smMuted} />
+                    {group.emergencyPhone}
+                  </a>
+                </dd>
+              </div>
+              )}
+            </dl>
+          ) : (
+            <p className={UI_TEXT.bodyMuted}>
+              No group chat, broadcast list or emergency phone on this group.
+            </p>
+          )}
+        </section>
+      </Card>
 
       {/* Day-of-departure run sheet */}
       <Card className="gap-4">
@@ -329,40 +405,46 @@ const GuideOperationsTab = ({
             )
           }
         />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <RunSheetItem
-            label="Meeting point"
-            value={firstTransport?.pickupLocation ?? "Airport departure hall"}
-          />
-          <RunSheetItem
-            label="Assembly time"
-            value={
-              firstTransport?.pickupAt
-                ? formatDateTime(firstTransport.pickupAt)
-                : "To be confirmed"
-            }
-          />
-          <RunSheetItem
-            label="Check-in opens"
-            value={
-              outbound
-                ? `${formatTime(outbound.departureAt)} minus 3h`
-                : "To be confirmed"
-            }
-          />
-          <RunSheetItem
-            label="Flight departure"
-            value={
-              outbound ? formatDateTime(outbound.departureAt) : "Not scheduled"
-            }
-          />
+        {timeline.length > 0 ? (
+          <ol className={`${UI_STACK.card} sm:flex-row sm:gap-0`}>
+            {timeline.map((step) => (
+              <li
+                key={step.label}
+                className="relative flex-1 border-t-2 border-primary/30 pt-3 pr-4"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-[5px] left-0 size-2 rounded-full bg-primary"
+                />
+                <p className="text-2xl font-semibold tabular-nums text-foreground">
+                  {formatTime(step.at)}
+                </p>
+                <p className={UI_TEXT.body}>{step.label}</p>
+                <p className={`${UI_TEXT.caption} tabular-nums`}>
+                  {formatDate(step.at)}
+                  {step.note ? ` · ${step.note}` : ""}
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className={UI_TEXT.bodyMuted}>
+            No outbound flight scheduled yet.
+          </p>
+        )}
+        {!assemblyAt && (
+          <p className={UI_TEXT.meta}>
+            Meet at {meetingPoint}. Assembly time to be confirmed.
+          </p>
+        )}
+        <div className="grid gap-4 border-t border-border/60 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <RunSheetItem
             label="Guide"
-            value={group.primaryGuideName ?? "Unassigned"}
+            value={group.primaryGuideName ?? "Not assigned"}
           />
           <RunSheetItem
             label="Emergency contact"
-            value={group.emergencyPhone ?? "—"}
+            value={emergencyContact ?? "Not set"}
           />
           <RunSheetItem
             label="Transport pickup"
@@ -397,12 +479,16 @@ const GuideOperationsTab = ({
           <div className="overflow-x-auto no-scrollbar">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-none!">
+                <TableRow className={UI_TABLE.headerRow}>
                   {["Task", "Owner", "Due", "Category", "Status", ""].map(
                     (label) => (
                       <TableHead
                         key={label}
-                        className="h-10 px-3 text-xs font-medium text-muted-foreground"
+                        className={cn(
+                          UI_TABLE.head,
+                          // The action column stays put at the right edge.
+                          !label && "sticky right-0 w-32 bg-card",
+                        )}
                       >
                         {label}
                       </TableHead>
@@ -410,35 +496,34 @@ const GuideOperationsTab = ({
                   )}
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-border/20">
+              <TableBody className={UI_TABLE.body}>
                 {tasks.map((task) => (
                   <TableRow key={task.id} className="hover:bg-muted/50">
-                    <TableCell className="px-3 py-3">
-                      <p className="text-sm text-foreground">{task.title}</p>
+                    <TableCell className={UI_TABLE.cell}>
+                      <p className={UI_TEXT.body}>{task.title}</p>
                       {task.description && (
-                        <p className="text-[11px] text-muted-foreground max-w-90 truncate">
-                          {task.description}
-                        </p>
+                        <TaskNote text={task.description} />
                       )}
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       <PersonChip name={task.ownerName} />
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       <span className="text-xs text-foreground">
                         {task.dueLabel}
                       </span>
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className={`${UI_TEXT.caption} block tabular-nums`}>
+                        {task.status === "COMPLETE" && "Was due "}
                         {formatDate(task.dueAt)}
                       </span>
                     </TableCell>
-                    <TableCell className="px-3 py-3 text-xs text-muted-foreground">
+                    <TableCell className={`${UI_TEXT.meta} px-3 py-3`}>
                       {TASK_CATEGORY_LABELS[task.category]}
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       <TaskStatusBadge value={task.status} />
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className="sticky right-0 bg-card px-3 py-3 text-right">
                       {can.manageTasks && (
                         <Button
                           variant="ghost"
@@ -470,11 +555,33 @@ const GuideOperationsTab = ({
   );
 };
 
+const INBOX_BACK_LINK =
+  /(?:Raised from an Inbox conversation:\s*)?(\/inbox\?conversation=[\w-]+)/;
+
+/** A task raised from the Inbox carries its thread's address; show it as a link. */
+function TaskNote({ text }: { text: string }) {
+  const thread = text.match(INBOX_BACK_LINK);
+  const note = (thread ? text.replace(thread[0], "") : text).trim();
+  return (
+    <div className="flex max-w-90 items-center gap-2 text-[11px] text-muted-foreground">
+      {note && <p className="truncate">{note}</p>}
+      {thread && (
+        <Link
+          href={thread[1]}
+          className="shrink-0 text-primary hover:underline"
+        >
+          Inbox thread ↗
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function RunSheetItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className="text-sm text-foreground">{value}</span>
+    <div className={UI_STACK.xxs}>
+      <span className={UI_TEXT.caption}>{label}</span>
+      <span className={UI_TEXT.body}>{value}</span>
     </div>
   );
 }

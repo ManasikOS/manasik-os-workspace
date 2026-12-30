@@ -47,6 +47,7 @@ import type {
 import { timestampedFilename } from "../../csv";
 import { formatExactCurrency } from "../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface InvoicePreviewDialogProps {
   booking: DepartureGroupBooking | null;
@@ -286,12 +287,12 @@ const InvoicePreviewDialog = ({
         </DialogHeader>
 
         {lineItems.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             Nothing to invoice yet — every charge on this booking is either
             voided or still awaiting approval.
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className={UI_STACK.md}>
             <Card
               variant="md-shadow"
               className="px-3 py-1 min-h-fit flex flex-col divide-y divide-border/20"
@@ -302,14 +303,14 @@ const InvoicePreviewDialog = ({
                   className="flex items-start justify-between gap-3 py-2"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">
+                    <p className={UI_TEXT.meta}>
                       {item.travellerName}
                     </p>
-                    <p className="text-sm text-foreground truncate">
+                    <p className={`${UI_TEXT.body} truncate`}>
                       {item.title}
                     </p>
                     {item.details.map((line, j) => (
-                      <p key={j} className="text-[11px] text-muted-foreground">
+                      <p key={j} className={UI_TEXT.caption}>
                         {line}
                       </p>
                     ))}
@@ -332,7 +333,7 @@ const InvoicePreviewDialog = ({
             </Card>
 
             <div className="flex items-center justify-between px-1">
-              <span className="text-sm font-medium text-foreground">
+              <span className={UI_TEXT.bodyStrong}>
                 Subtotal
               </span>
               <span className="text-base font-semibold text-foreground tabular-nums">

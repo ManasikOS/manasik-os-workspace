@@ -31,6 +31,7 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { DateTimePicker } from "@/components/shared/date-time-picker";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface OwnFlightDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -129,8 +130,8 @@ const OwnFlightDialog = ({
           label="Direction"
         />
         {flights.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <p className="text-xs text-muted-foreground">
+          <div className={UI_STACK.xs}>
+            <p className={UI_TEXT.meta}>
               Replaces which group flight(s)?
             </p>
             {flights.map((f) => (

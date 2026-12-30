@@ -17,6 +17,7 @@ import type {
   DepartureGroupForecasts,
 } from "../../types";
 import { formatDate, formatDateTime } from "../../utils";
+import { UI_ICON, UI_TEXT } from "@/design-tokens";
 
 const STATUS: Record<DepartureForecastStatus, { label: string; tone: Tone }> = {
   ON_PACE: { label: "On pace", tone: "success" },
@@ -77,8 +78,8 @@ function ForecastCard({
             <Icon className="size-[18px]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-            {cutoffLabel && <p className="mt-0.5 text-xs text-muted-foreground">{cutoffLabel}</p>}
+            <h3 className={UI_TEXT.emphasis}>{title}</h3>
+            {cutoffLabel && <p className={`${UI_TEXT.meta} mt-0.5`}>{cutoffLabel}</p>}
           </div>
         </div>
         <ToneBadge tone={STATUS[status].tone} label={STATUS[status].label} />
@@ -87,13 +88,13 @@ function ForecastCard({
       <div className={cn("space-y-3 rounded-lg px-4 py-3.5", TONE_STAT_CARD[accent])}>
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <div>
-            <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm text-muted-foreground">
+            <p className={`${UI_TEXT.bodyMuted} flex flex-wrap items-baseline gap-x-1.5`}>
               <strong className="text-4xl font-semibold leading-none tabular-nums tracking-tight text-foreground">
                 {forecast.current}
               </strong>
               {hasTarget && <span className="font-medium tabular-nums">of {forecast.target}</span>}
             </p>
-            <p className="mt-1 text-xs font-medium text-muted-foreground">{progressLabel}</p>
+            <p className={`${UI_TEXT.labelMuted} mt-1`}>{progressLabel}</p>
           </div>
           {hasTarget && (
             <span className={cn("text-xs font-medium tabular-nums", TONE_TEXT[accent])}>
@@ -107,12 +108,12 @@ function ForecastCard({
       {projection ? (
         <div className="grid grid-cols-2 items-start gap-3 rounded-lg border border-border/60 px-4 py-3">
           <div>
-            <p className="text-xs text-muted-foreground">Projected by cutoff</p>
+            <p className={UI_TEXT.meta}>Projected by cutoff</p>
             <p className="mt-0.5 text-2xl font-semibold leading-tight tabular-nums tracking-tight">{projection.typical}</p>
-            <p className="text-xs text-muted-foreground">At recent pace</p>
+            <p className={UI_TEXT.meta}>At recent pace</p>
           </div>
           <div className="border-l border-border/60 pl-3">
-            <p className="text-xs text-muted-foreground">Scenario range</p>
+            <p className={UI_TEXT.meta}>Scenario range</p>
             <p className="mt-0.5 text-2xl font-semibold leading-tight tabular-nums tracking-tight">{projection.slow}–{projection.fast}</p>
             <p className={cn("text-xs", projection.uncertainty === "HIGH" ? TONE_TEXT.warning : "text-muted-foreground")}>
               {projection.uncertainty === "HIGH" ? "High" : "Moderate"} uncertainty
@@ -121,7 +122,7 @@ function ForecastCard({
         </div>
       ) : (statusDetail || status === "INSUFFICIENT_HISTORY") && (
         <div className="flex items-start gap-2.5 rounded-lg bg-muted/35 px-3.5 py-3 text-xs text-muted-foreground">
-          <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <Info className={UI_ICON.lead} aria-hidden="true" />
           <p>{statusDetail ?? "There’s too little recent activity to estimate a pace yet."}</p>
         </div>
       )}
@@ -129,13 +130,13 @@ function ForecastCard({
       {reasons && reasons.length > 0 && (
         <ul aria-label="Factors affecting this forecast" className="flex flex-wrap gap-1.5">
           {reasons.map((reason) => (
-            <li key={reason} className="rounded-md bg-muted/50 px-2 py-1 text-xs font-medium text-muted-foreground">{reason}</li>
+            <li key={reason} className={`${UI_TEXT.labelMuted} rounded-md bg-muted/50 px-2 py-1`}>{reason}</li>
           ))}
         </ul>
       )}
 
       <div className="mt-auto border-t border-border/60 pt-3">
-        <details className="group/basis text-xs text-muted-foreground">
+        <details className={`${UI_TEXT.meta} group/basis`}>
           <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-medium text-foreground hover:text-primary [&::-webkit-details-marker]:hidden">
             <ChevronDown className="size-3.5 transition-transform group-open/basis:rotate-180" aria-hidden="true" />
             Forecast basis
@@ -201,7 +202,7 @@ export default function DepartureForecastCards({
         title="Departure forecasts"
         act={
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CalendarClock className="size-3.5" aria-hidden="true" />
+            <CalendarClock className={UI_ICON.sm} aria-hidden="true" />
             <span>Calculated <time dateTime={asOf}>{formatDateTime(asOf)}</time></span>
           </span>
         }
@@ -225,7 +226,7 @@ export default function DepartureForecastCards({
             <Button size="sm" variant="outline" onClick={onEditDecision}>
               {minimumSize.target <= 0 ? "Set minimum group size"
                 : minimumSize.cutoffAt ? "Edit decision date" : "Set decision date"}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRight className={UI_ICON.sm} aria-hidden="true" />
             </Button>
           )}
         />
@@ -244,7 +245,7 @@ export default function DepartureForecastCards({
           activityBasis="Weekly counts are applicable required items still complete with a recorded completion date. Outstanding supplier, visa and other dependencies can change how quickly the remaining items are cleared."
           reasons={readinessRisks}
           statusDetail={readinessDetail}
-          action={<Button size="sm" variant="outline" onClick={onOpenReadiness}>Review readiness <ArrowRight className="size-3.5" aria-hidden="true" /></Button>}
+          action={<Button size="sm" variant="outline" onClick={onOpenReadiness}>Review readiness <ArrowRight className={UI_ICON.sm} aria-hidden="true" /></Button>}
         />
       </div>
     </section>

@@ -26,6 +26,7 @@ import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * The scrollable field column of an embedded deviation form. `flex-1 min-h-0`
@@ -189,7 +190,7 @@ export function DeviationCommonFields({
           Add a charge for this
         </InputGroupAddon>
         {common.addCharge && (
-          <div className="flex flex-col gap-4">
+          <div className={UI_STACK.card}>
             <InputGroupInput
               placeholder="Charge label"
               value={common.chargeLabel}
@@ -222,7 +223,7 @@ export function DeviationCommonFields({
               />
             </div>
             {chargeQuantity > 1 && common.chargeAmount && (
-              <p className="text-xs text-muted-foreground">
+              <p className={UI_TEXT.meta}>
                 × {chargeQuantity}
                 {chargeQuantityLabel ? ` ${chargeQuantityLabel}` : ""} — total{" "}
                 {CURRENT_CURRENCY}{" "}

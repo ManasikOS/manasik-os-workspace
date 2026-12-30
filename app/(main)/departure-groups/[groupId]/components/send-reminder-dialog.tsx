@@ -49,6 +49,7 @@ import {
 import SectionHeading from "@/components/shared/section-heading";
 
 import { displayActorName } from "@/lib/agent/identity";
+import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 export type ReminderKind = "PAYMENT" | "DOCUMENT";
 type Channel = "WHATSAPP" | "SMS" | "EMAIL";
 
@@ -73,10 +74,10 @@ const CHANNELS: { value: Channel; label: string; icon: React.ReactNode }[] = [
   {
     value: "WHATSAPP",
     label: "WhatsApp",
-    icon: <MessageSquare className="size-3.5" />,
+    icon: <MessageSquare className={UI_ICON.sm} />,
   },
-  { value: "SMS", label: "SMS", icon: <Send className="size-3.5" /> },
-  { value: "EMAIL", label: "Email", icon: <Mail className="size-3.5" /> },
+  { value: "SMS", label: "SMS", icon: <Send className={UI_ICON.sm} /> },
+  { value: "EMAIL", label: "Email", icon: <Mail className={UI_ICON.sm} /> },
 ];
 
 const ACTION_TYPE: Record<ReminderKind, string> = {
@@ -247,9 +248,9 @@ const SendReminderDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4 max-h-[70vh] overflow-y-auto custom-scroll">
+        <div className={`${UI_STACK.card} max-h-[70vh] overflow-y-auto custom-scroll`}>
           {nothingToChase ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               {isPayment
                 ? "This booking is paid in full — there is nothing to chase."
                 : "Every traveller on this booking has completed their documents."}
@@ -260,7 +261,7 @@ const SendReminderDialog = ({
                 {isPayment ? (
                   can.viewFinance &&
                   booking && (
-                    <div className="flex items-center justify-between gap-4">
+                    <div className={UI_ROW.split}>
                       <span className="text-muted-foreground">
                         Outstanding balance
                       </span>
@@ -273,7 +274,7 @@ const SendReminderDialog = ({
                     </div>
                   )
                 ) : (
-                  <div className="flex items-center justify-between gap-4">
+                  <div className={UI_ROW.split}>
                     <span className="text-muted-foreground">
                       Travellers with documents outstanding
                     </span>
@@ -282,7 +283,7 @@ const SendReminderDialog = ({
                     </span>
                   </div>
                 )}
-                <div className="flex items-center justify-between gap-4">
+                <div className={UI_ROW.split}>
                   <span className="text-muted-foreground">
                     Last {isPayment ? "payment" : "document"} reminder
                   </span>
@@ -294,7 +295,7 @@ const SendReminderDialog = ({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className={UI_STACK.field}>
                 <SectionHeading title="Channel" />
                 <div className="grid grid-cols-3 gap-2">
                   {CHANNELS.map((entry) => (
@@ -314,7 +315,7 @@ const SendReminderDialog = ({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className={UI_STACK.field}>
                 <div className="flex items-center justify-between gap-2"></div>
                 <InputGroup>
                   <InputGroupAddon
@@ -351,7 +352,7 @@ const SendReminderDialog = ({
               </div>
 
               <div className="flex items-start gap-2 rounded-sm bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
-                <Info className="size-3.5 mt-0.5 shrink-0" />
+                <Info className={UI_ICON.lead} />
                 <span>
                   No messaging gateway is connected yet, so nothing is sent from
                   here. Copy the draft and send it from your own{" "}
@@ -364,8 +365,8 @@ const SendReminderDialog = ({
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}

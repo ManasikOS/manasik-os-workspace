@@ -23,6 +23,7 @@ import {
   useDeviationSubmit,
 } from "./common";
 import { InputGroupInput } from "@/components/ui/input-group";
+import { UI_DIALOG, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface LandOnlyDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -81,8 +82,8 @@ const LandOnlyDialog = ({
     <>
       <div className={deviationFieldsCls}>
         {flights.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <p className="text-xs text-muted-foreground">
+          <div className={UI_STACK.xs}>
+            <p className={UI_TEXT.meta}>
               Which group flight(s) does this replace?
             </p>
             {flights.map((f) => (
@@ -125,7 +126,7 @@ const LandOnlyDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Land Only</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

@@ -74,6 +74,7 @@ import DeviationDetailView from "./customisation/deviation-detail-view";
 import RequestDeviationForm from "./customisation/request-deviation-dialog";
 import { DEVIATION_BY_TYPE } from "./customisation/deviation-registry";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import { UI_DIALOG, UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface PilgrimCustomisationDrawerProps {
   row: DepartureGroupManifestRow | null;
@@ -293,13 +294,13 @@ const PilgrimCustomisationDrawer = ({
           <SheetHeader>
             {view === "add" ? (
               <>
-                <div className="flex items-center gap-2">
+                <div className={UI_ROW.default}>
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => setView("detail")}
                   >
-                    <ArrowLeft className="size-4" />
+                    <ArrowLeft className={UI_ICON.md} />
                   </Button>
                   <SheetTitle className="text-lg!">
                     Add customisation
@@ -313,7 +314,7 @@ const PilgrimCustomisationDrawer = ({
                   {row.fullName}
                   {row.hasCustomisations && (
                     <Badge className="bg-primary/10 text-primary text-[10px]">
-                      <Wrench className="size-3" /> Customised
+                      <Wrench className={UI_ICON.xs} /> Customised
                     </Badge>
                   )}
                 </SheetTitle>
@@ -341,14 +342,14 @@ const PilgrimCustomisationDrawer = ({
                 onClose={() => setView("detail")}
               />
             ) : (
-              <div className="flex flex-col gap-4">
+              <div className={UI_STACK.card}>
                 {/* ── Customisation summary strip ──────────────────────── */}
                 {row.deviations.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(deviationCounts).map(([fam, count]) => (
                       <span
                         key={fam}
-                        className="text-[11px] text-muted-foreground bg-muted/50 rounded-md px-2 py-0.5"
+                        className={`${UI_TEXT.caption} bg-muted/50 rounded-md px-2 py-0.5`}
                       >
                         {fam.charAt(0).toUpperCase() + fam.slice(1)}: {count}
                       </span>
@@ -358,7 +359,7 @@ const PilgrimCustomisationDrawer = ({
 
                 {/* ── Occupancy ─────────────────────────────────────────── */}
                 {can.manageRooming && (
-                  <Card className="min-h-fit bg-transparent flex flex-col gap-3">
+                  <Card className={`${UI_STACK.md} min-h-fit bg-transparent`}>
                     <SectionHeading title="Room occupancy" />
                     <div className="grid grid-cols-5 gap-2">
                       {(
@@ -394,8 +395,8 @@ const PilgrimCustomisationDrawer = ({
 
                 {/* ── Price breakdown ───────────────────────────────────── */}
                 {can.viewPilgrimPricing && (
-                  <Card className="min-h-fit bg-transparent flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
+                  <Card className={`${UI_STACK.md} min-h-fit bg-transparent`}>
+                    <div className={UI_ROW.between}>
                       <SectionHeading title="Price breakdown" />
                       {can.manageTravellerCustomisations && (
                         <Button
@@ -403,14 +404,14 @@ const PilgrimCustomisationDrawer = ({
                           size="xs"
                           onClick={() => setChargeFormOpen((v) => !v)}
                         >
-                          <Plus className="size-3.5" /> Add charge
+                          <Plus className={UI_ICON.sm} /> Add charge
                         </Button>
                       )}
                     </div>
 
                     {chargeFormOpen && (
-                      <div className="flex flex-col gap-2 rounded-md border border-border/40 p-3">
-                        <div className="grid grid-cols-2 gap-2">
+                      <div className={`${UI_STACK.sm} rounded-md border border-border/40 p-3`}>
+                        <div className={UI_GRID.pair}>
                           <Select
                             value={chargeType}
                             onValueChange={(value) =>
@@ -457,7 +458,7 @@ const PilgrimCustomisationDrawer = ({
                           value={chargeReason}
                           onChange={(e) => setChargeReason(e.target.value)}
                         />
-                        <div className="flex justify-end gap-2">
+                        <div className={UI_ROW.footer}>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -491,10 +492,10 @@ const PilgrimCustomisationDrawer = ({
                           className="flex items-center justify-between gap-3 py-2"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm text-foreground truncate">
+                            <p className={`${UI_TEXT.body} truncate`}>
                               {charge.label}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className={UI_TEXT.caption}>
                               {CHARGE_TYPE_LABELS[charge.chargeType]}
                               {charge.pricedRoomType
                                 ? ` · ${ROOM_TYPE_LABELS[charge.pricedRoomType]}`
@@ -548,7 +549,7 @@ const PilgrimCustomisationDrawer = ({
                                     )
                                   }
                                 >
-                                  <Check className="size-3.5" />
+                                  <Check className={UI_ICON.sm} />
                                 </Button>
                               )}
                             {can.manageTravellerCustomisations &&
@@ -560,7 +561,7 @@ const PilgrimCustomisationDrawer = ({
                                   disabled={isPending}
                                   onClick={() => setVoidingCharge(charge)}
                                 >
-                                  <X className="size-3.5" />
+                                  <X className={UI_ICON.sm} />
                                 </Button>
                               )}
                           </div>
@@ -569,12 +570,12 @@ const PilgrimCustomisationDrawer = ({
                     </div>
 
                     {voidedCharges.length > 0 && (
-                      <details className="text-[11px] text-muted-foreground">
+                      <details className={UI_TEXT.caption}>
                         <summary className="cursor-pointer">
                           {voidedCharges.length} voided line
                           {voidedCharges.length === 1 ? "" : "s"}
                         </summary>
-                        <div className="flex flex-col gap-1 mt-1">
+                        <div className={`${UI_STACK.xs} mt-1`}>
                           {voidedCharges.map((c) => (
                             <p key={c.id} className="line-through">
                               {c.label} —{" "}
@@ -587,10 +588,10 @@ const PilgrimCustomisationDrawer = ({
                     )}
 
                     <div className="flex items-center justify-between border-t border-border/40 pt-2">
-                      <span className="text-xs font-medium text-muted-foreground">
+                      <span className={UI_TEXT.labelMuted}>
                         Total
                       </span>
-                      <span className="text-sm font-semibold text-foreground tabular-nums">
+                      <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                         {formatExactCurrency(row.totalPrice ?? 0)}
                       </span>
                     </div>
@@ -598,8 +599,8 @@ const PilgrimCustomisationDrawer = ({
                 )}
 
                 {/* ── Deviations ────────────────────────────────────────── */}
-                <Card className="min-h-fit bg-transparent flex flex-col gap-3">
-                  <div className="flex items-center justify-between">
+                <Card className={`${UI_STACK.md} min-h-fit bg-transparent`}>
+                  <div className={UI_ROW.between}>
                     <SectionHeading title="Customisations" />
                     {can.manageTravellerCustomisations && (
                       <Button
@@ -607,26 +608,26 @@ const PilgrimCustomisationDrawer = ({
                         size="xs"
                         onClick={() => setView("add")}
                       >
-                        <Plus className="size-3.5" /> Add customisation
+                        <Plus className={UI_ICON.sm} /> Add customisation
                       </Button>
                     )}
                   </div>
 
                   {row.deviations.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className={UI_TEXT.meta}>
                       No customisations for this traveller. Everything follows
                       the group standard.
                     </p>
                   ) : (
-                    <div className="flex flex-col gap-2">
+                    <div className={UI_STACK.sm}>
                       {row.deviations.map((deviation) => (
                         <div
                           key={deviation.id}
                           className="flex items-start justify-between gap-3 rounded-md border border-border/40 px-3 py-2.5"
                         >
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="text-sm text-foreground">
+                            <div className={UI_ROW.actions}>
+                              <p className={UI_TEXT.body}>
                                 {deviation.summary}
                               </p>
                               {deviation.blocksDeparture && (
@@ -635,7 +636,7 @@ const PilgrimCustomisationDrawer = ({
                                 />
                               )}
                             </div>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className={UI_TEXT.caption}>
                               {DEVIATION_BY_TYPE[deviation.deviationType]
                                 ?.label ?? deviation.deviationType}{" "}
                               · owned by{" "}
@@ -646,7 +647,7 @@ const PilgrimCustomisationDrawer = ({
                               {formatDate(deviation.requestedAt)}
                             </p>
                             {deviation.decisionNote && (
-                              <p className="text-[11px] text-muted-foreground mt-0.5">
+                              <p className={`${UI_TEXT.caption} mt-0.5`}>
                                 {deviation.status === "DECLINED"
                                   ? "Declined: "
                                   : "Note: "}
@@ -662,7 +663,7 @@ const PilgrimCustomisationDrawer = ({
                                     c.id === deviation.chargeId && !c.voidedAt,
                                 );
                                 return linkedCharge ? (
-                                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                                  <p className={`${UI_TEXT.caption} mt-0.5`}>
                                     ↳{" "}
                                     {formatExactCurrency(
                                       Math.abs(linkedCharge.amount) *
@@ -697,7 +698,7 @@ const PilgrimCustomisationDrawer = ({
                                       setDecisionNote("");
                                     }}
                                   >
-                                    <Check className="size-3.5" />
+                                    <Check className={UI_ICON.sm} />
                                   </Button>
                                   <Button
                                     variant="ghost"
@@ -710,7 +711,7 @@ const PilgrimCustomisationDrawer = ({
                                       setDecisionNote("");
                                     }}
                                   >
-                                    <X className="size-3.5" />
+                                    <X className={UI_ICON.sm} />
                                   </Button>
                                 </>
                               )}
@@ -734,7 +735,7 @@ const PilgrimCustomisationDrawer = ({
                                       )
                                     }
                                   >
-                                    <Check className="size-3.5" />
+                                    <Check className={UI_ICON.sm} />
                                   </Button>
                                   <Button
                                     variant="ghost"
@@ -754,7 +755,7 @@ const PilgrimCustomisationDrawer = ({
                                       )
                                     }
                                   >
-                                    <Ban className="size-3.5" />
+                                    <Ban className={UI_ICON.sm} />
                                   </Button>
                                 </>
                               )}
@@ -780,7 +781,7 @@ const PilgrimCustomisationDrawer = ({
           }
         }}
       >
-        <DialogContent className="max-w-md!">
+        <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>Void charge</DialogTitle>
             <DialogDescription>{voidingCharge?.label}</DialogDescription>
@@ -791,7 +792,7 @@ const PilgrimCustomisationDrawer = ({
             rows={3}
             placeholder="Why is this charge being removed?"
           />
-          <div className="flex justify-end gap-2">
+          <div className={UI_ROW.footer}>
             <Button
               variant="ghost"
               size="sm"
@@ -825,7 +826,7 @@ const PilgrimCustomisationDrawer = ({
           }
         }}
       >
-        <DialogContent className="max-w-md!">
+        <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>
               {decisionApprove ? "Approve" : "Decline"} deviation
@@ -840,7 +841,7 @@ const PilgrimCustomisationDrawer = ({
               decisionApprove ? "Note (optional)" : "Why is this declined?"
             }
           />
-          <div className="flex justify-end gap-2">
+          <div className={UI_ROW.footer}>
             <Button
               variant="ghost"
               size="sm"

@@ -53,6 +53,7 @@ import {
   CURRENCY_LABELS,
   CURRENT_CURRENCY,
 } from "@/lib/data/suppliers/suppliers-copy";
+import { UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface AddBookingSheetProps {
   open: boolean;
@@ -173,15 +174,10 @@ const AddBookingSheet = ({
     INFANT: pricing.infantPrice ?? adultPrice,
   });
 
-  // A role that cannot record payments may not start a booking as confirmed or
-  // with money already received — the server refuses both — so it starts as a
-  // deposit-pending booking with nothing paid.
+  // Money is what confirms a booking, and nothing is paid yet, so it starts as
+  // deposit pending. Typing an amount received moves it to confirmed.
   const startingStatus: BookingStatus =
-    group.salesStatus === "WAITLIST"
-      ? "WAITLIST"
-      : can.recordPayments
-        ? "CONFIRMED"
-        : "DEPOSIT_PENDING";
+    group.salesStatus === "WAITLIST" ? "WAITLIST" : "DEPOSIT_PENDING";
   // Nothing is counted as paid until someone types what was actually received.
   const startingAmountPaid = "0";
 
@@ -201,6 +197,21 @@ const AddBookingSheet = ({
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  /**
+   * Keeps the status in step with the money: a payment confirms a deposit
+   * pending booking, and clearing it takes that back. A hold or waitlist place
+   * is a deliberate choice and is left alone.
+   */
+  const setAmountPaid = (value: string) => {
+    setField("amountPaid", value);
+    const paid = Number(value) > 0;
+    setForm((prev) => {
+      const from = paid ? "DEPOSIT_PENDING" : "CONFIRMED";
+      const to = paid ? "CONFIRMED" : "DEPOSIT_PENDING";
+      return prev.bookingStatus === from ? { ...prev, bookingStatus: to } : prev;
+    });
   };
 
   /**
@@ -441,7 +452,7 @@ const AddBookingSheet = ({
             checklist and payment state are generated automatically.
           </SheetDescription>
           <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
-            <Users className="size-3.5" />
+            <Users className={UI_ICON.sm} />
             <span className="tabular-nums text-foreground">
               {group.availableSeats}
             </span>{" "}
@@ -449,7 +460,7 @@ const AddBookingSheet = ({
           </div>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto custom-scroll px-4 py-4 flex flex-col gap-4">
+        <div className={`${UI_STACK.card} flex-1 overflow-y-auto custom-scroll px-4 py-4`}>
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <SectionHeading
@@ -622,7 +633,7 @@ const AddBookingSheet = ({
                   inputMode="numeric"
                   min={0}
                   value={parseInt(form.amountPaid)}
-                  onValueChange={(val) => setField("amountPaid", String(val))}
+                  onValueChange={(val) => setAmountPaid(String(val))}
                   disabled={!can.recordPayments}
                   className="tabular-nums flex-6"
                 />
@@ -639,7 +650,7 @@ const AddBookingSheet = ({
                   <p className="text-lg font-medium text-foreground">
                     Additional travellers
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className={UI_TEXT.meta}>
                     Enter each traveller&apos;s details. Passport can be added
                     now or later.
                   </p>
@@ -648,9 +659,9 @@ const AddBookingSheet = ({
                 {additional.map((row, index) => (
                   <Card
                     key={index}
-                    className="rounded-sm bg-card/40 px-5 py-5 flex flex-col gap-3"
+                    className={`${UI_STACK.md} rounded-sm bg-card/40 px-5 py-5`}
                   >
-                    <p className="text-sm  text-muted-foreground">
+                    <p className={UI_TEXT.bodyMuted}>
                       Traveller {index + 2}
                     </p>
                     <Field
@@ -721,7 +732,7 @@ const AddBookingSheet = ({
           {/* Live summary */}
           <Card
             variant="md-shadow"
-            className="min-h-fit gap-5 bg-transparent mt-4 flex flex-col"
+            className={`${UI_STACK.page} min-h-fit bg-transparent mt-4`}
           >
             <SummaryRow
               label="Booking reference"
@@ -762,7 +773,7 @@ const AddBookingSheet = ({
                 TONE_CLASS.warning,
               )}
             >
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <TriangleAlert className={UI_ICON.lead} />
               <span>
                 This party is larger than the {group.availableSeats} seat
                 {group.availableSeats === 1 ? "" : "s"} left.{" "}
@@ -774,8 +785,8 @@ const AddBookingSheet = ({
           )}
 
           {formError && !exceedsCapacity && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{formError}</span>
             </div>
           )}
@@ -820,7 +831,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={UI_STACK.field}>
       <InputGroup className={cn("text-start items-start", className)}>
         <InputGroupAddon align={"block-start"}>
           <InputGroupText>
@@ -832,9 +843,9 @@ function Field({
         {children}
       </InputGroup>
       {error ? (
-        <span className="text-[11px]  text-destructive">{error}</span>
+        <span className={UI_TEXT.errorCaption}>{error}</span>
       ) : hint ? (
-        <span className="text-[11px]  text-muted-foreground">{hint}</span>
+        <span className={UI_TEXT.caption}>{hint}</span>
       ) : null}
     </div>
   );

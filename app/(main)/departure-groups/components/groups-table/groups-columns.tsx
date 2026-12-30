@@ -49,6 +49,7 @@ import {
 } from "../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /** Dropdown-flavoured slots for the shared GroupActionMenuItems. */
 const DROPDOWN_SLOTS: MenuSlots = {
@@ -96,14 +97,14 @@ export function buildGroupColumns(
       cell: ({ row }) => {
         const group = row.original;
         return (
-          <div className="flex flex-col min-w-0 gap-1 py-1">
-            <span className="font-medium group-hover:text-primary transition-all duration-300 tracking-tight text-sm text-foreground truncate">
+          <div className={`${UI_STACK.xs} min-w-0 py-1`}>
+            <span className={`${UI_TEXT.bodyStrong} group-hover:text-primary transition-all duration-300 tracking-tight truncate`}>
               {group.groupName}
             </span>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Badge
                 variant="outline"
-                className="text-muted-foreground text-[10px] tabular-nums"
+                className={`${UI_TEXT.micro} tabular-nums`}
               >
                 {group.groupCode}
               </Badge>
@@ -128,9 +129,9 @@ export function buildGroupColumns(
         const imminent =
           group.daysUntilDeparture >= 0 && group.daysUntilDeparture <= 14;
         return (
-          <div className="flex flex-col gap-1">
+          <div className={UI_STACK.xs}>
             <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
-              <Calendar4 className="size-3.5 text-muted-foreground" />
+              <Calendar4 className={UI_ICON.smMuted} />
               {formatShortDate(group.departureDate)} –{" "}
               {formatShortDate(group.returnDate)}
             </span>
@@ -169,8 +170,8 @@ export function buildGroupColumns(
                 (group.heldSeats / group.capacity) * 100,
               );
         return (
-          <div className="flex flex-col gap-1.5 min-w-28">
-            <span className="text-xs font-medium text-foreground tabular-nums">
+          <div className={`${UI_STACK.field} min-w-28`}>
+            <span className={`${UI_TEXT.label} tabular-nums`}>
               {group.bookedSeats} / {group.capacity}
             </span>
             <div
@@ -191,7 +192,7 @@ export function buildGroupColumns(
                 />
               )}
             </div>
-            <span className="text-[11px] text-muted-foreground">
+            <span className={UI_TEXT.caption}>
               {group.availableSeats === 0
                 ? "Full"
                 : `${group.availableSeats} seats left`}
@@ -222,8 +223,8 @@ export function buildGroupColumns(
       cell: ({ row }) => {
         const group = row.original;
         return (
-          <div className="flex flex-col gap-1.5 min-w-28">
-            <div className="flex items-center gap-2">
+          <div className={`${UI_STACK.field} min-w-28`}>
+            <div className={UI_ROW.default}>
               <span className="text-xs font-semibold text-foreground tabular-nums">
                 {group.readinessScore}%
               </span>
@@ -255,7 +256,7 @@ export function buildGroupColumns(
         const action = group.primaryAction;
         if (action) {
           return (
-            <div className="flex max-w-64 flex-col gap-1">
+            <div className={`${UI_STACK.xs} max-w-64`}>
               <Link
                 href={departureBlockerHref(group.id, action)}
                 className="flex items-start gap-1.5 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:underline"
@@ -265,7 +266,7 @@ export function buildGroupColumns(
                 <CircleAlert className={cn("size-3.5 shrink-0", TONE_TEXT[action.severity === "CRITICAL" ? "danger" : "warning"])} />
                 {action.message}
               </Link>
-              <span className="pl-5 text-xs text-muted-foreground">
+              <span className={`${UI_TEXT.meta} pl-5`}>
                 {[
                   blockerUrgencyLabel(action),
                   action.dueAt && formatDateTime(action.dueAt),
@@ -339,7 +340,7 @@ export function buildGroupColumns(
 export function OpenGroupLink({ onClick }: { onClick: () => void }) {
   return (
     <Button variant="link" size="sm" onClick={onClick}>
-      Open group <ArrowRight className="size-3.5" />
+      Open group <ArrowRight className={UI_ICON.sm} />
     </Button>
   );
 }

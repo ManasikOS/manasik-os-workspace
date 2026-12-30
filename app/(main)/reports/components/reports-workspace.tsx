@@ -121,7 +121,7 @@ export default function ReportsWorkspace() {
 
       <div>
         <Tabs value={tab} onValueChange={(next) => setTab(next as ReportTabId)}>
-          <TabsList className="flex-wrap h-auto">
+          <TabsList>
             {visibleTabs.map((id) => (
               <TabsTrigger key={id} value={id}>
                 {TAB_LABELS[id]}

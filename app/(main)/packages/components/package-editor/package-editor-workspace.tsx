@@ -1,7 +1,6 @@
 "use client";
 
 import { MotionConfig, motion } from "motion/react";
-import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { VerticalStepperCard } from "@/components/ui/vertical-stepper-card";
@@ -16,8 +15,11 @@ import { usePackageEditorForm } from "./use-package-editor-form";
 import { usePackageEditorSave } from "./use-package-editor-save";
 import { usePackageEditorStepper } from "./use-package-editor-stepper";
 import { useUnsavedChangesGuard, type BlockedNavigation } from "@/hooks/use-unsaved-changes-guard";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const PackageChangeReviewSheet = dynamic(() => import("../package-change-review-sheet"));
+const loadPackageChangeReviewSheet = () =>
+  import("../package-change-review-sheet");
+const PackageChangeReviewSheet = lazyDialog(loadPackageChangeReviewSheet);
 
 export interface PackageEditorWorkspaceProps {
   mode: "create" | "edit";

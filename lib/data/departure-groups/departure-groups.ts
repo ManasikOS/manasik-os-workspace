@@ -1250,7 +1250,10 @@ function toTask(row: DepartureGroupTaskRow): DepartureGroupTask {
     ownerName: row.owner_name,
     dueAt: row.due_at,
     dueLabel:
-      days < 0
+      // A finished task is not late, however long ago it was due.
+      status === "COMPLETE"
+        ? "Completed"
+        : days < 0
         ? `${plural(Math.abs(days), "day")} overdue`
         : days === 0
           ? "Due today"
@@ -1597,6 +1600,7 @@ export function buildBlockers(
       id: "ticketing-" + flight.id,
       severity: "CRITICAL",
       message: (flight.flight_number ?? flight.airline) + " ticketing is outstanding",
+      title: (outbound ? "Outbound" : "Return") + " ticketing outstanding",
       actionLabel: "Open flight",
       tab: "flights",
       recordIds: [flight.id],
@@ -1727,6 +1731,7 @@ export function buildBlockers(
       id: "readiness-" + item.id,
       severity: item.required || item.status === "BLOCKED" ? "CRITICAL" : "WARNING",
       message: item.label + (item.status === "BLOCKED" ? " is blocked" : " is still open"),
+      domain: item.responsible_role,
       actionLabel: "Open requirement",
       tab: "readiness",
       filter: item.id,

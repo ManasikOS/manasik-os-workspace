@@ -61,6 +61,7 @@ import type {
   SupplierStatus,
   TaskStatus,
 } from "../types";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * One badge shape for the whole module, matching the Leads pipeline badges:
@@ -278,11 +279,11 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+    <div className={`${UI_STACK.sm} items-center justify-center py-12 text-center`}>
       {icon && <div className="text-muted-foreground/60">{icon}</div>}
-      <p className="text-sm font-medium text-foreground">{title}</p>
+      <p className={UI_TEXT.bodyStrong}>{title}</p>
       {description && (
-        <p className="text-xs text-muted-foreground max-w-sm">{description}</p>
+        <p className={`${UI_TEXT.meta} max-w-sm`}>{description}</p>
       )}
       {action && <div className="mt-2">{action}</div>}
     </div>

@@ -31,6 +31,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { UI_DIALOG } from "@/design-tokens";
 
 interface AssistanceDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -155,7 +156,7 @@ const AssistanceDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Assistance / Accessibility</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

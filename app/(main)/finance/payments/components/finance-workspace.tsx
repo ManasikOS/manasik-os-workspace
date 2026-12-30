@@ -175,7 +175,7 @@ export default function FinanceWorkspace({
               );
             }}
           >
-            <TabsList className="flex-wrap h-auto">
+            <TabsList>
               {visibleViews.map((view) => (
                 <TabsTrigger key={view} value={view}>
                   {FINANCE_WORKSPACE_VIEW_LABELS[view]}

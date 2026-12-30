@@ -22,6 +22,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /** A labelled input with its error or hint underneath. */
 export function Field({
@@ -40,7 +41,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn(UI_STACK.field, className)}>
       <InputGroup>
         <InputGroupAddon align="block-start">
           <InputGroupText>
@@ -51,11 +52,11 @@ export function Field({
         {children}
       </InputGroup>
       {error ? (
-        <span role="alert" className="text-[11px] text-destructive">
+        <span role="alert" className={UI_TEXT.errorCaption}>
           {error}
         </span>
       ) : hint ? (
-        <span className="text-[11px] text-muted-foreground">{hint}</span>
+        <span className={UI_TEXT.caption}>{hint}</span>
       ) : null}
     </div>
   );

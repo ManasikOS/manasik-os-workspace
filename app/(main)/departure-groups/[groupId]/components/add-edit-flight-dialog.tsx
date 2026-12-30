@@ -70,6 +70,7 @@ import {
   DatePicker,
   DateTimePicker,
 } from "@/components/shared/date-time-picker";
+import { UI_FEEDBACK, UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /* ── Labels ─────────────────────────────────────────────────────────────── */
 
@@ -165,9 +166,9 @@ function SectionHeader({
   return (
     <div className="flex items-end justify-between gap-3">
       <div>
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <h3 className={UI_TEXT.emphasis}>{title}</h3>
         {subtitle && (
-          <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
+          <p className={`${UI_TEXT.meta} mt-0.5`}>{subtitle}</p>
         )}
       </div>
       {action}
@@ -703,14 +704,14 @@ const AddEditFlightSheet = ({
 
         <div className="overflow-y-auto custom-scroll px-5 py-5">
           {noDirectionsLeft ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               Both the outbound and return flights already exist for this group.
               Edit one of them instead.
             </p>
           ) : (
             <div className="flex flex-col gap-6">
               {/* ── Sector ─────────────────────────────────────────────── */}
-              <section className="flex flex-col gap-3">
+              <section className={UI_STACK.md}>
                 <SectionHeading
                   title="Sector"
                   description="Direction, operating airline, and workflow status."
@@ -741,7 +742,7 @@ const AddEditFlightSheet = ({
                   </InputGroup>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className={UI_GRID.form}>
                   <InputGroup>
                     <InputGroupAddon align="block-start">
                       <InputGroupText>Direction</InputGroupText>
@@ -800,14 +801,14 @@ const AddEditFlightSheet = ({
               </section>
 
               {/* ── Route & schedule ───────────────────────────────────── */}
-              <section className="flex flex-col gap-3">
+              <section className={UI_STACK.md}>
                 <SectionHeading
                   title="Route & schedule"
                   description="Where the whole sector starts and ends. Break it into stops below."
                 />
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-2">
-                  <Card variant="md-shadow" className="flex flex-col gap-3 p-3">
-                    <div className="flex items-center gap-2">
+                  <Card variant="md-shadow" className={`${UI_STACK.md} p-3`}>
+                    <div className={UI_ROW.default}>
                       <SectionHeading title="Origin" />
                     </div>
                     <ButtonGroup className="w-full">
@@ -850,8 +851,8 @@ const AddEditFlightSheet = ({
                     />
                   </Card>
 
-                  <Card variant="md-shadow" className="flex flex-col gap-3 p-3">
-                    <div className="flex items-center gap-2">
+                  <Card variant="md-shadow" className={`${UI_STACK.md} p-3`}>
+                    <div className={UI_ROW.default}>
                       <SectionHeading title="Destination" />
                     </div>
                     <ButtonGroup className="w-full">
@@ -899,7 +900,7 @@ const AddEditFlightSheet = ({
                   <div
                     className={`flex items-start gap-2 rounded-sm px-3 py-2 text-xs ${TONE_CLASS.warning}`}
                   >
-                    <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                    <TriangleAlert className={UI_ICON.lead} />
                     <span>
                       {tripWindowWarning} Trip runs {groupDepartureDate} →{" "}
                       {groupReturnDate}.
@@ -910,14 +911,14 @@ const AddEditFlightSheet = ({
                   <div
                     className={`flex items-start gap-2 rounded-sm px-3 py-2 text-xs ${TONE_CLASS.warning}`}
                   >
-                    <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                    <TriangleAlert className={UI_ICON.lead} />
                     <span>{orderingWarning}</span>
                   </div>
                 )}
               </section>
 
               {/* ── Journey Builder ────────────────────────────────────── */}
-              <section className="flex flex-col gap-3">
+              <section className={UI_STACK.md}>
                 <SectionHeading
                   title="Journey"
                   description="Direct? Skip this section. For a stop, add ONE segment per flight — a one-stop journey needs two segments (origin → stop, stop → destination)."
@@ -935,8 +936,8 @@ const AddEditFlightSheet = ({
                 <Card variant="md-shadow" className=" overflow-hidden mt-2">
                   {/* Journey stats */}
                   <div className="flex flex-wrap items-center gap-x-7 ">
-                    <div className="flex items-center gap-1.5">
-                      <Plane className="size-3.5 text-muted-foreground" />
+                    <div className={UI_ROW.icon}>
+                      <Plane className={UI_ICON.smMuted} />
                       <span className="text-md text-muted-foreground">
                         Stops
                       </span>
@@ -946,8 +947,8 @@ const AddEditFlightSheet = ({
                           : `${journey.stops} stop${journey.stops === 1 ? "" : "s"}`}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <CalendarDays className="size-3.5 text-muted-foreground" />
+                    <div className={UI_ROW.icon}>
+                      <CalendarDays className={UI_ICON.smMuted} />
                       <span className="text-md text-muted-foreground">
                         Total
                       </span>
@@ -958,8 +959,8 @@ const AddEditFlightSheet = ({
                       </span>
                     </div>
                     {journey.inAirMinutes !== null && journey.stops > 0 && (
-                      <div className="flex items-center gap-1.5">
-                        <PlaneTakeoff className="size-3.5 text-muted-foreground" />
+                      <div className={UI_ROW.icon}>
+                        <PlaneTakeoff className={UI_ICON.smMuted} />
                         <span className="text-md text-muted-foreground">
                           In air
                         </span>
@@ -969,7 +970,7 @@ const AddEditFlightSheet = ({
                       </div>
                     )}
                     {journey.layoverMinutes !== null && journey.stops > 0 && (
-                      <div className="flex items-center gap-1.5">
+                      <div className={UI_ROW.icon}>
                         <TimerReset
                           className={`size-3.5 ${TONE_TEXT.warning}`}
                         />
@@ -989,7 +990,7 @@ const AddEditFlightSheet = ({
                     <div className="flex items-start gap-3">
                       <div className="flex flex-col items-center">
                         <div className="size-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 ring-4 ring-primary/10">
-                          <PlaneTakeoff className="size-4" />
+                          <PlaneTakeoff className={UI_ICON.md} />
                         </div>
                         <div
                           className={`w-px flex-1 ${legs.length > 0 || journey.inAirMinutes !== null ? "bg-border" : "bg-transparent"} my-1 min-h-6`}
@@ -1000,11 +1001,11 @@ const AddEditFlightSheet = ({
                           <span className="text-base font-semibold tabular-nums text-foreground">
                             {originCode.trim().toUpperCase() || "—"}
                           </span>
-                          <span className="text-xs text-muted-foreground truncate">
+                          <span className={`${UI_TEXT.meta} truncate`}>
                             {originName || "Origin airport"}
                           </span>
                         </div>
-                        <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
+                        <p className={`${UI_TEXT.numberMuted} mt-0.5`}>
                           {departureAt
                             ? `Departs ${format(new Date(departureAt), "EEE, MMM d · HH:mm")}`
                             : "No departure time set"}
@@ -1024,8 +1025,8 @@ const AddEditFlightSheet = ({
                             className="rounded-md gap-0 px-3 py-2.5"
                           >
                             <div className="flex items-center gap-2 mb-1">
-                              <Plane className="size-3.5 text-muted-foreground" />
-                              <span className="text-xs font-medium text-foreground">
+                              <Plane className={UI_ICON.smMuted} />
+                              <span className={UI_TEXT.label}>
                                 Direct flight
                               </span>
                               {journey.inAirMinutes !== null && (
@@ -1037,7 +1038,7 @@ const AddEditFlightSheet = ({
                                 </Badge>
                               )}
                             </div>
-                            <p className="text-xs text-muted-foreground">
+                            <p className={UI_TEXT.meta}>
                               {airline || "Airline"}
                               {flightNumber ? ` · ${flightNumber}` : ""} —
                               non-stop from{" "}
@@ -1080,7 +1081,7 @@ const AddEditFlightSheet = ({
                                 <div
                                   className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs ${TONE_CLASS.warning}`}
                                 >
-                                  <TimerReset className="size-3" />
+                                  <TimerReset className={UI_ICON.xs} />
                                   <span className="font-medium">
                                     Layover at {legOrigin(i)}
                                   </span>
@@ -1097,7 +1098,7 @@ const AddEditFlightSheet = ({
                           <div className="flex items-start gap-3">
                             <div className="flex flex-col items-center">
                               <div className="size-8 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0 ring-4 ring-muted/40">
-                                <Plane className="size-4" />
+                                <Plane className={UI_ICON.md} />
                               </div>
                               <div className="w-px flex-1 bg-border my-1 min-h-6" />
                             </div>
@@ -1107,7 +1108,7 @@ const AddEditFlightSheet = ({
                                   <div className="flex items-center gap-2 min-w-0">
                                     <Badge
                                       variant="outline"
-                                      className="text-[10px] tabular-nums text-muted-foreground shrink-0"
+                                      className={`${UI_TEXT.micro} tabular-nums shrink-0`}
                                     >
                                       Leg {i + 1}
                                     </Badge>
@@ -1140,7 +1141,7 @@ const AddEditFlightSheet = ({
                                       onClick={() => removeTransitStop(leg.key)}
                                       aria-label={`Remove stop ${i + 1}`}
                                     >
-                                      <X className="size-3.5" />
+                                      <X className={UI_ICON.sm} />
                                     </Button>
                                   )}
                                   {leg.saved && editingLegKey !== leg.key && (
@@ -1153,7 +1154,7 @@ const AddEditFlightSheet = ({
                                         onClick={() => startEditingLeg(leg)}
                                         aria-label={`Edit stop ${i + 1}`}
                                       >
-                                        <Pencil className="size-3.5" />
+                                        <Pencil className={UI_ICON.sm} />
                                       </Button>
                                       <Button
                                         type="button"
@@ -1166,7 +1167,7 @@ const AddEditFlightSheet = ({
                                         {legBusyKey === leg.key ? (
                                           <Loader2 className="size-3.5 animate-spin" />
                                         ) : (
-                                          <Trash2 className="size-3.5" />
+                                          <Trash2 className={UI_ICON.sm} />
                                         )}
                                       </Button>
                                     </div>
@@ -1181,7 +1182,7 @@ const AddEditFlightSheet = ({
                                         onClick={() => cancelEditingLeg(leg)}
                                         aria-label={`Cancel editing stop ${i + 1}`}
                                       >
-                                        <X className="size-3.5" />
+                                        <X className={UI_ICON.sm} />
                                       </Button>
                                       <Button
                                         type="button"
@@ -1194,7 +1195,7 @@ const AddEditFlightSheet = ({
                                         {legBusyKey === leg.key ? (
                                           <Loader2 className="size-3.5 animate-spin" />
                                         ) : (
-                                          <Check className="size-3.5" />
+                                          <Check className={UI_ICON.sm} />
                                         )}
                                       </Button>
                                     </div>
@@ -1202,7 +1203,7 @@ const AddEditFlightSheet = ({
                                 </div>
 
                                 <div className="px-3 py-4 flex flex-col gap-2.5">
-                                  <div className="grid grid-cols-2 gap-2">
+                                  <div className={UI_GRID.pair}>
                                     <InputGroup>
                                       <InputGroupAddon align="block-start">
                                         <InputGroupText>
@@ -1275,7 +1276,7 @@ const AddEditFlightSheet = ({
                                     />
                                   </InputGroup>
 
-                                  <div className="grid grid-cols-2 gap-2">
+                                  <div className={UI_GRID.pair}>
                                     <DateTimePicker
                                       label="Departs"
                                       required
@@ -1310,18 +1311,18 @@ const AddEditFlightSheet = ({
                     {/* Destination node */}
                     <div className="flex items-start gap-3">
                       <div className="size-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 ring-4 ring-primary/10">
-                        <PlaneLanding className="size-4" />
+                        <PlaneLanding className={UI_ICON.md} />
                       </div>
                       <div className="flex-1">
                         <div className="flex items-baseline gap-2">
                           <span className="text-base font-semibold tabular-nums text-foreground">
                             {destinationCode.trim().toUpperCase() || "—"}
                           </span>
-                          <span className="text-xs text-muted-foreground truncate">
+                          <span className={`${UI_TEXT.meta} truncate`}>
                             {destinationName || "Destination airport"}
                           </span>
                         </div>
-                        <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
+                        <p className={`${UI_TEXT.numberMuted} mt-0.5`}>
                           {arrivalAt
                             ? `Arrives ${format(new Date(arrivalAt), "EEE, MMM d · HH:mm")}`
                             : "No arrival time set"}
@@ -1335,7 +1336,7 @@ const AddEditFlightSheet = ({
                   <div
                     className={`flex items-start gap-2 rounded-sm px-3 py-2 text-xs ${TONE_CLASS.warning}`}
                   >
-                    <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                    <TriangleAlert className={UI_ICON.lead} />
                     <span>
                       Last stop lands at{" "}
                       <span className="tabular-nums">
@@ -1354,15 +1355,15 @@ const AddEditFlightSheet = ({
                 )}
 
                 {legError && (
-                  <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                    <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                  <div className={UI_FEEDBACK.errorBanner}>
+                    <TriangleAlert className={UI_ICON.lead} />
                     <span>{legError}</span>
                   </div>
                 )}
               </section>
 
               {/* ── Inventory & ticketing ─────────────────────────────── */}
-              <section className="flex flex-col gap-3">
+              <section className={UI_STACK.md}>
                 <SectionHeading
                   title="Inventory & ticketing"
                   description="Seat capacity, held allocation, and the ticketing deadline."
@@ -1408,21 +1409,21 @@ const AddEditFlightSheet = ({
                 </div>
 
                 {isEdit && seatsTicketed > 0 && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className={UI_TEXT.meta}>
                     {seatsTicketed} ticket
                     {seatsTicketed === 1 ? " has" : "s have"} been issued —
                     capacity and seats held cannot go below this.
                   </p>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className={UI_GRID.form}>
                   <DateTimePicker
                     label="Ticketing deadline"
                     value={ticketingDeadline}
                     onChange={setTicketingDeadline}
                     placeholder="Pick a deadline"
                   />
-                  <div className="flex flex-col gap-1.5">
+                  <div className={UI_STACK.field}>
                     <DropdownMenu>
                       <DropdownMenuTrigger>
                         <InputGroup>
@@ -1450,11 +1451,11 @@ const AddEditFlightSheet = ({
                             }}
                             className="text-muted-foreground"
                           >
-                            <Link2Off className="size-3.5" /> Clear supplier
+                            <Link2Off className={UI_ICON.sm} /> Clear supplier
                           </DropdownMenuItem>
                         )}
                         {supplierOptions.length === 0 ? (
-                          <div className="px-2 py-1.5 text-xs text-muted-foreground max-w-56">
+                          <div className={`${UI_TEXT.meta} px-2 py-1.5 max-w-56`}>
                             No ticketing agents or brokers in your Supplier
                             Directory yet.
                           </div>
@@ -1468,7 +1469,7 @@ const AddEditFlightSheet = ({
                               }}
                             >
                               {supplierId === s.id && (
-                                <Link2 className="size-3.5" />
+                                <Link2 className={UI_ICON.sm} />
                               )}
                               {s.name}
                             </DropdownMenuItem>
@@ -1493,14 +1494,14 @@ const AddEditFlightSheet = ({
                   <div
                     className={`flex items-start gap-2 rounded-sm px-3 py-2 text-xs ${TONE_CLASS.warning}`}
                   >
-                    <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                    <TriangleAlert className={UI_ICON.lead} />
                     <span>{deadlineWarning}</span>
                   </div>
                 )}
               </section>
 
               {/* ── Notes ─────────────────────────────────────────────── */}
-              <section className="flex flex-col gap-3">
+              <section className={UI_STACK.md}>
                 <SectionHeader title="Notes" subtitle="Optional." />
                 <InputGroup className="overflow-hidden">
                   <InputGroupAddon align="block-start">
@@ -1517,8 +1518,8 @@ const AddEditFlightSheet = ({
               </section>
 
               {error && (
-                <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                  <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                <div className={UI_FEEDBACK.errorBanner}>
+                  <TriangleAlert className={UI_ICON.lead} />
                   <span>{error}</span>
                 </div>
               )}

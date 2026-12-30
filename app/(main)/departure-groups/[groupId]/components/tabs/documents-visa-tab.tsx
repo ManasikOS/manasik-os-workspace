@@ -29,8 +29,8 @@ import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
-  BadgeCheck,
   CheckCircle2,
+  ChevronRight,
   Download,
   Eye,
   Hourglass,
@@ -62,18 +62,25 @@ import type {
 } from "../../../types";
 import { formatDate } from "../../../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
-const MarkApplicationsSubmittedDialog = dynamic(
-  () => import("../mark-applications-submitted-dialog"),
-);
-const PilgrimDocumentsDrawer = dynamic(
-  () => import("../pilgrim-documents-drawer"),
-);
-const RejectVisaDialog = dynamic(() => import("../reject-visa-dialog"));
-const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
-const UploadVisaDialog = dynamic(() => import("../upload-visa-dialog"));
+const loadMarkApplicationsSubmittedDialog = () =>
+  import("../mark-applications-submitted-dialog");
+const MarkApplicationsSubmittedDialog = lazyDialog(loadMarkApplicationsSubmittedDialog);
+const loadPilgrimDocumentsDrawer = () =>
+  import("../pilgrim-documents-drawer");
+const PilgrimDocumentsDrawer = lazyDialog(loadPilgrimDocumentsDrawer);
+const loadRejectVisaDialog = () =>
+  import("../reject-visa-dialog");
+const RejectVisaDialog = lazyDialog(loadRejectVisaDialog);
+const loadSendReminderDialog = () =>
+  import("../send-reminder-dialog");
+const SendReminderDialog = lazyDialog(loadSendReminderDialog);
+const loadUploadVisaDialog = () =>
+  import("../upload-visa-dialog");
+const UploadVisaDialog = lazyDialog(loadUploadVisaDialog);
 
 interface DocumentsVisaTabProps {
   manifest: DepartureGroupManifestRow[];
@@ -103,6 +110,9 @@ const UNRESOLVED_VISA: PilgrimVisaStatus[] = [
   "SUBMITTED",
   "UNDER_REVIEW",
 ];
+
+const progressTone = (percent: number) =>
+  percent >= 100 ? "success" : "warning";
 
 /**
  * Document and visa completion is not a separate ledger — it is the same
@@ -345,7 +355,7 @@ const DocumentsVisaTab = ({
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <MountWhenOpened open={submittedDialogOpen}>
         <MarkApplicationsSubmittedDialog
           manifest={recordIds ? rows : manifest}
@@ -398,7 +408,7 @@ const DocumentsVisaTab = ({
         open={reminderPickerOpen}
         onOpenChange={(open) => setReminderPickerOpen(open)}
       >
-        <DialogContent className="max-w-md!">
+        <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>Select a booking to remind</DialogTitle>
             <DialogDescription>
@@ -407,7 +417,7 @@ const DocumentsVisaTab = ({
               outstanding documents.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex max-h-80 flex-col gap-1 overflow-y-auto custom-scroll">
+          <div className={`${UI_STACK.xs} max-h-80 overflow-y-auto custom-scroll`}>
             {bookingsNeedingReminder.map(({ booking, outstanding }) => (
               <button
                 key={booking.id}
@@ -419,14 +429,14 @@ const DocumentsVisaTab = ({
                 }}
               >
                 <div className="min-w-0">
-                  <p className="text-sm text-foreground truncate">
+                  <p className={`${UI_TEXT.body} truncate`}>
                     {booking.bookingReference} · {booking.primaryContactName}
                   </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
+                  <p className={`${UI_TEXT.caption} truncate`}>
                     {booking.primaryContactPhone}
                   </p>
                 </div>
-                <span className="text-xs tabular-nums text-muted-foreground shrink-0">
+                <span className={`${UI_TEXT.numberMuted} shrink-0`}>
                   {outstanding} outstanding
                 </span>
               </button>
@@ -439,9 +449,16 @@ const DocumentsVisaTab = ({
         <SectionHeading
           title="Documents & Visa"
           act={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={UI_ROW.actions}>
               {can.sendGroupCommunications && (
-                <Button variant="secondary" onClick={openReminder}>
+                <Button
+                  variant={
+                    bookingsNeedingReminder.length > 0
+                      ? "secondary"
+                      : "outline_without_border"
+                  }
+                  onClick={openReminder}
+                >
                   <MegaphoneIcon /> Send Document Reminder
                 </Button>
               )}
@@ -462,7 +479,10 @@ const DocumentsVisaTab = ({
                 </>
               )}
               {can.exportReports && (
-                <Button variant="ghost" onClick={exportVisaBatch}>
+                <Button
+                  variant="outline_without_border"
+                  onClick={exportVisaBatch}
+                >
                   <Download /> Export Visa Batch
                 </Button>
               )}
@@ -471,11 +491,11 @@ const DocumentsVisaTab = ({
         />
 
         <div className="grid gap-4 sm:grid-cols-3 mt-2">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>
               Documents complete
             </span>
-            <span className="text-sm tabular-nums text-foreground">
+            <span className={UI_TEXT.figure}>
               {documentsComplete} / {manifest.length} pilgrims
             </span>
             <ProgressBar
@@ -484,11 +504,14 @@ const DocumentsVisaTab = ({
                   ? 0
                   : Math.round((documentsComplete / manifest.length) * 100)
               }
+              tone={progressTone(
+                manifest.length === 0 ? 0 : (documentsComplete / manifest.length) * 100,
+              )}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">Visas issued</span>
-            <span className="text-sm tabular-nums text-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>Visas issued</span>
+            <span className={UI_TEXT.figure}>
               {visasApproved} / {manifest.length}
             </span>
             <ProgressBar
@@ -497,13 +520,16 @@ const DocumentsVisaTab = ({
                   ? 0
                   : Math.round((visasApproved / manifest.length) * 100)
               }
+              tone={progressTone(
+                manifest.length === 0 ? 0 : (visasApproved / manifest.length) * 100,
+              )}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>
               Snapshot requirements
             </span>
-            <span className="text-sm tabular-nums text-foreground">
+            <span className={UI_TEXT.figure}>
               {manifest.length === 0
                 ? "No pilgrims yet"
                 : mixedRequirements
@@ -512,14 +538,14 @@ const DocumentsVisaTab = ({
                       documentsPerPilgrim === 1 ? "" : "s"
                     } per pilgrim`}
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className={UI_TEXT.caption}>
               Frozen from {snapshot.packageName || "the package template"}
             </span>
           </div>
         </div>
 
         {!recordIds && (
-          <div className="max-w-full py-1 px-1 overflow-x-auto no-scrollbar">
+          <div className="max-w-full">
             <Tabs
               value={subtab}
               className=""
@@ -527,7 +553,8 @@ const DocumentsVisaTab = ({
             >
               <TabsList
                 aria-label="Filter document and visa requirements"
-                className="h-auto shadow-sm! w-max flex-nowrap justify-start"
+                // Bare pills: the card is already the frame.
+                className="bg-transparent! dark:bg-transparent! border-none! shadow-none! p-0!"
               >
                 {SUBTABS.map((entry) => (
                   <TabsTrigger key={entry} value={entry}>
@@ -549,7 +576,7 @@ const DocumentsVisaTab = ({
           <div className="overflow-x-auto no-scrollbar">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-none!">
+                <TableRow className={UI_TABLE.headerRow}>
                   {[
                     "Pilgrim",
                     "Passport",
@@ -558,45 +585,56 @@ const DocumentsVisaTab = ({
                     "Submitted",
                     "Visa ID",
                     "Issue",
-                    "",
+                    "Actions",
                   ].map((label) => (
                     <TableHead
                       key={label}
-                      className="h-10 px-3 text-xs font-medium text-muted-foreground"
+                      className={cn(
+                        UI_TABLE.head,
+                        label === "Actions" && "text-right",
+                      )}
                     >
                       {label}
                     </TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-border/20">
+              <TableBody className={UI_TABLE.body}>
                 {rows.map((row) => (
                   <TableRow
                     key={row.id}
                     onClick={() => setOpenPilgrimId(row.id)}
                     className="hover:bg-muted/50"
                   >
-                    <TableCell className="px-3 py-2.5 text-sm text-foreground">
+                    <TableCell className={`${UI_TEXT.body} px-3 py-2.5`}>
                       {row.fullName}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs tabular-nums text-muted-foreground">
+                    <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2.5`}>
                       {row.passportNumber ?? "Restricted"}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
-                      <div className="flex flex-col gap-1 min-w-24">
-                        <span className="text-xs tabular-nums text-foreground">
+                    <TableCell className={UI_TABLE.cellCompact}>
+                      <div className={`${UI_STACK.xs} min-w-24`}>
+                        <span className={UI_TEXT.number}>
                           {row.documentsCompleted} / {row.documentsRequired}
                         </span>
-                        <ProgressBar percent={row.documentCompletionPercent} />
+                        <ProgressBar
+                          percent={row.documentCompletionPercent}
+                          tone={
+                            row.visaStatus === "REJECTED" ||
+                            row.visaStatus === "REWORK_REQUIRED"
+                              ? "danger"
+                              : progressTone(row.documentCompletionPercent)
+                          }
+                        />
                       </div>
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
+                    <TableCell className={UI_TABLE.cellCompact}>
                       <VisaStatusBadge value={row.visaStatus} />
                     </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">
+                    <TableCell className={`${UI_TEXT.meta} px-3 py-2.5`}>
                       {formatDate(row.visaSubmittedAt)}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs tabular-nums text-muted-foreground">
+                    <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2.5`}>
                       {row.visaId ?? "—"}
                     </TableCell>
                     <TableCell
@@ -607,16 +645,11 @@ const DocumentsVisaTab = ({
                     >
                       {row.visaIssueNote ?? "—"}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          title="Open document checklist"
-                          onClick={() => setOpenPilgrimId(row.id)}
-                        >
-                          <BadgeCheck />
-                        </Button>
+                    <TableCell
+                      className={UI_TABLE.cellCompact}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-end gap-1">
                         {row.visaFilePath && (
                           <Button
                             variant="ghost"
@@ -635,7 +668,7 @@ const DocumentsVisaTab = ({
                                 .visaAiIssues!.map((i) => i.message)
                                 .join(" · ")}
                             >
-                              <AlertTriangle className="size-3" />{" "}
+                              <AlertTriangle className={UI_ICON.xs} />{" "}
                               {row.visaAiIssues!.length}
                             </Badge>
                           )}
@@ -667,6 +700,15 @@ const DocumentsVisaTab = ({
                               <XCircle />
                             </Button>
                           )}
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          title="Open document checklist"
+                          aria-label={`Open document checklist for ${row.fullName}`}
+                          onClick={() => setOpenPilgrimId(row.id)}
+                        >
+                          <ChevronRight />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>

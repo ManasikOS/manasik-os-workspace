@@ -14,6 +14,7 @@ import { FlightStatusBadge } from "../../components/status-badges";
 import type { DepartureGroupFlight } from "../../types";
 import { formatDate, formatTime } from "../../utils";
 import { TONE_CLASS } from "@/lib/ui/tone";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 interface FlightItineraryDialogProps {
   flight: DepartureGroupFlight | null;
@@ -99,7 +100,7 @@ const FlightItineraryDialog = ({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-xl! max-h-[85vh] overflow-y-auto custom-scroll">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className={UI_ROW.default}>
             <DirectionIcon className="size-4 text-primary" />
             {flight?.direction === "OUTBOUND" ? "Outbound" : "Return"} Itinerary
           </DialogTitle>
@@ -111,23 +112,23 @@ const FlightItineraryDialog = ({
 
         <div className="flex flex-wrap items-center gap-4 rounded-sm bg-muted/40 px-3 py-2.5">
           <div className="flex flex-col">
-            <span className="text-[11px] text-muted-foreground">
+            <span className={UI_TEXT.caption}>
               Total duration
             </span>
-            <span className="text-sm font-semibold tabular-nums text-foreground">
+            <span className={`${UI_TEXT.emphasis} tabular-nums`}>
               {formatDuration(totalMinutes)}
             </span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[11px] text-muted-foreground">Stops</span>
-            <span className="text-sm font-semibold text-foreground">
+            <span className={UI_TEXT.caption}>Stops</span>
+            <span className={UI_TEXT.emphasis}>
               {stops === 0
                 ? "Direct"
                 : `${stops} stop${stops === 1 ? "" : "s"}`}
             </span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[11px] text-muted-foreground">Status</span>
+            <span className={UI_TEXT.caption}>Status</span>
             {flight && <FlightStatusBadge value={flight.status} />}
           </div>
         </div>
@@ -149,7 +150,7 @@ const FlightItineraryDialog = ({
                 <div className="flex gap-3">
                   <div className="flex flex-col items-center pt-1">
                     <div className="size-7 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <Plane className="size-3.5" />
+                      <Plane className={UI_ICON.sm} />
                     </div>
                     {!isLast && (
                       <div className="w-px flex-1 bg-border/60 my-1 min-h-8" />
@@ -157,14 +158,14 @@ const FlightItineraryDialog = ({
                   </div>
                   <div className="flex-1 pb-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-foreground tabular-nums">
+                      <span className={`${UI_TEXT.bodyStrong} tabular-nums`}>
                         {segment.originCode} → {segment.destinationCode}
                       </span>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className={UI_TEXT.caption}>
                         {formatDuration(segmentMinutes)}
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className={UI_TEXT.meta}>
                       {segment.airline} {segment.flightNumber}
                     </p>
                     <div className="flex items-center gap-3 mt-1 text-[11px] text-foreground tabular-nums">

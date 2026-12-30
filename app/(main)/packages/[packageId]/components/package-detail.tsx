@@ -273,7 +273,7 @@ const PackageDetail = ({
           value={tab}
           onValueChange={(next) => goToTab(next as PackageDetailTabId)}
         >
-          <TabsList className="flex-wrap h-auto">
+          <TabsList>
             {TABS.map((entry) => (
               <TabsTrigger key={entry.id} value={entry.id}>
                 {entry.label}

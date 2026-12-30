@@ -20,6 +20,7 @@ import {
   useDeviationSubmit,
 } from "./common";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
+import { UI_DIALOG, UI_TEXT } from "@/design-tokens";
 
 interface RoommateRequestDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -77,7 +78,7 @@ const RoommateRequestDialog = ({
   const body = (
     <>
       <div className={deviationFieldsCls}>
-        <p className="text-xs text-muted-foreground">
+        <p className={UI_TEXT.meta}>
           Select travellers this person wants to room with:
         </p>
 
@@ -125,7 +126,7 @@ const RoommateRequestDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Roommate Request</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

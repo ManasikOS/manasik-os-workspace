@@ -30,6 +30,7 @@ import { useState, useTransition } from "react";
 import { generateRoomsAction } from "../../actions";
 import type { DepartureGroupAccommodation, RoomType } from "../../types";
 import { ROOM_TYPE_LABELS } from "../../utils";
+import { UI_DIALOG, UI_FEEDBACK, UI_GRID, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface GenerateRoomsDialogProps {
   accommodation: DepartureGroupAccommodation | null;
@@ -118,7 +119,7 @@ const GenerateRoomsDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Generate Rooms</DialogTitle>
           <DialogDescription>
@@ -127,10 +128,10 @@ const GenerateRoomsDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+        <div className={UI_STACK.card}>
+          <div className={UI_GRID.form}>
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Room type
               </span>
               <DropdownMenu>
@@ -173,7 +174,7 @@ const GenerateRoomsDialog = ({
             </InputGroup>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>Rooms to create</InputGroupText>
@@ -201,15 +202,15 @@ const GenerateRoomsDialog = ({
             </InputGroup>
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className={UI_TEXT.caption}>
             Room numbers count up from the starting number (
             {startingRoomNumber.trim() || "e.g. 101 → 102"}). Leave it blank to
             create unnumbered rooms you can label later.
           </p>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}

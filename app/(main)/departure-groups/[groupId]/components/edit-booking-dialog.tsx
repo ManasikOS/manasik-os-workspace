@@ -23,6 +23,7 @@ import React, { useState, useTransition } from "react";
 
 import { updateBookingContactAction } from "../../actions";
 import type { DepartureGroupBooking } from "../../types";
+import { UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface EditBookingDialogProps {
   booking: DepartureGroupBooking | null;
@@ -112,12 +113,12 @@ const EditBookingDialog = ({
         </DialogHeader>
 
         {alreadyCancelled ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             This booking has been cancelled and can no longer be edited.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
+          <div className={UI_STACK.card}>
+            <div className={UI_STACK.field}>
               <InputGroup>
                 <InputGroupAddon align={"block-start"}>
                   <InputGroupText>Primary contact name</InputGroupText>
@@ -134,7 +135,7 @@ const EditBookingDialog = ({
               </InputGroup>
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className={UI_STACK.field}>
               <InputGroup>
                 <InputGroupAddon align={"block-start"}>
                   <InputGroupText>Primary contact phone</InputGroupText>
@@ -150,15 +151,15 @@ const EditBookingDialog = ({
               </InputGroup>
             </div>
 
-            <p className="text-[11px] text-muted-foreground">
+            <p className={UI_TEXT.caption}>
               Occupancy tier, pricing and travellers are changed from
               Customise Traveller, Record Payment and Move to Another Group —
               this only fixes the contact details on file for this booking.
             </p>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}

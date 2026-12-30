@@ -17,6 +17,7 @@ import {
 import type { DepartureGroupManifestRow } from "../../types";
 import { TONE_BADGE_BORDER, TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 interface PilgrimTicketCellProps {
   departureGroupId: string;
@@ -146,10 +147,10 @@ const PilgrimTicketCell = ({
   };
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className={UI_ROW.icon}>
       {hasTicket && (
         <Button variant="ghost" size="xs" title="View ticket" onClick={view}>
-          <Eye className="size-3.5" />
+          <Eye className={UI_ICON.sm} />
         </Button>
       )}
       {canManage && (
@@ -175,7 +176,7 @@ const PilgrimTicketCell = ({
             {isPending && !isReviewing ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Upload className="size-3.5" />
+              <Upload className={UI_ICON.sm} />
             )}
           </Button>
         </>
@@ -208,7 +209,7 @@ const PilgrimTicketCell = ({
           className={cn(TONE_CLASS.warning, "text-[10px]")}
           title={criticalOrWarning.map((i) => i.message).join(" · ")}
         >
-          <AlertTriangle className="size-3" /> {criticalOrWarning.length}
+          <AlertTriangle className={UI_ICON.xs} /> {criticalOrWarning.length}
         </Badge>
       )}
       {row.ticketAiStatus === "COMPLETE" && criticalOrWarning.length === 0 && (
@@ -218,7 +219,7 @@ const PilgrimTicketCell = ({
       )}
       {row.ticketAiStatus === "FAILED" && (
         <span
-          className="text-[10px] text-muted-foreground"
+          className={UI_TEXT.micro}
           title={row.ticketAiError ?? undefined}
         >
           Review failed

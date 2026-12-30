@@ -207,7 +207,7 @@ const OperationsControlCenter = () => {
             setPendingFilter(null);
           }}
         >
-          <TabsList className="flex-wrap h-auto">
+          <TabsList>
             {visibleTabs.map((entry) => (
               <TabsTrigger key={entry.id} value={entry.id}>
                 {entry.label}

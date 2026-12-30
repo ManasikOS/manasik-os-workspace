@@ -67,29 +67,44 @@ import {
   buildDeparturePilgrimColumns,
   DepartureCustomisationCountBadge,
 } from "./pilgrims-bookings-columns";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { type ReminderKind } from "../send-reminder-dialog";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
-const BookingDetailDialog = dynamic(
-  () => import("../booking-detail/booking-detail-dialog"),
-);
-const CancelBookingDialog = dynamic(() => import("../cancel-booking-dialog"));
-const CustomiseTravellerDialog = dynamic(
-  () => import("../customisation/dialogs/customise-traveller-dialog"),
-);
-const EraseTravellerDataDialog = dynamic(
-  () => import("../erase-traveller-data-dialog"),
-);
-const EditBookingDialog = dynamic(() => import("../edit-booking-dialog"));
-const ImportPilgrimsDialog = dynamic(() => import("../import-pilgrims-dialog"));
-const InvoicePreviewDialog = dynamic(() => import("../invoice-preview-dialog"));
-const MoveBookingDialog = dynamic(() => import("../move-booking-dialog"));
-const PilgrimCustomisationDrawer = dynamic(
-  () => import("../pilgrim-customisation-drawer"),
-);
-const RecordPaymentDialog = dynamic(() => import("../record-payment-dialog"));
-const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
+const loadBookingDetailDialog = () =>
+  import("../booking-detail/booking-detail-dialog");
+const BookingDetailDialog = lazyDialog(loadBookingDetailDialog);
+const loadCancelBookingDialog = () =>
+  import("../cancel-booking-dialog");
+const CancelBookingDialog = lazyDialog(loadCancelBookingDialog);
+const loadCustomiseTravellerDialog = () =>
+  import("../customisation/dialogs/customise-traveller-dialog");
+const CustomiseTravellerDialog = lazyDialog(loadCustomiseTravellerDialog);
+const loadEraseTravellerDataDialog = () =>
+  import("../erase-traveller-data-dialog");
+const EraseTravellerDataDialog = lazyDialog(loadEraseTravellerDataDialog);
+const loadEditBookingDialog = () =>
+  import("../edit-booking-dialog");
+const EditBookingDialog = lazyDialog(loadEditBookingDialog);
+const loadImportPilgrimsDialog = () =>
+  import("../import-pilgrims-dialog");
+const ImportPilgrimsDialog = lazyDialog(loadImportPilgrimsDialog);
+const loadInvoicePreviewDialog = () =>
+  import("../invoice-preview-dialog");
+const InvoicePreviewDialog = lazyDialog(loadInvoicePreviewDialog);
+const loadMoveBookingDialog = () =>
+  import("../move-booking-dialog");
+const MoveBookingDialog = lazyDialog(loadMoveBookingDialog);
+const loadPilgrimCustomisationDrawer = () =>
+  import("../pilgrim-customisation-drawer");
+const PilgrimCustomisationDrawer = lazyDialog(loadPilgrimCustomisationDrawer);
+const loadRecordPaymentDialog = () =>
+  import("../record-payment-dialog");
+const RecordPaymentDialog = lazyDialog(loadRecordPaymentDialog);
+const loadSendReminderDialog = () =>
+  import("../send-reminder-dialog");
+const SendReminderDialog = lazyDialog(loadSendReminderDialog);
 
 interface PilgrimsBookingsTabProps {
   deviationIds?: string[];
@@ -169,14 +184,24 @@ const PilgrimsBookingsTab = ({
   const travellersOf = (id: string | null) =>
     id ? (travellersByBooking.get(id) ?? []) : [];
 
-  const affectedDeviations = useMemo(() => deviationIds ? new Set(deviationIds) : null, [deviationIds]);
+  const affectedDeviations = useMemo(
+    () => (deviationIds ? new Set(deviationIds) : null),
+    [deviationIds],
+  );
   const visibleTravellers = useMemo(
-    () => affectedDeviations
-      ? manifest.filter((pilgrim) => pilgrim.deviations.some((deviation) => affectedDeviations.has(deviation.id)))
-      : manifest,
+    () =>
+      affectedDeviations
+        ? manifest.filter((pilgrim) =>
+            pilgrim.deviations.some((deviation) =>
+              affectedDeviations.has(deviation.id),
+            ),
+          )
+        : manifest,
     [affectedDeviations, manifest],
   );
-  const selectedTraveller = manifest.find((pilgrim) => pilgrim.id === reviewCustomisationsId);
+  const selectedTraveller = manifest.find(
+    (pilgrim) => pilgrim.id === reviewCustomisationsId,
+  );
 
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -196,8 +221,12 @@ const PilgrimsBookingsTab = ({
   }, [visibleTravellers, search]);
   const bookingRows = useMemo(() => {
     const needle = bookingSearch.trim().toLowerCase();
-    const bookingIds = affectedDeviations && new Set(visibleTravellers.map((pilgrim) => pilgrim.bookingId));
-    const visible = bookingIds ? bookings.filter((booking) => bookingIds.has(booking.id)) : bookings;
+    const bookingIds =
+      affectedDeviations &&
+      new Set(visibleTravellers.map((pilgrim) => pilgrim.bookingId));
+    const visible = bookingIds
+      ? bookings.filter((booking) => bookingIds.has(booking.id))
+      : bookings;
     return needle
       ? visible.filter((booking) =>
           [
@@ -448,11 +477,15 @@ const PilgrimsBookingsTab = ({
     renderActions: pilgrimActions,
     renderCustomisations: (pilgrim) => {
       const affected = affectedDeviations
-        ? pilgrim.deviations.filter((deviation) => affectedDeviations.has(deviation.id))
+        ? pilgrim.deviations.filter((deviation) =>
+            affectedDeviations.has(deviation.id),
+          )
         : null;
-      const label = affected
-        ? affected.map((deviation) => deviation.summary).join(" · ")
-        : <DepartureCustomisationCountBadge pilgrim={pilgrim} />;
+      const label = affected ? (
+        affected.map((deviation) => deviation.summary).join(" · ")
+      ) : (
+        <DepartureCustomisationCountBadge pilgrim={pilgrim} />
+      );
       return can.manageTravellerCustomisations || can.approveDiscounts ? (
         <button
           type="button"
@@ -465,7 +498,9 @@ const PilgrimsBookingsTab = ({
         >
           {label}
         </button>
-      ) : label;
+      ) : (
+        label
+      );
     },
   });
   const bookingColumns = buildDepartureBookingColumns({
@@ -474,11 +509,11 @@ const PilgrimsBookingsTab = ({
   });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <DataTable
         heading={
           <SectionHeading
-            title="Pilgrims & Bookings"
+            title="Pilgrims"
             act={
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 {can.exportReports && (
@@ -523,8 +558,7 @@ const PilgrimsBookingsTab = ({
               <strong className="text-foreground">
                 {
                   manifest.filter(
-                    (pilgrim) =>
-                      pilgrim.roomAssignmentStatus !== "UNASSIGNED",
+                    (pilgrim) => pilgrim.roomAssignmentStatus !== "UNASSIGNED",
                   ).length
                 }
               </strong>{" "}
@@ -585,7 +619,7 @@ const PilgrimsBookingsTab = ({
                     Promote from waitlist ({waitlisted.length})
                   </Button>
                 )}
-                <span className="text-xs text-muted-foreground">
+                <span className={UI_TEXT.meta}>
                   {bookings.length} booking{bookings.length === 1 ? "" : "s"}
                 </span>
               </div>
@@ -628,12 +662,18 @@ const PilgrimsBookingsTab = ({
       {(can.manageTravellerCustomisations || can.approveDiscounts) && (
         <MountWhenOpened open={reviewCustomisationsId !== null}>
           <PilgrimCustomisationDrawer
-            row={selectedTraveller ? {
-              ...selectedTraveller,
-              deviations: affectedDeviations
-                ? selectedTraveller.deviations.filter((deviation) => affectedDeviations.has(deviation.id))
-                : selectedTraveller.deviations,
-            } : null}
+            row={
+              selectedTraveller
+                ? {
+                    ...selectedTraveller,
+                    deviations: affectedDeviations
+                      ? selectedTraveller.deviations.filter((deviation) =>
+                          affectedDeviations.has(deviation.id),
+                        )
+                      : selectedTraveller.deviations,
+                  }
+                : null
+            }
             departureGroupId={group.id}
             open={reviewCustomisationsId !== null}
             onClose={() => setReviewCustomisationsId(null)}

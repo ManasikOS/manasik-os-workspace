@@ -7,6 +7,7 @@ import type { DepartureGroupListKpis } from "../../types";
 import { AlertTriangle, PlaneTakeoff, User, Users } from "lucide-react";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ICON } from "@/design-tokens";
 
 interface DepartureGroupsKPIProps {
   kpis: DepartureGroupListKpis;
@@ -20,7 +21,7 @@ const DepartureGroupsKPI = ({ kpis, groupCount }: DepartureGroupsKPIProps) => {
       title: "Upcoming departures",
       value: String(kpis.upcomingDepartures),
       desc: `of ${groupCount} groups in view`,
-      icon: <PlaneTakeoff className="size-4 text-muted-foreground" />,
+      icon: <PlaneTakeoff className={UI_ICON.mdMuted} />,
     },
     {
       title: "At-risk groups",
@@ -35,13 +36,13 @@ const DepartureGroupsKPI = ({ kpis, groupCount }: DepartureGroupsKPIProps) => {
       title: "Seats available",
       value: String(kpis.seatsAvailable),
       desc: "Across groups open for sale",
-      icon: <User className="size-4 text-muted-foreground" />,
+      icon: <User className={UI_ICON.mdMuted} />,
     },
     {
       title: "Groups preparing",
       value: String(kpis.groupsPreparing),
       desc: "Operational status: Preparing",
-      icon: <Users className="size-4 text-muted-foreground" />,
+      icon: <Users className={UI_ICON.mdMuted} />,
     },
     // {
     //   title: "Departing in 14 days",

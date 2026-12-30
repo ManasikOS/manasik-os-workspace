@@ -1,23 +1,47 @@
 "use client";
 
 import SectionHeading from "@/components/shared/section-heading";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@/components/animate-ui/components/animate/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { Bot, UserRound } from "lucide-react";
+import {
+  Armchair,
+  BedDouble,
+  Bot,
+  Bus,
+  CalendarCheck,
+  CheckSquare,
+  FileText,
+  History,
+  Plane,
+  UserRound,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 import { loadMoreGroupActivityAction } from "../../../actions";
 import { EmptyState } from "../../../components/status-badges";
-import type { GroupActivityLog } from "../../../types";
-import { relativeTimestamp } from "../../../utils";
+import type {
+  ActivityEntityType,
+  GroupActivityLog,
+} from "../../../types";
+import { formatLedgerAmount, relativeTimestamp } from "../../../utils";
 import { TONE_CLASS } from "@/lib/ui/tone";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
-import { ActorChip } from "@/components/ui/copilot-mark";
 interface ActivityTabProps {
   departureGroupId: string;
   activity: GroupActivityLog[];
+  /** The group's currency, for the amounts an entry carries. */
+  currency: string;
 }
 
 /**
@@ -31,43 +55,84 @@ const INITIAL_PAGE_SIZE = 200;
 const FILTERS = ["All activity", "High impact", "System"] as const;
 type Filter = (typeof FILTERS)[number];
 
-/** Formats a before/after JSON delta into a readable "x → y" line. */
-function describeChange(entry: GroupActivityLog): string | null {
-  if (!entry.beforeValue && !entry.afterValue) return null;
+const ENTITY_ICONS: Partial<Record<ActivityEntityType, LucideIcon>> = {
+  GROUP: Users,
+  FLIGHT: Plane,
+  ACCOMMODATION: BedDouble,
+  ROOM: Armchair,
+  TRANSPORT: Bus,
+  BOOKING: CalendarCheck,
+  PILGRIM: UserRound,
+  PAYMENT: Wallet,
+  CHARGE: Wallet,
+  TASK: CheckSquare,
+  READINESS_ITEM: CheckSquare,
+  DOCUMENT: FileText,
+  VISA: FileText,
+};
 
+/**
+ * What is worth a flag in this feed: something was undone, refused or ran out.
+ * The stored high-impact mark covers every new booking and payment too, which
+ * flags almost every row and so picks out nothing.
+ */
+const EXCEPTIONAL_ACTION =
+  /CANCELLED|REFUND|REVERSED|REJECTED|OVERDUE|EXPIRED|ERASED|VOIDED/;
+const isExceptional = (entry: GroupActivityLog) =>
+  EXCEPTIONAL_ACTION.test(entry.actionType);
+
+/** Shown as the row's code, so not repeated among its details. */
+const CODE_KEYS = ["booking_reference", "pnr"];
+const MONEY_KEY = /amount|paid|price|balance|cost|value|fare/;
+
+function codeOf(entry: GroupActivityLog): string | null {
+  for (const key of CODE_KEYS) {
+    const value = entry.afterValue?.[key] ?? entry.beforeValue?.[key];
+    if (typeof value === "string" && value) return value;
+  }
+  return null;
+}
+
+/** The before/after delta as "label: x → y" lines, for the expandable detail. */
+function describeChanges(entry: GroupActivityLog, currency: string): string[] {
   const keys = new Set([
     ...Object.keys(entry.beforeValue ?? {}),
     ...Object.keys(entry.afterValue ?? {}),
   ]);
+  const show = (key: string, value: unknown) => {
+    if (value === null || value === "") return "—";
+    if (typeof value === "number" && MONEY_KEY.test(key)) {
+      return formatLedgerAmount(value, currency);
+    }
+    if (Array.isArray(value)) return value.join(", ");
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  };
 
-  const parts: string[] = [];
+  const lines: string[] = [];
   for (const key of keys) {
+    if (CODE_KEYS.includes(key)) continue;
     const before = entry.beforeValue?.[key];
     const after = entry.afterValue?.[key];
     if (before === undefined && after === undefined) continue;
     const label = key.replace(/_/g, " ");
-    if (before === undefined) {
-      parts.push(`${label}: ${format(after)}`);
-    } else if (after === undefined) {
-      parts.push(`${label}: was ${format(before)}`);
+    if (before === undefined) lines.push(`${label}: ${show(key, after)}`);
+    else if (after === undefined) {
+      lines.push(`${label}: was ${show(key, before)}`);
     } else {
-      parts.push(`${label}: ${format(before)} → ${format(after)}`);
+      lines.push(`${label}: ${show(key, before)} → ${show(key, after)}`);
     }
   }
-
-  return parts.length > 0 ? parts.join(" · ") : null;
+  return lines;
 }
 
-function format(value: unknown): string {
-  if (value === null) return "—";
-  if (Array.isArray(value)) return value.join(", ");
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
+/** "amina@agency.lk" reads as "amina"; the full address stays on hover. */
+const shortActor = (name: string) => name.split("@")[0];
 
 const ActivityTab = ({
   departureGroupId,
   activity: initialActivity,
+  currency,
 }: ActivityTabProps) => {
   const [filter, setFilter] = useState<Filter>("All activity");
   const [activity, setActivity] = useState(initialActivity);
@@ -79,7 +144,7 @@ const ActivityTab = ({
 
   const rows = useMemo(() => {
     if (filter === "High impact") {
-      return activity.filter((entry) => entry.isHighImpact);
+      return activity.filter(isExceptional);
     }
     if (filter === "System") {
       return activity.filter((entry) => entry.isSystem);
@@ -109,92 +174,104 @@ const ActivityTab = ({
 
   return (
     <Card className="gap-4">
-      <SectionHeading
-        title="Activity"
-        act={
-          <div
-            role="group"
+      <SectionHeading title="Activity" />
+
+      {/* A row of its own: the tab list measures its parent to decide what
+          fits, and inside the heading's shrink-to-fit slot that never settles. */}
+      <div className="max-w-full">
+        <Tabs
+          value={filter}
+          onValueChange={(next) => setFilter(next as Filter)}
+        >
+          <TabsList
             aria-label="Filter group activity"
-            className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-lg border border-border/40 bg-card/60 p-1 no-scrollbar"
+            // Bare pills: the card is already the frame.
+            className="bg-transparent! dark:bg-transparent! border-none! shadow-none! p-0!"
           >
             {FILTERS.map((entry) => (
-              <Button
-                key={entry}
-                variant={filter === entry ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => setFilter(entry)}
-                className={cn(filter !== entry && "text-muted-foreground")}
-              >
+              <TabsTrigger key={entry} value={entry}>
                 {entry}
-              </Button>
+              </TabsTrigger>
             ))}
-          </div>
-        }
-      />
+          </TabsList>
+        </Tabs>
+      </div>
 
       {rows.length === 0 ? (
         <EmptyState title="No activity recorded for this filter" />
       ) : (
         <div className="flex flex-col">
           {rows.map((entry, index) => {
-            const change = describeChange(entry);
+            const Icon = entry.isSystem
+              ? Bot
+              : (ENTITY_ICONS[entry.entityType] ?? History);
+            const code = codeOf(entry);
+            const changes = describeChanges(entry, currency);
+            const paid = entry.afterValue?.amount_paid;
             return (
               <div key={entry.id} className="flex gap-3">
                 {/* Timeline rail */}
                 <div className="flex flex-col items-center">
-                  <div
-                    className={cn(
-                      "size-7 rounded-full flex items-center justify-center shrink-0",
-                      entry.isSystem
-                        ? "bg-muted text-muted-foreground"
-                        : "bg-primary/10 text-primary",
-                    )}
-                  >
-                    {entry.isSystem ? (
-                      <Bot className="size-3.5" />
-                    ) : (
-                      <UserRound className="size-3.5" />
-                    )}
+                  <div className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
+                    <Icon className={UI_ICON.md} aria-hidden="true" />
                   </div>
                   {index < rows.length - 1 && (
-                    <div className="w-px flex-1 bg-border/50 my-1" />
+                    <div className="my-1 w-px flex-1 bg-border" />
                   )}
                 </div>
 
-                <div className="flex-1 pb-5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] text-muted-foreground">
+                <div className="min-w-0 flex-1 pb-5">
+                  <div className={`${UI_TEXT.caption} flex flex-wrap items-center gap-x-2 gap-y-1`}>
+                    <span className="font-medium" title={entry.actorName}>
+                      {entry.isSystem ? "System" : shortActor(entry.actorName)}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">
                       {relativeTimestamp(entry.createdAt)}
                     </span>
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] text-muted-foreground"
-                    >
+                    <span aria-hidden="true">·</span>
+                    <span className="uppercase tracking-wide">
                       {entry.entityType.replace(/_/g, " ")}
-                    </Badge>
-                    {entry.isSystem && (
-                      <Badge className="bg-muted/60 text-muted-foreground border-none text-[10px] rounded-sm">
-                        System
-                      </Badge>
-                    )}
-                    {entry.isHighImpact && (
+                    </span>
+                    {isExceptional(entry) && (
                       <Badge
                         className={cn(
                           TONE_CLASS.warning,
-                          "border-none text-[10px] rounded-sm",
+                          "rounded-sm border-none text-[10px]",
                         )}
                       >
                         High impact
                       </Badge>
                     )}
+                    {code && (
+                      <span className="ml-auto font-mono tabular-nums">
+                        {code}
+                      </span>
+                    )}
                   </div>
-                  <p className="text-sm text-foreground mt-1">
-                    <ActorChip name={entry.actorName} inline /> {entry.message}
+                  <p className={`${UI_TEXT.body} mt-1`}>
+                    {entry.message}
+                    {/* A payment's own message already states its amount. */}
+                    {entry.actionType === "BOOKING_CREATED" &&
+                      typeof paid === "number" &&
+                      paid > 0 && (
+                        <span className="tabular-nums text-muted-foreground">
+                          {" "}
+                          {formatLedgerAmount(paid, currency)} paid.
+                        </span>
+                      )}
                   </p>
-                  {change && (
-                    <p className="text-[11px] text-muted-foreground mt-1 tabular-nums">
-                      {change}
-                    </p>
+                  {changes.length > 0 && (
+                    <details className={`${UI_TEXT.caption} mt-1`}>
+                      <summary className="w-fit cursor-pointer select-none hover:text-foreground">
+                        Details
+                      </summary>
+                      <ul className="mt-1 tabular-nums">
+                        {changes.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </details>
                   )}
                 </div>
               </div>
@@ -204,7 +281,7 @@ const ActivityTab = ({
       )}
 
       {hasMore && (
-        <div className="flex flex-col items-center gap-2 pt-1">
+        <div className={`${UI_STACK.sm} items-center pt-1`}>
           <Button
             variant="outline"
             size="sm"
@@ -214,7 +291,7 @@ const ActivityTab = ({
             {isLoadingMore ? "Loading…" : "Load more"}
           </Button>
           {loadMoreError && (
-            <p className="text-[11px] text-destructive">{loadMoreError}</p>
+            <p className={UI_TEXT.errorCaption}>{loadMoreError}</p>
           )}
         </div>
       )}

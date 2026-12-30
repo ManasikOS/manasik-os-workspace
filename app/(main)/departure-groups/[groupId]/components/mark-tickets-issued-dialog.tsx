@@ -29,6 +29,7 @@ import type {
 } from "../../types";
 import { TONE_CLASS } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface MarkTicketsIssuedDialogProps {
   flights: DepartureGroupFlight[];
@@ -129,7 +130,7 @@ const MarkTicketsIssuedDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Mark Tickets Issued</DialogTitle>
           <DialogDescription>
@@ -138,13 +139,13 @@ const MarkTicketsIssuedDialog = ({
         </DialogHeader>
 
         {eligible.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             No flight currently has seats held to ticket.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+          <div className={UI_STACK.card}>
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Flight
               </span>
               <DropdownMenu>
@@ -182,7 +183,7 @@ const MarkTicketsIssuedDialog = ({
             )}
 
             {selected?.direction === "RETURN" && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className={UI_TEXT.caption}>
                 Per-pilgrim ticketing status tracks the outbound journey only —
                 this updates the return flight&apos;s own counters.
               </p>
@@ -197,7 +198,7 @@ const MarkTicketsIssuedDialog = ({
                     TONE_CLASS.warning,
                   )}
                 >
-                  <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                  <TriangleAlert className={UI_ICON.lead} />
                   <span>
                     {withoutDocument.length} of {pendingForOutbound.length}{" "}
                     traveller{pendingForOutbound.length === 1 ? "" : "s"} about
@@ -211,8 +212,8 @@ const MarkTicketsIssuedDialog = ({
               )}
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}

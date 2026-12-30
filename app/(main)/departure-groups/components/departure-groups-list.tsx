@@ -17,7 +17,6 @@ import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import { Archive, Download, Import, MoreVertical, Plus } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import React, { useMemo, useState } from "react";
 
@@ -77,8 +76,12 @@ import DepartureGroupsKPI from "./departure-groups-kpi-cards/departure-groups-kp
  * actually opened them at least once — otherwise every visitor pays for their
  * JS on first paint whether or not they have permission to open them.
  */
-const ArchivedGroupsSheet = dynamic(() => import("./archived-groups-sheet"));
-const ImportGroupsDialog = dynamic(() => import("./import-groups-dialog"));
+const loadArchivedGroupsSheet = () =>
+  import("./archived-groups-sheet");
+const ArchivedGroupsSheet = lazyDialog(loadArchivedGroupsSheet);
+const loadImportGroupsDialog = () =>
+  import("./import-groups-dialog");
+const ImportGroupsDialog = lazyDialog(loadImportGroupsDialog);
 import {
   buildGroupColumns,
   GROUP_COLUMN_SORT_FIELDS,
@@ -89,6 +92,8 @@ import {
   CONTEXT_MENU_SLOTS,
 } from "./groups-table/group-action-menu-items";
 import SectionHeading from "@/components/shared/section-heading";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_TEXT } from "@/design-tokens";
 
 const ALL = ALL_FILTER;
 
@@ -402,7 +407,7 @@ const DepartureGroupsList = ({
                   >
                     <Archive /> View Archived Groups
                     {archivedGroups.length > 0 && (
-                      <span className="ml-auto text-[10px] tabular-nums px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+                      <span className={`${UI_TEXT.micro} ml-auto tabular-nums px-1.5 py-0.5 rounded-sm bg-muted`}>
                         {archivedGroups.length}
                       </span>
                     )}
@@ -445,7 +450,7 @@ const DepartureGroupsList = ({
             heading={
               <div className="flex justify-between items-end">
                 <SectionHeading title={savedView} />
-                <span className="hidden text-xs text-muted-foreground min-w-fit sm:inline">
+                <span className={`${UI_TEXT.meta} hidden min-w-fit sm:inline`}>
                   Sorted by {sortLabel(sort).toLowerCase()}
                 </span>
               </div>

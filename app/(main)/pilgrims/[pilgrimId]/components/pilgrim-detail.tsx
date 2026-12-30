@@ -327,7 +327,7 @@ const PilgrimDetailView = ({
           value={tab}
           onValueChange={(next) => goToTab(next as PilgrimTabId)}
         >
-          <TabsList className="flex-wrap h-auto">
+          <TabsList>
             {visibleTabs.map((id) => (
               <TabsTrigger key={id} value={id}>
                 {TAB_LABELS[id]}

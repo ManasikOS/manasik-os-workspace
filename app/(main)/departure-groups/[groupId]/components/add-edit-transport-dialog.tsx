@@ -41,6 +41,7 @@ import { SUPPLIER_STATUS_LABELS } from "../../utils";
 import { SUPPLIER_TYPES_BY_CONTEXT } from "./supplier-picker-types";
 import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { colomboDateTimeInput, colomboLocalDateTimeToIso } from "@/lib/date";
+import { UI_FEEDBACK, UI_GRID, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 type SupplierStatus = keyof typeof SUPPLIER_STATUS_LABELS;
 
@@ -249,8 +250,8 @@ const AddEditTransportSheet = ({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-4 p-5 overflow-y-auto custom-scroll">
-          <div className="grid grid-cols-2 gap-3">
+        <div className={`${UI_STACK.card} p-5 overflow-y-auto custom-scroll`}>
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>
@@ -264,7 +265,7 @@ const AddEditTransportSheet = ({
                 autoFocus
               />
             </InputGroup>
-            <div className="flex flex-col gap-1.5">
+            <div className={UI_STACK.field}>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
@@ -291,7 +292,7 @@ const AddEditTransportSheet = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>
@@ -318,8 +319,8 @@ const AddEditTransportSheet = ({
             </InputGroup>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
+          <div className={UI_GRID.form}>
+            <div className={UI_STACK.field}>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
@@ -347,11 +348,11 @@ const AddEditTransportSheet = ({
                       }}
                       className="text-muted-foreground"
                     >
-                      <Link2Off className="size-3.5" /> Clear supplier
+                      <Link2Off className={UI_ICON.sm} /> Clear supplier
                     </DropdownMenuItem>
                   )}
                   {supplierOptions.length === 0 ? (
-                    <div className="px-2 py-1.5 text-xs text-muted-foreground max-w-56">
+                    <div className={`${UI_TEXT.meta} px-2 py-1.5 max-w-56`}>
                       No transport companies or brokers in your Supplier
                       Directory yet.
                     </div>
@@ -364,7 +365,7 @@ const AddEditTransportSheet = ({
                           setSupplierId(s.id);
                         }}
                       >
-                        {supplierId === s.id && <Link2 className="size-3.5" />}
+                        {supplierId === s.id && <Link2 className={UI_ICON.sm} />}
                         {s.name}
                       </DropdownMenuItem>
                     ))
@@ -394,7 +395,7 @@ const AddEditTransportSheet = ({
           </div>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="flex flex-col gap-1.5">
+            <div className={UI_STACK.field}>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
@@ -448,8 +449,8 @@ const AddEditTransportSheet = ({
             </InputGroup>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
+          <div className={UI_GRID.form}>
+            <div className={UI_STACK.field}>
               <DateTimePicker
                 value={pickupAt}
                 onChange={(e) => setPickupAt(e)}
@@ -469,7 +470,7 @@ const AddEditTransportSheet = ({
             </InputGroup>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>Driver name</InputGroupText>
@@ -491,7 +492,7 @@ const AddEditTransportSheet = ({
             </InputGroup>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>Coordinator name</InputGroupText>
@@ -542,8 +543,8 @@ const AddEditTransportSheet = ({
           </InputGroup>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}

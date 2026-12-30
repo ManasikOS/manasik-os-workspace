@@ -8,15 +8,14 @@ import { Card } from "@/components/ui/card";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
-  AlertTriangle,
   ArrowRight,
   CalendarClock,
+  ChevronDown,
   CircleCheck,
   UserRound,
 } from "lucide-react";
 import React, { useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import type { QueueProposal } from "../../../queue-proposals";
 import QueueProposalCard, {
   type QueueProposalDecision,
@@ -29,6 +28,7 @@ import {
   SupplierStatusBadge,
 } from "../../../components/status-badges";
 import type {
+  DepartureGroupBlocker,
   DepartureGroupOverview,
   DepartureGroupManifestRow,
   DepartureGroupPackageSnapshot,
@@ -44,16 +44,19 @@ import {
   formatCurrency,
   formatDate,
   formatDateTime,
+  formatShortDate,
   percentTone,
   readinessTone,
   relativeTimestamp,
 } from "../../../utils";
-import { TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
+import { TONE_BAR, TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 
 import { ActorChip } from "@/components/ui/copilot-mark";
-const ProposalDecisionDialog = dynamic(
-  () => import("../proposal-decision-dialog"),
-);
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+const loadProposalDecisionDialog = () =>
+  import("../proposal-decision-dialog");
+const ProposalDecisionDialog = lazyDialog(loadProposalDecisionDialog);
 
 interface OverviewTabProps {
   queueProposals: Map<string, QueueProposal[]>;
@@ -86,7 +89,7 @@ function DepartureGroupOverviewMetric({
   return (
     <Card className="justify-between gap-0">
       <div>
-        <p className="text-xs font-medium text-muted-foreground">{title}</p>
+        <p className={UI_TEXT.labelMuted}>{title}</p>
         <p
           className={cn(
             "mt-2 tabular-nums  text-4xl font-semibold tracking-tight",
@@ -97,7 +100,7 @@ function DepartureGroupOverviewMetric({
         </p>
       </div>
       {caption && (
-        <div className="mt-3 text-xs text-muted-foreground">{caption}</div>
+        <div className={`${UI_TEXT.meta} mt-3`}>{caption}</div>
       )}
     </Card>
   );
@@ -155,7 +158,7 @@ function CategoryCircleProgress({
         />
       </svg>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-foreground group-hover/circ:text-primary transition-colors truncate">
+        <p className={`${UI_TEXT.label} group-hover/circ:text-primary transition-colors truncate`}>
           {label}
         </p>
         <p
@@ -168,6 +171,121 @@ function CategoryCircleProgress({
         </p>
       </div>
     </button>
+  );
+}
+
+/** Short team tag for an issue that doesn't name its own. */
+const TAB_DOMAIN: Partial<Record<DepartureGroupTabId, string>> = {
+  documents: "VISA",
+  payments: "FINANCE",
+};
+
+/** One queue issue: two lines, with the detail behind a disclosure. */
+function ActionQueueRow({
+  blocker,
+  href,
+  travellerNames,
+}: {
+  blocker: DepartureGroupBlocker;
+  href: string;
+  travellerNames: Map<string, string>;
+}) {
+  const danger =
+    blocker.urgency === "OVERDUE" ||
+    (blocker.severity === "CRITICAL" && blocker.urgency !== "EARLY_WARNING");
+  const { deadline } = blocker;
+  const domain = blocker.domain ?? TAB_DOMAIN[blocker.tab] ?? "OPERATIONS";
+  const travellers = deadline?.travellerIds?.length ?? 0;
+  const names =
+    deadline?.travellerIds?.flatMap((id) => {
+      const name = travellerNames.get(id);
+      return name ? [{ id, name }] : [];
+    }) ?? [];
+  // With nobody assigned, `owner` falls back to the responsible role.
+  const owner =
+    blocker.owner && blocker.owner !== blocker.domain
+      ? blocker.owner
+      : "Unassigned";
+  const meta = [
+    blockerUrgencyLabel(blocker),
+    blocker.dueAt && formatShortDate(blocker.dueAt),
+    travellers > 0 &&
+      travellers + (travellers === 1 ? " traveller" : " travellers"),
+    owner,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const summary = (
+    <>
+      <span className={UI_ROW.default}>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "size-1.5 shrink-0 rounded-full",
+            TONE_BAR[danger ? "danger" : "warning"],
+          )}
+        />
+        <span className={`${UI_TEXT.bodyStrong} min-w-0 sm:truncate`}>
+          {blocker.title ?? blocker.message}
+        </span>
+        <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          {domain === "OPERATIONS" ? "OPS" : domain}
+        </span>
+        {deadline && (
+          <ChevronDown
+            aria-hidden="true"
+            className="size-3.5 shrink-0 text-muted-foreground transition-transform group-open/detail:rotate-180"
+          />
+        )}
+      </span>
+      <span className={`${UI_TEXT.meta} mt-0.5 block pl-3.5`}>
+        {meta}
+      </span>
+    </>
+  );
+
+  return (
+    <div className="group/row -mx-2 flex items-start justify-between gap-3 rounded-sm px-2 py-2 hover:bg-muted/50">
+      {deadline ? (
+        <details className="group/detail min-w-0 flex-1">
+          <summary className="cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+            {summary}
+          </summary>
+          <div className={`${UI_TEXT.meta} mt-2 space-y-1 pl-3.5`}>
+            <p className={UI_TEXT.body}>{deadline.nextStep}</p>
+            {blocker.dueAt && (
+              <p>
+                {deadline.source} ·{" "}
+                <time dateTime={blocker.dueAt}>
+                  {formatDateTime(blocker.dueAt)}
+                </time>
+              </p>
+            )}
+            <p>{deadline.affectedLabel}</p>
+            {names.length > 0 && (
+              <ul className="no-scrollbar max-h-36 space-y-1 overflow-y-auto">
+                {names.map(({ id, name }) => (
+                  <li key={id}>{name}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+      ) : (
+        <div className="min-w-0 flex-1">{summary}</div>
+      )}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="shrink-0  -transparent text-muted-foreground group-hover/row:shadow-xs group-hover/row:bg-card group-hover/row:text-foreground"
+        aria-label={blocker.actionLabel}
+        render={<Link href={href} />}
+      >
+        <span className="hidden sm:inline">{blocker.actionLabel}</span>
+        <ArrowRight className={UI_ICON.sm} />
+      </Button>
+    </div>
   );
 }
 
@@ -200,6 +318,11 @@ const OverviewTab = ({
   } | null>(null);
   const visibleActions = showAllActions ? blockers : blockers.slice(0, 5);
   const travellerNames = new Map(manifest.map((row) => [row.id, row.fullName]));
+  // The same issues the queue marks critical, so the two never disagree.
+  // `readiness.blockerCount` only covers stuck checklist items.
+  const criticalCount = blockers.filter(
+    (blocker) => blocker.severity === "CRITICAL",
+  ).length;
 
   // What's actually on track, named specifically — not a generic "all
   // clear." Falls back to the generic line only when there's nothing to
@@ -220,7 +343,7 @@ const OverviewTab = ({
         <SectionHeading
           title="Action queue"
           act={
-            <span className="text-xs text-muted-foreground">
+            <span className={UI_TEXT.meta}>
               {blockers.length > 0
                 ? blockers.length +
                   (blockers.length === 1 ? " open issue" : " open issues") +
@@ -252,129 +375,61 @@ const OverviewTab = ({
             {watchedLine}
           </div>
         ) : (
-          <ol className="divide-y divide-border">
-            {visibleActions.map((blocker) => {
-              const tone =
-                blocker.urgency === "OVERDUE" ||
-                (blocker.severity === "CRITICAL" &&
-                  blocker.urgency !== "EARLY_WARNING")
-                  ? "danger"
-                  : "warning";
-              const deadline = blocker.deadline;
-              const names =
-                deadline?.travellerIds?.flatMap((id) => {
-                  const name = travellerNames.get(id);
-                  return name ? [{ id, name }] : [];
-                }) ?? [];
-              return (
-                <li
-                  key={blocker.id}
-                  className="space-y-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <AlertTriangle
-                        className={cn(
-                          "mt-0.5 size-4 shrink-0",
-                          TONE_TEXT[tone],
-                        )}
-                      />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">
-                          {blocker.message}
-                        </p>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                          <span className={cn("font-medium", TONE_TEXT[tone])}>
-                            {blockerUrgencyLabel(blocker)}
-                          </span>
-                          {blocker.dueAt && (
-                            <span>
-                              {deadline && deadline.source + " · "}
-                              <time dateTime={blocker.dueAt}>
-                                {formatDateTime(blocker.dueAt)}
-                              </time>
-                            </span>
-                          )}
-                          <span>{blocker.owner ?? "Unassigned"}</span>
-                        </p>
-                        {deadline && (
-                          <>
-                            <p className="mt-2 text-sm text-foreground">
-                              {deadline.nextStep}
-                            </p>
-                            {names.length > 0 ? (
-                              <details className="mt-1 text-xs text-muted-foreground">
-                                <summary className="cursor-pointer underline-offset-2 hover:underline">
-                                  {deadline.affectedLabel}
-                                </summary>
-                                <ul className="mt-1 max-h-36 space-y-1 no-scrollbar overflow-y-auto pl-4">
-                                  {names.map(({ id, name }) => (
-                                    <li key={id}>{name}</li>
-                                  ))}
-                                </ul>
-                              </details>
-                            ) : (
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {deadline.affectedLabel}
-                              </p>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      render={
-                        <Link href={departureBlockerHref(group.id, blocker)} />
-                      }
-                    >
-                      {blocker.actionLabel} <ArrowRight className="size-3.5" />
-                    </Button>
-                  </div>
-                  {queueProposals.get(blocker.id)?.map((entry) => (
-                    <QueueProposalCard
-                      key={entry.proposal.id}
-                      groupId={group.id}
-                      entry={entry}
-                      onReview={(intent) => setReview({ entry, intent })}
-                    />
-                  ))}
-                </li>
-              );
-            })}
+          <ol className="divide-y divide-border/40">
+            {visibleActions.map((blocker) => (
+              <li key={blocker.id} className="space-y-2 py-1 first:pt-0">
+                <ActionQueueRow
+                  blocker={blocker}
+                  href={departureBlockerHref(group.id, blocker)}
+                  travellerNames={travellerNames}
+                />
+                {queueProposals.get(blocker.id)?.map((entry) => (
+                  <QueueProposalCard
+                    key={entry.proposal.id}
+                    groupId={group.id}
+                    entry={entry}
+                    onReview={(intent) => setReview({ entry, intent })}
+                  />
+                ))}
+              </li>
+            ))}
           </ol>
         )}
 
-        {blockers.length > 5 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            onClick={() => setShowAllActions((open) => !open)}
-          >
-            {showAllActions
-              ? "Show top 5"
-              : "Show all " + blockers.length + " issues"}
-          </Button>
-        )}
-        {hasAgentProposals && (
-          <Link
-            href="?tab=agent"
-            className="self-start text-xs text-muted-foreground underline underline-offset-2"
-          >
-            All Copilot proposals
-          </Link>
-        )}
-        {agentState && (
-          <p className="text-xs text-muted-foreground">
-            {agentState.lastRunAt
-              ? "Copilot reviewed " + relativeTimestamp(agentState.lastRunAt)
-              : "Copilot review pending"}
-            {agentState.nextRunAt &&
-              " · Next check " + relativeTimestamp(agentState.nextRunAt)}
-          </p>
-        )}
+        <div className={`${UI_TEXT.meta} -mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
+          <div className="flex flex-wrap items-center gap-x-4">
+            {blockers.length > 5 && (
+              <Button
+                variant="ghost"
+                size="xs"
+                className="-ml-2 text-muted-foreground"
+                aria-expanded={showAllActions}
+                onClick={() => setShowAllActions((open) => !open)}
+              >
+                {showAllActions
+                  ? "Show top 5"
+                  : "Show all " + blockers.length + " issues"}
+                <ChevronDown
+                  className={cn("size-3.5", showAllActions && "rotate-180")}
+                />
+              </Button>
+            )}
+            {hasAgentProposals && (
+              <Link href="?tab=agent" className="hover:underline">
+                All Copilot proposals
+              </Link>
+            )}
+          </div>
+          {agentState && (
+            <p>
+              {agentState.lastRunAt
+                ? "Copilot reviewed " + relativeTimestamp(agentState.lastRunAt)
+                : "Copilot review pending"}
+              {agentState.nextRunAt &&
+                " · Next check " + relativeTimestamp(agentState.nextRunAt)}
+            </p>
+          )}
+        </div>
       </Card>
 
       {/* KPI row */}
@@ -383,7 +438,7 @@ const OverviewTab = ({
           title="Departure readiness"
           value={`${readiness.score}%`}
           caption={
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               <ProgressBar
                 percent={readiness.score}
                 tone={
@@ -397,8 +452,8 @@ const OverviewTab = ({
                 className="text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => onNavigate("readiness")}
               >
-                {readiness.blockerCount} blocker
-                {readiness.blockerCount === 1 ? "" : "s"} ·{" "}
+                {criticalCount} blocker
+                {criticalCount === 1 ? "" : "s"} ·{" "}
                 {readiness.dueTodayCount} due today
               </button>
             </div>
@@ -528,16 +583,16 @@ const OverviewTab = ({
                 size="sm"
                 onClick={() => onNavigate("readiness")}
               >
-                Open checklist <ArrowRight className="size-3.5" />
+                Open checklist <ArrowRight className={UI_ICON.sm} />
               </Button>
             }
           />
           {readiness.categories.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               No readiness checklist has been copied to this group yet.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className={UI_GRID.form}>
               {readiness.categories.map((category) => (
                 <CategoryCircleProgress
                   key={category.category}
@@ -558,7 +613,7 @@ const OverviewTab = ({
           <SectionHeading
             title="Supplier summary"
             act={
-              <span className="text-xs text-muted-foreground">
+              <span className={UI_TEXT.meta}>
                 Flights, hotels and transport
               </span>
             }
@@ -571,13 +626,13 @@ const OverviewTab = ({
                 onClick={() => onNavigate(supplier.tab)}
                 className="flex items-center justify-between gap-3 py-2.5 text-left group/row"
               >
-                <span className="text-sm text-foreground group-hover/row:text-primary transition-colors truncate">
+                <span className={`${UI_TEXT.body} group-hover/row:text-primary transition-colors truncate`}>
                   {supplier.label}
                 </span>
                 {isSupplierStatus(supplier.status) ? (
                   <SupplierStatusBadge value={supplier.status} />
                 ) : (
-                  <span className="text-xs text-muted-foreground">
+                  <span className={UI_TEXT.meta}>
                     {FLIGHT_STATUS_LABELS[supplier.status]}
                   </span>
                 )}
@@ -598,12 +653,12 @@ const OverviewTab = ({
                 size="sm"
                 onClick={() => onNavigate("activity")}
               >
-                View all <ArrowRight className="size-3.5" />
+                View all <ArrowRight className={UI_ICON.sm} />
               </Button>
             }
           />
           {recentActivity.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               No significant activity recorded yet.
             </p>
           ) : (
@@ -611,11 +666,11 @@ const OverviewTab = ({
               {recentActivity.map((entry) => (
                 <div key={entry.id} className="flex items-start gap-3">
                   <div className="size-7 rounded-full bg-muted flex items-center justify-center shrink-0">
-                    <UserRound className="size-3.5 text-muted-foreground" />
+                    <UserRound className={UI_ICON.smMuted} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground">{entry.message}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                    <p className={UI_TEXT.body}>{entry.message}</p>
+                    <p className={`${UI_TEXT.caption} mt-0.5`}>
                       {relativeTimestamp(entry.createdAt)} ·{" "}
                       <ActorChip name={entry.actorName} inline />
                       {entry.isSystem && " · System"}
@@ -631,20 +686,20 @@ const OverviewTab = ({
         <Card className="gap-3">
           <SectionHeading
             title="Package snapshot"
-            act={<CalendarClock className="size-4 text-muted-foreground" />}
+            act={<CalendarClock className={UI_ICON.mdMuted} />}
           />
-          <p className="text-sm font-medium text-foreground">
+          <p className={UI_TEXT.bodyStrong}>
             {snapshot.packageName}
           </p>
-          <p className="text-xs text-muted-foreground tabular-nums">
+          <p className={UI_TEXT.numberMuted}>
             {snapshot.packageCode}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             Copied {formatDate(snapshot.copiedAt)}. Later edits to the Package
             Template do not change this group.
           </p>
           {can.viewFinance && pricing.quadPrice !== null && (
-            <p className="text-xs text-muted-foreground">
+            <p className={UI_TEXT.meta}>
               Quad from{" "}
               <span className="tabular-nums text-foreground">
                 {formatCurrency(pricing.quadPrice, pricing.currency)}
@@ -656,11 +711,11 @@ const OverviewTab = ({
               )}
             </p>
           )}
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             {snapshot.inclusions.length} inclusions ·{" "}
             {snapshot.itinerary.length} itinerary days
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             {departureCountdown(group.daysUntilDeparture)}
           </p>
         </Card>
