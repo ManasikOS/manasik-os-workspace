@@ -105,7 +105,7 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
   return (
     <div className="flex flex-col gap-5">
       {/* GROUP 1: payment schedule (milestone builder) */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Payment schedule</CardTitle>
           <CardDescription>
@@ -180,7 +180,7 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
               </CardHeader>
 
               <CardContent className="flex flex-col gap-4">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-4">
                   {/* Milestone Label */}
                   <InputGroup>
                     <InputGroupAddon align="block-start">
@@ -379,10 +379,10 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
             <Plus className="size-4" /> Add Payment Milestone
           </Button>
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 2: customer-facing terms */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Customer-facing terms</CardTitle>
           <CardDescription>
@@ -439,7 +439,7 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
             />
           </InputGroup>
         </CardContent>
-      </Card>
+      </section>
     </div>
   );
 };

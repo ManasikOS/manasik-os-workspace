@@ -26,7 +26,13 @@ import {
   type PackageListItem,
   type PackageSavedView,
 } from "@/lib/types/packages";
-import { Archive, Download, MoreVertical, Plus, ShieldAlert } from "lucide-react";
+import {
+  Archive,
+  Download,
+  MoreVertical,
+  Plus,
+  ShieldAlert,
+} from "lucide-react";
 import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useMemo, useState } from "react";
@@ -62,6 +68,7 @@ import {
 import PackagesKpi from "./packages-kpi";
 import { PackagesActionMenuItems } from "./packages-action-menu-items";
 import { CONTEXT_MENU_SLOTS } from "../../departure-groups/components/groups-table/group-action-menu-items";
+import SectionHeading from "@/components/shared/section-heading";
 
 const ALL = "ALL";
 
@@ -123,7 +130,10 @@ const PackagesList = ({
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   // Which packages have a change waiting, so the table can mark them.
-  const pendingPackageIds = useMemo(() => new Set(pendingChanges.map((request) => request.packageId)), [pendingChanges]);
+  const pendingPackageIds = useMemo(
+    () => new Set(pendingChanges.map((request) => request.packageId)),
+    [pendingChanges],
+  );
 
   const setFilter = (key: keyof Filters, value: string) =>
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -174,14 +184,21 @@ const PackagesList = ({
     // loaded, so there is no second download. If this fails, nothing is exported.
     const filtersUsed: Record<string, string> = { view: savedView };
     if (search.trim()) filtersUsed.search = search.trim().slice(0, 80);
-    for (const [key, value] of Object.entries(filters)) if (value !== ALL) filtersUsed[key] = value.slice(0, 80);
+    for (const [key, value] of Object.entries(filters))
+      if (value !== ALL) filtersUsed[key] = value.slice(0, 80);
     const authorised = await runWithLoadingToast(
-      () => authorisePackageExportAction({ format, rowCount: sorted.length, filters: filtersUsed }),
+      () =>
+        authorisePackageExportAction({
+          format,
+          rowCount: sorted.length,
+          filters: filtersUsed,
+        }),
       {
         loadingTitle: "Preparing export…",
         successTitle: "Export ready",
         errorTitle: "Could not export packages",
-        getFailureMessage: (response) => (response.ok ? undefined : response.error),
+        getFailureMessage: (response) =>
+          response.ok ? undefined : response.error,
         shouldDismissSilently: (response) => response.ok,
       },
     );
@@ -227,7 +244,14 @@ const PackagesList = ({
         pendingPackageIds,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [can, router, sort.field, sort.direction, lifecycle.actions, pendingPackageIds],
+    [
+      can,
+      router,
+      sort.field,
+      sort.direction,
+      lifecycle.actions,
+      pendingPackageIds,
+    ],
   );
 
   return (
@@ -275,9 +299,16 @@ const PackagesList = ({
           action={
             <div className="flex items-center gap-4">
               {pendingChanges.length > 0 && (
-                <Button variant="outline_without_border" onClick={() => setQueueOpen(true)}>
+                <Button
+                  variant="outline_without_border"
+                  onClick={() => setQueueOpen(true)}
+                >
                   <ShieldAlert /> Awaiting approval
-                  <ToneBadge tone="warning" label={String(pendingChanges.length)} className="ml-1 px-1.5 py-0.5 text-[10px] tabular-nums" />
+                  <ToneBadge
+                    tone="warning"
+                    label={String(pendingChanges.length)}
+                    className="ml-1 px-1.5 py-0.5 text-[10px] tabular-nums"
+                  />
                 </Button>
               )}
               {can.createPackage && (
@@ -339,24 +370,20 @@ const PackagesList = ({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-4 w-full">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              {savedView}
-            </h2>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-sm bg-primary/10 text-primary">
-              {filtered.length} Total
-            </span>
-          </div>
-          <span className="text-xs text-muted-foreground">
-            Sorted by {sortLabel(sort).toLowerCase()}
-          </span>
-        </div>
-
         <DataTable<PackageListItem>
           columns={columns}
           data={sorted}
           search={search}
+          heading={
+            <>
+              <div className="flex justify-between items-end">
+                <SectionHeading title={savedView} />
+                <span className="text-xs text-muted-foreground min-w-fit">
+                  Sorted by {sortLabel(sort).toLowerCase()}
+                </span>
+              </div>
+            </>
+          }
           onSearchChange={setSearch}
           searchPlaceholder="Search title, code..."
           toolbar={

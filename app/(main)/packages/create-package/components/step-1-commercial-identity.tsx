@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import {
-  Card,
   CardAction,
   CardContent,
   CardDescription,
@@ -154,7 +153,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
   return (
     <div className="flex flex-col gap-5">
       {/* GROUP 1: what the package is called and how it is described */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Package identity</CardTitle>
           <CardDescription>
@@ -257,10 +256,10 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
             ) : null}
           </div>
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 2: journey type, length and category */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Journey &amp; classification</CardTitle>
           <CardDescription>
@@ -285,7 +284,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
           </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 @lg:grid-cols-3">
             <DropdownMenu>
               <DropdownMenuTrigger className="w-full cursor-pointer text-start">
                 <InputGroup>
@@ -412,10 +411,10 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
             </p>
           </div>
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 3: default group sizing */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Group capacity &amp; sizing</CardTitle>
           <CardDescription>
@@ -423,7 +422,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2 @3xl:grid-cols-4">
             <div className="flex flex-col gap-1.5">
               <InputGroup>
                 <InputGroupAddon align="block-start">
@@ -528,7 +527,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
             </div>
           </div>
         </CardContent>
-      </Card>
+      </section>
     </div>
   );
 };

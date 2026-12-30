@@ -1,6 +1,4 @@
-import { EyeOff } from "lucide-react";
-
-import InputFormCard from "@/components/ui/input-form-card";
+import { SettingsGroup } from "../components/settings-group";
 import { STAFF_ROLES, ROLE_LABELS } from "@/lib/access/departure-groups-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { MARGIN_VISIBILITY_ELIGIBLE_ROLES } from "@/lib/data/settings/settings-copy";
@@ -24,12 +22,11 @@ export function MarginVisibilityCard({
   canEdit: boolean;
 }) {
   return (
-    <InputFormCard
+    <SettingsGroup
       title="Margin visibility"
-      icon={<EyeOff className="size-4" />}
-      desc="Allow internal cost / margin access"
+      description="Allow internal cost / margin access"
     >
-      <div className="flex flex-col divide-y divide-border/20 mt-2">
+      <div className="flex flex-col gap-1">
         {STAFF_ROLES.map((role) => {
           const eligible = MARGIN_VISIBILITY_ELIGIBLE_ROLES.includes(role);
           return (
@@ -44,6 +41,6 @@ export function MarginVisibilityCard({
         })}
       </div>
       <UnavailableNote reason="Marketing, Operations, Visa and Guide can never see margin data from this switch — capability code already denies them cost fields regardless of this setting." />
-    </InputFormCard>
+    </SettingsGroup>
   );
 }

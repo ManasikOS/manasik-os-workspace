@@ -111,12 +111,20 @@ function fromSupplierStatus(
   }
 }
 
-function transportMatching(
+const TRANSPORT_READINESS_PATTERNS = {
+  TRANSPORT_ARRIVAL_CONFIRMED: /arrival|airport.*hotel|reception/i,
+  TRANSPORT_INTERCITY_CONFIRMED: /intercity|makkah.*madinah|madinah.*makkah/i,
+  TRANSPORT_DEPARTURE_CONFIRMED: /departure|hotel.*airport/i,
+} satisfies Partial<Record<ReadinessAutoSource, RegExp>>;
+
+export function transportForReadiness(
   transports: DerivationContext["transports"],
-  pattern: RegExp,
+  source: ReadinessAutoSource | null,
 ) {
+  if (!source || !(source in TRANSPORT_READINESS_PATTERNS)) return undefined;
+  const pattern = TRANSPORT_READINESS_PATTERNS[source as keyof typeof TRANSPORT_READINESS_PATTERNS];
   return transports.find(
-    (t) => pattern.test(t.route_label) || pattern.test(`${t.origin} ${t.destination}`),
+    (route) => pattern.test(route.route_label) || pattern.test(route.origin + " " + route.destination),
   );
 }
 
@@ -174,20 +182,9 @@ function deriveOne(
       );
 
     case "TRANSPORT_ARRIVAL_CONFIRMED":
-      return fromSupplierStatus(
-        transportMatching(transports, /arrival|airport.*hotel|reception/i)?.status,
-      );
-
     case "TRANSPORT_INTERCITY_CONFIRMED":
-      return fromSupplierStatus(
-        transportMatching(transports, /intercity|makkah.*madinah|madinah.*makkah/i)
-          ?.status,
-      );
-
     case "TRANSPORT_DEPARTURE_CONFIRMED":
-      return fromSupplierStatus(
-        transportMatching(transports, /departure|hotel.*airport/i)?.status,
-      );
+      return fromSupplierStatus(transportForReadiness(transports, source)?.status);
 
     case "PAYMENTS_COLLECTED_IN_FULL": {
       if (bookings.length === 0) return "NOT_STARTED";

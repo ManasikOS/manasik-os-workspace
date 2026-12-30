@@ -1,7 +1,7 @@
 {
   "description": "Fingerprint of the public schema of a database built from supabase/migrations (go-live gate G15). Regenerate with scripts/local/write-schema-fingerprint.sh after adding a migration.",
-  "lastMigration": "20270224090000_finance_views_expose_agency_id",
-  "migrationCount": 266,
+  "lastMigration": "20270225090000_departure_minimum_size_decision_date",
+  "migrationCount": 267,
   "objects": {
     "constraint:agencies": "fa5a6a1b32",
     "constraint:agency_email_delivery_profiles": "7542d30dd8",
@@ -97,7 +97,7 @@
     "constraint:departure_group_rooms": "92c96ae56c",
     "constraint:departure_group_tasks": "3cea6ef5f7",
     "constraint:departure_group_transports": "44193d5a30",
-    "constraint:departure_groups": "134053263b",
+    "constraint:departure_groups": "919815109f",
     "constraint:departure_ops_jobs": "015355f041",
     "constraint:departure_ops_runs": "92d31d6c0f",
     "constraint:departure_ops_tool_calls": "a24d79f5e3",
@@ -1192,7 +1192,7 @@
     "table:departure_group_rooms": "329388c9fb",
     "table:departure_group_tasks": "883ddbeeda",
     "table:departure_group_transports": "5d96d6540c",
-    "table:departure_groups": "c55b532c3b",
+    "table:departure_groups": "1cb8884f6b",
     "table:departure_ops_jobs": "f1e56c903d",
     "table:departure_ops_runs": "627382f268",
     "table:departure_ops_tool_calls": "ac67fb3dfe",

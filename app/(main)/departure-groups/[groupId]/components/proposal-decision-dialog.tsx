@@ -38,15 +38,19 @@ import { proposalStatusTone, riskTone } from "../../components/agent-tone";
 import { formatDateTime } from "../../utils";
 import { TONE_CLASS } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { proposalApprovalEffect, proposalDraftMessage } from "../../queue-proposals";
+import type { QueueProposalDecision } from "./queue-proposal-card";
 
 interface ProposalDecisionDialogProps {
   proposal: GroupAgentProposal | null;
   role: StaffRole;
   open: boolean;
   onClose: () => void;
+  intent?: QueueProposalDecision;
+  affectedRecords?: string[];
 }
 
-const ProposalDecisionDialog = ({ proposal, role, open, onClose }: ProposalDecisionDialogProps) => {
+const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affectedRecords }: ProposalDecisionDialogProps) => {
   const [isPending, startTransition] = useTransition();
   const [decisionNote, setDecisionNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -61,12 +65,13 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose }: ProposalDecis
   if (!proposal) return null;
 
   const capabilityKey = proposal.requiredCapability as keyof DepartureGroupCapabilities;
-  const hasCapability = can[capabilityKey] === true;
-  const isHighRisk = proposal.risk === "HIGH";
-  // The real gate is server-side (approveAgentProposalAction re-checks
-  // capability and, for HIGH risk, the agency's configured approver roles)
-  // — this is only what decides whether the buttons are worth showing.
-  const canDecide = hasCapability;
+  const actionable = proposal.status === "PROPOSED";
+  const canDecide = actionable && can[capabilityKey] === true;
+  const canApprove = proposal.decisionAccess?.approve ?? canDecide;
+  const canDismiss = proposal.decisionAccess?.dismiss ?? canDecide;
+  const showApprove = canApprove && intent !== "dismiss";
+  const showDismiss = canDismiss && intent !== "approve";
+  const draft = proposalDraftMessage(proposal);
 
   const approve = () => {
     setError(null);
@@ -76,7 +81,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose }: ProposalDecis
         setError(result.error);
         return;
       }
-      toast.add({ title: "Proposal approved", description: proposal.title });
+      toast.add({ title: "Proposal approved and applied", description: proposal.title });
       onClose();
     });
   };
@@ -84,7 +89,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose }: ProposalDecis
   const reject = () => {
     setError(null);
     if (proposal.risk !== "LOW" && !decisionNote.trim()) {
-      setError("A rejection needs a reason for anything above LOW risk.");
+      setError("Enter a reason to dismiss this proposal.");
       return;
     }
     startTransition(async () => {
@@ -93,20 +98,20 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose }: ProposalDecis
         setError(result.error);
         return;
       }
-      toast.add({ title: "Proposal rejected", description: proposal.title });
+      toast.add({ title: "Proposal dismissed", description: proposal.title });
       onClose();
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+    <Dialog open={open} onOpenChange={(next) => !next && !isPending && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {proposal.title}
+            {intent === "approve" ? "Approve proposal" : intent === "dismiss" ? "Dismiss proposal" : proposal.title}
           </DialogTitle>
           <DialogDescription>
-            Expires {formatDateTime(proposal.expiresAt)}
+            {intent && <>{proposal.title} · </>}Expires {formatDateTime(proposal.expiresAt)}
           </DialogDescription>
         </DialogHeader>
 
@@ -117,6 +122,18 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose }: ProposalDecis
 
         <div className="flex flex-col gap-4 py-1">
           <p className="text-sm text-foreground">{proposal.rationale}</p>
+          <div>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">On approval</p>
+            <p className="text-sm">{proposalApprovalEffect(proposal)}</p>
+          </div>
+          {affectedRecords && affectedRecords.length > 0 && (
+            <div>
+              <p className="mb-1 text-xs font-medium text-muted-foreground">Affected records</p>
+              <ul className="max-h-36 overflow-y-auto text-sm">
+                {affectedRecords.map((record, index) => <li key={index}>{record}</li>)}
+              </ul>
+            </div>
+          )}
 
           {proposal.humanDiff.length > 0 && (
             <div className="rounded-md border p-3">
@@ -145,51 +162,54 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose }: ProposalDecis
             </div>
           )}
 
-          {proposal.draftBody && (
+          {draft && (
             <div>
               <p className="text-[11px] font-medium text-muted-foreground mb-1">Draft message</p>
-              <div className="rounded-md bg-muted/40 p-2.5 text-sm whitespace-pre-wrap">{proposal.draftBody}</div>
+              <div className="rounded-md bg-muted/40 p-2.5 text-sm whitespace-pre-wrap">{draft}</div>
             </div>
           )}
 
-          {!canDecide && (
+          {actionable && (!canApprove || !canDismiss) && (
             <div className={cn("flex items-start gap-2 rounded-md p-2.5 text-xs", TONE_CLASS.warning)}>
               <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
-              <span>Your role cannot decide on this proposal. It needs the capability that manages this kind of change{isHighRisk ? ", and a high-risk approver at this agency" : ""}.</span>
+              <span>{proposal.decisionAccess?.needsHighRiskApprover
+                ? "Approval requires an agency high-risk approver."
+                : "This proposal may require another approver or may have expired."}</span>
             </div>
           )}
 
-          {canDecide && (
+          {showDismiss && (
             <div>
-              <p className="text-[11px] font-medium text-muted-foreground mb-1">
-                Rejection reason {proposal.risk !== "LOW" && <span className="text-destructive">(required)</span>}
-              </p>
+              <label htmlFor="proposal-dismiss-reason" className="mb-1 block text-xs font-medium text-muted-foreground">
+                Dismissal reason {proposal.risk !== "LOW" && <span className="text-destructive">(required)</span>}
+              </label>
               <Textarea
+                id="proposal-dismiss-reason"
                 value={decisionNote}
                 onChange={(e) => setDecisionNote(e.target.value)}
-                placeholder="Why this isn't right — the agent won't propose the same thing again for a while."
+                placeholder="Why should Copilot drop this proposal?"
                 rows={2}
                 disabled={isPending}
               />
             </div>
           )}
 
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
             Close
           </Button>
-          {canDecide && (
-            <>
-              <Button variant="destructive" onClick={reject} disabled={isPending}>
-                {isPending ? <Loader2 className="animate-spin" /> : null} Reject
-              </Button>
-              <Button onClick={approve} disabled={isPending}>
-                {isPending ? <Loader2 className="animate-spin" /> : null} Approve
-              </Button>
-            </>
+          {showDismiss && (
+            <Button variant="outline" onClick={reject} disabled={isPending}>
+              {isPending ? <Loader2 className="animate-spin" /> : null} Dismiss
+            </Button>
+          )}
+          {showApprove && (
+            <Button onClick={approve} disabled={isPending}>
+              {isPending ? <Loader2 className="animate-spin" /> : null} Approve
+            </Button>
           )}
         </DialogFooter>
       </DialogContent>

@@ -79,6 +79,8 @@ const EditRoomDialog = dynamic(() => import("../edit-room-dialog"));
 const GenerateRoomsDialog = dynamic(() => import("../generate-rooms-dialog"));
 
 interface HotelsRoomsTabProps {
+  accommodationIds?: string[];
+  roomingPilgrimIds?: string[];
   groupId: string;
   /** Names the exported rooming list, so files are traceable to a group. */
   groupCode: string;
@@ -191,6 +193,8 @@ function exportRoomingList(
 }
 
 const HotelsRoomsTab = ({
+  accommodationIds,
+  roomingPilgrimIds,
   groupId,
   groupCode,
   accommodations,
@@ -201,6 +205,12 @@ const HotelsRoomsTab = ({
   const [isConfirming, startConfirming] = useTransition();
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
+  const visibleAccommodations = accommodationIds
+    ? accommodations.filter((accommodation) =>
+        accommodationIds.includes(accommodation.id),
+      )
+    : accommodations;
+  const affectedPilgrims = new Set(roomingPilgrimIds);
   const rooms = accommodations.flatMap((accommodation) => accommodation.rooms);
 
   const [editAccommodation, setEditAccommodation] =
@@ -214,8 +224,11 @@ const HotelsRoomsTab = ({
     useState<DepartureGroupAccommodation | null>(null);
   const [editRoom, setEditRoom] = useState<DepartureGroupRoom | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
+  const [assignPilgrimId, setAssignPilgrimId] = useState<string | null>(null);
   const [autoAssignOpen, setAutoAssignOpen] = useState(false);
-  const [roomsTabId, setRoomsTabId] = useState(accommodations[0]?.id ?? "");
+  const [roomsTabId, setRoomsTabId] = useState(
+    accommodationIds?.[0] ?? accommodations[0]?.id ?? "",
+  );
 
   // Falls back to the first hotel if the remembered tab id no longer matches
   // one (e.g. after a group's accommodation blocks change).
@@ -318,7 +331,11 @@ const HotelsRoomsTab = ({
           role={role}
           departureGroupId={groupId}
           open={assignOpen}
-          onClose={() => setAssignOpen(false)}
+          initialPilgrimId={assignPilgrimId}
+          onClose={() => {
+            setAssignOpen(false);
+            setAssignPilgrimId(null);
+          }}
         />
       </MountWhenOpened>
       <MountWhenOpened open={autoAssignOpen}>
@@ -330,6 +347,59 @@ const HotelsRoomsTab = ({
           onClose={() => setAutoAssignOpen(false)}
         />
       </MountWhenOpened>
+
+      {roomingPilgrimIds && (
+        <Card className="gap-4">
+          <SectionHeading title="Travellers missing a room" />
+          <ul className="divide-y divide-border">
+            {manifest
+              .filter((pilgrim) => affectedPilgrims.has(pilgrim.id))
+              .map((pilgrim) => {
+                const missingStays = accommodations.filter(
+                  (stay) =>
+                    stay.status !== "CANCELLED" &&
+                    !pilgrim.roomAssignments.some(
+                      (assignment) => assignment.accommodationId === stay.id,
+                    ),
+                );
+                return (
+                  <li
+                    key={pilgrim.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                  >
+                    <div>
+                      <p className="font-medium">{pilgrim.fullName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {missingStays.length > 0
+                          ? missingStays
+                              .map(
+                                (stay) =>
+                                  stay.hotelName || CITY_LABELS[stay.city],
+                              )
+                              .join(" · ")
+                          : "No room recorded"}
+                      </p>
+                    </div>
+                    {can.manageRooming &&
+                      pilgrim.roomAssignmentStatus !== "LOCKED" &&
+                      missingStays.length > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setAssignPilgrimId(pilgrim.id);
+                            setAssignOpen(true);
+                          }}
+                        >
+                          Assign room
+                        </Button>
+                      )}
+                  </li>
+                );
+              })}
+          </ul>
+        </Card>
+      )}
 
       {accommodations.length === 0 ? (
         <Card>
@@ -350,7 +420,7 @@ const HotelsRoomsTab = ({
           />
         </Card>
       ) : (
-        accommodations.map((accommodation) => (
+        visibleAccommodations.map((accommodation) => (
           <Card key={accommodation.id} className="gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -580,7 +650,7 @@ const HotelsRoomsTab = ({
               value={activeAccommodation?.id ?? ""}
               onValueChange={(next) => setRoomsTabId(next)}
             >
-              <TabsList className="flex-wrap h-auto">
+              <TabsList mdShadow className="flex-wrap h-auto">
                 {accommodations.map((accommodation) => (
                   <TabsTrigger key={accommodation.id} value={accommodation.id}>
                     {CITY_LABELS[accommodation.city] ?? accommodation.city}

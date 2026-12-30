@@ -4,14 +4,13 @@ import { formatDistanceToNow } from "date-fns";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { ROLE_LABELS, type StaffRole } from "@/lib/access/departure-groups-access";
 import type { StaffSessionRow } from "@/lib/data/settings/settings-repository";
 
 import { revokeSessionsAction } from "../../team/actions";
 import { SectionShell } from "../components/section-shell";
-import { UnavailableNote } from "../components/unavailable-note";
+import { SettingsEmptyState } from "../components/settings-group";
 
 export function SessionsCard({
   staff,
@@ -37,15 +36,13 @@ export function SessionsCard({
   };
 
   return (
-    <SectionShell title="Session control" description="Active staff, most recently active first.">
-      <UnavailableNote reason="Device and location are not shown — auth.sessions is not readable from this application. This lists people, not individual sessions." />
-
-      <Card className="p-0 overflow-hidden">
-        <div className="divide-y divide-border/20">
+    <SectionShell title="Staff sessions" description="Staff accounts by most recent activity. Revoking signs that person out.">
+      {staff.length > 0 ? (
+        <ul className="divide-y divide-border/40">
           {staff.map((member) => (
-            <div key={member.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-sm text-foreground">
+            <li key={member.id} className="flex items-center justify-between gap-3 py-3">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-sm text-foreground wrap-anywhere">
                   {member.full_name}
                   {member.id === currentStaffId && <span className="text-muted-foreground"> (you)</span>}
                 </span>
@@ -58,21 +55,20 @@ export function SessionsCard({
               </div>
               {canManage && (
                 <Button
-                  variant="secondary"
+                  variant="outline"
                   size="sm"
+                  className="min-h-11"
+                  aria-label={`Revoke sessions for ${member.full_name}`}
                   disabled={revokingId === member.id}
                   onClick={() => revoke(member.id)}
                 >
                   Revoke
                 </Button>
               )}
-            </div>
+            </li>
           ))}
-          {staff.length === 0 && (
-            <div className="px-4 py-6 text-center text-sm text-muted-foreground">No active staff.</div>
-          )}
-        </div>
-      </Card>
+        </ul>
+      ) : <SettingsEmptyState>No active staff.</SettingsEmptyState>}
     </SectionShell>
   );
 }

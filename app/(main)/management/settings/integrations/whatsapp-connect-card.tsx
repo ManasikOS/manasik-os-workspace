@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 import {
@@ -144,22 +145,20 @@ export function WhatsAppConnectCard({
   }
 
   return (
-    <div className="rounded-lg border p-4 flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-sm font-semibold">WhatsApp</h3>
-          <p className="text-xs text-muted-foreground">
-            {isConnectedish && displayPhoneNumber
-              ? businessName
-                ? `${businessName} · ${displayPhoneNumber}`
-                : displayPhoneNumber
-              : "Connect your agency's WhatsApp number to receive pilgrim messages directly inside your CRM."}
-          </p>
-        </div>
+    <Card className="min-w-0 gap-3 p-4 sm:px-6 sm:py-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="text-base font-medium">WhatsApp</h3>
         <Badge variant={status === "CONNECTED" ? "default" : isDegraded ? "destructive" : "outline"}>
           {STATUS_LABEL[status] ?? status}
         </Badge>
       </div>
+      <p className="text-sm text-muted-foreground wrap-anywhere">
+        {isConnectedish && displayPhoneNumber
+          ? businessName
+            ? `${businessName} · ${displayPhoneNumber}`
+            : displayPhoneNumber
+          : "Receive messages from your WhatsApp Business number in the Inbox."}
+      </p>
 
       {(status === "UNFUNDED" || (status === "CONNECTED" && fundingStatus === "UNFUNDED")) && (
         <p className={`text-xs ${TONE_TEXT.warning}`}>
@@ -278,6 +277,6 @@ export function WhatsAppConnectCard({
           </Button>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

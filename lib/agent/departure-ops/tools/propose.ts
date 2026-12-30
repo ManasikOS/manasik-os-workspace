@@ -64,8 +64,11 @@ export function createProposeTool(buffer: StagedBuffer, nextStagedId: (kind: str
             type: "object",
             properties: {
               label: { type: "string" },
-              tab: { type: "string" },
-              filter: { type: "string" },
+              tab: { type: "string", description: "Use the destination tab from the group snapshot." },
+              filter: {
+                type: "string",
+                description: "Use the exact blocker ID from the group snapshot when it supports the proposal. Otherwise use a record ID returned by a read tool, if available.",
+              },
             },
             required: ["label", "tab"],
             additionalProperties: false,

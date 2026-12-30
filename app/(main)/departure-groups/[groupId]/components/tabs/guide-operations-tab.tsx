@@ -48,6 +48,7 @@ const CreateTaskDialog = dynamic(() => import("../create-task-dialog"));
 
 interface GuideOperationsTabProps {
   group: DepartureGroupListItem;
+  onEditAssignment?: () => void;
   tasks: DepartureGroupTask[];
   flights: DepartureGroupFlight[];
   transports: DepartureGroupTransport[];
@@ -84,6 +85,7 @@ function Assignment({
 
 const GuideOperationsTab = ({
   group,
+  onEditAssignment,
   tasks,
   flights,
   transports,
@@ -202,7 +204,11 @@ const GuideOperationsTab = ({
         <Card className="gap-4">
           <SectionHeading
             title="Assignments"
-            act={<Users className="size-4 text-muted-foreground" />}
+            act={onEditAssignment ? (
+              <Button variant="outline" size="sm" onClick={onEditAssignment}>
+                Edit guide assignment
+              </Button>
+            ) : <Users className="size-4 text-muted-foreground" />}
           />
           <div className="grid grid-cols-2 gap-4">
             <Assignment

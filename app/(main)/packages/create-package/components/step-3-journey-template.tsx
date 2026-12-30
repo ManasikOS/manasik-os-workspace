@@ -371,7 +371,7 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
   return (
     <div className="flex flex-col gap-5">
       {/* GROUP: day-by-day itinerary */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Day-by-day itinerary</CardTitle>
           <CardDescription>
@@ -548,8 +548,8 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
 
                     {isExpanded && (
                       <CardContent className="flex flex-col gap-4">
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                          <div className="md:col-span-2">
+                        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3">
+                          <div className="@xl:col-span-2">
                             <InputGroup>
                               <InputGroupAddon align="block-start">
                                 <InputGroupText>
@@ -622,7 +622,7 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
                         </div>
 
                         {/* Descriptions */}
-                        <div className="grid grid-cols-1 mt-4 gap-3 md:grid-cols-2">
+                        <div className="grid grid-cols-1 mt-4 gap-3 @xl:grid-cols-2">
                           <InputGroup className="h-auto">
                             <InputGroupAddon align="block-start">
                               <InputGroupText>
@@ -672,7 +672,7 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
             </div>
           )}
         </CardContent>
-      </Card>
+      </section>
     </div>
   );
 };

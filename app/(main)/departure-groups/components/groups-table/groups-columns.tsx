@@ -1,5 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { blockerUrgencyLabel, departureBlockerHref } from "../../attention";
+import { formatDateTime } from "../../utils";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,7 +80,7 @@ export const GROUP_COLUMN_SORT_FIELDS: Record<string, GroupSortField> = {
   salesStatus: "salesStatus",
   groupStatus: "groupStatus",
   readiness: "readinessScore",
-  blocker: "readinessRisk",
+  blocker: "attention",
 };
 
 export function buildGroupColumns(
@@ -242,12 +246,37 @@ export function buildGroupColumns(
       id: "blocker",
       header: sortableHeader(
         "Primary Blocker",
-        "readinessRisk",
+        "attention",
         sort,
         onSortChange,
       ),
       cell: ({ row }) => {
-        const blocker = row.original.primaryBlocker;
+        const group = row.original;
+        const action = group.primaryAction;
+        if (action) {
+          return (
+            <div className="flex max-w-64 flex-col gap-1">
+              <Link
+                href={departureBlockerHref(group.id, action)}
+                className="flex items-start gap-1.5 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:underline"
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
+              >
+                <CircleAlert className={cn("size-3.5 shrink-0", TONE_TEXT[action.severity === "CRITICAL" ? "danger" : "warning"])} />
+                {action.message}
+              </Link>
+              <span className="pl-5 text-xs text-muted-foreground">
+                {[
+                  blockerUrgencyLabel(action),
+                  action.dueAt && formatDateTime(action.dueAt),
+                  action.owner,
+                  (group.actionCount ?? 0) > 1 && "+" + ((group.actionCount ?? 0) - 1) + " more",
+                ].filter(Boolean).join(" · ")}
+              </span>
+            </div>
+          );
+        }
+        const blocker = group.primaryBlocker;
         const clear = blocker === "All clear";
         return (
           <span

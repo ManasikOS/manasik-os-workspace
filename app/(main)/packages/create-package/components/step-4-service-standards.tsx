@@ -224,7 +224,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
   return (
     <div className="flex flex-col gap-5">
       {/* GROUP 1: service inclusion checklist */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Included services</CardTitle>
           <CardDescription>
@@ -260,10 +260,10 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             <p className="text-xs text-destructive">{servicesError}</p>
           ) : null}
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 2: accommodation standards, one collapsible section per city */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Accommodation standards</CardTitle>
           <CardDescription>
@@ -288,7 +288,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
                     </span>
                   </AccordionTrigger>
                   <AccordionContent className="flex flex-col gap-4 px-1 pt-2 pb-4">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
                       <div className="flex flex-col gap-1.5">
                         <DropdownMenu>
                           <DropdownMenuTrigger className="w-full cursor-pointer text-start">
@@ -361,7 +361,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
                       />
                     </InputGroup>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
                       <DropdownMenu>
                         <DropdownMenuTrigger className="w-full cursor-pointer text-start">
                           <InputGroup>
@@ -472,10 +472,10 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             })}
           </Accordion>
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 3: transport requirements */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Default transport requirements</CardTitle>
           <CardDescription>
@@ -541,7 +541,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
               </CardHeader>
 
               <CardContent>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @xl:grid-cols-4">
                   <InputGroup>
                     <InputGroupAddon align="block-start">
                       <InputGroupText>
@@ -620,10 +620,10 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             <p className="text-xs text-destructive">{transportError}</p>
           ) : null}
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 4: customer-facing inclusions */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Customer-facing inclusions</CardTitle>
           <CardDescription>
@@ -687,10 +687,10 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             </Card>
           ))}
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 5: customer-facing exclusions */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Customer-facing exclusions</CardTitle>
           <CardDescription>
@@ -754,7 +754,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             </Card>
           ))}
         </CardContent>
-      </Card>
+      </section>
     </div>
   );
 };

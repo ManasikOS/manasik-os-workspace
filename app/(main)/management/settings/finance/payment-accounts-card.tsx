@@ -123,7 +123,7 @@ export function ApprovedPaymentAccountsCard({
         </ul>
       )}
       {canEdit && (
-        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 @3xl/settings:grid-cols-3">
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>Account name</InputGroupText>

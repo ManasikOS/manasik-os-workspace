@@ -1,13 +1,10 @@
 "use client";
 
-import { Building2, Globe, Loader2, Mail } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import InputFormCard from "@/components/ui/input-form-card";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
   COUNTRY_OPTIONS,
@@ -19,9 +16,9 @@ import type { AgencySettingsRow } from "@/lib/types/settings";
 
 import { updateOrganisationSettingsAction } from "../actions";
 import { Field } from "../components/field";
+import { SettingsGroup } from "../components/settings-group";
 import { SectionShell } from "../components/section-shell";
 import { SelectDropdown } from "../components/select-dropdown";
-import SectionHeading from "@/components/shared/section-heading";
 import {
   InputGroupInput,
   InputGroupTextarea,
@@ -103,13 +100,12 @@ export function OrganisationForm({
 
   return (
     <SectionShell
-      title="Organisation"
-      description="The agency identity used across invoices, receipts, WhatsApp templates, the pilgrim portal and PDF reports."
+      section="organisation"
       footer={
         canEdit && (
           <>
             {error && (
-              <p className="text-xs text-destructive mr-auto">{error}</p>
+              <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>
             )}
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
@@ -118,9 +114,8 @@ export function OrganisationForm({
         )
       }
     >
-      <div>
-        <SectionHeading title="Identity" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+      <SettingsGroup title="Identity">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <Field label="Agency Name *" error={fieldErrors.agencyName}>
             <InputGroupInput
               value={agencyName}
@@ -145,11 +140,10 @@ export function OrganisationForm({
             />
           </Field>
         </div>
-      </div>
+      </SettingsGroup>
 
-      <div>
-        <SectionHeading title="Locale" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+      <SettingsGroup title="Locale">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <SelectDropdown
             value={defaultCountry}
             label="Default Country"
@@ -204,11 +198,10 @@ export function OrganisationForm({
             </p>
           )}
         </div>
-      </div>
+      </SettingsGroup>
 
-      <div>
-        <SectionHeading title="Contact" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+      <SettingsGroup title="Contact">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <Field label="Primary Agency Email" error={fieldErrors.primaryEmail}>
             <InputGroupInput
               type="email"
@@ -235,7 +228,7 @@ export function OrganisationForm({
             />
           </Field>
         </div>
-      </div>
+      </SettingsGroup>
     </SectionShell>
   );
 }

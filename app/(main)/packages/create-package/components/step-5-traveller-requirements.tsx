@@ -142,7 +142,7 @@ export const StepTravellerRequirements: React.FC<
   return (
     <div className="flex flex-col gap-5">
       {/* GROUP 1: document requirements */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Document requirements</CardTitle>
           <CardDescription>
@@ -224,7 +224,7 @@ export const StepTravellerRequirements: React.FC<
                   />
                 </InputGroup>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
                   <DropdownMenu>
                     <DropdownMenuTrigger className="w-full cursor-pointer text-start">
                       <InputGroup>
@@ -309,10 +309,10 @@ export const StepTravellerRequirements: React.FC<
             <p className="text-xs text-destructive">{docListError}</p>
           ) : null}
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 2: seat reservation rule */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>
             Seat reservation rule <span className="text-destructive">*</span>
@@ -347,10 +347,10 @@ export const StepTravellerRequirements: React.FC<
             <p className="text-xs text-destructive">{seatRuleError}</p>
           ) : null}
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 3: communication templates */}
-      <Card className="px-5 py-5">
+      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
         <CardHeader>
           <CardTitle>Automated communication templates</CardTitle>
           <CardDescription>
@@ -384,7 +384,7 @@ export const StepTravellerRequirements: React.FC<
             );
           })}
         </CardContent>
-      </Card>
+      </section>
     </div>
   );
 };

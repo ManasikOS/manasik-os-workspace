@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { ToneBadge } from "@/components/ui/tone-badge";
+import type { Tone } from "@/lib/ui/tone";
 import { Button } from "@/components/ui/button";
+import { DataTableSurface } from "@/components/data-table/data-table-surface";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -14,25 +17,33 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText, InputGroupTextarea } from "@/components/ui/input-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { WhatsAppTemplateRow } from "@/lib/types/whatsapp";
 
+import { SelectDropdown } from "../components/select-dropdown";
+import { SectionShell } from "../components/section-shell";
+import { SettingsEmptyState } from "../components/settings-group";
+import { SettingsTableCell } from "../components/settings-table-cell";
 import { createWhatsAppTemplate, deleteWhatsAppTemplate, syncTemplatesFromMeta } from "./actions";
 
-const STATUS_VARIANT: Record<string, "default" | "destructive" | "outline"> = {
-  APPROVED: "default",
-  PENDING: "outline",
-  REJECTED: "destructive",
-  PAUSED: "outline",
-  DISABLED: "destructive",
+const STATUS_TONE: Record<string, Tone> = {
+  APPROVED: "success",
+  PENDING: "warning",
+  REJECTED: "danger",
+  PAUSED: "neutral",
+  DISABLED: "neutral",
 };
+
+function displayLabel(value: string) {
+  const label = value.toLowerCase().replaceAll("_", " ");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+const CATEGORY_OPTIONS = [
+  { value: "UTILITY", label: "Utility — order/booking updates" },
+  { value: "MARKETING", label: "Marketing — promotions, offers" },
+  { value: "AUTHENTICATION", label: "Authentication — one-time codes" },
+];
 
 export function TemplateManager({
   templates,
@@ -85,30 +96,30 @@ export function TemplateManager({
   }
 
   if (!connected) {
-    return <p className="text-sm text-muted-foreground">Connect WhatsApp under Integrations before managing templates.</p>;
+    return (
+      <SectionShell section="whatsapp-templates">
+        <Card><SettingsEmptyState>Connect WhatsApp in Integrations to manage templates.</SettingsEmptyState></Card>
+      </SectionShell>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <p className="text-sm text-muted-foreground">
-          Templates are how you message a customer outside the 24-hour reply window — order updates, reminders, and
-          marketing. Every template needs Meta&apos;s approval before it can be sent.
-        </p>
-        <div className="flex shrink-0 flex-wrap gap-2">
+    <SectionShell
+      section="whatsapp-templates"
+      action={<>
           <Button size="sm" variant="outline" disabled={busy} onClick={handleSync}>
             Sync from Meta
           </Button>
           {canEdit && (
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-              <DialogTrigger render={<Button size="sm">New Template</Button>} />
-              <DialogContent className="max-w-lg">
+              <DialogTrigger render={<Button size="sm" variant="default">New template</Button>} />
+              <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
                 <DialogHeader>
                   <DialogTitle>New WhatsApp template</DialogTitle>
                   <DialogDescription>Submitted directly to Meta. Approval usually takes a few minutes to a day.</DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-3">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <InputGroup>
                       <InputGroupAddon align="block-start"><InputGroupText>Name</InputGroupText></InputGroupAddon>
                       <InputGroupInput id="wat-name" aria-label="Template name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. departure_reminder" />
@@ -118,22 +129,13 @@ export function TemplateManager({
                       <InputGroupInput id="wat-lang" aria-label="Template language" value={language} onChange={(e) => setLanguage(e.target.value)} placeholder="en" />
                     </InputGroup>
                   </div>
-                  <InputGroup>
-                    <InputGroupAddon align="block-start"><InputGroupText>Category</InputGroupText></InputGroupAddon>
-                    <Select
-                      value={category}
-                      onValueChange={(value) => setCategory(value as typeof category)}
-                    >
-                      <SelectTrigger id="wat-category" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="UTILITY">Utility — order/booking updates</SelectItem>
-                        <SelectItem value="MARKETING">Marketing — promotions, offers</SelectItem>
-                        <SelectItem value="AUTHENTICATION">Authentication — one-time codes</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </InputGroup>
+                  <SelectDropdown
+                    id="wat-category"
+                    label="Category"
+                    value={category}
+                    options={CATEGORY_OPTIONS}
+                    onChange={(value) => setCategory(value as typeof category)}
+                  />
                   <InputGroup>
                     <InputGroupAddon align="block-start"><InputGroupText>Header (optional)</InputGroupText></InputGroupAddon>
                     <InputGroupInput id="wat-header" aria-label="Template header" value={headerText} onChange={(e) => setHeaderText(e.target.value)} placeholder="Short header text" />
@@ -163,50 +165,49 @@ export function TemplateManager({
               </DialogContent>
             </Dialog>
           )}
-        </div>
-      </div>
-
-      {message && <p className="text-xs text-muted-foreground">{message}</p>}
+      </>}
+    >
+      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
 
       {templates.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No templates yet.</p>
+        <Card><SettingsEmptyState>No WhatsApp templates yet.</SettingsEmptyState></Card>
       ) : (
-        <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Language</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Status</TableHead>
-              {canEdit && <TableHead className="text-right">Actions</TableHead>}
+        <DataTableSurface rowCount={templates.length}>
+        <Table role="table" aria-label="WhatsApp templates" className="block @4xl/settings:table">
+          <TableHeader role="rowgroup" className="sr-only @4xl/settings:not-sr-only @4xl/settings:table-header-group [&_th]:text-xs [&_th]:text-muted-foreground">
+            <TableRow role="row" className="hover:bg-transparent">
+              <TableHead role="columnheader">Name</TableHead>
+              <TableHead role="columnheader">Language</TableHead>
+              <TableHead role="columnheader">Category</TableHead>
+              <TableHead role="columnheader">Status</TableHead>
+              {canEdit && <TableHead role="columnheader" className="text-right">Actions</TableHead>}
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody role="rowgroup" className="block divide-y divide-border/30 @4xl/settings:table-row-group">
             {templates.map((t) => (
-              <TableRow key={t.id}>
-                <TableCell className="font-medium">{t.name}</TableCell>
-                <TableCell>{t.language}</TableCell>
-                <TableCell>{t.category}</TableCell>
-                <TableCell>
-                  <Badge variant={STATUS_VARIANT[t.status] ?? "outline"}>{t.status}</Badge>
+              <TableRow key={t.id} role="row" className="grid grid-cols-2 py-1 @4xl/settings:table-row @4xl/settings:py-0">
+                <SettingsTableCell className="col-span-2 -order-1 font-medium">{t.name}</SettingsTableCell>
+                <SettingsTableCell label="Language">{t.language}</SettingsTableCell>
+                <SettingsTableCell label="Category">{displayLabel(t.category)}</SettingsTableCell>
+                <SettingsTableCell label="Status">
+                  <ToneBadge tone={STATUS_TONE[t.status] ?? "neutral"} label={displayLabel(t.status)} />
                   {t.status === "REJECTED" && t.rejected_reason && (
                     <p className="text-[11px] text-destructive mt-1">{t.rejected_reason}</p>
                   )}
-                </TableCell>
+                </SettingsTableCell>
                 {canEdit && (
-                  <TableCell className="text-right">
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => handleDelete(t)}>
+                  <SettingsTableCell className="col-span-2 text-left @4xl/settings:text-right">
+                    <Button size="sm" variant="ghost" className="min-h-11" aria-label={`Delete ${t.name}`} disabled={busy} onClick={() => handleDelete(t)}>
                       Delete
                     </Button>
-                  </TableCell>
+                  </SettingsTableCell>
                 )}
               </TableRow>
             ))}
           </TableBody>
         </Table>
-        </div>
+        </DataTableSurface>
       )}
-    </div>
+    </SectionShell>
   );
 }

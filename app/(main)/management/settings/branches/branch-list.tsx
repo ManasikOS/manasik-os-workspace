@@ -12,6 +12,7 @@ import type { BranchDirectoryRow } from "@/lib/types/settings";
 import type { Tone } from "@/lib/ui/tone";
 
 import { SectionShell } from "../components/section-shell";
+import { SettingsEmptyState } from "../components/settings-group";
 import { BranchSheet } from "./branch-sheet";
 import { Edit2 } from "reicon-react";
 
@@ -39,18 +40,24 @@ export function BranchList({
 
   return (
     <SectionShell
-      title="Branches"
-      description="Where the agency operates from. Add a branch here rather than in code."
+      section="branches"
+      action={canEdit && (
+        <Button onClick={() => setEditing("new")}>
+          <Plus /> Add branch
+        </Button>
+      )}
     >
-      <div className="flex flex-col gap-3">
+      {branches.length > 0 ? (
+      <Card className="p-0">
+      <ul className="divide-y divide-border/40">
         {branches.map((branch) => (
-          <Card
+          <li
             key={branch.id}
-            className="items-start justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center"
+            className="flex min-w-0 items-center justify-between gap-3 px-4 py-3"
           >
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-foreground">
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-medium text-foreground wrap-anywhere">
                   {branch.name}
                 </span>
                 <ToneBadge
@@ -72,7 +79,8 @@ export function BranchList({
             {canEdit && (
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
+                className="size-11"
                 aria-label={`Edit ${branch.name}`}
                 title={`Edit ${branch.name}`}
                 onClick={() => setEditing(branch)}
@@ -80,25 +88,11 @@ export function BranchList({
                 <Edit2 size={20} />
               </Button>
             )}
-          </Card>
+          </li>
         ))}
-
-        {branches.length === 0 && (
-          <Card className="items-center justify-center py-8 text-sm text-muted-foreground">
-            No branches have been added yet.
-          </Card>
-        )}
-
-        {canEdit && (
-          <Button
-            variant="outline_without_border"
-            className="self-end"
-            onClick={() => setEditing("new")}
-          >
-            <Plus className="size-4" /> Add branch
-          </Button>
-        )}
-      </div>
+      </ul>
+      </Card>
+      ) : <Card><SettingsEmptyState>No branches yet.</SettingsEmptyState></Card>}
 
       {canEdit && (
         <BranchSheet

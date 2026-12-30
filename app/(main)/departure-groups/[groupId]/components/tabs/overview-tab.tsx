@@ -14,7 +14,15 @@ import {
   CircleCheck,
   UserRound,
 } from "lucide-react";
-import React from "react";
+import React, { useState } from "react";
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import type { QueueProposal } from "../../../queue-proposals";
+import QueueProposalCard, {
+  type QueueProposalDecision,
+} from "../queue-proposal-card";
+import DepartureForecastCards from "../departure-forecast-cards";
+import { blockerUrgencyLabel, departureBlockerHref } from "../../../attention";
 
 import {
   ProgressBar,
@@ -22,6 +30,7 @@ import {
 } from "../../../components/status-badges";
 import type {
   DepartureGroupOverview,
+  DepartureGroupManifestRow,
   DepartureGroupPackageSnapshot,
   DepartureGroupPricing,
   DepartureGroupCosting,
@@ -34,29 +43,31 @@ import {
   departureCountdown,
   formatCurrency,
   formatDate,
+  formatDateTime,
   percentTone,
   readinessTone,
   relativeTimestamp,
 } from "../../../utils";
-import {
-  TONE_CLASS,
-  TONE_STAT_CARD,
-  TONE_TEXT,
-  type Tone,
-} from "@/lib/ui/tone";
-import CardItem from "@/components/ui/card-item";
+import { TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 
 import { ActorChip } from "@/components/ui/copilot-mark";
+const ProposalDecisionDialog = dynamic(
+  () => import("../proposal-decision-dialog"),
+);
+
 interface OverviewTabProps {
+  queueProposals: Map<string, QueueProposal[]>;
+  hasAgentProposals: boolean;
   overview: DepartureGroupOverview;
   snapshot: DepartureGroupPackageSnapshot;
   pricing: DepartureGroupPricing;
   costing: DepartureGroupCosting | null;
   /** Number of bookings (contracts), distinct from seats — see `group.bookedSeats`. */
   bookingCount: number;
+  manifest: DepartureGroupManifestRow[];
   role: StaffRole;
-  /** `filter` drills into a specific slice of the destination tab. */
-  onNavigate: (tab: DepartureGroupTabId, filter?: string) => void;
+  onNavigate: (tab: DepartureGroupTabId) => void;
+  onEditDecision?: () => void;
   /** Cadence only — `state.lastRunAt`/`nextRunAt`. Deliberately not the full Agent tab payload; see the Blockers card below. */
   agentState: { lastRunAt: string | null; nextRunAt: string | null } | null;
 }
@@ -166,22 +177,29 @@ function CategoryCircleProgress({
  * item on this tab links to the exact place that resolves it.
  */
 const OverviewTab = ({
+  queueProposals,
+  hasAgentProposals,
   overview,
   snapshot,
   pricing,
   costing,
   bookingCount,
+  manifest,
   role,
   onNavigate,
+  onEditDecision,
   agentState,
 }: OverviewTabProps) => {
   const can = useDepartureCapabilities(role);
   const { group, readiness, payments, blockers, suppliers, recentActivity } =
     overview;
-  const criticalBlockerCount = blockers.filter(
-    (b) => b.severity === "CRITICAL",
-  ).length;
-  const warningBlockerCount = blockers.length - criticalBlockerCount;
+  const [showAllActions, setShowAllActions] = useState(false);
+  const [review, setReview] = useState<{
+    entry: QueueProposal;
+    intent?: QueueProposalDecision;
+  } | null>(null);
+  const visibleActions = showAllActions ? blockers : blockers.slice(0, 5);
+  const travellerNames = new Map(manifest.map((row) => [row.id, row.fullName]));
 
   // What's actually on track, named specifically — not a generic "all
   // clear." Falls back to the generic line only when there's nothing to
@@ -198,6 +216,167 @@ const OverviewTab = ({
 
   return (
     <div className="flex flex-col gap-6">
+      <Card className="gap-4" id="action-queue">
+        <SectionHeading
+          title="Action queue"
+          act={
+            <span className="text-xs text-muted-foreground">
+              {blockers.length > 0
+                ? blockers.length +
+                  (blockers.length === 1 ? " open issue" : " open issues") +
+                  " · Most urgent first"
+                : "No open issues"}
+            </span>
+          }
+        />
+
+        {review && (
+          <ProposalDecisionDialog
+            proposal={review.entry.proposal}
+            affectedRecords={review.entry.affectedRecords}
+            intent={review.intent}
+            role={role}
+            open
+            onClose={() => setReview(null)}
+          />
+        )}
+
+        {blockers.length === 0 ? (
+          <div
+            className={cn(
+              "flex items-center gap-2 rounded-sm px-3 py-2.5 text-sm",
+              TONE_CLASS.success,
+            )}
+          >
+            <CircleCheck className="size-4 shrink-0" />
+            {watchedLine}
+          </div>
+        ) : (
+          <ol className="divide-y divide-border">
+            {visibleActions.map((blocker) => {
+              const tone =
+                blocker.urgency === "OVERDUE" ||
+                (blocker.severity === "CRITICAL" &&
+                  blocker.urgency !== "EARLY_WARNING")
+                  ? "danger"
+                  : "warning";
+              const deadline = blocker.deadline;
+              const names =
+                deadline?.travellerIds?.flatMap((id) => {
+                  const name = travellerNames.get(id);
+                  return name ? [{ id, name }] : [];
+                }) ?? [];
+              return (
+                <li
+                  key={blocker.id}
+                  className="space-y-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <div className="flex min-w-0 items-start gap-2">
+                      <AlertTriangle
+                        className={cn(
+                          "mt-0.5 size-4 shrink-0",
+                          TONE_TEXT[tone],
+                        )}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground">
+                          {blocker.message}
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                          <span className={cn("font-medium", TONE_TEXT[tone])}>
+                            {blockerUrgencyLabel(blocker)}
+                          </span>
+                          {blocker.dueAt && (
+                            <span>
+                              {deadline && deadline.source + " · "}
+                              <time dateTime={blocker.dueAt}>
+                                {formatDateTime(blocker.dueAt)}
+                              </time>
+                            </span>
+                          )}
+                          <span>{blocker.owner ?? "Unassigned"}</span>
+                        </p>
+                        {deadline && (
+                          <>
+                            <p className="mt-2 text-sm text-foreground">
+                              {deadline.nextStep}
+                            </p>
+                            {names.length > 0 ? (
+                              <details className="mt-1 text-xs text-muted-foreground">
+                                <summary className="cursor-pointer underline-offset-2 hover:underline">
+                                  {deadline.affectedLabel}
+                                </summary>
+                                <ul className="mt-1 max-h-36 space-y-1 no-scrollbar overflow-y-auto pl-4">
+                                  {names.map(({ id, name }) => (
+                                    <li key={id}>{name}</li>
+                                  ))}
+                                </ul>
+                              </details>
+                            ) : (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {deadline.affectedLabel}
+                              </p>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      render={
+                        <Link href={departureBlockerHref(group.id, blocker)} />
+                      }
+                    >
+                      {blocker.actionLabel} <ArrowRight className="size-3.5" />
+                    </Button>
+                  </div>
+                  {queueProposals.get(blocker.id)?.map((entry) => (
+                    <QueueProposalCard
+                      key={entry.proposal.id}
+                      groupId={group.id}
+                      entry={entry}
+                      onReview={(intent) => setReview({ entry, intent })}
+                    />
+                  ))}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        {blockers.length > 5 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-start"
+            onClick={() => setShowAllActions((open) => !open)}
+          >
+            {showAllActions
+              ? "Show top 5"
+              : "Show all " + blockers.length + " issues"}
+          </Button>
+        )}
+        {hasAgentProposals && (
+          <Link
+            href="?tab=agent"
+            className="self-start text-xs text-muted-foreground underline underline-offset-2"
+          >
+            All Copilot proposals
+          </Link>
+        )}
+        {agentState && (
+          <p className="text-xs text-muted-foreground">
+            {agentState.lastRunAt
+              ? "Copilot reviewed " + relativeTimestamp(agentState.lastRunAt)
+              : "Copilot review pending"}
+            {agentState.nextRunAt &&
+              " · Next check " + relativeTimestamp(agentState.nextRunAt)}
+          </p>
+        )}
+      </Card>
+
       {/* KPI row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <DepartureGroupOverviewMetric
@@ -330,93 +509,13 @@ const OverviewTab = ({
         </div>
       )}
 
-      {/* Blockers */}
-      <Card className="gap-4">
-        <SectionHeading
-          title="Blockers"
-          act={
-            <span className="text-xs text-muted-foreground">
-              {blockers.length === 0
-                ? "Nothing blocking departure"
-                : [
-                    criticalBlockerCount > 0
-                      ? `${criticalBlockerCount} critical`
-                      : null,
-                    warningBlockerCount > 0
-                      ? `${warningBlockerCount} warning${warningBlockerCount === 1 ? "" : "s"}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-            </span>
-          }
+      {/* {overview.forecasts && (
+        <DepartureForecastCards
+          forecasts={overview.forecasts}
+          onEditDecision={onEditDecision}
+          onOpenReadiness={() => onNavigate("readiness")}
         />
-
-        {agentState && (
-          <p className="text-xs text-muted-foreground -mt-2">
-            {agentState.lastRunAt
-              ? `Reviewed ${relativeTimestamp(agentState.lastRunAt)}`
-              : "Not yet reviewed"}
-            {agentState.nextRunAt &&
-              ` · Next check ${relativeTimestamp(agentState.nextRunAt)}`}
-          </p>
-        )}
-
-        {blockers.length === 0 ? (
-          <Card
-            className={cn(
-              "flex items-center gap-2 rounded-sm px-3 py-2.5 text-sm",
-              TONE_CLASS.success,
-            )}
-          >
-            <CircleCheck className="size-4" />
-            {watchedLine}
-          </Card>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {blockers.map((blocker) => {
-              const blockerTone: Tone =
-                blocker.severity === "CRITICAL" ? "danger" : "warning";
-              return (
-                <Card
-                  variant="md-shadow"
-                  key={blocker.id}
-                  className={cn(
-                    "flex flex-row items-center rounded-sm px-2 py-1 border-none justify-between ",
-                    TONE_STAT_CARD[blockerTone],
-                  )}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <AlertTriangle
-                      className={cn("size-4 shrink-0", TONE_TEXT[blockerTone])}
-                    />
-                    <span className="text-sm text-foreground truncate">
-                      <span
-                        className={cn(
-                          "font-medium mr-2",
-                          TONE_TEXT[blockerTone],
-                        )}
-                      >
-                        {blocker.severity === "CRITICAL"
-                          ? "Critical"
-                          : "Warning"}
-                      </span>
-                      {blocker.message}
-                    </span>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onNavigate(blocker.tab, blocker.filter)}
-                  >
-                    {blocker.actionLabel} <ArrowRight className="size-3.5" />
-                  </Button>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-      </Card>
+      )} */}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Readiness by category */}

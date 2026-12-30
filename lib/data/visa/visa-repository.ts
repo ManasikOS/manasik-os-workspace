@@ -118,6 +118,33 @@ export async function loadVisaTimeline(db: Db, journeyId: string): Promise<VisaA
 
 /* ── Batches ──────────────────────────────────────────────────────────────── */
 
+export type VisaBatchDeadline = Pick<VisaSubmissionBatchRow,
+  "id" | "departure_group_id" | "batch_reference" | "status" | "owner_name" | "submission_deadline">;
+
+/** Caller supplies group IDs already scoped by its departure permissions. */
+export async function loadVisaBatchDeadlines(
+  db: Db,
+  groupIds: string[],
+  through: string,
+): Promise<VisaBatchDeadline[]> {
+  const deadlines: VisaBatchDeadline[] = [];
+  for (let offset = 0; offset < groupIds.length; offset += 100) {
+    const ids = groupIds.slice(offset, offset + 100);
+    const { data, error } = await fetchAllRows<VisaBatchDeadline, Error>(
+      (from, to) => db.from("visa_submission_batches")
+        .select("id, departure_group_id, batch_reference, status, owner_name, submission_deadline")
+        .in("departure_group_id", ids)
+        .in("status", ["DRAFT", "PARTIALLY_RESOLVED"])
+        .lte("submission_deadline", through)
+        .order("id")
+        .range(from, to),
+    );
+    if (error) throw new VisaPersistenceError("visa_submission_batches", "select", error);
+    deadlines.push(...data);
+  }
+  return deadlines;
+}
+
 export async function loadBatchesForGroup(db: Db, departureGroupId: string): Promise<VisaSubmissionBatchRow[]> {
   const { data, error } = await db
     .from("visa_submission_batches")

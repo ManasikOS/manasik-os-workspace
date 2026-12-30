@@ -96,7 +96,7 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
   return (
     <div className="flex flex-col gap-5">
       {/* Review Cards Grid */}
-      <div className="grid  grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-5">
+      <div className="grid  grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-2 gap-5">
         {/* 1. Commercial Identity Summary */}
         <Card
           variant="md-shadow"

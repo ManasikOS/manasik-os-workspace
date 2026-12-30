@@ -48,12 +48,11 @@ export function SecurityForm({ settings, canEdit }: { settings: AgencySettingsRo
 
   return (
     <SectionShell
-      title="Security & Access"
-      description="Admin-only. Password policy and 2FA are configured in the Supabase Auth project — everything below is what this application can actually enforce."
+      section="security"
       footer={
         canEdit && (
           <>
-            {error && <p className="text-xs text-destructive mr-auto">{error}</p>}
+            {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>

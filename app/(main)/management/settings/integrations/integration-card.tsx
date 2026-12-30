@@ -32,13 +32,13 @@ export function IntegrationCard({
   const [open, setOpen] = useState(false);
 
   return (
-    <Card className="gap-3">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-foreground">{INTEGRATION_LABELS[integration.provider]}</span>
+    <Card className="min-w-0 gap-3 p-4 sm:px-6 sm:py-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="text-base font-medium">{INTEGRATION_LABELS[integration.provider]}</h3>
         <ToneBadge tone={STATUS_TONE[integration.status]} label={INTEGRATION_STATUS_LABELS[integration.status]} />
       </div>
 
-      <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+      <div className="flex flex-col gap-1 wrap-anywhere text-xs text-muted-foreground">
         {integration.connected_account && <span>Connected account: {integration.connected_account}</span>}
         {integration.last_sync_at && (
           <span>Last sync: {formatDistanceToNow(new Date(integration.last_sync_at), { addSuffix: true })}</span>

@@ -1,7 +1,5 @@
-import { FileCheck2 } from "lucide-react";
-
 import { InputGroupInput } from "@/components/ui/input-group";
-import InputFormCard from "@/components/ui/input-form-card";
+import { SettingsGroup } from "../components/settings-group";
 import { PASSPORT_PHOTO_REQUIREMENT_OPTIONS } from "@/lib/data/settings/settings-copy";
 
 import { Field } from "../components/field";
@@ -28,8 +26,8 @@ export function DocumentDefaultsCard({
   canEdit: boolean;
 }) {
   return (
-    <InputFormCard title="Document and visa defaults" icon={<FileCheck2 className="size-4" />}>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+    <SettingsGroup title="Document and visa defaults">
+      <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
         <Field label="Passport validity threshold (months)">
           <InputGroupInput
             type="number"
@@ -76,7 +74,7 @@ export function DocumentDefaultsCard({
         </Field>
       </div>
 
-      <div className="flex flex-col divide-y divide-border/20 mt-3">
+      <div className="flex flex-col gap-1 mt-3">
         <SettingToggleRow
           label="Require staff verification before documents count as complete"
           checked={value.requireDocumentVerification}
@@ -90,6 +88,6 @@ export function DocumentDefaultsCard({
           disabled={!canEdit}
         />
       </div>
-    </InputFormCard>
+    </SettingsGroup>
   );
 }

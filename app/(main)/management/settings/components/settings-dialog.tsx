@@ -1,54 +1,31 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-/**
- * SaaS-style settings dialog — sidebar + content inside a `Dialog`, same
- * large-dialog shell as the other full-size dialogs. Plain local
- * `open` state — no route, no navigation, no
- * intercepting-route round trip per click.
- *
- * Each section's data is fetched once, lazily, via a Server Action in
- * `../dialog-actions.ts` the first time its tab is opened, then cached in
- * state for the life of the dialog — switching between already-visited
- * tabs is instant. The actual section UI (forms, tables, cards) is the same
- * client components the full-page settings routes already use; only the
- * fetch is duplicated (mirroring each page.tsx's own capability check + query).
- */
 
 import {
-  Building2,
-  Mail,
-  Database,
-  DollarSign,
-  MapPin,
-  MessageCircle,
-  MessageSquareText,
-  Package,
-  Palette,
-  Plug,
-  Receipt,
-  Settings2,
-  ShieldCheck,
-  TriangleAlert,
-  XIcon,
-  type LucideIcon,
+  Building2, CheckIcon, ChevronDownIcon, CircleDollarSign, Database,
+  LayoutTemplate, Mail, MapPin, MessageSquareText, PackagePlus, Palette,
+  Plug, Receipt, Shield, SlidersHorizontal, TriangleAlert, XIcon, type LucideIcon,
 } from "lucide-react";
+import { WORKSPACE_BACKGROUND } from "@/components/app-shell/workspace-background";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { PermissionDenied } from "@/components/ui/tone-badge";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import {
@@ -82,37 +59,42 @@ const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
   organisation: Building2,
   branches: MapPin,
   branding: Palette,
-  operations: Settings2,
-  "service-addons": Package,
+  operations: SlidersHorizontal,
+  "service-addons": PackagePlus,
+  finance: CircleDollarSign,
   communications: MessageSquareText,
-  finance: DollarSign,
-  integrations: Plug,
   email: Mail,
-  "whatsapp-templates": MessageCircle,
+  "whatsapp-templates": LayoutTemplate,
   "whatsapp-billing": Receipt,
-  security: ShieldCheck,
+  integrations: Plug,
+  security: Shield,
   data: Database,
   danger: TriangleAlert,
 };
 
-const SECTION_DESCRIPTIONS: Record<SettingsSectionId, string> = {
-  organisation: "Agency identity, locale and contact details used across customer-facing documents.",
-  branches: "Office locations, branch ownership and cross-branch operating rules.",
-  branding: "Brand assets and the information pilgrims can see in their portal.",
-  operations: "Default rules for groups, documents, readiness and inbox handling.",
-  "service-addons": "Optional services that can be added to bookings and packages.",
-  communications: "Reusable customer messages for routine booking and travel updates.",
-  finance: "Default currency, payment terms, invoice details and receiving accounts.",
-  integrations: "Connected channels and services available to this agency.",
-  email: "Outgoing and incoming email delivery, templates and connection checks.",
-  "whatsapp-templates": "Meta-approved messages used outside the customer service window.",
-  "whatsapp-billing": "WhatsApp usage, attributed costs, budgets and alerts.",
-  security: "Account protection, access defaults and active staff sessions.",
-  data: "Audit history, imports, exports and record retention.",
-  danger: "High-impact agency actions that always require explicit confirmation.",
-};
+const SECTION_GROUPS = [
+  { label: "Agency", sections: ["organisation", "branches", "branding"] },
+  {
+    label: "Operations & finance",
+    sections: ["operations", "service-addons", "finance"],
+  },
+  {
+    label: "Communications",
+    sections: [
+      "communications",
+      "email",
+      "whatsapp-templates",
+      "whatsapp-billing",
+      "integrations",
+    ],
+  },
+  { label: "Administration", sections: ["security", "data", "danger"] },
+] satisfies { label: string; sections: SettingsSectionId[] }[];
 
-type SettingsPageChannelProps = Omit<MetaPageChannelCardProps, "channel" | "canEdit">;
+type SettingsPageChannelProps = Omit<
+  MetaPageChannelCardProps,
+  "channel" | "canEdit"
+>;
 
 const SECTION_LOADERS: Record<
   SettingsSectionId,
@@ -135,92 +117,146 @@ const SECTION_LOADERS: Record<
 };
 
 const OrganisationForm = lazy(() =>
-  import("../organisation/organisation-form").then((module) => ({ default: module.OrganisationForm })),
+  import("../organisation/organisation-form").then((module) => ({
+    default: module.OrganisationForm,
+  })),
 );
 const BranchList = lazy(() =>
-  import("../branches/branch-list").then((module) => ({ default: module.BranchList })),
+  import("../branches/branch-list").then((module) => ({
+    default: module.BranchList,
+  })),
 );
 const BranchRulesCard = lazy(() =>
-  import("../branches/branch-rules-card").then((module) => ({ default: module.BranchRulesCard })),
+  import("../branches/branch-rules-card").then((module) => ({
+    default: module.BranchRulesCard,
+  })),
 );
 const BrandingForm = lazy(() =>
-  import("../branding/branding-form").then((module) => ({ default: module.BrandingForm })),
+  import("../branding/branding-form").then((module) => ({
+    default: module.BrandingForm,
+  })),
 );
 const OperationalDefaultsForm = lazy(() =>
-  import("../operations/operational-defaults-form").then((module) => ({ default: module.OperationalDefaultsForm })),
+  import("../operations/operational-defaults-form").then((module) => ({
+    default: module.OperationalDefaultsForm,
+  })),
 );
-const ServiceAddonsManager = lazy(() => import("../service-addons/service-addons-manager"));
+const ServiceAddonsManager = lazy(
+  () => import("../service-addons/service-addons-manager"),
+);
 const TemplateList = lazy(() =>
-  import("../communications/template-list").then((module) => ({ default: module.TemplateList })),
+  import("../communications/template-list").then((module) => ({
+    default: module.TemplateList,
+  })),
 );
 const FinanceDefaultsForm = lazy(() =>
-  import("../finance/finance-defaults-form").then((module) => ({ default: module.FinanceDefaultsForm })),
+  import("../finance/finance-defaults-form").then((module) => ({
+    default: module.FinanceDefaultsForm,
+  })),
 );
 const IntegrationCard = lazy(() =>
-  import("../integrations/integration-card").then((module) => ({ default: module.IntegrationCard })),
+  import("../integrations/integration-card").then((module) => ({
+    default: module.IntegrationCard,
+  })),
 );
 const MetaPageChannelCard = lazy(() =>
-  import("../integrations/meta-page-channel-card").then((module) => ({ default: module.MetaPageChannelCard })),
+  import("../integrations/meta-page-channel-card").then((module) => ({
+    default: module.MetaPageChannelCard,
+  })),
 );
 const WhatsAppConnectCard = lazy(() =>
-  import("../integrations/whatsapp-connect-card").then((module) => ({ default: module.WhatsAppConnectCard })),
+  import("../integrations/whatsapp-connect-card").then((module) => ({
+    default: module.WhatsAppConnectCard,
+  })),
 );
 const TemplateManager = lazy(() =>
-  import("../whatsapp-templates/template-manager").then((module) => ({ default: module.TemplateManager })),
+  import("../whatsapp-templates/template-manager").then((module) => ({
+    default: module.TemplateManager,
+  })),
 );
 const BillingDashboard = lazy(() =>
-  import("../whatsapp-billing/billing-dashboard").then((module) => ({ default: module.BillingDashboard })),
+  import("../whatsapp-billing/billing-dashboard").then((module) => ({
+    default: module.BillingDashboard,
+  })),
 );
 const SecurityForm = lazy(() =>
-  import("../security/security-form").then((module) => ({ default: module.SecurityForm })),
+  import("../security/security-form").then((module) => ({
+    default: module.SecurityForm,
+  })),
 );
 const SessionsCard = lazy(() =>
-  import("../security/sessions-card").then((module) => ({ default: module.SessionsCard })),
+  import("../security/sessions-card").then((module) => ({
+    default: module.SessionsCard,
+  })),
 );
 const AuditLogTable = lazy(() =>
-  import("../data/audit-log-table").then((module) => ({ default: module.AuditLogTable })),
+  import("../data/audit-log-table").then((module) => ({
+    default: module.AuditLogTable,
+  })),
 );
 const ExportCard = lazy(() =>
-  import("../data/export-card").then((module) => ({ default: module.ExportCard })),
+  import("../data/export-card").then((module) => ({
+    default: module.ExportCard,
+  })),
 );
 const ImportCard = lazy(() =>
-  import("../data/import-card").then((module) => ({ default: module.ImportCard })),
+  import("../data/import-card").then((module) => ({
+    default: module.ImportCard,
+  })),
 );
 const RetentionCard = lazy(() =>
-  import("../data/retention-card").then((module) => ({ default: module.RetentionCard })),
+  import("../data/retention-card").then((module) => ({
+    default: module.RetentionCard,
+  })),
 );
 const DangerActions = lazy(() =>
-  import("../danger/danger-actions").then((module) => ({ default: module.DangerActions })),
+  import("../danger/danger-actions").then((module) => ({
+    default: module.DangerActions,
+  })),
 );
 const EmailSettings = lazy(() =>
-  import("../email/email-settings").then((module) => ({ default: module.EmailSettings })),
+  import("../email/email-settings").then((module) => ({
+    default: module.EmailSettings,
+  })),
 );
 
-const SECTION_CODE_LOADERS: Record<SettingsSectionId, () => Promise<unknown>> = {
-  organisation: () => import("../organisation/organisation-form"),
-  branches: () => Promise.all([import("../branches/branch-list"), import("../branches/branch-rules-card")]),
-  branding: () => import("../branding/branding-form"),
-  operations: () => import("../operations/operational-defaults-form"),
-  "service-addons": () => import("../service-addons/service-addons-manager"),
-  communications: () => import("../communications/template-list"),
-  finance: () => import("../finance/finance-defaults-form"),
-  integrations: () => Promise.all([
-    import("../integrations/integration-card"),
-    import("../integrations/meta-page-channel-card"),
-    import("../integrations/whatsapp-connect-card"),
-  ]),
-  email: () => import("../email/email-settings"),
-  "whatsapp-templates": () => import("../whatsapp-templates/template-manager"),
-  "whatsapp-billing": () => import("../whatsapp-billing/billing-dashboard"),
-  security: () => Promise.all([import("../security/security-form"), import("../security/sessions-card")]),
-  data: () => Promise.all([
-    import("../data/audit-log-table"),
-    import("../data/export-card"),
-    import("../data/import-card"),
-    import("../data/retention-card"),
-  ]),
-  danger: () => import("../danger/danger-actions"),
-};
+const SECTION_CODE_LOADERS: Record<SettingsSectionId, () => Promise<unknown>> =
+  {
+    organisation: () => import("../organisation/organisation-form"),
+    branches: () =>
+      Promise.all([
+        import("../branches/branch-list"),
+        import("../branches/branch-rules-card"),
+      ]),
+    branding: () => import("../branding/branding-form"),
+    operations: () => import("../operations/operational-defaults-form"),
+    "service-addons": () => import("../service-addons/service-addons-manager"),
+    communications: () => import("../communications/template-list"),
+    finance: () => import("../finance/finance-defaults-form"),
+    integrations: () =>
+      Promise.all([
+        import("../integrations/integration-card"),
+        import("../integrations/meta-page-channel-card"),
+        import("../integrations/whatsapp-connect-card"),
+      ]),
+    email: () => import("../email/email-settings"),
+    "whatsapp-templates": () =>
+      import("../whatsapp-templates/template-manager"),
+    "whatsapp-billing": () => import("../whatsapp-billing/billing-dashboard"),
+    security: () =>
+      Promise.all([
+        import("../security/security-form"),
+        import("../security/sessions-card"),
+      ]),
+    data: () =>
+      Promise.all([
+        import("../data/audit-log-table"),
+        import("../data/export-card"),
+        import("../data/import-card"),
+        import("../data/retention-card"),
+      ]),
+    danger: () => import("../danger/danger-actions"),
+  };
 
 type SectionEntry =
   | { status: "denied" }
@@ -229,10 +265,15 @@ type SectionEntry =
 
 function SettingsSectionSkeleton({ section }: { section: SettingsSectionId }) {
   return (
-    <SectionShell title={SETTINGS_SECTION_LABELS[section]} description={SECTION_DESCRIPTIONS[section]}>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-label="Loading settings">
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-32 w-full" />
+    <SectionShell section={section}>
+      <div role="status">
+        <span className="sr-only">Loading settings</span>
+        <div className="grid gap-3 @xl/settings:grid-cols-2" aria-hidden="true">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
       </div>
     </SectionShell>
   );
@@ -258,7 +299,7 @@ function renderSection(
       );
     case "branches":
       return (
-        <div className="flex flex-col [&>section]:min-h-0 [&>section]:shrink-0">
+        <div className="flex min-w-0 flex-col gap-6">
           <BranchList
             branches={data.branches as never}
             managers={data.managers as never}
@@ -311,15 +352,20 @@ function renderSection(
       const whatsapp = data.whatsapp as WhatsAppConnectCardProps;
       const otherIntegrations = data.otherIntegrations as { id: string }[];
       return (
-        <SectionShell
-          title="Integrations"
-          description="Only the integrations the agency can actually use today. Never shows a full API key after saving."
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <SectionShell section="integrations">
+          <div className="grid min-w-0 grid-cols-1 gap-4 @3xl/settings:grid-cols-2">
             <WhatsAppConnectCard {...whatsapp} />
             {/* Each Meta channel has its own card and its own sign-in, exactly as on the Integrations page. */}
-            <MetaPageChannelCard channel="MESSENGER" {...(data.messenger as SettingsPageChannelProps)} canEdit={data.canEdit as boolean} />
-            <MetaPageChannelCard channel="INSTAGRAM" {...(data.instagram as SettingsPageChannelProps)} canEdit={data.canEdit as boolean} />
+            <MetaPageChannelCard
+              channel="MESSENGER"
+              {...(data.messenger as SettingsPageChannelProps)}
+              canEdit={data.canEdit as boolean}
+            />
+            <MetaPageChannelCard
+              channel="INSTAGRAM"
+              {...(data.instagram as SettingsPageChannelProps)}
+              canEdit={data.canEdit as boolean}
+            />
             {otherIntegrations.map((integration) => (
               <IntegrationCard
                 key={integration.id}
@@ -333,23 +379,15 @@ function renderSection(
     }
     case "whatsapp-templates":
       return (
-        <SectionShell
-          title="WhatsApp Templates"
-          description="Message templates approved by Meta for use outside the 24-hour conversation window — marketing, order updates, and authentication codes."
-        >
-          <TemplateManager
-            templates={data.templates as never}
-            canEdit={data.canEdit as boolean}
-            connected={data.connected as boolean}
-          />
-        </SectionShell>
+        <TemplateManager
+          templates={data.templates as never}
+          canEdit={data.canEdit as boolean}
+          connected={data.connected as boolean}
+        />
       );
     case "whatsapp-billing":
       return (
-        <SectionShell
-          title="WhatsApp Billing"
-          description="Meta bills your agency directly for WhatsApp usage — this is your spend, as Meta reports it, attributed to the leads and conversations that caused it."
-        >
+        <SectionShell section="whatsapp-billing">
           <BillingDashboard
             summary={data.summary as never}
             budget={data.budget as never}
@@ -361,7 +399,7 @@ function renderSection(
       );
     case "security":
       return (
-        <div className="flex flex-col [&>section]:min-h-0 [&>section]:shrink-0">
+        <div className="flex min-w-0 flex-col gap-6">
           <SecurityForm
             settings={data.settings as never}
             canEdit={data.canEdit as boolean}
@@ -375,11 +413,11 @@ function renderSection(
       );
     case "data":
       return (
-        <SectionShell
-          title="Data & Audit"
-          description="Accountability and safe data handling — who changed what, and how long records are kept."
-        >
-          <AuditLogTable rows={data.auditRows as never} />
+        <SectionShell section="data">
+          <section className="flex min-w-0 flex-col gap-4">
+            <h3 className="font-heading text-xl font-medium tracking-tight">Audit log</h3>
+            <AuditLogTable rows={data.auditRows as never} />
+          </section>
           <ExportCard auditLogRows={data.auditRows as never} />
           <ImportCard />
           {(data.canEditData as boolean) && (
@@ -392,10 +430,7 @@ function renderSection(
       );
     case "danger":
       return (
-        <SectionShell
-          title="Danger Zone"
-          description="Deliberate, irreversible-feeling actions. Every one of these requires typing a confirmation phrase — there is no plain OK button here."
-        >
+        <SectionShell section="danger">
           <DangerActions
             branches={data.archivableBranches as never}
             portalActive={data.portalActive as boolean}
@@ -426,6 +461,13 @@ export function SettingsDialog({
   // triggers a render (unlike calling setState synchronously inside the
   // effect body below, which React flags as cascading-render-prone).
   const inFlight = useRef<Set<SettingsSectionId>>(new Set());
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  function selectSection(section: SettingsSectionId) {
+    if (section === activeSection) return;
+    contentRef.current?.scrollTo(0, 0);
+    setActiveSection(section);
+  }
 
   useEffect(() => {
     if (!open || !activeSection) return;
@@ -465,142 +507,167 @@ export function SettingsDialog({
   if (!activeSection) return null;
 
   const entry = entries[activeSection];
+  const activeLabel = SETTINGS_SECTION_LABELS[activeSection];
+  const groups = SECTION_GROUPS.map(({ label, sections: ids }) => ({
+    label,
+    sections: ids.filter((id) => sections.includes(id)),
+  })).filter((group) => group.sections.length > 0);
+  const showNavigation = sections.length > 1;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="p-0! gap-0! w-full max-w-full! h-dvh flex flex-col overflow-hidden md:max-w-3xl! md:h-[95vh] lg:max-w-7xl!"
+        className="top-[10px] left-[10px] flex h-[calc(100dvh-20px)] w-[calc(100%-20px)] max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-lg border border-border/60 bg-card p-0 pt-[max(0px,calc(env(safe-area-inset-top)-10px))] pb-[max(0px,calc(env(safe-area-inset-bottom)-10px))] backdrop-blur-none [--ring:var(--foreground)] data-open:animate-none data-closed:animate-none sm:max-w-none [&_button.bg-primary]:text-sidebar-primary dark:[&_button.bg-primary]:text-primary-foreground [&_button.text-primary]:text-foreground"
       >
-        <DialogTitle className="sr-only">Settings</DialogTitle>
-        <DialogDescription className="sr-only">
-          Configure your agency, operational rules, integrations, and security.
-        </DialogDescription>
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border/60 px-4 py-2 sm:px-6">
+          <DialogTitle>Settings</DialogTitle>
+          <DialogDescription className="sr-only">
+            Agency preferences and connected services.
+          </DialogDescription>
+          <DialogClose
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11 sm:size-9 sm:min-h-9"
+              />
+            }
+          >
+            <XIcon />
+            <span className="sr-only">Close settings</span>
+          </DialogClose>
+        </header>
 
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="absolute top-3 right-3 z-10"
-          onClick={() => onOpenChange(false)}
-        >
-          <XIcon />
-          <span className="sr-only">Close</span>
-        </Button>
+        {showNavigation && (
+          <div className="shrink-0 px-4 py-2 sm:px-6 lg:hidden">
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={`Settings section: ${activeLabel}`}
+                render={
+                  <Button
+                    variant="outline"
+                    className="h-11 w-full justify-between gap-2 bg-background font-normal"
+                  />
+                }
+              >
+                <span className="truncate">{activeLabel}</span>
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="min-w-(--anchor-width) max-w-(--available-width) overscroll-contain bg-popover dark:bg-popover">
+                {groups.map((group) => (
+                  <DropdownMenuGroup key={group.label} aria-label={group.label}>
+                    <DropdownMenuLabel aria-hidden="true">
+                      {group.label}
+                    </DropdownMenuLabel>
+                    {group.sections.map((id) => (
+                      <DropdownMenuItem
+                        key={id}
+                        aria-current={id === activeSection ? "true" : undefined}
+                        className="min-h-11 pr-8"
+                        onClick={() => selectSection(id)}
+                      >
+                        {SETTINGS_SECTION_LABELS[id]}
+                        {id === activeSection && <CheckIcon aria-hidden="true" className="absolute right-2 size-4" />}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
 
-        <div className="flex flex-1 min-h-0 overflow-hidden">
-          <aside className="hidden w-52 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border/50 bg-card px-3 py-4 custom-scroll md:flex lg:w-64">
-            <div className="mb-4 px-1">
-              <h2 className="font-heading text-base font-medium leading-tight lg:text-xl">
-                Settings
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground leading-snug">
-                Agency, operations & security
-              </p>
-            </div>
-
+        <div className="flex min-h-0 flex-1">
+          {showNavigation && (
             <nav
               aria-label="Settings sections"
-              className="flex flex-col gap-0.5"
+              className="custom-scroll hidden w-60 shrink-0 flex-col gap-5 overflow-y-auto overscroll-contain bg-sidebar px-2 py-3 lg:flex"
             >
-              {sections.map((id) => {
-                const Icon = SECTION_ICONS[id];
-                const isActive = id === activeSection;
-                const isDanger = id === "danger";
-
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setActiveSection(id)}
-                    onPointerEnter={() => preloadSettingsSectionCode(id)}
-                    onFocus={() => preloadSettingsSectionCode(id)}
-                    aria-current={isActive ? "page" : undefined}
-                    title={SETTINGS_SECTION_LABELS[id]}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm transition-colors text-left",
-                      isActive
-                        ? isDanger
-                          ? "bg-destructive/15 text-destructive"
-                          : "bg-primary/10 text-primary font-medium"
-                        : isDanger
-                          ? "text-destructive/80 hover:bg-destructive/10"
-                          : "text-muted-foreground hover:bg-primary/10 hover:text-foreground",
-                    )}
-                  >
-                    <Icon className="size-4 shrink-0" />
-                    <span className="min-w-0 leading-snug">
-                      {SETTINGS_SECTION_LABELS[id]}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-          </aside>
-
-          <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-border/50 bg-muted/30 px-4 py-3 md:hidden">
-              <div>
-                <h2 className="font-heading text-base font-medium leading-tight">
-                  Settings
-                </h2>
-                <p className="text-[11px] text-muted-foreground">
-                  Agency, operations & security
-                </p>
-              </div>
-            </div>
-
-            <div className="border-b border-border/50 px-4 py-3 md:hidden">
-              <label htmlFor="mobile-settings-section" className="sr-only">
-                Settings section
-              </label>
-              <Select
-                value={activeSection}
-                onValueChange={(value) => {
-                  if (!value) return;
-                  setActiveSection(value as SettingsSectionId);
-                }}
-              >
-                <SelectTrigger id="mobile-settings-section" className="w-full">
-                  <SelectValue>{SETTINGS_SECTION_LABELS[activeSection]}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {sections.map((id) => (
-                    <SelectItem key={id} value={id}>
-                      {SETTINGS_SECTION_LABELS[id]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto custom-scroll">
-              {!entry ? (
-                <SettingsSectionSkeleton section={activeSection} />
-              ) : entry.status === "denied" ? (
-                <SectionShell title={SETTINGS_SECTION_LABELS[activeSection]} description={SECTION_DESCRIPTIONS[activeSection]}>
-                  <PermissionDenied
-                    what={SETTINGS_SECTION_LABELS[activeSection]}
-                  />
-                </SectionShell>
-              ) : entry.status === "error" ? (
-                <SectionShell title={SETTINGS_SECTION_LABELS[activeSection]} description={SECTION_DESCRIPTIONS[activeSection]}>
-                  <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-sm border border-dashed px-4 py-8 text-center">
-                    <p className="text-sm font-medium">This settings section could not be loaded.</p>
-                    <p className="text-xs text-muted-foreground">Check your connection, then try again.</p>
-                    <Button variant="outline" size="sm" onClick={retryActiveSettingsSection}>
-                      Try again
-                    </Button>
-                  </div>
-                </SectionShell>
-              ) : (
-                <Suspense
-                  fallback={
-                    <SettingsSectionSkeleton section={activeSection} />
-                  }
+              {groups.map((group) => (
+                <div
+                  key={group.label}
+                  role="group"
+                  aria-label={group.label}
                 >
-                  {renderSection(activeSection, entry.data)}
-                </Suspense>
-              )}
+                  <div
+                    aria-hidden="true"
+                    className="px-3 pb-1 pt-1 text-xs font-medium text-muted-foreground"
+                  >
+                    {group.label}
+                  </div>
+                  {group.sections.map((id) => {
+                    const Icon = SECTION_ICONS[id];
+                    return (
+                    <Button
+                      key={id}
+                      variant="ghost"
+                      onClick={() => selectSection(id)}
+                      onPointerEnter={() => preloadSettingsSectionCode(id)}
+                      onFocus={() => preloadSettingsSectionCode(id)}
+                      aria-current={id === activeSection ? "true" : undefined}
+                      className={cn(
+                        "h-auto min-h-10 w-full justify-start gap-2 whitespace-normal rounded-md px-2.5 py-2 text-left font-normal hover:bg-primary/10",
+                        id === activeSection &&
+                          "bg-primary/15 font-medium text-foreground hover:bg-primary/15",
+                        id === "danger" &&
+                          "text-destructive hover:text-destructive",
+                        id === "danger" &&
+                          id === activeSection &&
+                          "bg-destructive/10 dark:bg-destructive/10",
+                      )}
+                    >
+                      <Icon aria-hidden="true" className={id === activeSection && id !== "danger" ? "text-primary" : undefined} />
+                      <span>{SETTINGS_SECTION_LABELS[id]}</span>
+                    </Button>
+                    );
+                  })}
+                </div>
+              ))}
+            </nav>
+          )}
+
+          <div
+            ref={contentRef}
+            role="region"
+            aria-label={activeLabel}
+            tabIndex={0}
+            className="custom-scroll min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-24 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          >
+            <div className={cn("min-h-full px-4 pb-5 pt-5 sm:px-6 lg:px-10 lg:pt-6", WORKSPACE_BACKGROUND)}>
+            {!entry ? (
+              <SettingsSectionSkeleton section={activeSection} />
+            ) : entry.status === "denied" ? (
+              <SectionShell section={activeSection}>
+                  <Card>
+                    <p role="status">Your role does not have access to this section.</p>
+                  </Card>
+              </SectionShell>
+            ) : entry.status === "error" ? (
+              <SectionShell section={activeSection}>
+                <Card className="flex-row flex-wrap items-center justify-between gap-3">
+                  <p role="alert" className="text-sm">
+                    Couldn’t load these settings.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={retryActiveSettingsSection}
+                  >
+                    Try again
+                  </Button>
+                </Card>
+              </SectionShell>
+            ) : (
+              <Suspense
+                fallback={<SettingsSectionSkeleton section={activeSection} />}
+              >
+                {renderSection(activeSection, entry.data)}
+              </Suspense>
+            )}
             </div>
           </div>
         </div>

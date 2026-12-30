@@ -1,10 +1,10 @@
 "use client";
 
-import { Archive, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import InputFormCard from "@/components/ui/input-form-card";
+import { SettingsGroup } from "../components/settings-group";
 import { toast } from "@/components/ui/toast";
 import { RETENTION_PERIOD_OPTIONS } from "@/lib/data/settings/settings-copy";
 import type { AgencySettingsRow } from "@/lib/types/settings";
@@ -49,12 +49,12 @@ export function RetentionCard({ settings, canEdit }: { settings: AgencySettingsR
   };
 
   return (
-    <InputFormCard title="Data retention" icon={<Archive className="size-4" />}>
+    <SettingsGroup title="Data retention">
       <p className="text-xs text-muted-foreground mt-1">
         These periods govern core business records. Inbox messages, media and AI audit data use the separate nightly policy below.
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+      <div className="grid grid-cols-1 @3xl/settings:grid-cols-3 gap-3">
         <Field label="Document retention period">
           <SelectDropdown
             value={String(documentRetentionYears)}
@@ -81,7 +81,7 @@ export function RetentionCard({ settings, canEdit }: { settings: AgencySettingsR
         </Field>
       </div>
 
-      <div className="flex flex-col divide-y divide-border/20 mt-3">
+      <div className="flex flex-col gap-1 mt-3">
         <SettingToggleRow
           label="Keep immutable finance audit history"
           checked={immutableFinanceHistory}
@@ -104,6 +104,6 @@ export function RetentionCard({ settings, canEdit }: { settings: AgencySettingsR
           </Button>
         </div>
       )}
-    </InputFormCard>
+    </SettingsGroup>
   );
 }

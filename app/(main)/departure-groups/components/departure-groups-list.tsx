@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { Archive, Download, Import, MoreVertical, Plus } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import React, { useMemo, useState } from "react";
 
 import {
@@ -87,6 +88,7 @@ import {
   GroupActionMenuItems,
   CONTEXT_MENU_SLOTS,
 } from "./groups-table/group-action-menu-items";
+import SectionHeading from "@/components/shared/section-heading";
 
 const ALL = ALL_FILTER;
 
@@ -132,8 +134,11 @@ const DepartureGroupsList = ({
   const router = useRouter();
   const can = useDepartureCapabilities(role);
 
-  const [savedView, setSavedView] =
-    useState<DepartureGroupSavedView>("All Groups");
+  const searchParams = useSearchParams();
+  const [standardView, setStandardView] = useState<DepartureGroupSavedView>("All Groups");
+  const savedView = searchParams.get("view") === "needs-attention"
+    ? "Needs attention"
+    : standardView;
   const [importOpen, setImportOpen] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [pending, setPending] = useState<PendingGroupAction | null>(null);
@@ -158,7 +163,7 @@ const DepartureGroupsList = ({
   const list = useFilteredRows<DepartureGroupListItem, Filters, GroupSort>({
     rows: scopedGroups,
     emptyFilters: EMPTY_FILTERS,
-    initialSort: DEFAULT_GROUP_SORT,
+    initialSort: savedView === "Needs attention" ? { field: "attention", direction: "asc" } : DEFAULT_GROUP_SORT,
     searchFields: (g) => [
       g.groupName,
       g.groupCode,
@@ -411,25 +416,22 @@ const DepartureGroupsList = ({
         <SavedViewBar
           views={DEPARTURE_GROUP_SAVED_VIEWS}
           active={savedView}
-          onChange={setSavedView}
+          onChange={(view) => {
+            if (view === savedView) return;
+            const params = new URLSearchParams(searchParams.toString());
+            if (view === "Needs attention") {
+              params.set("view", "needs-attention");
+              setSort({ field: "attention", direction: "asc" });
+            } else {
+              params.delete("view");
+              setStandardView(view);
+              if (sort.field === "attention") setSort(DEFAULT_GROUP_SORT);
+            }
+            const query = params.toString();
+            window.history.replaceState(null, "", window.location.pathname + (query ? "?" + query : ""));
+          }}
         />
-        <div className="flex w-full items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-medium tracking-tight text-foreground">
-              {savedView}
-            </h2>
-            <span className="rounded-sm bg-primary/10 px-2 py-0.5 tabular-nums text-[11px] font-medium text-primary">
-              {sorted.length} of {groups.length}
-            </span>
-          </div>
-          <span className="hidden text-xs text-muted-foreground sm:inline">
-            Sorted by {sortLabel(sort).toLowerCase()}
-          </span>
-        </div>{" "}
-        {/* While the deferred filter pass catches up with the typed text the
-            previous rows stay on screen and simply dim — never a spinner, and
-            never an unmount. `pointer-events-none` stops a click landing on a
-            row that is about to be filtered away. */}
+
         <div
           className={cn(
             "transition-opacity duration-150",
@@ -440,6 +442,14 @@ const DepartureGroupsList = ({
             columns={columns}
             data={sorted}
             search={list.search}
+            heading={
+              <div className="flex justify-between items-end">
+                <SectionHeading title={savedView} />
+                <span className="hidden text-xs text-muted-foreground min-w-fit sm:inline">
+                  Sorted by {sortLabel(sort).toLowerCase()}
+                </span>
+              </div>
+            }
             onSearchChange={list.setSearch}
             searchPlaceholder="Search group name, code, package, guide, destination..."
             toolbar={

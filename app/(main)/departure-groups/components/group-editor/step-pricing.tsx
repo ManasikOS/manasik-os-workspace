@@ -6,7 +6,12 @@ import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { InputGroupInput } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
-import { TONE_CLASS, TONE_STAT_CARD, TONE_TEXT, type Tone } from "@/lib/ui/tone";
+import {
+  TONE_CLASS,
+  TONE_STAT_CARD,
+  TONE_TEXT,
+  type Tone,
+} from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 
 import { formatExactCurrency } from "../../utils";
@@ -41,14 +46,29 @@ const COST_FIELDS: [keyof CostEstimateState, string][] = [
 ];
 
 /** The margin badge's wording and tone for a margin percentage. */
-export function marginSummary(percent: number | null): { label: string; tone: Tone } {
+export function marginSummary(percent: number | null): {
+  label: string;
+  tone: Tone;
+} {
   if (percent === null)
-    return { label: "Enter a quad price and cost estimate to see margin", tone: "neutral" };
+    return {
+      label: "Enter a quad price and cost estimate to see margin",
+      tone: "neutral",
+    };
   if (percent >= 15)
-    return { label: `Healthy margin (${percent.toFixed(1)}%)`, tone: "success" };
+    return {
+      label: `Healthy margin (${percent.toFixed(1)}%)`,
+      tone: "success",
+    };
   if (percent > 0)
-    return { label: `Below 15% threshold (${percent.toFixed(1)}%)`, tone: "warning" };
-  return { label: `Selling at a loss (${percent.toFixed(1)}%)`, tone: "danger" };
+    return {
+      label: `Below 15% threshold (${percent.toFixed(1)}%)`,
+      tone: "warning",
+    };
+  return {
+    label: `Selling at a loss (${percent.toFixed(1)}%)`,
+    tone: "danger",
+  };
 }
 
 interface StepPricingProps {
@@ -58,8 +78,14 @@ interface StepPricingProps {
 
 /** Step 3: this departure's own price, cost estimate and flight routing. */
 export default function StepPricing({ form, showErrors }: StepPricingProps) {
-  const { pricing, setPricing, costEstimate, setCostEstimate, flightRouting, setFlightRouting } =
-    form;
+  const {
+    pricing,
+    setPricing,
+    costEstimate,
+    setCostEstimate,
+    flightRouting,
+    setFlightRouting,
+  } = form;
   const { margin, capacity } = form;
   const badge = marginSummary(margin.marginPercent);
   const fixedCost = Number(costEstimate.fixedCostPerDeparture);
@@ -73,21 +99,26 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">
         None of this comes from the template; a template is reusable precisely
         because it carries no price of its own. Everything here is editable
         again later from the group.
       </p>
 
-      <Card className="gap-3">
+      <section className="flex flex-col gap-3 border-t border-border/50 pt-5">
         <h3 className="text-base font-medium">Room occupancy pricing</h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
           <Field label="Currency">
             <SelectMenu
               value={pricing.currency}
-              options={CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
-              onChange={(value) => setPricing((previous) => ({ ...previous, currency: value }))}
+              options={CURRENCIES.map((currency) => ({
+                value: currency,
+                label: currency,
+              }))}
+              onChange={(value) =>
+                setPricing((previous) => ({ ...previous, currency: value }))
+              }
             />
           </Field>
           {PRICE_FIELDS.map(([key, label]) => (
@@ -118,20 +149,23 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
         </div>
         {pricing.quadPrice ? (
           <p className="text-[11px] text-muted-foreground">
-            Quad: {formatExactCurrency(Number(pricing.quadPrice), pricing.currency)}
+            Quad:{" "}
+            {formatExactCurrency(Number(pricing.quadPrice), pricing.currency)}
           </p>
         ) : null}
-      </Card>
+      </section>
 
-      <Card className="gap-3">
+      <section className="flex flex-col gap-3 border-t border-border/50 pt-5">
         <div>
-          <h3 className="text-base font-medium">Internal cost estimate (per pilgrim)</h3>
+          <h3 className="text-base font-medium">
+            Internal cost estimate (per pilgrim)
+          </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Used for this departure&apos;s margin and break-even calculation on
             the Overview tab. Optional; leave blank if not known yet.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
           {COST_FIELDS.map(([key, label]) => (
             <Field key={key} label={label}>
               <ButtonGroup>
@@ -145,7 +179,10 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
                 <CurrencyInput
                   value={costEstimate[key] as number | ""}
                   onValueChange={(value) =>
-                    setCostEstimate((previous) => ({ ...previous, [key]: value }))
+                    setCostEstimate((previous) => ({
+                      ...previous,
+                      [key]: value,
+                    }))
                   }
                   className="flex-6 tabular-nums"
                 />
@@ -177,9 +214,9 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             </ButtonGroup>
           </Field>
         </div>
-      </Card>
+      </section>
 
-      <Card className={cn("gap-3", TONE_STAT_CARD.warning)}>
+      <Card variant="md-shadow" className={cn("gap-3", TONE_STAT_CARD.neutral)}>
         <div>
           <h3 className="text-base font-medium">Margin check</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -188,18 +225,18 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             bookings exist.
           </p>
         </div>
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
           <div className="rounded-md bg-card/40 px-3 py-2.5">
-            <dt className="text-[11px] text-muted-foreground">Cost / pilgrim</dt>
-            <dd className="text-sm font-semibold tabular-nums">
+            <dt className="text-sm text-muted-foreground">Cost / pilgrim</dt>
+            <dd className="text-lg font-semibold tabular-nums">
               {formatExactCurrency(margin.costPerPax, pricing.currency)}
             </dd>
           </div>
           <div className="rounded-md bg-card/40 px-3 py-2.5">
-            <dt className="text-[11px] text-muted-foreground">Margin / pilgrim</dt>
+            <dt className="text-sm text-muted-foreground">Margin / pilgrim</dt>
             <dd
               className={cn(
-                "text-sm font-semibold tabular-nums",
+                "text-lg font-semibold tabular-nums",
                 margin.marginPerPax === null
                   ? "text-muted-foreground"
                   : margin.marginPerPax >= 0
@@ -213,8 +250,8 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             </dd>
           </div>
           <div className="rounded-md bg-card/40 px-3 py-2.5">
-            <dt className="text-[11px] text-muted-foreground">Break-even seats</dt>
-            <dd className="text-sm font-semibold tabular-nums">
+            <dt className="text-sm text-muted-foreground">Break-even seats</dt>
+            <dd className="text-lg font-semibold tabular-nums">
               {margin.breakEvenHeadcount === null
                 ? "—"
                 : `${margin.breakEvenHeadcount} of ${capacity || "?"}`}
@@ -223,7 +260,10 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
         </dl>
         <Badge
           variant="outline"
-          className={cn("w-fit border-none text-xs font-normal", TONE_CLASS[badge.tone])}
+          className={cn(
+            "w-fit border-none text-xs font-normal",
+            TONE_CLASS[badge.tone],
+          )}
         >
           {badge.label}
         </Badge>
@@ -231,14 +271,15 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
         capacity > 0 &&
         margin.breakEvenHeadcount > capacity ? (
           <p className={cn("text-[11px]", TONE_TEXT.warning)}>
-            Break-even needs more seats than this group&apos;s capacity ({capacity}).
-            This departure cannot cover its fixed cost even if it sells out.
+            Break-even needs more seats than this group&apos;s capacity (
+            {capacity}). This departure cannot cover its fixed cost even if it
+            sells out.
           </p>
         ) : null}
       </Card>
 
       {form.copyOptions.flights ? (
-        <Card className="gap-3">
+        <section className="flex flex-col gap-3 pt-5">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-base font-medium">Flight routing</h3>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -246,13 +287,16 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
               <Switch
                 checked={flightRouting.flightsIncluded}
                 onCheckedChange={(checked) =>
-                  setFlightRouting((previous) => ({ ...previous, flightsIncluded: checked }))
+                  setFlightRouting((previous) => ({
+                    ...previous,
+                    flightsIncluded: checked,
+                  }))
                 }
               />
             </label>
           </div>
           {flightRouting.flightsIncluded ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
               <Field label="Origin">
                 <InputGroupInput
                   value={flightRouting.departureOrigin}
@@ -301,12 +345,18 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
                   placeholder="Sri Lankan Airlines"
                 />
               </Field>
-              <Field label="Cabin class" className="sm:col-span-2">
+              <Field label="Cabin class" className="@lg:col-span-2">
                 <SelectMenu
                   value={flightRouting.cabinClass}
-                  options={CABIN_CLASSES.map((cabin) => ({ value: cabin, label: cabin }))}
+                  options={CABIN_CLASSES.map((cabin) => ({
+                    value: cabin,
+                    label: cabin,
+                  }))}
                   onChange={(value) =>
-                    setFlightRouting((previous) => ({ ...previous, cabinClass: value }))
+                    setFlightRouting((previous) => ({
+                      ...previous,
+                      cabinClass: value,
+                    }))
                   }
                 />
               </Field>
@@ -316,7 +366,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             Seeds two draft flights (outbound/return) to book against on the
             Flights tab, never a confirmed schedule.
           </p>
-        </Card>
+        </section>
       ) : (
         <p className="text-xs text-muted-foreground">
           Flight routing is skipped: &quot;Flight routing&quot; was unchecked in

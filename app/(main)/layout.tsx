@@ -5,6 +5,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
 import { Suspense } from "react";
 import HeaderBar from "@/components/app-shell/header-bar";
+import { WORKSPACE_BACKGROUND } from "@/components/app-shell/workspace-background";
 import RouteProgressBar from "@/components/app-shell/route-progress-bar";
 import RouteLoadingSkeleton from "@/components/shared/route-loading-skeleton";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
@@ -128,7 +129,7 @@ export default async function MainLayout({
               id="layout-scroll"
               className="overflow-y-auto flex-1 custom-scroll bg-white dark:bg-background"
             >
-              <div className="px-10 pb-5 pt-6 bg-linear-to-br from-[#009473]/5 dark:from-[#009473]/5 via-[#6bc1ae]/4 dark:via-[#6bc1ae]/3 to-orange-200/40 dark:to-orange-950/10 min-h-full">
+              <div className={`min-h-full px-10 pb-5 pt-6 ${WORKSPACE_BACKGROUND}`}>
                 {children}
               </div>
             </div>

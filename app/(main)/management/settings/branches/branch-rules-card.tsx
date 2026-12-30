@@ -40,7 +40,7 @@ export function BranchRulesCard({ rules, canEdit }: { rules: BranchRules; canEdi
       footer={
         canEdit && (
           <>
-            {error && <p className="text-xs text-destructive mr-auto">{error}</p>}
+            {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>
@@ -48,7 +48,7 @@ export function BranchRulesCard({ rules, canEdit }: { rules: BranchRules; canEdi
         )
       }
     >
-      <div className="flex flex-col divide-y divide-border/20">
+      <div className="flex flex-col gap-1">
         <SettingToggleRow
           label="Restrict staff to their assigned branch"
           checked={value.restrictStaffToAssignedBranch}
