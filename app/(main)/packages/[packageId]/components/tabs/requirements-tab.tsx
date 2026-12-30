@@ -11,7 +11,7 @@ import {
   Row,
   RowList,
   TabEmpty,
-} from "../detail-field";
+} from "@/components/shared/detail-field";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export default function RequirementsTab({ pkg }: { pkg: PackageRow }) {

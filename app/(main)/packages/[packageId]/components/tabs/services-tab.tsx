@@ -12,7 +12,7 @@ import {
   Row,
   RowList,
   TabEmpty,
-} from "../detail-field";
+} from "@/components/shared/detail-field";
 import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";

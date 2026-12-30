@@ -1,29 +1,36 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/tone-badge";
+import { EmptyState, ProgressBar } from "@/components/ui/tone-badge";
+import { KpiRow, KpiCard } from "@/components/data-table/kpi-card";
+import {
+  DetailSection,
+  Field,
+  FieldGrid,
+  Row,
+  RowList,
+} from "@/components/shared/detail-field";
 import { CheckCircle2 } from "lucide-react";
 import React from "react";
 
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 import type { PilgrimTabId } from "@/lib/access/pilgrims-access";
-import type { PilgrimProfile } from "../../../types";
-import { JOURNEY_TYPE_LABELS } from "../../../utils";
-import SectionHeading from "@/components/shared/section-heading";
+import { TONE_BAR, TONE_TEXT, percentTone } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
-import { TONE_BAR, TONE_TEXT } from "@/lib/ui/tone";
-
-const TONE_DOT: Record<"danger" | "warning" | "info", string> = {
-  danger: TONE_BAR.danger,
-  warning: TONE_BAR.warning,
-  info: TONE_BAR.info,
-};
+import type { PilgrimProfile } from "../../../types";
+import {
+  JOURNEY_TYPE_LABELS,
+  VISA_STATUS_LABELS,
+  formatExactLKR,
+} from "../../../utils";
 
 export default function OverviewTab({
   profile,
+  visibleTabs,
   onNavigate,
 }: {
   profile: PilgrimProfile;
+  visibleTabs: PilgrimTabId[];
   onNavigate: (tab: PilgrimTabId) => void;
 }) {
   const { activeJourney, nextActions } = profile;
@@ -37,114 +44,141 @@ export default function OverviewTab({
     );
   }
 
+  /** A tile only links to a tab this role can open. */
+  const open = (tab: PilgrimTabId) =>
+    visibleTabs.includes(tab) ? () => onNavigate(tab) : undefined;
+
+  const otherJourneys = profile.journeys.filter(
+    (j) => j.journeyId !== activeJourney.journeyId,
+  );
+
   return (
-    <div className="flex flex-col gap-6">
-      <Card className="gap-4">
-        <SectionHeading title="Required Next Actions" />
+    <div className="flex flex-col gap-5">
+      <KpiRow>
+        <KpiCard
+          title="Documents"
+          value={`${activeJourney.documentsCompleted} / ${activeJourney.documentsRequired}`}
+          desc={
+            <ProgressBar
+              percent={activeJourney.documentPercent}
+              tone={percentTone(activeJourney.documentPercent)}
+              className="h-1"
+            />
+          }
+          onSelect={open("documents")}
+        />
+        <KpiCard
+          title="Visa"
+          value={
+            VISA_STATUS_LABELS[activeJourney.visaStatus] ??
+            activeJourney.visaStatus
+          }
+          desc={JOURNEY_TYPE_LABELS[activeJourney.journeyType]}
+          onSelect={open("visa")}
+        />
+        <KpiCard
+          title="Balance Due"
+          value={
+            activeJourney.outstandingBalance > 0
+              ? formatExactLKR(activeJourney.outstandingBalance)
+              : "Paid"
+          }
+          desc={
+            activeJourney.outstandingBalance > 0
+              ? "Outstanding on this booking"
+              : "Paid in full"
+          }
+          onSelect={open("payments")}
+        />
+        <KpiCard
+          title="Travel Setup"
+          value={
+            activeJourney.flightStatus === "TICKETED"
+              ? "Ticketed"
+              : "Flight pending"
+          }
+          desc={
+            activeJourney.roomAssignmentStatus === "UNASSIGNED"
+              ? "Room pending"
+              : "Room assigned"
+          }
+          onSelect={open("travel")}
+        />
+      </KpiRow>
+
+      <DetailSection title="Required Next Actions">
         {nextActions.length === 0 ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle2 className={cn("size-4", TONE_TEXT.success)} /> Nothing is
-            blocking this pilgrim right now.
-          </div>
+          <p className={`${UI_TEXT.bodyMuted} ${UI_ROW.default}`}>
+            <CheckCircle2 className={cn(UI_ICON.md, TONE_TEXT.success)} />
+            Nothing is blocking this pilgrim right now.
+          </p>
         ) : (
-          <div className="flex flex-col divide-y divide-border/10">
+          <RowList>
             {nextActions.map((action) => (
-              <div
+              <Row
                 key={action.id}
-                className="flex items-center justify-between gap-3 py-3"
-              >
-                <div className="flex items-start gap-2.5">
-                  <span
-                    className={`mt-1.5 size-2 rounded-full shrink-0 ${TONE_DOT[action.tone] ?? "bg-muted-foreground"}`}
-                  />
-                  <div className="flex flex-col">
-                    <span className="text-sm text-foreground">
-                      {action.label}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {action.dueLabel}
-                    </span>
-                  </div>
-                </div>
-                <Button
-                  variant="outline_without_border"
-                  size="sm"
-                  onClick={() => onNavigate(action.targetTab)}
-                >
-                  {action.actionLabel}
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      <Card className="gap-4">
-        <SectionHeading title="Journey Information" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">Journey Type</span>
-            <span className="text-foreground">
-              {JOURNEY_TYPE_LABELS[activeJourney.journeyType] ??
-                activeJourney.journeyType}
-            </span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">
-              Departure Group
-            </span>
-            <span className="text-foreground">{activeJourney.groupName}</span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">Travel</span>
-            <span className="text-foreground">
-              {activeJourney.departureDate}
-            </span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">
-              Assigned Guide
-            </span>
-            <span className="text-foreground">
-              {activeJourney.guideName ?? "Not yet assigned"}
-            </span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">Branch</span>
-            <span className="text-foreground">{activeJourney.branch}</span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">
-              Booking Reference
-            </span>
-            <span className="text-foreground">
-              {activeJourney.bookingReference}
-            </span>
-          </div>
-        </div>
-      </Card>
-
-      {profile.journeys.length > 1 && (
-        <Card className="gap-3">
-          <h3 className="text-sm font-semibold text-foreground">
-            Other Journeys
-          </h3>
-          <div className="flex flex-col divide-y divide-border/40">
-            {profile.journeys
-              .filter((j) => j.journeyId !== activeJourney.journeyId)
-              .map((j) => (
-                <div
-                  key={j.journeyId}
-                  className="flex items-center justify-between py-2 text-sm"
-                >
-                  <span className="text-foreground">{j.groupName}</span>
-                  <span className="text-muted-foreground">
-                    {j.departureDate}
+                title={
+                  <span className={UI_ROW.default}>
+                    <span
+                      className={cn(
+                        "size-2 shrink-0 rounded-full",
+                        TONE_BAR[action.tone],
+                      )}
+                    />
+                    {action.label}
                   </span>
-                </div>
-              ))}
-          </div>
-        </Card>
+                }
+                meta={action.dueLabel}
+                aside={
+                  <Button
+                    variant="outline_without_border"
+                    size="sm"
+                    onClick={() => onNavigate(action.targetTab)}
+                  >
+                    {action.actionLabel}
+                  </Button>
+                }
+              />
+            ))}
+          </RowList>
+        )}
+      </DetailSection>
+
+      <DetailSection title="Journey Information">
+        <FieldGrid>
+          <Field
+            label="Journey Type"
+            value={
+              JOURNEY_TYPE_LABELS[activeJourney.journeyType] ??
+              activeJourney.journeyType
+            }
+          />
+          <Field label="Departure Group" value={activeJourney.groupName} />
+          <Field label="Travel" value={activeJourney.departureDate} />
+          <Field
+            label="Assigned Guide"
+            value={activeJourney.guideName ?? "Not yet assigned"}
+          />
+          <Field label="Branch" value={activeJourney.branch} />
+          <Field
+            label="Booking Reference"
+            value={activeJourney.bookingReference}
+          />
+        </FieldGrid>
+      </DetailSection>
+
+      {otherJourneys.length > 0 && (
+        <DetailSection title="Other Journeys">
+          <RowList>
+            {otherJourneys.map((j) => (
+              <Row
+                key={j.journeyId}
+                title={j.groupName}
+                aside={<span className={UI_TEXT.meta}>{j.departureDate}</span>}
+              />
+            ))}
+          </RowList>
+        </DetailSection>
       )}
     </div>
   );

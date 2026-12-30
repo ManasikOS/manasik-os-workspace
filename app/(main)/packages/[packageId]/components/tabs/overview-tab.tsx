@@ -8,7 +8,7 @@ import type { PackageRow } from "@/lib/types/database";
 import type { PackageUsageSummary } from "@/lib/data/packages/packages-repository";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { Button } from "@/components/ui/button";
-import { DetailSection, Field, FieldGrid } from "../detail-field";
+import { DetailSection, Field, FieldGrid } from "@/components/shared/detail-field";
 import type { PackageDetailTabId } from "../package-detail";
 import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 

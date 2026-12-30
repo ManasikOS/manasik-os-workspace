@@ -1,15 +1,19 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
+import {
+  DetailSection,
+  Field,
+  FieldGrid,
+} from "@/components/shared/detail-field";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
+import { UI_TEXT } from "@/design-tokens";
 import type { PilgrimProfile } from "../../../types";
 import { FLIGHT_STATUS_LABELS, ROOM_STATUS_LABELS } from "../../../utils";
-import SectionHeading from "@/components/shared/section-heading";
 
 export default function TravelTab({ profile }: { profile: PilgrimProfile }) {
   const journey = profile.activeJourneyRaw;
@@ -22,10 +26,10 @@ export default function TravelTab({ profile }: { profile: PilgrimProfile }) {
     );
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card className="gap-3">
-        <div className="flex items-center justify-between">
-          <SectionHeading title="Flight" />
+    <div className="flex flex-col gap-5">
+      <DetailSection
+        title="Flight"
+        act={
           <ToneBadge
             tone={journey.flight_status === "TICKETED" ? "success" : "warning"}
             label={
@@ -33,16 +37,17 @@ export default function TravelTab({ profile }: { profile: PilgrimProfile }) {
               journey.flight_status
             }
           />
-        </div>
-        <p className="text-sm text-muted-foreground">
+        }
+      >
+        <p className={UI_TEXT.bodyMuted}>
           Flight legs, PNR and seat allocation are managed on the departure
           group&apos;s Flights tab and reflected here.
         </p>
-      </Card>
+      </DetailSection>
 
-      <Card className="gap-3">
-        <div className="flex items-center justify-between">
-          <SectionHeading title="Rooming" />
+      <DetailSection
+        title="Rooming"
+        act={
           <ToneBadge
             tone={
               journey.room_assignment_status === "UNASSIGNED"
@@ -54,36 +59,39 @@ export default function TravelTab({ profile }: { profile: PilgrimProfile }) {
               journey.room_assignment_status
             }
           />
-        </div>
-        <p className="text-sm text-muted-foreground">
+        }
+      >
+        <p className={UI_TEXT.bodyMuted}>
           {journey.room_assignment_status === "UNASSIGNED"
             ? "No room assigned yet. Rooming is managed from the departure group's Hotels & Rooms tab."
             : "A room has been assigned for this journey. See the departure group's Hotels & Rooms tab for the hotel, room number and occupants."}
         </p>
-      </Card>
+      </DetailSection>
 
-      <Card className="gap-2">
-        <SectionHeading title="Group Logistics" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div>
-            <span className="text-xs text-muted-foreground block">Guide</span>
-            {journey.primary_guide_name ?? "Not yet assigned"}
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">Departs</span>
-            {journey.departure_date}
-          </div>
-        </div>
-      </Card>
-
-      <Link
-        href={`/departure-groups/${journey.departure_group_id}?tab=flights`}
+      <DetailSection
+        title="Group Logistics"
+        act={
+          <Button
+            variant="ghost"
+            size="sm"
+            render={
+              <Link
+                href={`/departure-groups/${journey.departure_group_id}?tab=flights`}
+              />
+            }
+          >
+            <ExternalLink /> Manage in {journey.group_name}
+          </Button>
+        }
       >
-        <Button variant="outline_without_border">
-          <ExternalLink /> Manage flights, rooming & transport in{" "}
-          {journey.group_name}
-        </Button>
-      </Link>
+        <FieldGrid>
+          <Field
+            label="Guide"
+            value={journey.primary_guide_name ?? "Not yet assigned"}
+          />
+          <Field label="Departs" value={journey.departure_date} />
+        </FieldGrid>
+      </DetailSection>
     </div>
   );
 }

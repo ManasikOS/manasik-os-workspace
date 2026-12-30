@@ -8,16 +8,17 @@ import {
 } from "@/components/animate-ui/components/animate/tabs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 import { sendViaWhatsApp } from "@/lib/inbox/quick-chat/send-via-whatsapp";
-import { percentTone } from "@/lib/ui/tone";
 import type { PilgrimCapabilities } from "@/lib/access/pilgrims-access";
 import type { PilgrimTabId } from "@/lib/access/pilgrims-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
@@ -27,6 +28,8 @@ import {
   MessageCircle,
   MoreVertical,
   StickyNote,
+  Ticket,
+  UserRound,
 } from "lucide-react";
 import React, { useState } from "react";
 
@@ -40,7 +43,6 @@ import {
   VISA_STATUS_LABELS,
   VISA_STATUS_TONES,
   daysRemainingLabel,
-  formatExactLKR,
   whatsappLink,
 } from "../../utils";
 import OverviewTab from "./tabs/overview-tab";
@@ -108,7 +110,13 @@ const PilgrimDetailView = ({
   const renderTab = () => {
     switch (tab) {
       case "overview":
-        return <OverviewTab profile={profile} onNavigate={goToTab} />;
+        return (
+          <OverviewTab
+            profile={profile}
+            visibleTabs={visibleTabs}
+            onNavigate={goToTab}
+          />
+        );
       case "personal":
         return <PersonalTab person={person} can={can} />;
       case "documents":
@@ -131,66 +139,136 @@ const PilgrimDetailView = ({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        breadcrumb={[
-          { title: "Home", link: "/dashboard" },
-          { title: "Pilgrims", link: "/pilgrims" },
-          { title: person.full_name, link: `/pilgrims/${person.id}` },
-        ]}
-        title={person.full_name}
-        subTitle={person.reference}
-        action={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline_without_border"
-              onClick={() =>
-                sendViaWhatsApp({
-                  channel: "WHATSAPP",
-                  to: person.whatsapp_number,
-                  contactName: person.full_name,
-                  fallbackUrl: whatsappLink(person.whatsapp_number),
-                })
-              }
-            >
-              <MessageCircle /> Send WhatsApp
-            </Button>
-            <Button
-              variant="outline_without_border"
-              onClick={() => setNoteOpen((v) => !v)}
-            >
-              <StickyNote /> Add Note
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="outline_without_border">
-                    <MoreVertical />
-                  </Button>
+    <div className="mx-auto flex w-full flex-col gap-8 pb-10">
+      <div>
+        <PageHeader
+          breadcrumb={[
+            { title: "Home", link: "/dashboard" },
+            { title: "Pilgrims", link: "/pilgrims" },
+            { title: person.full_name, link: `/pilgrims/${person.id}` },
+          ]}
+          title={person.full_name}
+          subTitle={`${person.reference} · Pilgrim record`}
+          action={
+            <div className="flex items-center gap-3">
+              <Button
+                onClick={() =>
+                  sendViaWhatsApp({
+                    channel: "WHATSAPP",
+                    to: person.whatsapp_number,
+                    contactName: person.full_name,
+                    fallbackUrl: whatsappLink(person.whatsapp_number),
+                  })
                 }
-              />
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled>
-                  Move to another group (soon)
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled>
-                  Replace pilgrim (soon)
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        }
-      />
+              >
+                <MessageCircle /> Send WhatsApp
+              </Button>
+              <Button
+                variant="outline_without_border"
+                aria-expanded={noteOpen}
+                onClick={() => setNoteOpen((v) => !v)}
+              >
+                <StickyNote /> Add Note
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="outline_without_border"
+                      size="icon"
+                      aria-label="More pilgrim actions"
+                    >
+                      <MoreVertical />
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem disabled>
+                    Move to another group (soon)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled>
+                    Replace pilgrim (soon)
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          }
+        />
+
+        {/* Identity strip: status language plus the current enrolment. */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+          {activeJourney ? (
+            <>
+              <div className={UI_ROW.actions}>
+                <ToneBadge
+                  tone="brand"
+                  label={
+                    JOURNEY_TYPE_LABELS[activeJourney.journeyType] ??
+                    activeJourney.journeyType
+                  }
+                />
+                <ToneBadge
+                  tone={JOURNEY_STATUS_TONES[activeJourney.journeyStatus]}
+                  label={JOURNEY_STATUS_LABELS[activeJourney.journeyStatus]}
+                />
+                <ToneBadge
+                  tone={
+                    VISA_STATUS_TONES[activeJourney.visaStatus] ?? "neutral"
+                  }
+                  label={
+                    VISA_STATUS_LABELS[activeJourney.visaStatus] ??
+                    activeJourney.visaStatus
+                  }
+                />
+                {activeJourney.outstandingBalance > 0 && (
+                  <ToneBadge
+                    tone={
+                      PAYMENT_STATUS_TONES[activeJourney.paymentStatus] ??
+                      "warning"
+                    }
+                    label="Payment Attention"
+                  />
+                )}
+              </div>
+
+              <div
+                className={`${UI_TEXT.bodyMuted} flex flex-wrap items-center gap-x-5 gap-y-1`}
+              >
+                <span className={UI_ROW.icon}>
+                  <CalendarDays className={UI_ICON.sm} />
+                  <strong className="font-medium text-foreground">
+                    {activeJourney.groupName}
+                  </strong>
+                  · {activeJourney.departureDate}
+                </span>
+                <span>{daysRemainingLabel(activeJourney.daysToDeparture)}</span>
+                <span className={UI_ROW.icon}>
+                  <Ticket className={UI_ICON.sm} />
+                  {activeJourney.bookingReference}
+                </span>
+                <span className={UI_ROW.icon}>
+                  <UserRound className={UI_ICON.sm} />
+                  {activeJourney.primaryContactName}
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className={UI_TEXT.bodyMuted}>
+              This person is not yet enrolled on a departure group.
+            </p>
+          )}
+        </div>
+      </div>
 
       {noteOpen && (
         <Card className="gap-3">
-          <textarea
-            className="w-full min-h-20 rounded-md border border-border bg-transparent p-2.5 text-sm outline-none focus:ring-1 focus:ring-primary"
+          <Textarea
+            aria-label="Internal note"
             placeholder="Add an internal note…"
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
-          <div className="flex justify-end gap-2">
+          <div className={UI_ROW.footer}>
             <Button
               variant="ghost"
               size="sm"
@@ -203,123 +281,10 @@ const PilgrimDetailView = ({
               onClick={saveNote}
               disabled={savingNote || !note.trim()}
             >
-              Save Note
+              {savingNote ? "Saving…" : "Save Note"}
             </Button>
           </div>
         </Card>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <ToneBadge
-          tone="brand"
-          label={
-            activeJourney
-              ? (JOURNEY_TYPE_LABELS[activeJourney.journeyType] ??
-                activeJourney.journeyType)
-              : "—"
-          }
-        />
-        {activeJourney && (
-          <ToneBadge
-            tone={JOURNEY_STATUS_TONES[activeJourney.journeyStatus]}
-            label={JOURNEY_STATUS_LABELS[activeJourney.journeyStatus]}
-          />
-        )}
-        {activeJourney && (
-          <ToneBadge
-            tone={VISA_STATUS_TONES[activeJourney.visaStatus] ?? "neutral"}
-            label={
-              VISA_STATUS_LABELS[activeJourney.visaStatus] ??
-              activeJourney.visaStatus
-            }
-          />
-        )}
-        {activeJourney && activeJourney.outstandingBalance > 0 && (
-          <ToneBadge
-            tone={
-              PAYMENT_STATUS_TONES[activeJourney.paymentStatus] ?? "warning"
-            }
-            label="Payment Attention"
-          />
-        )}
-      </div>
-
-      {activeJourney ? (
-        <Card className="gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <span className="text-base font-semibold text-foreground">
-                {activeJourney.groupName}
-              </span>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CalendarDays className="size-3.5" />{" "}
-                {activeJourney.departureDate} ·{" "}
-                {daysRemainingLabel(activeJourney.daysToDeparture)}
-              </span>
-            </div>
-            <div className="flex flex-col gap-1 text-right">
-              <span className="text-sm text-foreground">
-                Booking: {activeJourney.bookingReference}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                Primary Contact: {activeJourney.primaryContactName}
-              </span>
-            </div>
-          </div>
-        </Card>
-      ) : (
-        <Card>
-          <p className="text-sm text-muted-foreground">
-            This person is not yet enrolled on a departure group.
-          </p>
-        </Card>
-      )}
-
-      {activeJourney && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card className="gap-1">
-            <span className="text-xs text-muted-foreground">Documents</span>
-            <span className="text-lg font-semibold text-foreground">
-              {activeJourney.documentsCompleted} /{" "}
-              {activeJourney.documentsRequired}
-            </span>
-            <ProgressBar
-              percent={activeJourney.documentPercent}
-              tone={percentTone(activeJourney.documentPercent)}
-            />
-          </Card>
-          <Card className="gap-1">
-            <span className="text-xs text-muted-foreground">Visa</span>
-            <ToneBadge
-              tone={VISA_STATUS_TONES[activeJourney.visaStatus] ?? "neutral"}
-              label={
-                VISA_STATUS_LABELS[activeJourney.visaStatus] ??
-                activeJourney.visaStatus
-              }
-              className="w-fit"
-            />
-          </Card>
-          <Card className="gap-1">
-            <span className="text-xs text-muted-foreground">Payments</span>
-            <span className="text-sm font-semibold text-foreground">
-              {activeJourney.outstandingBalance > 0
-                ? `${formatExactLKR(activeJourney.outstandingBalance)} due`
-                : "Paid in full"}
-            </span>
-          </Card>
-          <Card className="gap-1">
-            <span className="text-xs text-muted-foreground">Travel Setup</span>
-            <span className="text-sm text-foreground">
-              {activeJourney.roomAssignmentStatus === "UNASSIGNED"
-                ? "Room pending"
-                : "Room assigned"}{" "}
-              ·{" "}
-              {activeJourney.flightStatus === "TICKETED"
-                ? "Ticketed"
-                : "Flight pending"}
-            </span>
-          </Card>
-        </div>
       )}
 
       <div>
@@ -327,7 +292,7 @@ const PilgrimDetailView = ({
           value={tab}
           onValueChange={(next) => goToTab(next as PilgrimTabId)}
         >
-          <TabsList>
+          <TabsList mdShadow className="w-full">
             {visibleTabs.map((id) => (
               <TabsTrigger key={id} value={id}>
                 {TAB_LABELS[id]}
@@ -335,7 +300,7 @@ const PilgrimDetailView = ({
             ))}
           </TabsList>
         </Tabs>
-        <div className="min-h-100 mt-5">{renderTab()}</div>
+        <div className="mt-6 min-h-100">{renderTab()}</div>
       </div>
     </div>
   );

@@ -139,7 +139,7 @@ export default function ConsentCard({
       className={
         embedded
           ? "flex flex-col gap-3 border-t border-border/60 pt-6"
-          : "gap-2 p-4 pt-2"
+          : undefined
       }
     >
       <div className="flex items-center justify-between gap-2">
@@ -152,7 +152,7 @@ export default function ConsentCard({
         )}
         {canManage && (
           <Button size="sm" variant="ghost" onClick={openDialog}>
-            <ShieldCheck className="size-3.5" /> Record Decision
+            <ShieldCheck /> Record Decision
           </Button>
         )}
       </div>

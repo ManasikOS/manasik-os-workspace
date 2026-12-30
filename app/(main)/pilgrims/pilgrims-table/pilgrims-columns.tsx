@@ -17,6 +17,7 @@ import type { DataTableSort } from "@/components/data-table/data-table";
 import { PersonChip, ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
 import { percentTone } from "@/lib/ui/tone";
 
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import type { PilgrimListItem } from "../types";
 import {
   FLIGHT_STATUS_LABELS,
@@ -61,9 +62,9 @@ export function buildPilgrimColumns(
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-0.5">
+          <div className={UI_STACK.xxs}>
             <PersonChip name={item.fullName} />
-            <span className="text-[11px] text-muted-foreground pl-8">
+            <span className={`${UI_TEXT.caption} pl-8`}>
               {item.reference} · {item.city || "—"}
             </span>
           </div>
@@ -76,9 +77,9 @@ export function buildPilgrimColumns(
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium text-foreground">{item.groupName}</span>
-            <span className="text-[11px] text-muted-foreground">{daysRemainingLabel(item.daysToDeparture)}</span>
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.bodyStrong}>{item.groupName}</span>
+            <span className={UI_TEXT.caption}>{daysRemainingLabel(item.daysToDeparture)}</span>
           </div>
         );
       },
@@ -89,9 +90,9 @@ export function buildPilgrimColumns(
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm text-foreground">{item.bookingReference}</span>
-            <span className="text-[11px] text-muted-foreground">{item.primaryContactName}</span>
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.body}>{item.bookingReference}</span>
+            <span className={UI_TEXT.caption}>{item.primaryContactName}</span>
           </div>
         );
       },
@@ -109,11 +110,11 @@ export function buildPilgrimColumns(
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-1.5 min-w-28">
-            <span className="text-xs text-foreground">
+          <div className={`${UI_STACK.field} min-w-28`}>
+            <span className={`${UI_TEXT.label} tabular-nums`}>
               {item.documentsCompleted} / {item.documentsRequired} Documents
             </span>
-            <ProgressBar percent={item.documentPercent} tone={percentTone(item.documentPercent)} className="w-24" />
+            <ProgressBar percent={item.documentPercent} tone={percentTone(item.documentPercent)} className="h-1 w-24" />
           </div>
         );
       },
@@ -134,9 +135,9 @@ export function buildPilgrimColumns(
           return <ToneBadge tone="success" label="Paid" />;
         }
         return (
-          <div className="flex flex-col gap-0.5">
+          <div className={`${UI_STACK.xs} items-start`}>
             <ToneBadge tone={PAYMENT_STATUS_TONES[item.paymentStatus] ?? "warning"} label={PAYMENT_STATUS_LABELS[item.paymentStatus] ?? item.paymentStatus} />
-            <span className="text-[11px] text-muted-foreground">{formatExactLKR(item.outstandingBalance)} due</span>
+            <span className={UI_TEXT.caption}>{formatExactLKR(item.outstandingBalance)} due</span>
           </div>
         );
       },
@@ -152,12 +153,12 @@ export function buildPilgrimColumns(
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="size-3.5" /> {ROOM_STATUS_LABELS[item.roomAssignmentStatus] ?? item.roomAssignmentStatus}
+          <div className={`${UI_TEXT.meta} flex items-center gap-3`}>
+            <span className={UI_ROW.tight}>
+              <ShieldCheck className={UI_ICON.sm} /> {ROOM_STATUS_LABELS[item.roomAssignmentStatus] ?? item.roomAssignmentStatus}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Plane className="size-3.5" /> {FLIGHT_STATUS_LABELS[item.flightStatus] ?? item.flightStatus}
+            <span className={UI_ROW.tight}>
+              <Plane className={UI_ICON.sm} /> {FLIGHT_STATUS_LABELS[item.flightStatus] ?? item.flightStatus}
             </span>
           </div>
         );
@@ -172,8 +173,8 @@ export function buildPilgrimColumns(
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="ghost" size="icon" onClick={(e) => e.stopPropagation()}>
-                  <MoreHorizontal className="size-4" />
+                <Button variant="ghost" size="icon" aria-label={`Actions for ${item.fullName}`} onClick={(e) => e.stopPropagation()}>
+                  <MoreHorizontal />
                 </Button>
               }
             />
