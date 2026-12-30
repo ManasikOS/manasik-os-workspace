@@ -5,6 +5,7 @@ import type { Dispatch, SetStateAction } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
+import type { PackageCodeState } from "../../create-package/components/step-1-commercial-identity";
 import type { PackageFieldErrors } from "../../create-package/schemas";
 import type { PackageFormData } from "../../create-package/types";
 
@@ -101,6 +102,7 @@ interface PackageEditorStepContentProps {
   setFormData: Dispatch<SetStateAction<PackageFormData>>;
   /** Row id once the draft exists, so the package's own code is not reported as already used. */
   packageId: string | null;
+  packageCode: PackageCodeState;
   /** Messages for this step's fields; `null` until the step has been visited and left. */
   fieldErrors: PackageFieldErrors | null;
   /** Jumps to a step from the review step. 1-based, as the review step reports it. */
@@ -113,6 +115,7 @@ export function PackageEditorStepContent({
   formData,
   setFormData,
   packageId,
+  packageCode,
   fieldErrors,
   onGoToStep,
 }: PackageEditorStepContentProps) {
@@ -120,7 +123,7 @@ export function PackageEditorStepContent({
 
   switch (PACKAGE_EDITOR_STEPS[stepIndex]?.id) {
     case "commercial":
-      return <StepCommercialIdentity {...fieldProps} currentPackageId={packageId} />;
+      return <StepCommercialIdentity {...fieldProps} currentPackageId={packageId} packageCode={packageCode} />;
     case "pricing":
       return <StepSalesOfferPricing {...fieldProps} />;
     case "journey":

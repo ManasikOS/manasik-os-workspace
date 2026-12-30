@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { FileCheck, MessageSquare } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +12,6 @@ export default function RequirementsTab({ pkg }: { pkg: PackageRow }) {
     <div className="flex flex-col gap-5">
       <DetailSection
         title="Traveller Requirements"
-        icon={<FileCheck className="size-4 text-primary" />}
       >
         <Field
           label="Seat Reservation Rule"
@@ -46,7 +44,6 @@ export default function RequirementsTab({ pkg }: { pkg: PackageRow }) {
 
       <DetailSection
         title="Communication Templates"
-        icon={<MessageSquare className="size-4 text-primary" />}
       >
         {pkg.selected_communication_templates.length === 0 ? (
           <TabEmpty title="No communication templates selected" />

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Plus, Trash2, MoveUp, MoveDown, ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Card,
   CardAction,
@@ -14,20 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { PACKAGE_LIMITS } from "@/lib/validations/packages";
 import { PackageFormData, DocumentRequirement } from "../types";
 import type { PackageFieldErrors } from "../schemas";
+import { RowActions, SelectField, TextField, useListEditor } from "./shared";
 
 interface StepTravellerRequirementsProps {
   formData: PackageFormData;
@@ -77,9 +67,11 @@ export const StepTravellerRequirements: React.FC<
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  // Document Requirement Actions
-  const addDocReq = () => {
-    const newDoc: DocumentRequirement = {
+  const docs = useListEditor("documentRequirements", setFormData);
+  const updateDocReq = docs.update;
+
+  const addDocReq = () =>
+    docs.add({
       id: `doc-${crypto.randomUUID()}`,
       name: `Requirement ${formData.documentRequirements.length + 1}`,
       category: "Passport",
@@ -87,39 +79,7 @@ export const StepTravellerRequirements: React.FC<
       requiredByStage: "Before Visa Submission",
       verifiedByRole: "Operations",
       visibleInPortal: true,
-    };
-    updateField("documentRequirements", [
-      ...formData.documentRequirements,
-      newDoc,
-    ]);
-  };
-
-  const removeDocReq = (index: number) => {
-    updateField(
-      "documentRequirements",
-      formData.documentRequirements.filter((_, i) => i !== index),
-    );
-  };
-
-  const updateDocReq = (
-    index: number,
-    updated: Partial<DocumentRequirement>,
-  ) => {
-    const list = [...formData.documentRequirements];
-    list[index] = { ...list[index], ...updated };
-    updateField("documentRequirements", list);
-  };
-
-  const moveDocReq = (index: number, dir: "up" | "down") => {
-    const targetIdx = dir === "up" ? index - 1 : index + 1;
-    if (targetIdx < 0 || targetIdx >= formData.documentRequirements.length)
-      return;
-    const list = [...formData.documentRequirements];
-    const temp = list[index];
-    list[index] = list[targetIdx];
-    list[targetIdx] = temp;
-    updateField("documentRequirements", list);
-  };
+    } satisfies DocumentRequirement);
 
   const toggleCommTemplate = (tpl: string) => {
     if (formData.selectedCommunicationTemplates.includes(tpl)) {
@@ -154,6 +114,7 @@ export const StepTravellerRequirements: React.FC<
               variant="outline_without_border"
               size="sm"
               onClick={addDocReq}
+              disabled={docCount >= PACKAGE_LIMITS.documentRequirements}
             >
               <Plus /> Add Requirement
             </Button>
@@ -171,113 +132,41 @@ export const StepTravellerRequirements: React.FC<
                   Requirement {idx + 1} of {docCount}
                 </CardDescription>
                 <CardAction className="flex items-center gap-0.5">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="min-h-0 px-0"
-                    aria-label={`Move requirement ${idx + 1} up`}
-                    onClick={() => moveDocReq(idx, "up")}
-                    disabled={idx === 0}
-                  >
-                    <MoveUp />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="min-h-0 px-0"
-                    aria-label={`Move requirement ${idx + 1} down`}
-                    onClick={() => moveDocReq(idx, "down")}
-                    disabled={idx === docCount - 1}
-                  >
-                    <MoveDown />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="min-h-0 px-0 hover:text-destructive"
-                    aria-label={`Delete requirement ${idx + 1}`}
-                    onClick={() => removeDocReq(idx)}
-                    disabled={docCount <= 1}
-                  >
-                    <Trash2 />
-                  </Button>
+                  <RowActions
+                    noun="requirement"
+                    number={idx + 1}
+                    index={idx}
+                    count={docCount}
+                    onMove={docs.move}
+                    onRemove={docs.remove}
+                    keepOne
+                  />
                 </CardAction>
               </CardHeader>
 
               <CardContent className="flex flex-col gap-4">
-                <InputGroup>
-                  <InputGroupAddon align="block-start">
-                    <InputGroupText>
-                      Requirement Name{" "}
-                      <span className="text-destructive">*</span>
-                    </InputGroupText>
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    value={doc.name}
-                    onChange={(e) =>
-                      updateDocReq(idx, { name: e.target.value })
-                    }
-                    className="text-xs font-medium"
-                  />
-                </InputGroup>
+                <TextField
+                  label="Requirement Name"
+                  required
+                  maxLength={PACKAGE_LIMITS.title}
+                  value={doc.name}
+                  onChange={(e) => updateDocReq(idx, { name: e.target.value })}
+                  className="text-xs font-medium"
+                />
 
                 <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger className="w-full cursor-pointer text-start">
-                      <InputGroup>
-                        <InputGroupAddon align="block-start">
-                          <InputGroupText>Required By Stage</InputGroupText>
-                          <ChevronDown className="ml-auto mr-2 size-3.5 text-muted-foreground" />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          readOnly
-                          value={doc.requiredByStage}
-                          className="cursor-pointer text-xs"
-                        />
-                      </InputGroup>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      {STAGES.map((s) => (
-                        <DropdownMenuItem
-                          key={s}
-                          onClick={() =>
-                            updateDocReq(idx, { requiredByStage: s })
-                          }
-                        >
-                          {s}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-
-                  <DropdownMenu>
-                    <DropdownMenuTrigger className="w-full cursor-pointer text-start">
-                      <InputGroup>
-                        <InputGroupAddon align="block-start">
-                          <InputGroupText>Category</InputGroupText>
-                          <ChevronDown className="ml-auto mr-2 size-3.5 text-muted-foreground" />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          readOnly
-                          value={doc.category}
-                          className="cursor-pointer text-xs"
-                        />
-                      </InputGroup>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      {CATEGORIES.map((c) => (
-                        <DropdownMenuItem
-                          key={c}
-                          onClick={() => updateDocReq(idx, { category: c })}
-                        >
-                          {c}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <SelectField
+                    label="Required By Stage"
+                    value={doc.requiredByStage}
+                    options={STAGES}
+                    onSelect={(s) => updateDocReq(idx, { requiredByStage: s })}
+                  />
+                  <SelectField
+                    label="Category"
+                    value={doc.category}
+                    options={CATEGORIES}
+                    onSelect={(c) => updateDocReq(idx, { category: c })}
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">

@@ -28,8 +28,10 @@ import type { PackageLifecycleTarget } from "../use-package-lifecycle";
  * docs/modules/packages-production-readiness-plan.md, finding B3.
  */
 interface ForceArchivePackageDialogProps {
-  pkg: PackageLifecycleTarget | null;
+  pkg: PackageLifecycleTarget;
   liveGroupCount: number;
+  /** Only an administrator may override; everyone else is told to ask one. */
+  canForce: boolean;
   onClose: () => void;
   onConfirm: (reason: string) => void;
 }
@@ -37,12 +39,11 @@ interface ForceArchivePackageDialogProps {
 const ForceArchivePackageDialog = ({
   pkg,
   liveGroupCount,
+  canForce,
   onClose,
   onConfirm,
 }: ForceArchivePackageDialogProps) => {
   const [reason, setReason] = useState("");
-
-  if (!pkg) return null;
 
   const trimmed = reason.trim();
 
@@ -64,32 +65,37 @@ const ForceArchivePackageDialog = ({
         >
           <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
           <span>
-            This is an administrator-only override. A reason is required and
-            is kept on the package&apos;s activity log.
+            {canForce
+              ? "This is an administrator-only override. A reason is required and is kept on the package's activity log."
+              : "Only an administrator can do this. Ask an administrator to archive the package, or use Unpublish to stop new sales."}
           </span>
         </div>
 
-        <Textarea
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          placeholder="Why archive this package while it still has live groups?"
-          rows={3}
-        />
+        {canForce && (
+          <Textarea
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            placeholder="Why archive this package while it still has live groups?"
+            rows={3}
+          />
+        )}
 
         <DialogFooter>
           <Button variant="outline_without_border" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            variant="destructive"
-            disabled={!trimmed}
-            onClick={() => {
-              onConfirm(trimmed);
-              onClose();
-            }}
-          >
-            Force Archive
-          </Button>
+          {canForce && (
+            <Button
+              variant="destructive"
+              disabled={!trimmed}
+              onClick={() => {
+                onConfirm(trimmed);
+                onClose();
+              }}
+            >
+              Force Archive
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

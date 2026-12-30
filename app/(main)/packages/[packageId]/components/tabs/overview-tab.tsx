@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { FileText, Info } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import type { PackageUsageSummary } from "@/lib/data/packages/packages-repository";
@@ -19,11 +18,23 @@ export default function OverviewTab({
   usage: PackageUsageSummary;
   onNavigate: (tab: PackageDetailTabId) => void;
 }) {
+  /** Makes a summary card work from the keyboard as well as the mouse. */
+  const cardButton = (tab: PackageDetailTabId) => ({
+    role: "button",
+    tabIndex: 0,
+    className: "gap-2 focus-visible:outline-2 focus-visible:outline-ring",
+    onClick: () => onNavigate(tab),
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      onNavigate(tab);
+    },
+  });
+
   return (
     <div className="flex flex-col gap-5">
       <DetailSection
         title="Commercial Identity"
-        icon={<Info className="size-4 text-primary" />}
       >
         <FieldGrid>
           <Field label="Journey Type" value={pkg.journey_type} />
@@ -42,7 +53,6 @@ export default function OverviewTab({
 
       <DetailSection
         title="Overview"
-        icon={<FileText className="size-4 text-primary" />}
       >
         <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">
           {pkg.description || "No overview written yet."}
@@ -50,10 +60,10 @@ export default function OverviewTab({
       </DetailSection>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="gap-2" onClick={() => onNavigate("groups")}>
+        <Card {...cardButton("groups")}>
           <p className="text-xs text-muted-foreground">Price from</p>
           <p className="text-lg font-medium tabular-nums text-foreground mt-1">
-            {usage.fromPrices.map((price) => `${price.currency} ${price.amount.toLocaleString()}`).join(" · ") || "—"}
+            {usage.fromPrices.map((price) => `${price.currency} ${price.amount.toLocaleString("en-US")}`).join(" · ") || "—"}
           </p>
           {usage.fromPrices.length > 0 && (
             <p className="text-[10px] text-muted-foreground mt-0.5">
@@ -62,13 +72,13 @@ export default function OverviewTab({
             </p>
           )}
         </Card>
-        <Card className="gap-2" onClick={() => onNavigate("groups")}>
+        <Card {...cardButton("groups")}>
           <p className="text-xs text-muted-foreground">Departure groups</p>
           <p className="text-lg font-bold tabular-nums text-foreground mt-1">
             {usage.liveGroupCount} live · {usage.groupCount} total
           </p>
         </Card>
-        <Card className="gap-2" onClick={() => onNavigate("journey")}>
+        <Card {...cardButton("journey")}>
           <p className="text-xs text-muted-foreground">Duration</p>
           <p className="text-lg font-bold tabular-nums text-foreground mt-1">
             {pkg.duration}

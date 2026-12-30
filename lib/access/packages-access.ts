@@ -5,9 +5,9 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
  *
  * Same posture as `lib/access/departure-groups-access.ts`: pure functions over
  * a role string, usable from both Server and Client Components. Capabilities
- * decide what is *fetched*, not merely what is rendered — `getPackageDetail`
- * nulls `finance_estimate` for roles without `viewInternalFinance`, the same
- * way the departure-groups repository nulls supplier costs.
+ * decide what is *fetched*, not merely what is rendered — group revenue is not
+ * even queried for roles without `viewInternalFinance`, the same way the
+ * departure-groups repository nulls supplier costs.
  *
  * `editPricing` was removed (see
  * docs/modules/packages-production-readiness-plan.md, finding D3) — it existed as a
@@ -31,7 +31,7 @@ export interface PackageCapabilities {
   /** Hard delete. Only ever offered when the package has zero departure groups. */
   deletePackage: boolean;
   toggleFeatured: boolean;
-  /** Internal cost/margin figures (`finance_estimate`). */
+  /** Internal revenue/cost figures. */
   viewInternalFinance: boolean;
   exportCatalogue: boolean;
   createGroupFromPackage: boolean;

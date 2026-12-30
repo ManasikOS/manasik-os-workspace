@@ -66,6 +66,11 @@ describe("deletePackageAction", () => {
     expect(rpcCalls).toHaveLength(0);
   });
 
+  it("refuses a delete with no last-seen time", async () => {
+    expect(await deletePackageAction({ ...valid, expectedUpdatedAt: undefined })).toMatchObject({ ok: false, code: "STALE" });
+    expect(rpcCalls).toHaveLength(0);
+  });
+
   it("sends exactly what the database function needs", async () => {
     expect(await deletePackageAction(valid)).toEqual({ ok: true });
     expect(rpcCalls).toEqual([

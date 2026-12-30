@@ -11,26 +11,16 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { PackageCapabilities } from "@/lib/access/packages-access";
 import type { PackageRow } from "@/lib/types/database";
 import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
   Calendar,
   Clock,
-  Copy,
   MoreVertical,
-  Pencil,
   Plus,
-  PlusCircle,
-  Send,
   Star,
-  Trash2,
   Users,
 } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
@@ -41,9 +31,12 @@ import {
   PackageStatusBadge,
   VisibilityBadge,
 } from "../../components/package-status-badges";
-import ConfirmPackageActionDialog from "../../components/confirm-package-action-dialog";
-import DeletePackageDialog from "../../components/delete-package-dialog";
-import ForceArchivePackageDialog from "../../components/force-archive-package-dialog";
+import PackageLifecycleDialogs from "../../components/package-lifecycle-dialogs";
+import {
+  DROPDOWN_MENU_SLOTS,
+  PackagesActionMenuItems,
+} from "../../components/packages-action-menu-items";
+import { formatDate } from "@/app/(main)/departure-groups/utils";
 import { usePackageLifecycle } from "../../use-package-lifecycle";
 import type {
   DepartureGroupUsingPackage,
@@ -137,6 +130,7 @@ const PackageDetail = ({
     code: pkg.internal_code,
     status: pkg.status,
     featured: pkg.featured,
+    archived: pkg.status === "Archived",
     groupCount: usage.groupCount,
     liveGroupCount: usage.liveGroupCount,
   };
@@ -179,26 +173,9 @@ const PackageDetail = ({
 
   return (
     <div className="flex flex-col gap-6 w-full mx-auto pb-10">
-      <ConfirmPackageActionDialog
-        pending={lifecycle.pending}
-        onClose={lifecycle.closePending}
-        onConfirmed={lifecycle.confirmPending}
-      />
-      <DeletePackageDialog
-        key={lifecycle.deleteTarget?.id ?? "none"}
-        pkg={lifecycle.deleteTarget}
-        onClose={lifecycle.closeDelete}
-        onDeleted={() => {
-          lifecycle.closeDelete();
-          router.push("/packages");
-          router.refresh();
-        }}
-      />
-      <ForceArchivePackageDialog
-        pkg={lifecycle.forceArchiveTarget?.pkg ?? null}
-        liveGroupCount={lifecycle.forceArchiveTarget?.liveGroupCount ?? 0}
-        onClose={lifecycle.closeForceArchive}
-        onConfirm={lifecycle.forceArchive}
+      <PackageLifecycleDialogs
+        lifecycle={lifecycle}
+        onDeleted={() => router.push("/packages")}
       />
 
       <PageHeader
@@ -234,103 +211,16 @@ const PackageDetail = ({
                 }
               />
               <DropdownMenuContent align="end">
-                {can.editPackage && (
-                  <DropdownMenuItem
-                    onClick={() =>
-                      router.push(`/packages/${pkg.id}/edit`)
-                    }
-                  >
-                    <Pencil className="size-3.5" /> Edit
-                  </DropdownMenuItem>
-                )}
-                {can.duplicatePackage && (
-                  <DropdownMenuItem
-                    onClick={() =>
-                      lifecycle.actions.onDuplicate(lifecycleTarget)
-                    }
-                  >
-                    <Copy /> Duplicate
-                  </DropdownMenuItem>
-                )}
-
-                {can.toggleFeatured && (
-                  <DropdownMenuItem
-                    onClick={() =>
-                      lifecycle.actions.onToggleFeatured(lifecycleTarget)
-                    }
-                  >
-                    <Star /> {pkg.featured ? "Unfeature" : "Feature"}
-                  </DropdownMenuItem>
-                )}
-                {can.publishPackage && (
-                  <>
-                    <DropdownMenuSeparator />
-                    {pkg.status === "Draft" ? (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onPublish(lifecycleTarget)
-                        }
-                      >
-                        <Send /> Publish
-                      </DropdownMenuItem>
-                    ) : pkg.status === "Open for Sale" ? (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onUnpublish(lifecycleTarget)
-                        }
-                      >
-                        <Send /> Unpublish
-                      </DropdownMenuItem>
-                    ) : pkg.status === "Sales Closed" ? (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onReopen(lifecycleTarget)
-                        }
-                      >
-                        <Send /> Reopen for Sale
-                      </DropdownMenuItem>
-                    ) : null}
-                  </>
-                )}
-                {can.archiveOrRestorePackage && (
-                  <>
-                    <DropdownMenuSeparator />
-                    {pkg.status === "Archived" ? (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onRestore(lifecycleTarget)
-                        }
-                      >
-                        <ArchiveRestore /> Restore
-                      </DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onArchive(lifecycleTarget)
-                        }
-                      >
-                        <Archive /> Archive
-                      </DropdownMenuItem>
-                    )}
-                  </>
-                )}
-                {can.deletePackage && (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={
-                      usage.groupCount > 0 ||
-                      (pkg.status !== "Draft" && pkg.status !== "Archived")
-                    }
-                    onClick={() => lifecycle.actions.onDelete(lifecycleTarget)}
-                  >
-                    <Trash2 />
-                    {usage.groupCount > 0
-                      ? `Delete (used by ${usage.groupCount})`
-                      : pkg.status === "Draft" || pkg.status === "Archived"
-                        ? "Delete Package"
-                        : "Delete (archive it first)"}
-                  </DropdownMenuItem>
-                )}
+                <PackagesActionMenuItems
+                  detail
+                  pkg={lifecycleTarget}
+                  can={can}
+                  actions={{
+                    ...lifecycle.actions,
+                    onEdit: () => router.push(`/packages/${pkg.id}/edit`),
+                  }}
+                  slots={DROPDOWN_MENU_SLOTS}
+                />
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -367,7 +257,7 @@ const PackageDetail = ({
         {pkg.published_at && (
           <span className="flex items-center gap-1.5">
             <Calendar className="size-3.5" /> Published{" "}
-            {new Date(pkg.published_at).toLocaleDateString()}
+            {formatDate(pkg.published_at)}
           </span>
         )}
       </Card>

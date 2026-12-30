@@ -39,12 +39,13 @@ export default async function PackageDetailPage({
   const supabase = createClient(await cookies());
   // A custom role's saved overrides, merged over its base role's hardcoded
   // default — see docs/modules/packages-production-readiness-plan.md, finding A4.
-  const can = await loadDynamicCapabilities(supabase, roleId, "packages", capabilitiesForPackages(role));
-  if (!can.viewModule) notFound();
-
-  const user = await getSessionUser();
-  const pkg = await getPackageDetail(packageId, can.viewInternalFinance);
-  if (!pkg) notFound();
+  // Read together, but nothing is used until both permission checks below have passed.
+  const [can, user, pkg] = await Promise.all([
+    loadDynamicCapabilities(supabase, roleId, "packages", capabilitiesForPackages(role)),
+    getSessionUser(),
+    getPackageDetail(packageId),
+  ]);
+  if (!can.viewModule || !pkg) notFound();
 
   if (!canRoleViewPackage(pkg.status, role, pkg.owner_id, user?.id ?? null)) {
     notFound();

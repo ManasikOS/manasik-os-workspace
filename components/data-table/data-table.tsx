@@ -340,6 +340,8 @@ export function DataTable<TData>({
                   onRowClick
                     ? (event) => {
                         if (event.key !== "Enter" && event.key !== " ") return;
+                        // Keys pressed on a link or menu button inside the card are its own.
+                        if (event.target !== event.currentTarget) return;
                         event.preventDefault();
                         onRowClick(row.original);
                       }

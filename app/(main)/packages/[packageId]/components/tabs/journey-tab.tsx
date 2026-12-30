@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { CalendarDays, Plane } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +12,6 @@ export default function JourneyTab({ pkg }: { pkg: PackageRow }) {
     <div className="flex flex-col gap-5">
       <DetailSection
         title="Journey"
-        icon={<Plane className="size-4 text-primary" />}
       >
         <FieldGrid>
           <Field label="Duration" value={pkg.duration} />
@@ -31,7 +29,6 @@ export default function JourneyTab({ pkg }: { pkg: PackageRow }) {
 
       <DetailSection
         title="Itinerary"
-        icon={<CalendarDays className="size-4 text-primary" />}
       >
         {pkg.itinerary.length === 0 ? (
           <TabEmpty title="No itinerary days added yet" />

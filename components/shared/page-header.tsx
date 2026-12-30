@@ -1,3 +1,4 @@
+import Link from "next/link";
 import React from "react";
 import {
   Breadcrumb,
@@ -30,7 +31,7 @@ const PageHeader = ({
               {breadcrumb.map((item, index) => (
                 <React.Fragment key={index}>
                   <BreadcrumbItem>
-                    <BreadcrumbLink render={<a href={item.link} />}>
+                    <BreadcrumbLink render={<Link href={item.link} prefetch={false} />}>
                       {item.title}
                     </BreadcrumbLink>
                   </BreadcrumbItem>

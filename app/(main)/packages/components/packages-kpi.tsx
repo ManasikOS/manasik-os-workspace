@@ -4,7 +4,7 @@ import React from "react";
 
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import type { PackageListKpis } from "@/lib/types/packages";
-import { BarChart, Book, LocationEdit, Paperclip, User } from "lucide-react";
+import { BarChart, Book, LocationEdit, User } from "lucide-react";
 
 export default function PackagesKpi({
   kpis,

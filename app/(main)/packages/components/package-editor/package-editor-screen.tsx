@@ -73,10 +73,7 @@ export default function PackageEditorScreen({
               `/packages/${savedId}/edit`,
             );
         }}
-        onPublished={(publishedId) => {
-          router.push(`/packages/${publishedId}`);
-          router.refresh();
-        }}
+        onPublished={(publishedId) => router.push(`/packages/${publishedId}`)}
       />
     </div>
   );

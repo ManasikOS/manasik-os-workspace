@@ -11,10 +11,9 @@ import { rowToFormData } from "./create-package/mappers";
 /**
  * Everything the package editor needs to start editing an existing package.
  *
- * Shared by `getPackageForEditAction` and the edit page so both read the
- * package the same way. It does not check the module capability — the caller
- * has already done that — but it does run the object-level view check, so a
- * role can never load a package it is not allowed to see.
+ * It does not check the module capability — the caller has already done that —
+ * but it does run the object-level view check, so a role can never load a
+ * package it is not allowed to see. A failed read throws (error boundary).
  */
 export interface PackageEditSnapshot {
   formData: ReturnType<typeof rowToFormData>;
@@ -42,17 +41,20 @@ export async function loadPackageEditSnapshot(
   if (!parsedId.success) return { ok: false, error: "Invalid package reference." };
 
   const supabase = createClient(await cookies());
-  const [{ data: row, error }, { data: usage }] = await Promise.all([
+  const [{ data: row, error }, { data: usage, error: usageError }, pendingChanges] = await Promise.all([
     supabase.from("packages").select("*").eq("id", parsedId.data).maybeSingle(),
     supabase.from("package_usage").select("live_group_count").eq("package_id", parsedId.data).maybeSingle(),
+    listPendingPackageChanges(parsedId.data),
   ]);
 
-  if (error || !row) return { ok: false, error: "That package no longer exists." };
+  const readError = error ?? usageError;
+  if (readError) throw new Error(`Could not load package: ${readError.message}`);
+  if (!row) return { ok: false, error: "That package no longer exists." };
   if (!canRoleViewPackage(row.status, viewer.role, row.owner_id, viewer.userId)) {
     return { ok: false, error: "You do not have permission to do that." };
   }
 
-  const pending = (await listPendingPackageChanges(row.id))[0] ?? null;
+  const pending = pendingChanges[0] ?? null;
 
   return {
     ok: true,

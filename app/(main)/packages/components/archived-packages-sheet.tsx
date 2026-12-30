@@ -10,9 +10,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
-import { ArchiveRestore, Eye, Loader2, PackageOpen } from "lucide-react";
+import { Loader2, PackageOpen } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import React, { useState, useTransition } from "react";
+import React, { startTransition, useEffect, useRef, useState } from "react";
 
 import type { PackageListItem } from "@/lib/types/packages";
 import { restorePackageAction } from "../actions";
@@ -37,28 +37,38 @@ const ArchivedPackagesSheet = ({
   canRestore,
 }: ArchivedPackagesSheetProps) => {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [restoringId, setRestoringId] = useState<string | null>(null);
+  // Several restores can run at once, each with its own spinner.
+  const inFlight = useRef(new Set<string>());
+  const [restoring, setRestoring] = useState<ReadonlySet<string>>(new Set());
+  const latestPackages = useRef(packages);
+  useEffect(() => {
+    latestPackages.current = packages;
+  }, [packages]);
 
   const restore = (pkg: PackageListItem) => {
-    setRestoringId(pkg.id);
+    if (inFlight.current.has(pkg.id)) return;
+    inFlight.current.add(pkg.id);
+    setRestoring(new Set(inFlight.current));
     startTransition(async () => {
-      const result = await restorePackageAction(pkg.id);
-      setRestoringId(null);
+      try {
+        const result = await restorePackageAction(pkg.id);
+        if (!result.ok) {
+          toast.add({ title: "Could not restore package", description: result.error });
+          if (result.code === "STALE") router.refresh();
+          return;
+        }
 
-      if (!result.ok) {
         toast.add({
-          title: "Could not restore package",
-          description: result.error,
+          title: "Package restored",
+          description: `${pkg.title} is back on the active list with the status it had before it was archived.`,
         });
-        return;
+        if (latestPackages.current.every((p) => p.id === pkg.id)) onOpenChange(false);
+      } catch {
+        toast.add({ title: "Could not restore package", description: "Something went wrong. Try again." });
+      } finally {
+        inFlight.current.delete(pkg.id);
+        setRestoring(new Set(inFlight.current));
       }
-
-      toast.add({
-        title: "Package restored",
-        description: `${pkg.title} is back on the active list with the status it had before it was archived.`,
-      });
-      if (packages.length <= 1) onOpenChange(false);
     });
   };
 
@@ -122,10 +132,10 @@ const ArchivedPackagesSheet = ({
                     {canRestore && (
                       <Button
                         variant="secondary"
-                        disabled={isPending && restoringId === pkg.id}
+                        disabled={restoring.has(pkg.id)}
                         onClick={() => restore(pkg)}
                       >
-                        {isPending && restoringId === pkg.id && (
+                        {restoring.has(pkg.id) && (
                           <Loader2 className="animate-spin" />
                         )}
                         Restore

@@ -6,7 +6,6 @@ import { ToneBadge } from "@/components/ui/tone-badge";
 import type { Tone } from "@/lib/ui/tone";
 import type {
   JourneyType,
-  PackageCategory,
   PackageStatus,
   PackageVisibility,
 } from "@/lib/types/packages";
@@ -40,8 +39,4 @@ const VISIBILITY_TONE: Record<PackageVisibility, Tone> = {
 
 export function VisibilityBadge({ value }: { value: PackageVisibility }) {
   return <ToneBadge tone={VISIBILITY_TONE[value]} label={value} />;
-}
-
-export function PackageCategoryBadge({ value }: { value: PackageCategory }) {
-  return <ToneBadge tone="neutral" label={value} />;
 }

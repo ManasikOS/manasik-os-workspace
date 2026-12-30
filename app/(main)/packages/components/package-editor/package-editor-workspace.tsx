@@ -1,12 +1,13 @@
 "use client";
 
 import { MotionConfig, motion } from "motion/react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { VerticalStepperCard } from "@/components/ui/vertical-stepper-card";
 
+import { isStepValid } from "../../create-package/schemas";
 import type { PackageFormData } from "../../create-package/types";
-import PackageChangeReviewSheet from "../package-change-review-sheet";
 import { PackageEditorFooter } from "./package-editor-footer";
 import { PackageEditorNotices, type PendingChangeSummary } from "./package-editor-notices";
 import { PACKAGE_EDITOR_STEPS, PackageEditorStepContent } from "./package-editor-steps";
@@ -15,6 +16,8 @@ import { usePackageEditorForm } from "./use-package-editor-form";
 import { usePackageEditorSave } from "./use-package-editor-save";
 import { usePackageEditorStepper } from "./use-package-editor-stepper";
 import { useUnsavedChangesGuard, type BlockedNavigation } from "@/hooks/use-unsaved-changes-guard";
+
+const PackageChangeReviewSheet = dynamic(() => import("../package-change-review-sheet"));
 
 export interface PackageEditorWorkspaceProps {
   mode: "create" | "edit";
@@ -59,7 +62,7 @@ export function PackageEditorWorkspace({
 }: PackageEditorWorkspaceProps) {
   const isLive = initialStatus === "Open for Sale" || initialStatus === "Sales Closed";
 
-  const form = usePackageEditorForm(initialFormData);
+  const form = usePackageEditorForm(initialFormData, initialPackageId === null);
   const steps = usePackageEditorStepper(form.formData);
   const saving = usePackageEditorSave({
     initialPackageId,
@@ -71,6 +74,7 @@ export function PackageEditorWorkspace({
     onOpenStepNumber: steps.openStepNumber,
     onClose,
     onDraftSaved,
+    onStepOneRejected: form.recheckCode,
     onPublished,
   });
 
@@ -125,12 +129,13 @@ export function PackageEditorWorkspace({
   // Continue and Publish stay available on an incomplete step: pressing them shows what is missing and takes the
   // person to the first problem, instead of leaving a greyed-out button to puzzle over.
   const stepContentRef = useRef<HTMLDivElement>(null);
+  const isOpenStepValidNow = () => isStepValid(steps.activeStep + 1, form.formData);
   const attemptContinue = () => {
-    if (steps.isCurrentStepValid) return steps.goToStep(steps.activeStep + 1);
+    if (isOpenStepValidNow()) return steps.goToStep(steps.activeStep + 1);
     steps.revealCurrentStepErrors();
   };
   const attemptPublish = () => {
-    if (steps.isCurrentStepValid) return saving.publish();
+    if (isOpenStepValidNow()) return saving.publish();
     // On the review step the problem is on an earlier step, so go there.
     if (steps.firstIncompleteStepNumber !== null) return steps.openStepNumber(steps.firstIncompleteStepNumber);
     steps.revealCurrentStepErrors();
@@ -141,7 +146,8 @@ export function PackageEditorWorkspace({
   useEffect(() => {
     if (steps.revealCount === 0) return;
     const firstProblem = stepContentRef.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"], [role="alert"], .text-destructive',
+      // `p`: the required-field asterisks are red spans, not problems.
+      '[aria-invalid="true"], [role="alert"], p.text-destructive',
     );
     if (!firstProblem) return;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -197,6 +203,8 @@ export function PackageEditorWorkspace({
           <motion.div
             ref={stepContentRef}
             key={steps.activeStep}
+            // A package on sale is not edited while its save is on the way.
+            inert={isLive && saving.isWorking}
             initial={{ opacity: 0, x: steps.direction >= 0 ? 16 : -16 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
@@ -207,23 +215,26 @@ export function PackageEditorWorkspace({
               formData={form.formData}
               setFormData={form.setFormData}
               packageId={saving.packageId}
+              packageCode={form.packageCode}
               fieldErrors={steps.inlineFieldErrors}
               onGoToStep={steps.openStepNumber}
             />
           </motion.div>
         </VerticalStepperCard>
 
-        <PackageChangeReviewSheet
-          open={saving.review.open}
-          packageTitle={form.formData.title}
-          changes={form.changes}
-          policy={saving.review.policy}
-          canEditSensitiveTerms={canEditSensitiveTerms}
-          pendingChangeExists={saving.review.pendingConflict || initialPendingChange !== null}
-          isSaving={saving.isWorking}
-          onCancel={saving.review.close}
-          onConfirm={saving.review.confirm}
-        />
+        {saving.review.used ? (
+          <PackageChangeReviewSheet
+            open={saving.review.open}
+            packageTitle={form.formData.title}
+            changes={form.changes}
+            policy={saving.review.policy}
+            canEditSensitiveTerms={canEditSensitiveTerms}
+            pendingChangeExists={saving.review.pendingConflict || initialPendingChange !== null}
+            isSaving={saving.isWorking}
+            onCancel={saving.review.close}
+            onConfirm={saving.review.confirm}
+          />
+        ) : null}
 
         <PackageLeaveConfirmDialog
           open={leavePromptOpen}

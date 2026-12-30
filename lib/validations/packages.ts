@@ -210,23 +210,6 @@ export const packageFormSchema = z
   .strict();
 
 /**
- * A partial payload — used by patch autosave, which only sends changed keys.
- *
- * `status` and `featured` are omitted entirely, not merely made optional:
- * autosave must never be able to change a package's lifecycle state or its
- * featured flag — those go through `publishPackageAction`,
- * `setPackageFeaturedAction`, `archivePackageAction`, etc., which re-check
- * capability and (for publish) re-run every step's validation. Zod strips
- * unknown keys from an object schema by default, so even a payload that
- * still includes `status`/`featured` (a stale client) has them silently
- * dropped here rather than accepted. See
- * docs/modules/packages-production-readiness-plan.md, finding A1.
- */
-export const packageFormPatchSchema = packageFormSchema
-  .omit({ status: true, featured: true })
-  .partial();
-
-/**
  * Normalises the validated payload back into the exact `PackageFormData` shape
  * the mappers expect (dates as `Date`, optional arrays present).
  */
@@ -495,7 +478,9 @@ export function publishProblems(data: PackageFormData): { step?: number; message
     const result = schema.safeParse(data);
     return result.success ? [] : result.error.issues.map((issue) => ({ step: index + 1, message: issue.message }));
   });
-  return [...stepProblems, ...crossFieldIssues(data).map((message) => ({ message }))];
+  // Not de-duplicated like `crossFieldIssues`: the save action compares how many times each problem occurs.
+  const crossProblems = crossFieldRulesSchema.safeParse(data).error?.issues.map((issue) => ({ message: issue.message })) ?? [];
+  return [...stepProblems, ...crossProblems];
 }
 
 export function isPackageComplete(data: PackageFormData): boolean {

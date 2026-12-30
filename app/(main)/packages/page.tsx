@@ -27,10 +27,12 @@ export default async function PackagesPage({
   // client component re-deriving it from a bare `role` with
   // `capabilitiesForPackages(role)`, which would silently ignore any
   // override.
-  const can = await loadDynamicCapabilities(supabase, roleId, "packages", capabilitiesForPackages(role));
+  const [can, user] = await Promise.all([
+    loadDynamicCapabilities(supabase, roleId, "packages", capabilitiesForPackages(role)),
+    getSessionUser(),
+  ]);
   if (!can.viewModule) notFound();
 
-  const user = await getSessionUser();
   // Fetched once, archived rows included — filtering, search, sort and
   // pagination all happen client-side against this array, the same shape as
   // the Departure Groups list.

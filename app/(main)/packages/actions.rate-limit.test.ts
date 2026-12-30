@@ -33,6 +33,7 @@ vi.mock("@/lib/supabase/server", () => ({
         select: () => chain,
         eq: () => chain,
         ilike: () => chain,
+        order: () => chain,
         limit: async () => ({ data: [], error: null }),
         maybeSingle: async () => result,
         insert: () => chain,

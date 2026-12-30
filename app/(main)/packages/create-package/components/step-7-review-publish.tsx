@@ -10,7 +10,6 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PackageFormData } from "../types";
 import { crossFieldIssues } from "../schemas";
-import InputFormHeader from "@/components/ui/input-form-header";
 import { cn } from "@/lib/utils";
 import {
   TONE_STAT_CARD,
@@ -23,6 +22,58 @@ const WARNING_TONE: Record<"warning" | "check", Tone> = {
   warning: "warning",
   check: "success",
 };
+
+function SummaryCard({
+  title,
+  onEdit,
+  spacing = "space-y-5",
+  children,
+}: {
+  title: string;
+  onEdit: () => void;
+  spacing?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card
+      variant="md-shadow"
+      className="px-5 py-5 gap-1 flex flex-col justify-between"
+    >
+      <div className={spacing}>
+        <SectionHeading
+          title={title}
+          act={
+            <button
+              type="button"
+              onClick={onEdit}
+              className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer font-medium"
+            >
+              <Edit2 className="size-3" /> Edit
+            </button>
+          }
+        />
+        <div className="space-y-3 text-sm">{children}</div>
+      </div>
+    </Card>
+  );
+}
+
+function SummaryRow({
+  label,
+  className = "font-medium text-foreground",
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex justify-between">
+      <span className="text-muted-foreground">{label}:</span>
+      <span className={className}>{children}</span>
+    </div>
+  );
+}
 
 interface StepReviewPublishProps {
   formData: PackageFormData;
@@ -97,279 +148,90 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
     <div className="flex flex-col gap-5">
       {/* Review Cards Grid */}
       <div className="grid  grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-2 gap-5">
-        {/* 1. Commercial Identity Summary */}
-        <Card
-          variant="md-shadow"
-          className="px-5 py-5 gap-1 flex flex-col justify-between"
+        <SummaryCard
+          title="Commercial Identity"
+          spacing="space-y-3"
+          onEdit={() => onGoToStep(1)}
         >
-          <div className="space-y-3">
-            <SectionHeading
-              title="Commercial Identity"
-              act={
-                <div className="justify-end items-end">
-                  <button
-                    type="button"
-                    onClick={() => onGoToStep(1)}
-                    className="text-xs  text-primary hover:underline flex items-center gap-1 cursor-pointer font-medium"
-                  >
-                    <Edit2 className="size-3" /> Edit
-                  </button>
-                </div>
-              }
-            />
-
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Package Name:</span>
-                <span className="font-medium text-foreground truncate">
-                  {formData.title}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Code:</span>
-                <span className="font-mono text-foreground">
-                  {formData.internalCode}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Journey Type:</span>
-                <Badge
-                  variant="outline"
-                  className="text-sm bg-primary/10 text-primary"
-                >
-                  {formData.journeyType}
-                </Badge>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Category:</span>
-                <span className="font-medium text-foreground">
-                  {formData.package_category}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Length:</span>
-                <span className="font-medium text-foreground">
-                  {formData.duration}
-                </span>
-              </div>
-            </div>
+          <SummaryRow label="Package Name" className="font-medium text-foreground truncate">
+            {formData.title}
+          </SummaryRow>
+          <SummaryRow label="Code" className="font-mono text-foreground">
+            {formData.internalCode}
+          </SummaryRow>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Journey Type:</span>
+            <Badge
+              variant="outline"
+              className="text-sm bg-primary/10 text-primary"
+            >
+              {formData.journeyType}
+            </Badge>
           </div>
-        </Card>
+          <SummaryRow label="Category">{formData.package_category}</SummaryRow>
+          <SummaryRow label="Length">{formData.duration}</SummaryRow>
+        </SummaryCard>
 
-        {/* 2. Pricing Policy Summary */}
-        <Card
-          variant="md-shadow"
-          className="px-5 py-5 gap-1 flex flex-col justify-between"
-        >
-          <div className="space-y-5">
-            <SectionHeading
-              title="Pricing Policy"
-              act={
-                <button
-                  type="button"
-                  onClick={() => onGoToStep(2)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer font-medium"
-                >
-                  <Edit2 className="size-3" /> Edit
-                </button>
-              }
-            />
+        <SummaryCard title="Pricing Policy" onEdit={() => onGoToStep(2)}>
+          <SummaryRow label="Payment Milestones">
+            {formData.paymentMilestones.length} Milestones
+          </SummaryRow>
+          <SummaryRow label="Cancellation Policy" className="font-medium text-foreground truncate max-w-40">
+            {formData.cancellationPolicy || "Not set"}
+          </SummaryRow>
+          <p className="text-[11px] text-muted-foreground pt-1">
+            Room-occupancy prices and the internal cost estimate are set per
+            Departure Group, not on the template.
+          </p>
+        </SummaryCard>
 
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">
-                  Payment Milestones:
-                </span>
-                <span className="font-medium text-foreground">
-                  {formData.paymentMilestones.length} Milestones
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">
-                  Cancellation Policy:
-                </span>
-                <span className="font-medium text-foreground truncate max-w-40">
-                  {formData.cancellationPolicy || "Not set"}
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground pt-1">
-                Room-occupancy prices and the internal cost estimate are set per
-                Departure Group, not on the template.
-              </p>
-            </div>
-          </div>
-        </Card>
+        <SummaryCard title="Journey Itinerary" onEdit={() => onGoToStep(3)}>
+          <SummaryRow label="Itinerary Days" className="font-medium text-primary">
+            {formData.itinerary.length} of {formData.days} Configured
+          </SummaryRow>
+          <p className="text-[11px] text-muted-foreground">
+            Flight routing is set per Departure Group, not on the template.
+          </p>
+        </SummaryCard>
 
-        {/* 3. Journey Itinerary Summary */}
-        <Card
-          variant="md-shadow"
-          className="px-5 py-5 gap-1 flex flex-col justify-between"
-        >
-          <div className="space-y-5">
-            <SectionHeading
-              title="Journey Itinerary"
-              act={
-                <button
-                  type="button"
-                  onClick={() => onGoToStep(3)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer font-medium"
-                >
-                  <Edit2 className="size-3" /> Edit
-                </button>
-              }
-            />
+        <SummaryCard title="Service Standards" onEdit={() => onGoToStep(4)}>
+          <SummaryRow label="Makkah Hotel" className="text-foreground">
+            {formData.makkahAccommodationStandard} ({formData.makkahNights}N)
+          </SummaryRow>
+          <SummaryRow label="Madinah Hotel" className="text-foreground">
+            {formData.madinahAccommodationStandard} ({formData.madinahNights}N)
+          </SummaryRow>
+          <SummaryRow label="Included Services">
+            {formData.includedServices.length} Promised Services
+          </SummaryRow>
+          <SummaryRow label="Transport Routes" className="text-foreground">
+            {formData.transportRequirements.length} Routes
+          </SummaryRow>
+        </SummaryCard>
 
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Itinerary Days:</span>
-                <span className="font-medium text-primary">
-                  {formData.itinerary.length} of {formData.days} Configured
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Flight routing is set per Departure Group, not on the template.
-              </p>
-            </div>
-          </div>
-        </Card>
+        <SummaryCard title="Traveller Requirements" onEdit={() => onGoToStep(5)}>
+          <SummaryRow label="Document Rules">
+            {formData.documentRequirements.length} Documents
+          </SummaryRow>
+          <SummaryRow label="Seat Reservation" className="text-foreground truncate">
+            {formData.seatReservationRule}
+          </SummaryRow>
+          <SummaryRow label="Comm Templates" className="text-foreground">
+            {formData.selectedCommunicationTemplates.length} Selected
+          </SummaryRow>
+        </SummaryCard>
 
-        {/* 4. Service Standards Summary */}
-        <Card
-          variant="md-shadow"
-          className="px-5 py-5 gap-1 flex flex-col justify-between"
-        >
-          <div className="space-y-5">
-            <SectionHeading
-              title="Service Standards"
-              act={
-                <button
-                  type="button"
-                  onClick={() => onGoToStep(4)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer font-medium"
-                >
-                  <Edit2 className="size-3" /> Edit
-                </button>
-              }
-            />
-
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Makkah Hotel:</span>
-                <span className=" text-foreground">
-                  {formData.makkahAccommodationStandard} (
-                  {formData.makkahNights}N)
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Madinah Hotel:</span>
-                <span className=" text-foreground">
-                  {formData.madinahAccommodationStandard} (
-                  {formData.madinahNights}N)
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">
-                  Included Services:
-                </span>
-                <span className="font-medium text-foreground">
-                  {formData.includedServices.length} Promised Services
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Transport Routes:</span>
-                <span className=" text-foreground">
-                  {formData.transportRequirements.length} Routes
-                </span>
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        {/* 5. Traveller Requirements Summary */}
-        <Card
-          variant="md-shadow"
-          className="px-5 py-5 gap-1 flex flex-col justify-between"
-        >
-          <div className="space-y-5">
-            <SectionHeading
-              title="Traveller Requirements"
-              act={
-                <button
-                  type="button"
-                  onClick={() => onGoToStep(5)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer font-medium"
-                >
-                  <Edit2 className="size-3" /> Edit
-                </button>
-              }
-            />
-
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Document Rules:</span>
-                <span className="font-medium text-foreground">
-                  {formData.documentRequirements.length} Documents
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Seat Reservation:</span>
-                <span className="text-foreground truncate">
-                  {formData.seatReservationRule}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Comm Templates:</span>
-                <span className=" text-foreground">
-                  {formData.selectedCommunicationTemplates.length} Selected
-                </span>
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        {/* 6. Group Defaults Summary */}
-        <Card
-          variant="md-shadow"
-          className="px-5 py-5 gap-1 flex flex-col justify-between"
-        >
-          <div className="space-y-5">
-            <SectionHeading
-              title="Group Creation Defaults"
-              act={
-                <button
-                  type="button"
-                  onClick={() => onGoToStep(6)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer font-medium"
-                >
-                  <Edit2 className="size-3" /> Edit
-                </button>
-              }
-            />
-
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Target Capacity:</span>
-                <span className="font-medium text-foreground">
-                  {formData.defaultGroupCapacity} Pilgrims
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Min Group Size:</span>
-                <span className="fon text-foreground">
-                  {formData.minGroupSize} Pilgrims
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">
-                  Readiness Checklist:
-                </span>
-                <span className="font-medium text-primary">
-                  {formData.groupReadinessChecklist.length} Items
-                </span>
-              </div>
-            </div>
-          </div>
-        </Card>
+        <SummaryCard title="Group Creation Defaults" onEdit={() => onGoToStep(6)}>
+          <SummaryRow label="Target Capacity">
+            {formData.defaultGroupCapacity} Pilgrims
+          </SummaryRow>
+          <SummaryRow label="Min Group Size">
+            {formData.minGroupSize} Pilgrims
+          </SummaryRow>
+          <SummaryRow label="Readiness Checklist" className="font-medium text-primary">
+            {formData.groupReadinessChecklist.length} Items
+          </SummaryRow>
+        </SummaryCard>
       </div>
 
       {/* Warnings & Checks Section */}

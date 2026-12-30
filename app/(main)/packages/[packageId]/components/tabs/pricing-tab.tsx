@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +19,6 @@ export default function PricingTab({ pkg }: { pkg: PackageRow }) {
 
       <DetailSection
         title="Payment Milestones"
-        icon={<ShieldCheck className="size-4 text-primary" />}
       >
         {pkg.payment_milestones.length === 0 ? (
           <TabEmpty title="No payment milestones defined" />
@@ -48,7 +46,7 @@ export default function PricingTab({ pkg }: { pkg: PackageRow }) {
                       : m.amountType === "Remaining Balance"
                         ? "Remaining balance"
                         : m.amount
-                          ? Number(m.amount).toLocaleString()
+                          ? Number(m.amount).toLocaleString("en-US")
                           : "—"}
                   </p>
                   {m.refundable && (

@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { ListChecks, Settings2 } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +12,6 @@ export default function GroupDefaultsTab({ pkg }: { pkg: PackageRow }) {
     <div className="flex flex-col gap-5">
       <DetailSection
         title="Group Creation Defaults"
-        icon={<Settings2 className="size-4 text-primary" />}
       >
         <FieldGrid>
           <Field
@@ -29,7 +27,6 @@ export default function GroupDefaultsTab({ pkg }: { pkg: PackageRow }) {
 
       <DetailSection
         title="Readiness Checklist"
-        icon={<ListChecks className="size-4 text-primary" />}
       >
         {pkg.group_readiness_checklist.length === 0 ? (
           <TabEmpty title="No readiness checklist items defined" />
