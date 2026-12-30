@@ -173,15 +173,10 @@ const AddBookingSheet = ({
     INFANT: pricing.infantPrice ?? adultPrice,
   });
 
-  // A role that cannot record payments may not start a booking as confirmed or
-  // with money already received — the server refuses both — so it starts as a
-  // deposit-pending booking with nothing paid.
+  // Money is what confirms a booking, and nothing is paid yet, so it starts as
+  // deposit pending. Typing an amount received moves it to confirmed.
   const startingStatus: BookingStatus =
-    group.salesStatus === "WAITLIST"
-      ? "WAITLIST"
-      : can.recordPayments
-        ? "CONFIRMED"
-        : "DEPOSIT_PENDING";
+    group.salesStatus === "WAITLIST" ? "WAITLIST" : "DEPOSIT_PENDING";
   // Nothing is counted as paid until someone types what was actually received.
   const startingAmountPaid = "0";
 
@@ -201,6 +196,21 @@ const AddBookingSheet = ({
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  /**
+   * Keeps the status in step with the money: a payment confirms a deposit
+   * pending booking, and clearing it takes that back. A hold or waitlist place
+   * is a deliberate choice and is left alone.
+   */
+  const setAmountPaid = (value: string) => {
+    setField("amountPaid", value);
+    const paid = Number(value) > 0;
+    setForm((prev) => {
+      const from = paid ? "DEPOSIT_PENDING" : "CONFIRMED";
+      const to = paid ? "CONFIRMED" : "DEPOSIT_PENDING";
+      return prev.bookingStatus === from ? { ...prev, bookingStatus: to } : prev;
+    });
   };
 
   /**
@@ -622,7 +632,7 @@ const AddBookingSheet = ({
                   inputMode="numeric"
                   min={0}
                   value={parseInt(form.amountPaid)}
-                  onValueChange={(val) => setField("amountPaid", String(val))}
+                  onValueChange={(val) => setAmountPaid(String(val))}
                   disabled={!can.recordPayments}
                   className="tabular-nums flex-6"
                 />

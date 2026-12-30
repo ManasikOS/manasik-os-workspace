@@ -534,6 +534,23 @@ export function formatExactCurrency(value: number, currency = "LKR"): string {
   })}`;
 }
 
+/** For ledgers: "LKR 415,000", with cents only when an amount actually has them. */
+export function formatLedgerAmount(value: number, currency = "LKR"): string {
+  const digits = Number.isInteger(Number(value)) ? 0 : 2;
+  return `${currency} ${Number(value).toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}`;
+}
+
+/** For headline figures: "LKR 3.32M", "LKR 450K". */
+export function formatHeadlineAmount(value: number, currency = "LKR"): string {
+  return `${currency} ${Number(value).toLocaleString("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 export function relativeTimestamp(iso: string): string {
   const value = Date.parse(iso);
   if (Number.isNaN(value)) return "—";

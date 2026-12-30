@@ -1,6 +1,7 @@
 "use client";
 
 import SectionHeading from "@/components/shared/section-heading";
+import { DataTable } from "@/components/data-table/data-table";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,19 +11,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
-  AlertTriangle,
   DollarSign,
   MegaphoneIcon,
   MoreHorizontal,
@@ -35,8 +27,6 @@ import {
 import React, { useMemo, useState } from "react";
 
 import {
-  BookingStatusBadge,
-  EmptyState,
   PermissionDenied,
   ProgressBar,
 } from "../../../components/status-badges";
@@ -48,10 +38,14 @@ import type {
   DepartureGroupPaymentSummary,
   GroupActivityLog,
 } from "../../../types";
-import { formatDate, formatExactCurrency } from "../../../utils";
+import {
+  formatHeadlineAmount,
+  formatLedgerAmount,
+} from "../../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { buildPaymentLedgerColumns } from "./payments-columns";
 
 const loadRecordPaymentDialog = () =>
   import("../record-payment-dialog");
@@ -79,13 +73,16 @@ interface PaymentsTabProps {
 function DepartureGroupPaymentMetric({
   title,
   value,
+  exact,
   caption,
   tone,
   icon,
 }: {
   title: string;
   value: string;
-  caption?: string;
+  /** The unrounded figure, shown on hover. */
+  exact?: string;
+  caption?: React.ReactNode;
   tone?: string;
   icon?: React.ReactNode;
 }) {
@@ -97,8 +94,9 @@ function DepartureGroupPaymentMetric({
           <p className="text-xs font-medium text-muted-foreground">{title}</p>
         </div>
         <p
+          title={exact}
           className={cn(
-            "mt-2 tabular-nums text-4xl font-semibold tracking-tight",
+            "mt-2 whitespace-nowrap tabular-nums text-xl font-semibold tracking-tight xl:text-3xl",
             tone,
           )}
         >
@@ -134,6 +132,7 @@ const PaymentsTab = ({
   const [reminderBookingId, setReminderBookingId] = useState<string | null>(
     null,
   );
+  const [search, setSearch] = useState("");
   /** Which action the booking picker is currently choosing a booking for. */
   const [picking, setPicking] = useState<"PAYMENT" | "REMINDER" | null>(null);
 
@@ -230,12 +229,72 @@ const PaymentsTab = ({
     setPicking(kind);
   };
 
+  const query = search.trim().toLowerCase();
+  const matchingBookings = query
+    ? visibleBookings.filter((booking) =>
+        `${booking.primaryContactName} ${booking.bookingReference}`
+          .toLowerCase()
+          .includes(query),
+      )
+    : visibleBookings;
+
+  const hasActions = (booking: DepartureGroupBooking) =>
+    booking.bookingStatus !== "CANCELLED" &&
+    (can.recordPayments || can.sendGroupCommunications);
+
+  /** Shared by the row's "..." button and its right-click menu. */
+  const renderMenuItems = (booking: DepartureGroupBooking) => {
+    if (!hasActions(booking)) return null;
+    return (
+      <>
+        {can.recordPayments && (
+          <DropdownMenuItem
+            disabled={booking.outstandingBalance <= 0}
+            onClick={() => setPaymentBookingId(booking.id)}
+          >
+            <Wallet /> Record Payment
+          </DropdownMenuItem>
+        )}
+        {can.sendGroupCommunications && (
+          <DropdownMenuItem onClick={() => setReminderBookingId(booking.id)}>
+            <MegaphoneIcon /> Send Payment Reminder
+          </DropdownMenuItem>
+        )}
+      </>
+    );
+  };
+
+  const columns = buildPaymentLedgerColumns({
+    currency,
+    overdueBookingIds,
+    renderActions: (booking) =>
+      hasActions(booking) && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Payment actions for ${booking.bookingReference}`}
+              >
+                <MoreHorizontal />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end">
+            {renderMenuItems(booking)}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+  });
+
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DepartureGroupPaymentMetric
           title="Expected revenue"
-          value={formatExactCurrency(payments.expectedRevenue, currency)}
+          value={formatHeadlineAmount(payments.expectedRevenue, currency)}
+          exact={formatLedgerAmount(payments.expectedRevenue, currency)}
           caption={`${liveBookings.length} live booking${
             liveBookings.length === 1 ? "" : "s"
           }`}
@@ -243,38 +302,51 @@ const PaymentsTab = ({
         />
         <DepartureGroupPaymentMetric
           title="Collected"
-          value={formatExactCurrency(payments.collectedAmount, currency)}
-          caption={`${collectedPercent}% of expected`}
+          value={formatHeadlineAmount(payments.collectedAmount, currency)}
+          exact={formatLedgerAmount(payments.collectedAmount, currency)}
+          // Refunds only take space when there is money to give back.
+          caption={
+            <>
+              {collectedPercent}% of expected
+              {payments.refundPendingAmount > 0 && (
+                <span className={cn("block", TONE_TEXT.warning)}>
+                  Refund pending:{" "}
+                  {formatLedgerAmount(payments.refundPendingAmount, currency)}
+                </span>
+              )}
+            </>
+          }
           tone={TONE_TEXT.success}
           icon={<Ticket className="size-4 text-muted-foreground" />}
         />
         <DepartureGroupPaymentMetric
           title="Outstanding"
-          value={formatExactCurrency(payments.outstandingAmount, currency)}
-          caption={`${owing} booking${owing === 1 ? "" : "s"} still owing`}
+          value={formatHeadlineAmount(payments.outstandingAmount, currency)}
+          exact={formatLedgerAmount(payments.outstandingAmount, currency)}
+          caption={
+            <>
+              {owing} booking{owing === 1 ? "" : "s"} still owing
+              {payments.overdueAmount > 0 && (
+                <span className="block whitespace-nowrap font-medium text-destructive">
+                  Overdue:{" "}
+                  {formatHeadlineAmount(payments.overdueAmount, currency)}
+                </span>
+              )}
+            </>
+          }
           icon={<Wallet2 className="size-4 text-muted-foreground" />}
         />
         <DepartureGroupPaymentMetric
-          title="Overdue"
-          value={formatExactCurrency(payments.overdueAmount, currency)}
-          caption={`${overdueBookings} booking${
-            overdueBookings === 1 ? "" : "s"
-          } past the due date`}
-          tone={payments.overdueAmount > 0 ? "text-destructive" : undefined}
-          icon={<AlertTriangle className="size-4 text-destructive" />}
-        />
-        <DepartureGroupPaymentMetric
-          title="Refund pending"
-          value={formatExactCurrency(payments.refundPendingAmount, currency)}
-          caption="Owed back on cancelled bookings"
-          icon={<Wallet className={`${TONE_TEXT.warning} size-4`} />}
-        />
-        <DepartureGroupPaymentMetric
-          title="Supplier payables due"
+          title="Supplier payables"
           value={
             can.viewSupplierCosts
-              ? formatExactCurrency(payments.supplierPayablesDue, currency)
+              ? formatHeadlineAmount(payments.supplierPayablesDue, currency)
               : "Restricted"
+          }
+          exact={
+            can.viewSupplierCosts
+              ? formatLedgerAmount(payments.supplierPayablesDue, currency)
+              : undefined
           }
           caption={
             can.viewSupplierCosts
@@ -339,178 +411,53 @@ const PaymentsTab = ({
             <span className="text-sm tabular-nums text-foreground">
               {pricing.advanceDeposit === null
                 ? "—"
-                : formatExactCurrency(pricing.advanceDeposit, currency)}
+                : formatLedgerAmount(pricing.advanceDeposit, currency)}
             </span>
           </div>
         </div>
       </Card>
 
-      <Card className="gap-4">
-        <SectionHeading
-          title="Payment ledger"
-          act={
-            <div className="flex flex-wrap items-center gap-2">
-              {can.recordPayments && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => startAction("PAYMENT")}
-                >
-                  <Plus /> Record Payment
-                </Button>
-              )}
-              {can.sendGroupCommunications && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => startAction("REMINDER")}
-                >
-                  <MegaphoneIcon /> Send Reminder
-                </Button>
-              )}
-            </div>
-          }
-        />
-
-        {visibleBookings.length === 0 ? (
-          <EmptyState title="No bookings to collect against yet" />
-        ) : (
-          <div className="overflow-x-auto no-scrollbar">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent border-none!">
-                  {[
-                    "Booking",
-                    "Travellers",
-                    "Avg / traveller",
-                    "Total value",
-                    "Paid",
-                    "Balance",
-                    "Next due",
-                    "Status",
-                    "",
-                  ].map((label) => (
-                    <TableHead
-                      key={label}
-                      className="h-10 px-3 text-xs font-medium text-muted-foreground whitespace-nowrap"
-                    >
-                      {label}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-border/20">
-                {visibleBookings.map((booking) => {
-                  const overdue =
-                    booking.bookingStatus !== "CANCELLED" &&
-                    overdueBookingIds.has(booking.id);
-
-                  return (
-                    <TableRow key={booking.id} className="hover:bg-muted/50">
-                      <TableCell className="px-3 py-2.5 text-sm text-foreground">
-                        {booking.primaryContactName}
-                        <span className="block text-[11px] text-muted-foreground tabular-nums">
-                          {booking.bookingReference}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5 text-xs tabular-nums text-foreground">
-                        {booking.travellerCount}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5 text-xs tabular-nums text-foreground">
-                        {formatExactCurrency(
-                          booking.packagePricePerPerson,
-                          currency,
-                        )}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5 text-xs tabular-nums text-foreground">
-                        {formatExactCurrency(
-                          booking.totalBookingValue,
-                          currency,
-                        )}
-                      </TableCell>
-                      <TableCell
-                        className={`px-3 py-2.5 text-xs tabular-nums ${TONE_TEXT.success}`}
-                      >
-                        {formatExactCurrency(booking.amountPaid, currency)}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5 text-xs tabular-nums">
-                        <span
-                          className={
-                            booking.outstandingBalance > 0
-                              ? "text-destructive"
-                              : "text-muted-foreground"
-                          }
-                        >
-                          {formatExactCurrency(
-                            booking.outstandingBalance,
-                            currency,
-                          )}
-                        </span>
-                      </TableCell>
-                      <TableCell
-                        className={cn(
-                          "px-3 py-2.5 text-xs",
-                          overdue
-                            ? "text-destructive font-medium"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {formatDate(booking.nextDueAt)}
-                        {overdue && (
-                          <span className="block text-[10px]">Overdue</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5">
-                        <BookingStatusBadge value={booking.bookingStatus} />
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5">
-                        {booking.bookingStatus !== "CANCELLED" &&
-                          (can.recordPayments ||
-                            can.sendGroupCommunications) && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Payment actions for ${booking.bookingReference}`}
-                                  >
-                                    <MoreHorizontal />
-                                  </Button>
-                                }
-                              />
-                              <DropdownMenuContent align="end">
-                                {can.recordPayments && (
-                                  <DropdownMenuItem
-                                    disabled={booking.outstandingBalance <= 0}
-                                    onClick={() =>
-                                      setPaymentBookingId(booking.id)
-                                    }
-                                  >
-                                    <Wallet /> Record Payment
-                                  </DropdownMenuItem>
-                                )}
-                                {can.sendGroupCommunications && (
-                                  <DropdownMenuItem
-                                    onClick={() =>
-                                      setReminderBookingId(booking.id)
-                                    }
-                                  >
-                                    <MegaphoneIcon /> Send Payment Reminder
-                                  </DropdownMenuItem>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </Card>
+      <DataTable
+        heading={
+          <SectionHeading
+            title="Payment ledger"
+            act={
+              <div className="flex flex-wrap items-center gap-2">
+                {can.recordPayments && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => startAction("PAYMENT")}
+                  >
+                    <Plus /> Record Payment
+                  </Button>
+                )}
+                {can.sendGroupCommunications && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => startAction("REMINDER")}
+                  >
+                    <MegaphoneIcon /> Send Reminder
+                  </Button>
+                )}
+              </div>
+            }
+          />
+        }
+        columns={columns}
+        data={matchingBookings}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search by name or booking reference..."
+        emptyMessage={
+          visibleBookings.length
+            ? "No bookings match this search."
+            : "No bookings to collect against yet."
+        }
+        getRowId={(booking) => booking.id}
+        contextMenuContents={renderMenuItems}
+      />
 
       <MountWhenOpened open={picking !== null}>
         <SelectBookingDialog
