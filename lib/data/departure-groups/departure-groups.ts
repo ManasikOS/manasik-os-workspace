@@ -1369,7 +1369,7 @@ const VISA_PENDING_STATES = new Set([
   "REWORK_REQUIRED",
 ]);
 
-const DEADLINE_WARNING_WINDOW_MS = 7 * 86_400_000;
+export const DEADLINE_WARNING_WINDOW_MS = 7 * 86_400_000;
 
 export function buildBlockers(
   group: DepartureGroupRow,

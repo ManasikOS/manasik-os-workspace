@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Handshake } from "lucide-react";
 
@@ -72,6 +73,13 @@ export function UnacknowledgedOperationsHandoffs({
                   </p>
                 )}
               </div>
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+              <Button variant="ghost" size="sm" render={<Link href={`/inbox?conversation=${handoff.conversationId}`} />}>
+                Conversation
+              </Button>
+              <Button variant="ghost" size="sm" render={<Link href={`/bookings/${handoff.bookingId}`} />}>
+                Booking
+              </Button>
               {canAcknowledge && (
                 <Button
                   size="sm"
@@ -90,6 +98,7 @@ export function UnacknowledgedOperationsHandoffs({
                   Acknowledge
                 </Button>
               )}
+              </div>
             </div>
           </div>
         );

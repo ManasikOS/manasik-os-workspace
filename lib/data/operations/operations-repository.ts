@@ -23,9 +23,20 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import {
   buildSupplierLines,
   buildBlockers,
+  DEADLINE_WARNING_WINDOW_MS,
   getCurrentStaffRole,
   scoreReadiness,
 } from "@/lib/data/departure-groups/departure-groups";
+import {
+  canRoleOpenGroup,
+  capabilitiesFor,
+  visibleTabsFor,
+  type DepartureGroupCapabilities,
+} from "@/lib/access/departure-groups-access";
+import { departureBlockerHref } from "@/app/(main)/departure-groups/attention";
+import { loadVisaBatchDeadlines, type VisaBatchDeadline } from "@/lib/data/visa/visa-repository";
+import { flightIssues } from "@/lib/data/operations/operations-status";
+
 import { isTravellingPilgrim } from "@/lib/data/departure-groups/departure-groups-bookings";
 import { daysBetween } from "@/lib/data/departure-groups/departure-groups-copy";
 import { syncGroupDerivedState } from "@/lib/data/departure-groups/departure-groups-documents";
@@ -44,7 +55,6 @@ import type {
   DepartureGroupStore,
 } from "@/lib/types/departure-groups";
 import type {
-  FlightRiskState,
   OperationsAccommodationItem,
   OperationsActivityItem,
   OperationsBlocker,
@@ -114,8 +124,12 @@ async function loadActiveStore(
   const assigned = new Set(assignedGroupIds);
   const scoped = full.groups.filter((g) => {
     if (!ACTIVE_STATUSES.has(g.group_status)) return false;
-    if (role !== "GUIDE") return true;
-    return assigned.has(g.id);
+    // Same rule as the group page: a Guide's assigned groups, Marketing's groups on sale.
+    return canRoleOpenGroup(
+      { id: g.id, salesStatus: g.sales_status } as Parameters<typeof canRoleOpenGroup>[0],
+      role,
+      [...assigned],
+    );
   });
   const groupIds = new Set(scoped.map((g) => g.id));
   const accommodationIds = new Set(
@@ -162,38 +176,6 @@ const VISA_PENDING_STATES = new Set([
 function urgencyFor(severity: "CRITICAL" | "WARNING", daysUntilDeparture: number): "CRITICAL" | "WARNING" {
   if (severity === "WARNING") return "WARNING";
   return daysUntilDeparture <= CRITICAL_DEPARTURE_WINDOW_DAYS ? "CRITICAL" : "WARNING";
-}
-
-function flightRisk(
-  flight: DepartureGroupFlightRow,
-  nowIso: string,
-  groupBookedSeats: number,
-  nameMismatchCount: number,
-): { riskState: FlightRiskState; issueLabel: string | null } {
-  const now = Date.parse(nowIso);
-  const deadline = flight.ticketing_deadline ? Date.parse(flight.ticketing_deadline) : null;
-  const ticketsPending = flight.seats_ticketed < flight.seats_held;
-  const issues: string[] = [];
-  let state: FlightRiskState = "OK";
-
-  if (deadline !== null && deadline < now && ticketsPending) {
-    state = "OVERDUE";
-    issues.push(`Ticketing deadline passed with ${flight.seats_held - flight.seats_ticketed} ticket(s) pending`);
-  } else if (deadline !== null && ticketsPending && (deadline - now) / 86_400_000 <= TICKETING_DEADLINE_RISK_DAYS) {
-    state = "AT_RISK";
-    const daysLeft = Math.max(0, Math.ceil((deadline - now) / 86_400_000));
-    issues.push(`${flight.seats_held - flight.seats_ticketed} ticket(s) pending, deadline in ${daysLeft} day(s)`);
-  } else if (flight.seats_held < groupBookedSeats) {
-    state = "SEATS_SHORT";
-    issues.push(`${groupBookedSeats - flight.seats_held} pilgrim(s) booked beyond seats held`);
-  }
-
-  if (nameMismatchCount > 0) {
-    if (state === "OK") state = "NAME_MISMATCH";
-    issues.push(`${nameMismatchCount} passenger name mismatch${nameMismatchCount === 1 ? "" : "es"}`);
-  }
-
-  return { riskState: state, issueLabel: issues.length ? issues.join(" · ") : null };
 }
 
 function roomingIndicator(
@@ -245,7 +227,11 @@ export async function buildOperationsSnapshot(
   role: StaffRole,
   /** From `loadAssignedGroupIds()` — only consulted when `role === "GUIDE"`. */
   assignedGroupIds: string[],
+  /** The viewer's Departure Groups capabilities: which group tabs an alert may link into. */
+  departureCan: DepartureGroupCapabilities = capabilitiesFor(role),
 ): Promise<OperationsSnapshot> {
+  const groupTabs = visibleTabsFor(role, departureCan);
+  const loadWarnings: string[] = [];
   const store = await loadActiveStore(supabase, role, assignedGroupIds);
   const nowIso = new Date().toISOString();
   const today = colomboDayKey(nowIso);
@@ -253,6 +239,20 @@ export async function buildOperationsSnapshot(
   for (const group of store.groups) {
     syncGroupDerivedState(store, group.id);
     deriveReadinessStatuses(store, group.id);
+  }
+
+  let visaBatches: VisaBatchDeadline[] = [];
+  if (groupTabs.includes("documents")) {
+    try {
+      visaBatches = await loadVisaBatchDeadlines(
+        supabase,
+        store.groups.map((g) => g.id),
+        new Date(Date.parse(nowIso) + DEADLINE_WARNING_WINDOW_MS).toISOString(),
+      );
+    } catch (cause) {
+      console.error("Could not load visa batch deadlines for Operations:", cause);
+      loadWarnings.push("Visa batch deadlines");
+    }
   }
 
   const groups: OperationsGroupSummary[] = store.groups.map((row: DepartureGroupRow) => {
@@ -263,7 +263,7 @@ export async function buildOperationsSnapshot(
     const pilgrims = allPilgrims.filter((p) => isTravellingPilgrim(store, p));
     const readiness = scoreReadiness(readinessItems);
     const daysUntilDeparture = daysBetween(today, row.departure_date);
-    const rawBlockers = buildBlockers(row, store, readinessItems, allPilgrims);
+    const rawBlockers = buildBlockers(row, store, readinessItems, allPilgrims, Date.parse(nowIso), visaBatches);
     const bookings = store.bookings.filter((b) => b.departure_group_id === row.id);
 
     const blockers: OperationsBlocker[] = rawBlockers.map((b) => ({
@@ -278,6 +278,16 @@ export async function buildOperationsSnapshot(
       actionLabel: b.actionLabel,
       tab: b.tab,
       filter: b.filter,
+      href: !groupTabs.includes(b.tab)
+        ? `/departure-groups/${row.id}`
+        : b.tab === "payments" && b.recordIds.length === 1
+          ? `/bookings/${b.recordIds[0]}`
+          : departureBlockerHref(row.id, b),
+      owner: b.owner?.trim() || null,
+      dueAt: b.dueAt,
+      overdue: b.urgency === "OVERDUE",
+      affectedLabel: b.deadline?.affectedLabel ?? `${b.affectedCount} affected`,
+      nextStep: b.deadline?.nextStep ?? null,
     }));
 
     const visaPendingCount = pilgrims.filter((p) => VISA_PENDING_STATES.has(p.visa_status)).length;
@@ -363,11 +373,21 @@ export async function buildOperationsSnapshot(
     .filter((t): t is OperationsTaskItem => t !== null);
 
   /* ── Flights ────────────────────────────────────────────────────────────── */
+  // Who needs a seat on the group's flights: a booking that consumes a seat, not excluded
+  // from the group flight and not cancelled.
+  const flightDemand = new Map<string, number>();
   const nameMismatchByGroup = new Map<string, number>();
   for (const p of store.pilgrims) {
-    if (p.flight_status === "NAME_MISMATCH" && p.seat_status !== "CANCELLED") {
+    if (!isTravellingPilgrim(store, p) || p.excluded_from_group_flight || p.flight_status === "CANCELLED") continue;
+    flightDemand.set(p.departure_group_id, (flightDemand.get(p.departure_group_id) ?? 0) + 1);
+    if (p.flight_status === "NAME_MISMATCH") {
       nameMismatchByGroup.set(p.departure_group_id, (nameMismatchByGroup.get(p.departure_group_id) ?? 0) + 1);
     }
+  }
+  const sectorKey = (f: DepartureGroupFlightRow) => `${f.departure_group_id}:${f.direction}`;
+  const sectorSeats = new Map<string, number>();
+  for (const f of store.flights) {
+    if (f.status !== "CANCELLED") sectorSeats.set(sectorKey(f), (sectorSeats.get(sectorKey(f)) ?? 0) + f.seats_held);
   }
 
   const flights: OperationsFlightItem[] = store.flights
@@ -375,12 +395,16 @@ export async function buildOperationsSnapshot(
     .map((f) => {
       const group = groupById.get(f.departure_group_id);
       if (!group) return null;
-      const { riskState, issueLabel } = flightRisk(
-        f,
-        nowIso,
-        group.bookedSeats,
-        nameMismatchByGroup.get(f.departure_group_id) ?? 0,
-      );
+      const issues = flightIssues({
+        ticketingDeadline: f.ticketing_deadline,
+        seatsHeld: f.seats_held,
+        seatsTicketed: f.seats_ticketed,
+        sectorSeatsHeld: sectorSeats.get(sectorKey(f)) ?? 0,
+        sectorDemand: flightDemand.get(f.departure_group_id) ?? 0,
+        nameMismatchCount: nameMismatchByGroup.get(f.departure_group_id) ?? 0,
+        nowMs: Date.parse(nowIso),
+        riskDays: TICKETING_DEADLINE_RISK_DAYS,
+      });
       const item: OperationsFlightItem = {
         id: f.id,
         groupId: f.departure_group_id,
@@ -403,8 +427,9 @@ export async function buildOperationsSnapshot(
         supplierName: f.supplier_name,
         supplierId: f.supplier_id,
         nameMismatchCount: nameMismatchByGroup.get(f.departure_group_id) ?? 0,
-        riskState,
-        issueLabel,
+        riskState: issues[0]?.kind ?? "OK",
+        issues,
+        issueLabel: issues.length ? issues.map((i) => i.label).join(" · ") : null,
       };
       return item;
     })
@@ -575,6 +600,7 @@ export async function buildOperationsSnapshot(
 
   return {
     nowIso,
+    loadWarnings,
     groups: groups.sort((a, b) => a.daysUntilDeparture - b.daysUntilDeparture),
     tasks,
     supplierRows,

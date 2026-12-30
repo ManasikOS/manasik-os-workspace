@@ -27,6 +27,7 @@ import { openInboxConversation } from "@/lib/inbox/open-inbox-event";
 
 /** Where a proposal notification leads: its group, or the approvals list. A waiting customer opens the Inbox dialog instead (no URL). */
 function notificationHref(n: StaffNotificationRow): string {
+  if (n.kind === "SUPPORT_SLA_BREACHED") return "/operations?tab=support";
   return n.departureGroupId ? `/departure-groups/${n.departureGroupId}?tab=agent` : "/operations/approvals";
 }
 

@@ -34,6 +34,8 @@ interface RecordSupplierDetailsDialogProps {
   row: OperationsSupplierRow | null;
   open: boolean;
   onClose: () => void;
+  /** Reports whether the supplier commitment kept up with the save, so the board can offer a retry. */
+  onSyncResult: (row: OperationsSupplierRow, warning: string | undefined, step: "details" | "confirm") => void;
 }
 
 /**
@@ -43,7 +45,7 @@ interface RecordSupplierDetailsDialogProps {
  * enforces the evidence rule itself, so this dialog never bypasses it even if
  * a caller tries to.
  */
-const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetailsDialogProps) => {
+const RecordSupplierDetailsDialog = ({ row, open, onClose, onSyncResult }: RecordSupplierDetailsDialogProps) => {
   const [isPending, startTransition] = useTransition();
   const [supplierName, setSupplierName] = useState("");
   const [supplierId, setSupplierId] = useState<string | null>(null);
@@ -87,6 +89,8 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetai
         return;
       }
 
+      onSyncResult(row, result.warning, "details");
+
       if (thenConfirm) {
         const confirmResult = await confirmSupplierServiceAction({
           id: row.id,
@@ -97,6 +101,8 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetai
           setError(confirmResult.error ?? "Details saved, but confirming failed.");
           return;
         }
+        // The confirm step re-runs the commitment, so its outcome replaces the save's when it fails.
+        if (confirmResult.warning) onSyncResult(row, confirmResult.warning, "confirm");
         toast.add({ title: "Supplier confirmed", description: row.serviceLabel });
       } else {
         toast.add({ title: "Supplier details recorded" });

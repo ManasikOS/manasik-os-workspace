@@ -130,6 +130,7 @@ const UpcomingGroupsBoard = ({
                   className="px-2 py-1 text-xs"
                 />
               </div>
+              {g.paymentsOverdueCount !== null && (
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Payments</span>
                 <ToneBadge
@@ -142,6 +143,7 @@ const UpcomingGroupsBoard = ({
                   className="px-2 py-1 text-xs"
                 />
               </div>
+              )}
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Guide</span>
                 <ToneBadge

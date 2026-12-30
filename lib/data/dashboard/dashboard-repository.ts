@@ -249,7 +249,7 @@ function buildDepartureGroups(groups: OperationsGroupSummary[]): UpcomingDepartu
     .map((g) => {
       const documentsComplete = Math.max(g.pilgrimCount - g.documentsMissingCount, 0);
       const visasComplete = Math.max(g.pilgrimCount - g.visaPendingCount, 0);
-      const paymentsComplete = Math.max(g.pilgrimCount - g.paymentsOverdueCount, 0);
+      const paymentsComplete = Math.max(g.pilgrimCount - (g.paymentsOverdueCount ?? 0), 0);
       const departureLabel = g.departureDate ? dateFormatter.format(new Date(g.departureDate)) : "";
       const returnLabel = g.returnDate ? dateYearFormatter.format(new Date(g.returnDate)) : "";
 
@@ -324,8 +324,8 @@ function buildAttentionCandidates(input: {
     minDaysUntilDeparture: minDays(withVisaPending),
   });
 
-  const withPaymentsOverdue = input.activeGroups.filter((g) => g.paymentsOverdueCount > 0);
-  const paymentsOverdue = withPaymentsOverdue.reduce((sum, g) => sum + g.paymentsOverdueCount, 0);
+  const withPaymentsOverdue = input.activeGroups.filter((g) => (g.paymentsOverdueCount ?? 0) > 0);
+  const paymentsOverdue = withPaymentsOverdue.reduce((sum, g) => sum + (g.paymentsOverdueCount ?? 0), 0);
   rows.push({
     id: "payments-overdue",
     title: `Collect from ${paymentsOverdue} overdue pilgrim${paymentsOverdue === 1 ? "" : "s"}`,

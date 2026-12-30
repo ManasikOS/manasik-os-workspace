@@ -4,9 +4,12 @@ import { FilterSelect } from "@/components/data-table/filter-select";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import Link from "next/link";
 import React, { useDeferredValue, useMemo, useState } from "react";
 
 import { toast } from "@/components/ui/toast";
+import { TONE_CLASS } from "@/lib/ui/tone";
+import { cn } from "@/lib/utils";
 import { SERVICE_KIND_LABELS } from "@/lib/data/operations/operations-copy";
 
 import { confirmSupplierServiceAction } from "../../actions";
@@ -38,6 +41,23 @@ const SupplierConfirmationsTab = () => {
   const [filters, setFilters] = useState<SupplierFilters>(EMPTY_SUPPLIER_FILTERS);
   const [detailsTarget, setDetailsTarget] = useState<OperationsSupplierRow | null>(null);
 
+  const [syncFailure, setSyncFailure] = useState<{
+    row: OperationsSupplierRow;
+    message: string;
+    step: "details" | "confirm";
+  } | null>(null);
+
+  // Saving or confirming again is safe: both re-run the commitment sync for the same booking.
+  const confirmRow = async (row: OperationsSupplierRow) => {
+    const result = await confirmSupplierServiceAction({ id: row.id, departureGroupId: row.groupId, serviceKind: row.serviceKind });
+    if (!result.ok) {
+      toast.add({ title: "Could not confirm", description: result.error });
+      return;
+    }
+    setSyncFailure(result.warning ? { row, message: result.warning, step: "confirm" } : null);
+    if (!result.warning) toast.add({ title: "Supplier confirmed", description: row.serviceLabel });
+  };
+
   const setFilter = (key: keyof SupplierFilters, value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
 
   const groupOptions = useMemo(
@@ -57,14 +77,7 @@ const SupplierConfirmationsTab = () => {
         {
           onOpen: (row) => setDetailsTarget(row),
           onRecordDetails: (row) => setDetailsTarget(row),
-          onConfirm: async (row) => {
-            const result = await confirmSupplierServiceAction({ id: row.id, departureGroupId: row.groupId, serviceKind: row.serviceKind });
-            if (!result.ok) {
-              toast.add({ title: "Could not confirm", description: result.error });
-              return;
-            }
-            toast.add({ title: "Supplier confirmed", description: row.serviceLabel });
-          },
+          onConfirm: confirmRow,
           onOpenGroup: (row) => router.push(`/departure-groups/${row.groupId}`),
         },
         can.confirmSupplier,
@@ -74,6 +87,30 @@ const SupplierConfirmationsTab = () => {
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-xs text-muted-foreground">
+        Covers flights, hotels and transport. Flights are confirmed on each{" "}
+        <Link className="underline underline-offset-2" href="/operations?tab=flights">departure&apos;s flight record</Link>.
+        Catering, guide, insurance and other commitments are managed in{" "}
+        <Link className="underline underline-offset-2" href="/suppliers">Suppliers</Link> and are not counted here.
+      </p>
+      {syncFailure && (
+        <div role="alert" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-md p-3", TONE_CLASS.warning)}>
+          <p className="text-sm text-foreground">
+            {syncFailure.row.serviceLabel} ({syncFailure.row.groupName}) was saved, but its supplier commitment did not update: {syncFailure.message}
+          </p>
+          <Button
+            variant="outline_without_border"
+            size="sm"
+            onClick={() =>
+              syncFailure.step === "confirm"
+                ? confirmRow(syncFailure.row)
+                : setDetailsTarget(snapshot.supplierRows.find((r) => r.id === syncFailure.row.id) ?? syncFailure.row)
+            }
+          >
+            Retry
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <FilterSelect label="Departure Group" value={filters.groupId} options={groupOptions} onChange={(v) => setFilter("groupId", v)} />
         <FilterSelect
@@ -106,7 +143,12 @@ const SupplierConfirmationsTab = () => {
         resetPageToken={`${search}-${JSON.stringify(filters)}`}
       />
 
-      <RecordSupplierDetailsDialog row={detailsTarget} open={detailsTarget !== null} onClose={() => setDetailsTarget(null)} />
+      <RecordSupplierDetailsDialog
+        row={detailsTarget}
+        open={detailsTarget !== null}
+        onClose={() => setDetailsTarget(null)}
+        onSyncResult={(row, message, step) => setSyncFailure(message ? { row, message, step } : null)}
+      />
     </div>
   );
 };

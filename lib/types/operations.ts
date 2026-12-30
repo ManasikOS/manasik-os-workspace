@@ -50,6 +50,13 @@ export interface OperationsBlocker {
   actionLabel: string;
   tab: DepartureGroupTabId;
   filter?: string;
+  /** Deep link to the records this alert is about. */
+  href: string;
+  owner: string | null;
+  dueAt: string | null;
+  overdue: boolean;
+  affectedLabel: string;
+  nextStep: string | null;
 }
 
 export interface OperationsServiceLine {
@@ -89,7 +96,8 @@ export interface OperationsGroupSummary {
   serviceLines: OperationsServiceLine[];
   visaPendingCount: number;
   documentsMissingCount: number;
-  paymentsOverdueCount: number;
+  /** `null` when the viewer may not see finance blockers. */
+  paymentsOverdueCount: number | null;
   roomingAssignedCount: number;
 }
 
@@ -159,7 +167,9 @@ export interface OperationsFlightItem {
   supplierName: string | null;
   supplierId: string | null;
   nameMismatchCount: number;
+  /** The most urgent problem; `issues` holds every one. */
   riskState: FlightRiskState;
+  issues: { kind: Exclude<FlightRiskState, "OK">; label: string }[];
   issueLabel: string | null;
 }
 
@@ -269,4 +279,6 @@ export interface OperationsSnapshot {
   transports: OperationsTransportItem[];
   guideBoard: OperationsGuideBoardRow[];
   activity: OperationsActivityItem[];
+  /** Sources that failed to load, so an empty list is never mistaken for an empty queue. */
+  loadWarnings: string[];
 }

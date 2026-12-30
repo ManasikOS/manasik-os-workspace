@@ -24,6 +24,7 @@ import { supplierStatusTone } from "@/lib/data/operations/operations";
 
 import { autoAssignRoomsAction } from "../../actions";
 import RoomingBoardPanel from "./rooming-board-panel";
+import RoomAssignmentOutcomeDialog from "../room-assignment-outcome-dialog";
 import {
   operationsWorkspaceHref,
   type OperationsWorkspaceView,
@@ -50,6 +51,7 @@ const AccommodationRoomingTab = ({
   const { snapshot, can, roomingBoardRooms } = useOperations();
   const [isPending, startTransition] = useTransition();
   const [searchInput, setSearchInput] = useState("");
+  const [outcome, setOutcome] = useState<{ hotel: string; assigned: string[]; skipped: { name: string; reason: string }[] } | null>(null);
   const search = useDeferredValue(searchInput);
 
   const filtered = useMemo(() => {
@@ -70,6 +72,7 @@ const AccommodationRoomingTab = ({
   );
 
   const autoAssign = (groupId: string, accommodationId: string) => {
+    const hotel = snapshot.accommodations.find((a) => a.id === accommodationId)?.hotelName ?? "this hotel";
     startTransition(async () => {
       const result = await autoAssignRoomsAction(groupId, accommodationId);
       if (!result.ok) {
@@ -79,7 +82,7 @@ const AccommodationRoomingTab = ({
         });
         return;
       }
-      toast.add({ title: "Rooms auto-assigned" });
+      setOutcome({ hotel, assigned: result.assigned ?? [], skipped: result.skipped ?? [] });
     });
   };
 
@@ -218,6 +221,7 @@ const AccommodationRoomingTab = ({
 
   return (
     <div className="flex flex-col gap-4">
+      <RoomAssignmentOutcomeDialog outcome={outcome} onClose={() => setOutcome(null)} />
       <Tabs
         value={activeView}
         onValueChange={(next) =>

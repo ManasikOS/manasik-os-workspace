@@ -34,7 +34,8 @@ import {
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { formatDateTime } from "@/app/(main)/departure-groups/utils";
-import { updateSupportRequestStatusAction } from "@/app/(main)/pilgrims/actions";
+import { escalateSupportRequestAction, updateSupportRequestStatusAction } from "@/app/(main)/pilgrims/actions";
+import { Button } from "@/components/ui/button";
 import type { CrossPilgrimSupportRow } from "@/lib/data/operations/support-repository";
 import type {
   PilgrimSupportCategory,
@@ -92,6 +93,8 @@ const STATUS_TONE: Record<PilgrimSupportStatus, Tone> = {
   CANCELLED: "neutral",
 };
 
+const titleCase = (value: string) => value.charAt(0) + value.slice(1).toLowerCase();
+
 interface SupportCasesQueueProps {
   requests: CrossPilgrimSupportRow[];
   canManage: boolean;
@@ -127,6 +130,21 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
       return;
     }
     toast.add({ title: `Case marked ${STATUS_LABELS[next].toLowerCase()}` });
+  };
+
+  const escalate = async (row: CrossPilgrimSupportRow) => {
+    const result = await escalateSupportRequestAction({
+      pilgrimId: row.pilgrimId,
+      requestId: row.id,
+      toRole: "ADMIN",
+      reason: "Past its SLA due date.",
+    });
+    if (!result.ok) {
+      toast.add({ title: "Could not escalate case", description: result.error });
+      return;
+    }
+    toast.add({ title: "Case escalated to Admin" });
+    router.refresh();
   };
 
   return (
@@ -199,7 +217,7 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent border-none!">
-                {["Case", "Pilgrim", "Group", "Category", "Priority", "SLA", "Status", ...(canManage ? [""] : [])].map(
+                {["Case", "Pilgrim", "Group", "Category", "Priority", "Owner", "SLA", "Status", ...(canManage ? [""] : [])].map(
                   (label) => (
                     <TableHead key={label} className="h-9 px-3 text-xs font-medium text-muted-foreground">
                       {label}
@@ -241,6 +259,9 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
                   <TableCell className="px-3 py-3">
                     <ToneBadge tone={PRIORITY_TONE[r.priority]} label={PRIORITY_LABELS[r.priority]} />
                   </TableCell>
+                  <TableCell className="px-3 py-3 text-xs text-foreground">
+                    {titleCase(r.escalatedToRole ?? r.assignedRole)} team
+                  </TableCell>
                   <TableCell className="px-3 py-3 text-xs">
                     {r.slaDueAt ? (
                       <span className={isSupportCaseOverdue(r, now) ? "text-destructive" : "text-foreground"}>
@@ -255,6 +276,11 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
                   </TableCell>
                   {canManage && (
                     <TableCell className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                      {isSupportCaseOverdue(r, now) && !r.escalatedAt && (
+                        <Button variant="ghost" size="sm" onClick={() => escalate(r)}>
+                          Escalate
+                        </Button>
+                      )}
                       {r.status !== "RESOLVED" && r.status !== "CANCELLED" && (
                         <Select
                           value={r.status}

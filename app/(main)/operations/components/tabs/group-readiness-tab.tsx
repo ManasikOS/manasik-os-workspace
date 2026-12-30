@@ -12,12 +12,7 @@ import {
 import { percentTone, TONE_TEXT } from "@/lib/ui/tone";
 
 import { useOperations } from "../../operations-store";
-import type { OperationsTabId } from "../../types";
 import { daysRemainingLabel } from "../../utils";
-
-interface GroupReadinessTabProps {
-  onNavigate: (tab: OperationsTabId, filter?: string) => void;
-}
 
 const STATUS_LABELS: Record<string, string> = {
   READY: "Ready",
@@ -32,7 +27,7 @@ const STATUS_LABELS: Record<string, string> = {
  * exact unresolved queue that owns it; no cell renders a number without the
  * primary blocker sentence beside the row.
  */
-const GroupReadinessTab = ({ onNavigate }: GroupReadinessTabProps) => {
+const GroupReadinessTab = () => {
   const router = useRouter();
   const { snapshot } = useOperations();
 
@@ -101,10 +96,7 @@ const GroupReadinessTab = ({ onNavigate }: GroupReadinessTabProps) => {
                     ) : (
                       <button
                         className="text-sm tabular-nums font-medium hover:underline"
-                        style={{ color: undefined }}
-                        onClick={() =>
-                          onNavigate(mapTabId(cell.tab), row.groupId)
-                        }
+                        onClick={() => router.push(cell.href)}
                       >
                         <span className={TONE_TEXT[percentTone(cell.percent)]}>
                           {cell.percent}%
@@ -138,23 +130,5 @@ const GroupReadinessTab = ({ onNavigate }: GroupReadinessTabProps) => {
     </div>
   );
 };
-
-function mapTabId(groupTab: string): OperationsTabId {
-  switch (groupTab) {
-    case "flights":
-      return "flights";
-    case "hotels":
-      return "accommodation";
-    case "transport":
-      return "transport";
-    case "guide":
-      return "guides";
-    case "documents":
-    case "payments":
-      return "tasks";
-    default:
-      return "overview";
-  }
-}
 
 export default GroupReadinessTab;

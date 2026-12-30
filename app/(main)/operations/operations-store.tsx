@@ -7,6 +7,7 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
 import type { OperationsCapabilities, OperationsSnapshot } from "./types";
 import type { ConversationHandoffRecord } from "@/lib/data/inbox/conversation-handoff-repository";
 import type { CrossPilgrimSupportRow } from "@/lib/data/operations/support-repository";
+import type { CopilotSummary, InTripGroup } from "@/lib/data/operations/operations-insights-repository";
 import type { CrossGroupRoomRow } from "@/lib/data/operations/hotels-repository";
 
 export interface GuidePickerOption {
@@ -29,6 +30,10 @@ interface OperationsContextValue {
   canOpenVisa: boolean;
   /** Loaded only while the Rooming board view is open; `null` otherwise. */
   roomingBoardRooms: CrossGroupRoomRow[] | null;
+  /** `null` when it failed to load (reported in the snapshot's load warnings). */
+  copilot: CopilotSummary | null;
+  /** `null` when it failed to load. */
+  inTrip: InTripGroup[] | null;
   /** Tasks completed in the last seven days, from the activity log. */
   recentlyCompletedTaskIds: string[];
 }

@@ -10,6 +10,8 @@ import { header } from "@/components/data-table/sortable-header";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 import { ToneBadge } from "@/components/ui/tone-badge";
 
+import { isSupplierConfirmed } from "@/lib/data/operations/operations-status";
+
 import { useOperations } from "../../operations-store";
 import type { FlightRiskState, OperationsFlightItem } from "../../types";
 import { daysRemainingLabel, formatDateTime } from "../../utils";
@@ -43,9 +45,9 @@ const VIEW_LABELS = [
 ] as const;
 type ViewLabel = (typeof VIEW_LABELS)[number];
 
-const VIEW_TO_STATE: Record<ViewLabel, "ALL" | FlightRiskState> = {
+const VIEW_TO_STATE: Record<ViewLabel, "ALL" | "CONFIRMED" | FlightRiskState> = {
   "All Flights": "ALL",
-  "Flights Confirmed": "OK",
+  "Flights Confirmed": "CONFIRMED",
   "Ticketing Deadline Risk": "AT_RISK",
   Overdue: "OVERDUE",
   "Passenger Name Mismatch": "NAME_MISMATCH",
@@ -58,7 +60,7 @@ const VIEW_TO_STATE: Record<ViewLabel, "ALL" | FlightRiskState> = {
  */
 const FlightsTab = () => {
   const router = useRouter();
-  const { snapshot } = useOperations();
+  const { snapshot, can } = useOperations();
   const [viewLabel, setViewLabel] = useState<ViewLabel>("All Flights");
   const view = VIEW_TO_STATE[viewLabel];
   const [searchInput, setSearchInput] = useState("");
@@ -68,7 +70,9 @@ const FlightsTab = () => {
     const byView =
       view === "ALL"
         ? snapshot.flights
-        : snapshot.flights.filter((f) => f.riskState === view);
+        : view === "CONFIRMED"
+          ? snapshot.flights.filter((f) => isSupplierConfirmed({ serviceKind: "FLIGHT", status: f.status }))
+          : snapshot.flights.filter((f) => f.issues.some((issue) => issue.kind === view));
     if (!search.trim()) return byView;
     const q = search.trim().toLowerCase();
     return byView.filter(
@@ -156,10 +160,18 @@ const FlightsTab = () => {
       id: "status",
       header: header("Status"),
       cell: ({ row }) => (
-        <ToneBadge
-          tone={RISK_TONE[row.original.riskState]}
-          label={RISK_LABEL[row.original.riskState]}
-        />
+        <div className="flex flex-col items-start gap-1">
+          {!isSupplierConfirmed({ serviceKind: "FLIGHT", status: row.original.status }) && (
+            <ToneBadge tone="warning" label="Not confirmed" />
+          )}
+          {row.original.issues.map((issue) => (
+            <ToneBadge key={issue.kind} tone={RISK_TONE[issue.kind]} label={RISK_LABEL[issue.kind]} />
+          ))}
+          {row.original.issues.length === 0 &&
+            isSupplierConfirmed({ serviceKind: "FLIGHT", status: row.original.status }) && (
+              <ToneBadge tone="success" label="Confirmed" />
+            )}
+        </div>
       ),
     },
     {
@@ -176,16 +188,18 @@ const FlightsTab = () => {
       header: header(""),
       cell: ({ row }) => (
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              router.push(`/flights-tickets/${row.original.id}`);
-            }}
-          >
-            Manifest
-          </Button>
+          {can.viewPilgrimContactDetails && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/flights-tickets/${row.original.id}`);
+              }}
+            >
+              Manifest
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"

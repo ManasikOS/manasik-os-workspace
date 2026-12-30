@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
 import { capabilitiesFor } from "@/lib/access/departure-groups-access";
+import { capabilitiesForOperations } from "@/lib/access/operations-access";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import {
   getFlight,
@@ -28,7 +29,8 @@ export default async function FlightManifestPage({
   const { flightId } = await params;
   const { role, staffId } = await getCurrentStaffRole();
   const can = capabilitiesFor(role);
-  if (!can.viewModule) notFound();
+  // A manifest is traveller detail: the same roles Operations lets see pilgrims.
+  if (!can.viewModule || !capabilitiesForOperations(role).viewPilgrimContactDetails) notFound();
 
   const supabase = createClient(await cookies());
   const flight = await getFlight(supabase, flightId);

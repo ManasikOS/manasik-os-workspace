@@ -16,6 +16,7 @@ import {
   taskStatusTone,
 } from "@/lib/data/operations/operations";
 import { OVERVIEW_LIST_CAP } from "@/lib/data/operations/operations-copy";
+import { isSupplierPending } from "@/lib/data/operations/operations-status";
 
 import { useOperations } from "../../operations-store";
 import type { OperationsTabId } from "../../types";
@@ -26,7 +27,8 @@ import {
   formatDate,
   formatDateTime,
 } from "../../utils";
-import AiOperationsPanel from "../ai-operations-panel";
+import CopilotStatusCard from "../copilot-status-card";
+import OperationsPriorities from "../operations-priorities";
 import OperationsBlockerCards from "../operations-blocker-cards";
 import UpcomingGroupsBoard from "../upcoming-groups-board";
 
@@ -45,12 +47,13 @@ const READINESS_LABELS: Record<string, string> = {
 /** The agency's operational mission control — one screen answering "what
  *  can stop a group from departing, and who owns fixing it?" */
 const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
-  const { snapshot } = useOperations();
+  const { snapshot, can } = useOperations();
+  const seesLogistics = can.viewSupplierBoard || can.assignedGroupOnly;
 
   const pendingSuppliers = useMemo(
     () =>
       [...snapshot.supplierRows]
-        .filter((r) => r.status === "NOT_REQUESTED" || r.status === "REQUESTED")
+        .filter(isSupplierPending)
         .sort((a, b) => a.daysUntilDeparture - b.daysUntilDeparture)
         .slice(0, OVERVIEW_LIST_CAP),
     [snapshot.supplierRows],
@@ -113,6 +116,7 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          {can.viewSupplierBoard && (
           <Card className="gap-3">
             <SectionHeading
               title="Supplier Confirmation Summary"
@@ -128,10 +132,17 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
             />
 
             {pendingSuppliers.length === 0 ? (
-              <EmptyState
-                title="All suppliers confirmed"
-                description="Nothing pending across active groups."
-              />
+              snapshot.supplierRows.length === 0 ? (
+                <EmptyState
+                  title="No supplier services recorded"
+                  description="Nothing has been added for active groups yet."
+                />
+              ) : (
+                <EmptyState
+                  title="All suppliers confirmed"
+                  description="Every recorded flight, hotel and transport service is confirmed."
+                />
+              )
             ) : (
               <div className="flex flex-col gap-4">
                 {pendingSuppliers.map((s) => (
@@ -155,7 +166,9 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
               </div>
             )}
           </Card>
+          )}
 
+          {seesLogistics && (
           <Card className="gap-3">
             <SectionHeading
               title="Today's Operations Tasks"
@@ -199,6 +212,7 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
               </div>
             )}
           </Card>
+          )}
 
           <Card className="gap-3">
             <SectionHeading
@@ -247,6 +261,7 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
             )}
           </Card>
 
+          {seesLogistics && (
           <Card className="gap-3">
             <SectionHeading
               title="Unassigned Work"
@@ -285,8 +300,10 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
               </div>
             )}
           </Card>
+          )}
         </div>
 
+        {can.viewSupplierBoard && (
         <Card className="gap-3">
           <SectionHeading
             title="Recent Operational Activity"
@@ -319,10 +336,12 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
             </div>
           )}
         </Card>
+        )}
       </div>
 
-      <div className="hidden xl:block">
-        <AiOperationsPanel snapshot={snapshot} onOpenTab={onNavigate} />
+      <div className="order-first flex flex-col gap-4 xl:order-none">
+        <CopilotStatusCard />
+        <OperationsPriorities snapshot={snapshot} onOpenTab={onNavigate} />
       </div>
     </div>
   );

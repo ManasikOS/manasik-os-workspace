@@ -15,6 +15,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
+import { canOpenOperationsTab } from "@/lib/access/operations-access";
+import { TONE_CLASS } from "@/lib/ui/tone";
+import { cn } from "@/lib/utils";
 import { Download, MoreVertical, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -52,6 +55,7 @@ import TransportTab from "./tabs/transport-tab";
 import GuidesBriefingsTab from "./tabs/guides-briefings-tab";
 import GroupReadinessTab from "./tabs/group-readiness-tab";
 import ActivityTab from "./tabs/activity-tab";
+import InTripTab from "./tabs/in-trip-tab";
 import { UnacknowledgedOperationsHandoffs } from "./unacknowledged-handoffs";
 
 const OperationsControlCenter = () => {
@@ -72,14 +76,17 @@ const OperationsControlCenter = () => {
   // A viewer without support access never receives the cases, so a shared
   // `?tab=support` link lands them on Overview rather than an empty tab.
   const hasSupportCases = supportCases !== null;
-  const tab: OperationsTabId =
-    requestedTab === "support" && !hasSupportCases ? "overview" : requestedTab;
   const visibleTabs = OPERATIONS_TABS.filter(
-    (entry) => entry.id !== "support" || hasSupportCases,
+    (entry) => canOpenOperationsTab(can, entry.id) && (entry.id !== "support" || hasSupportCases),
   );
+  const tab: OperationsTabId = visibleTabs.some((entry) => entry.id === requestedTab)
+    ? requestedTab
+    : "overview";
   const [pendingFilter, setPendingFilter] = useState<string | null>(null);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [addSupplierOpen, setAddSupplierOpen] = useState(false);
+
+  const canOpen = (next: OperationsTabId) => visibleTabs.some((entry) => entry.id === next);
 
   const goToTab = useCallback(
     (next: OperationsTabId, filter?: string) => {
@@ -112,6 +119,8 @@ const OperationsControlCenter = () => {
     switch (tab) {
       case "overview":
         return <OverviewTab onNavigate={goToTab} />;
+      case "in-trip":
+        return <InTripTab />;
       case "tasks":
         return (
           <TasksTab
@@ -134,7 +143,7 @@ const OperationsControlCenter = () => {
       case "guides":
         return <GuidesBriefingsTab />;
       case "readiness":
-        return <GroupReadinessTab onNavigate={goToTab} />;
+        return <GroupReadinessTab />;
       case "activity":
         return <ActivityTab />;
       default:
@@ -193,8 +202,18 @@ const OperationsControlCenter = () => {
         }
       />
 
-      <OperationsMetrics kpis={kpis} readOnly={can.readOnly} onOpen={goToTab} />
-      <OperationsAlerts alerts={alerts} onOpenTab={goToTab} />
+      <OperationsMetrics kpis={kpis} readOnly={can.readOnly} canOpen={canOpen} onOpen={goToTab} />
+      {snapshot.loadWarnings.length > 0 && (
+        <div role="alert" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-md p-3", TONE_CLASS.warning)}>
+          <p className="text-sm text-foreground">
+            Could not load: {snapshot.loadWarnings.join(", ")}. These lists are unavailable, not empty.
+          </p>
+          <Button variant="outline_without_border" size="sm" onClick={() => router.refresh()}>
+            Retry
+          </Button>
+        </div>
+      )}
+      <OperationsAlerts alerts={alerts} />
       <UnacknowledgedOperationsHandoffs handoffs={handoffs} canAcknowledge={can.acknowledgeInboxHandoff} />
 
       <div className="mt-2">

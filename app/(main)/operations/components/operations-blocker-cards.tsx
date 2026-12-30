@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { ToneBadge } from "@/components/ui/tone-badge";
 import SectionHeading from "@/components/shared/section-heading";
+import { canOpenOperationsTab } from "@/lib/access/operations-access";
 
 import { deriveOperationsBlockerCards } from "../blocker-cards";
 import { useOperations } from "../operations-store";
@@ -21,7 +22,7 @@ export default function OperationsBlockerCards({
 }: {
   onOpenTab: (tab: OperationsTabId) => void;
 }) {
-  const { snapshot, supportCases, canOpenDocuments, canOpenVisa } = useOperations();
+  const { snapshot, supportCases, canOpenDocuments, canOpenVisa, can } = useOperations();
   const [now] = useState(() => Date.now());
 
   const cards = useMemo(
@@ -35,8 +36,8 @@ export default function OperationsBlockerCards({
         canOpenDocuments,
         canOpenVisa,
         now,
-      }),
-    [snapshot, supportCases, canOpenDocuments, canOpenVisa, now],
+      }).filter((card) => !("tab" in card.destination) || canOpenOperationsTab(can, card.destination.tab)),
+    [snapshot, supportCases, canOpenDocuments, canOpenVisa, now, can],
   );
 
   return (
