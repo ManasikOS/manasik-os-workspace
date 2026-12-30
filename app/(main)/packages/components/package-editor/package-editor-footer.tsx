@@ -161,7 +161,8 @@ export function PackageEditorFooter({
           <Button
             type="button"
             variant="outline_without_border"
-            disabled={isWorking || !isDirty}
+            // A new package can be saved as a draft before anything is changed.
+            disabled={isWorking || (!isDirty && hasSavedPackage)}
             onClick={onSave}
             className={cn("sm:order-6", saveEdge)}
           >

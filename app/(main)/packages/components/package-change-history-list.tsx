@@ -11,6 +11,7 @@ import type {
   PackageChangeRequestStatus,
 } from "@/lib/data/packages/packages-repository";
 import { PACKAGE_COLUMN_LABELS } from "@/lib/packages/change-diff";
+import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 
 import PackageChangeDiffView from "./package-change-diff-view";
 import { Card } from "@/components/ui/card";
@@ -32,24 +33,17 @@ const STATUS_LABEL: Record<
   SUPERSEDED: { label: "Replaced by a newer request", tone: "neutral" },
 };
 
-function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
 function whoDecided(request: PackageChangeRequest): string | null {
   if (request.status === "APPLIED")
     return "Applied straight away, because approval is switched off";
   if (request.status === "WITHDRAWN")
-    return `Withdrawn${request.decidedAt ? ` on ${formatWhen(request.decidedAt)}` : ""}`;
+    return `Withdrawn${request.decidedAt ? ` on ${formatDateTime(request.decidedAt)}` : ""}`;
   if (request.status === "EXPIRED") return "Nobody decided it in time";
   if (request.status === "SUPERSEDED")
     return "Replaced when a newer change was sent";
   if (!request.decidedByName) return null;
   const verb = request.status === "REJECTED" ? "Rejected" : "Approved";
-  return `${verb} by ${request.decidedByName}${request.decidedAt ? ` on ${formatWhen(request.decidedAt)}` : ""}`;
+  return `${verb} by ${request.decidedByName}${request.decidedAt ? ` on ${formatDateTime(request.decidedAt)}` : ""}`;
 }
 
 function HistoryItem({ request }: { request: PackageChangeRequest }) {
@@ -66,7 +60,7 @@ function HistoryItem({ request }: { request: PackageChangeRequest }) {
       <div className="flex flex-wrap items-center gap-2">
         <ToneBadge tone={status.tone} label={status.label} />
         <span className="text-[11px] text-muted-foreground">
-          {request.requestedByName} asked on {formatWhen(request.createdAt)}
+          {request.requestedByName} asked on {formatDateTime(request.createdAt)}
         </span>
       </div>
       {request.reason && (

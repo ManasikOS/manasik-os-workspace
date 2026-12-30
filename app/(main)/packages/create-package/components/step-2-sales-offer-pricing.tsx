@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Plus, Trash2, MoveUp, MoveDown, ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Card,
   CardAction,
@@ -12,20 +12,9 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-  InputGroupTextarea,
-} from "@/components/ui/input-group";
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { PACKAGE_LIMITS } from "@/lib/validations/packages";
 import {
   PackageFormData,
   PaymentMilestone,
@@ -33,6 +22,20 @@ import {
 } from "../types";
 import { ButtonGroup } from "@/components/ui/button-group";
 import type { PackageFieldErrors } from "../schemas";
+import {
+  confirmReplace,
+  Field,
+  FieldLabel,
+  parseCount,
+  RowActions,
+  SelectField,
+  TextAreaField,
+  TextField,
+  useListEditor,
+} from "./shared";
+
+const AMOUNT_TYPES = ["Fixed Amount", "Percentage", "Remaining Balance"] as const;
+const DUE_RULES = ["On Booking", "Fixed Date", "Days Before Departure"] as const;
 
 interface StepSalesOfferPricingProps {
   formData: PackageFormData;
@@ -53,10 +56,12 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  // Milestone Builder Actions
-  const addMilestone = () => {
-    const newM: PaymentMilestone = {
-      id: `pm-${Date.now()}`,
+  const milestones = useListEditor("paymentMilestones", setFormData);
+  const updateMilestone = milestones.update;
+
+  const addMilestone = () =>
+    milestones.add({
+      id: `pm-${crypto.randomUUID()}`,
       label: `Milestone ${formData.paymentMilestones.length + 1}`,
       amountType: "Fixed Amount",
       amount: 50000,
@@ -64,38 +69,13 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
       daysBeforeDeparture: 30,
       refundable: false,
       notes: "",
-    };
-    updateField("paymentMilestones", [...formData.paymentMilestones, newM]);
-  };
-
-  const removeMilestone = (index: number) => {
-    updateField(
-      "paymentMilestones",
-      formData.paymentMilestones.filter((_, i) => i !== index),
-    );
-  };
-
-  const updateMilestone = (
-    index: number,
-    updated: Partial<PaymentMilestone>,
-  ) => {
-    const list = [...formData.paymentMilestones];
-    list[index] = { ...list[index], ...updated };
-    updateField("paymentMilestones", list);
-  };
-
-  const moveMilestone = (index: number, dir: "up" | "down") => {
-    const targetIdx = dir === "up" ? index - 1 : index + 1;
-    if (targetIdx < 0 || targetIdx >= formData.paymentMilestones.length) return;
-    const list = [...formData.paymentMilestones];
-    const temp = list[index];
-    list[index] = list[targetIdx];
-    list[targetIdx] = temp;
-    updateField("paymentMilestones", list);
-  };
+    } satisfies PaymentMilestone);
 
   const applyPreset = (type: "Umrah" | "Hajj") => {
-    updateField("paymentMilestones", DEFAULT_PAYMENT_MILESTONES[type]);
+    const preset = DEFAULT_PAYMENT_MILESTONES[type];
+    if (confirmReplace(formData.paymentMilestones, preset, "payment milestones")) {
+      updateField("paymentMilestones", preset);
+    }
   };
 
   const milestoneCount = formData.paymentMilestones.length;
@@ -143,103 +123,48 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                   Milestone {idx + 1} of {milestoneCount}
                 </CardDescription>
                 <CardAction className="flex items-center gap-0.5">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="min-h-0 px-0"
-                    aria-label={`Move milestone ${idx + 1} up`}
-                    onClick={() => moveMilestone(idx, "up")}
-                    disabled={idx === 0}
-                  >
-                    <MoveUp />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="min-h-0 px-0"
-                    aria-label={`Move milestone ${idx + 1} down`}
-                    onClick={() => moveMilestone(idx, "down")}
-                    disabled={idx === milestoneCount - 1}
-                  >
-                    <MoveDown />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="min-h-0 px-0 hover:text-destructive"
-                    aria-label={`Delete milestone ${idx + 1}`}
-                    onClick={() => removeMilestone(idx)}
-                    disabled={milestoneCount <= 1}
-                  >
-                    <Trash2 />
-                  </Button>
+                  <RowActions
+                    noun="milestone"
+                    number={idx + 1}
+                    index={idx}
+                    count={milestoneCount}
+                    onMove={milestones.move}
+                    onRemove={milestones.remove}
+                    keepOne
+                  />
                 </CardAction>
               </CardHeader>
 
               <CardContent className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-4">
-                  {/* Milestone Label */}
-                  <InputGroup>
-                    <InputGroupAddon align="block-start">
-                      <InputGroupText>
-                        Milestone Label{" "}
-                        <span className="text-destructive">*</span>
-                      </InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      type="text"
-                      value={m.label}
-                      onChange={(e) =>
-                        updateMilestone(idx, { label: e.target.value })
-                      }
-                      className="text-xs font-medium"
-                    />
-                  </InputGroup>
+                  <TextField
+                    label="Milestone Label"
+                    required
+                    type="text"
+                    maxLength={PACKAGE_LIMITS.title}
+                    value={m.label}
+                    onChange={(e) =>
+                      updateMilestone(idx, { label: e.target.value })
+                    }
+                    className="text-xs font-medium"
+                  />
 
-                  {/* Amount Type */}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger className="w-full cursor-pointer text-start">
-                      <InputGroup>
-                        <InputGroupAddon align="block-start">
-                          <InputGroupText>Amount Type</InputGroupText>
-                          <ChevronDown className="ml-auto mr-2 size-3.5 text-muted-foreground" />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          readOnly
-                          value={m.amountType}
-                          className="cursor-pointer"
-                        />
-                      </InputGroup>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      {(
-                        [
-                          "Fixed Amount",
-                          "Percentage",
-                          "Remaining Balance",
-                        ] as const
-                      ).map((t) => (
-                        <DropdownMenuItem
-                          key={t}
-                          onClick={() =>
-                            updateMilestone(idx, { amountType: t })
-                          }
-                          className="cursor-pointer"
-                        >
-                          {t}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <SelectField
+                    label="Amount Type"
+                    value={m.amountType}
+                    options={AMOUNT_TYPES}
+                    // A percentage and a sum of money are not the same number: start the amount again.
+                    onSelect={(t) =>
+                      t !== m.amountType &&
+                      updateMilestone(idx, { amountType: t, amount: "" })
+                    }
+                    inputClassName="cursor-pointer"
+                    itemClassName="cursor-pointer"
+                  />
 
                   {/* Amount Input */}
                   <InputGroup>
-                    <InputGroupAddon align="block-start">
-                      <InputGroupText>Amount</InputGroupText>
-                    </InputGroupAddon>
+                    <FieldLabel label="Amount" />
                     {m.amountType === "Remaining Balance" ? (
                       <InputGroupInput
                         readOnly
@@ -249,12 +174,14 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                     ) : m.amountType === "Percentage" ? (
                       <InputGroupInput
                         type="number"
+                        min={0}
+                        max={100}
                         placeholder="e.g. 50"
                         value={m.amount}
                         onChange={(e) =>
                           updateMilestone(idx, {
                             amount: e.target.value
-                              ? parseFloat(e.target.value)
+                              ? Math.min(PACKAGE_LIMITS.maxAmount, Math.max(0, parseFloat(e.target.value)))
                               : "",
                           })
                         }
@@ -267,7 +194,9 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                           prefix="LKR"
                           value={m.amount}
                           onValueChange={(val) =>
-                            updateMilestone(idx, { amount: val })
+                            updateMilestone(idx, {
+                              amount: val === "" ? val : Math.min(PACKAGE_LIMITS.maxAmount, val),
+                            })
                           }
                           className="text-xs"
                         />
@@ -275,39 +204,14 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                     )}
                   </InputGroup>
 
-                  {/* Due Rule */}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger className="w-full cursor-pointer text-start">
-                      <InputGroup>
-                        <InputGroupAddon align="block-start">
-                          <InputGroupText>Due Rule</InputGroupText>
-                          <ChevronDown className="ml-auto mr-2 size-3.5 text-muted-foreground" />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          readOnly
-                          value={m.dueRule}
-                          className="cursor-pointer"
-                        />
-                      </InputGroup>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      {(
-                        [
-                          "On Booking",
-                          "Fixed Date",
-                          "Days Before Departure",
-                        ] as const
-                      ).map((r) => (
-                        <DropdownMenuItem
-                          key={r}
-                          onClick={() => updateMilestone(idx, { dueRule: r })}
-                          className="cursor-pointer"
-                        >
-                          {r}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <SelectField
+                    label="Due Rule"
+                    value={m.dueRule}
+                    options={DUE_RULES}
+                    onSelect={(r) => updateMilestone(idx, { dueRule: r })}
+                    inputClassName="cursor-pointer"
+                    itemClassName="cursor-pointer"
+                  />
                 </div>
 
                 {/* Conditional timing details & refundable */}
@@ -319,6 +223,7 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                       </span>
                       <InputGroupInput
                         type="date"
+                        max="9999-12-31"
                         value={m.dueDate || ""}
                         onChange={(e) =>
                           updateMilestone(idx, { dueDate: e.target.value })
@@ -335,13 +240,13 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                       </span>
                       <InputGroupInput
                         type="number"
+                        min={0}
+                        max={PACKAGE_LIMITS.maxCount}
                         placeholder="e.g. 14"
-                        value={m.daysBeforeDeparture || ""}
+                        value={m.daysBeforeDeparture ?? ""}
                         onChange={(e) =>
                           updateMilestone(idx, {
-                            daysBeforeDeparture: e.target.value
-                              ? parseInt(e.target.value)
-                              : "",
+                            daysBeforeDeparture: parseCount(e.target.value),
                           })
                         }
                         className="h-7 w-24 text-xs"
@@ -375,6 +280,7 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
             variant="outline_without_border"
             onClick={addMilestone}
             className="w-full cursor-pointer gap-2"
+            disabled={milestoneCount >= PACKAGE_LIMITS.paymentMilestones}
           >
             <Plus className="size-4" /> Add Payment Milestone
           </Button>
@@ -390,54 +296,36 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <InputGroup>
-              <InputGroupAddon align="block-start">
-                <InputGroupText>
-                  Cancellation &amp; Refund Policy{" "}
-                  <span className="text-destructive">*</span>
-                </InputGroupText>
-              </InputGroupAddon>
-              <InputGroupTextarea
-                rows={3}
-                value={formData.cancellationPolicy}
-                // aria-invalid={cancellationError ? true : undefined}
-                onChange={(e) =>
-                  updateField("cancellationPolicy", e.target.value)
-                }
-                placeholder="Detail refund eligibility timeframes..."
-              />
-            </InputGroup>
-            {cancellationError ? (
-              <p className="text-xs text-destructive">{cancellationError}</p>
-            ) : null}
-          </div>
-
-          <InputGroup>
-            <InputGroupAddon align="block-start">
-              <InputGroupText>Late Payment Policy</InputGroupText>
-            </InputGroupAddon>
-            <InputGroupTextarea
+          <Field error={cancellationError}>
+            <TextAreaField
+              label="Cancellation & Refund Policy"
+              required
               rows={3}
-              value={formData.latePaymentPolicy}
-              onChange={(e) => updateField("latePaymentPolicy", e.target.value)}
-              placeholder="Specify rules for overdue balances..."
-            />
-          </InputGroup>
-
-          <InputGroup>
-            <InputGroupAddon align="block-start">
-              <InputGroupText>Price Change Disclaimer</InputGroupText>
-            </InputGroupAddon>
-            <InputGroupTextarea
-              rows={3}
-              value={formData.priceChangeDisclaimer}
+              value={formData.cancellationPolicy}
               onChange={(e) =>
-                updateField("priceChangeDisclaimer", e.target.value)
+                updateField("cancellationPolicy", e.target.value)
               }
-              placeholder="State terms regarding flight or tax increases..."
+              placeholder="Detail refund eligibility timeframes..."
             />
-          </InputGroup>
+          </Field>
+
+          <TextAreaField
+            label="Late Payment Policy"
+            rows={3}
+            value={formData.latePaymentPolicy}
+            onChange={(e) => updateField("latePaymentPolicy", e.target.value)}
+            placeholder="Specify rules for overdue balances..."
+          />
+
+          <TextAreaField
+            label="Price Change Disclaimer"
+            rows={3}
+            value={formData.priceChangeDisclaimer}
+            onChange={(e) =>
+              updateField("priceChangeDisclaimer", e.target.value)
+            }
+            placeholder="State terms regarding flight or tax increases..."
+          />
         </CardContent>
       </section>
     </div>

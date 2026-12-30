@@ -35,16 +35,11 @@ import {
 } from "lucide-react";
 import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import dynamic from "next/dynamic";
 import React, { useMemo, useState } from "react";
 
-import {
-  downloadBinaryFile,
-  downloadTextFile,
-  packagesToCsv,
-  matrixToXlsxFile,
-  timestampedFilename,
-  XLSX_MIME,
-} from "../csv";
+import MountWhenOpened from "../../departure-groups/components/mount-when-opened";
+
 import {
   applySavedView,
   computeListKpis,
@@ -56,19 +51,20 @@ import {
 } from "../utils";
 import { authorisePackageExportAction } from "../actions";
 import { usePackageLifecycle } from "../use-package-lifecycle";
-import ArchivedPackagesSheet from "./archived-packages-sheet";
-import ConfirmPackageActionDialog from "./confirm-package-action-dialog";
-import DeletePackageDialog from "./delete-package-dialog";
-import PackageChangeQueueSheet from "./package-change-queue-sheet";
-import ForceArchivePackageDialog from "./force-archive-package-dialog";
+import PackageLifecycleDialogs from "./package-lifecycle-dialogs";
 import {
   buildPackageColumns,
   PACKAGE_COLUMN_SORT_FIELDS,
 } from "./packages-table/packages-columns";
 import PackagesKpi from "./packages-kpi";
-import { PackagesActionMenuItems } from "./packages-action-menu-items";
-import { CONTEXT_MENU_SLOTS } from "../../departure-groups/components/groups-table/group-action-menu-items";
+import {
+  CONTEXT_MENU_SLOTS,
+  PackagesActionMenuItems,
+} from "./packages-action-menu-items";
 import SectionHeading from "@/components/shared/section-heading";
+
+const ArchivedPackagesSheet = dynamic(() => import("./archived-packages-sheet"));
+const PackageChangeQueueSheet = dynamic(() => import("./package-change-queue-sheet"));
 
 const ALL = "ALL";
 
@@ -107,8 +103,8 @@ interface PackagesListProps {
  * Everything below filters, searches and sorts the `packages` array the
  * server fetched once — same posture as `DepartureGroupsList`. No filter,
  * search or sort change ever triggers a server round trip; only the
- * mutations (archive, publish, ...) do, and those refresh via
- * `router.refresh()` afterwards.
+ * mutations (archive, publish, ...) do, and those revalidate
+ * the page from the server action.
  *
  * Create and Edit go to the full-page editor at `/packages/new` and
  * `/packages/[id]/edit` (TASK-044).
@@ -180,6 +176,18 @@ const PackagesList = ({
       return;
     }
 
+    // The file encoders are only downloaded when someone exports. Loaded first, so a failed download does not use up the export limit.
+    let csv: typeof import("../csv");
+    try {
+      csv = await import("../csv");
+    } catch {
+      toast.add({
+        title: "Could not export packages",
+        description: "Check your connection and try again.",
+      });
+      return;
+    }
+
     // One tiny server call checks permission, applies the hourly limit and records the export. The file is then built here from the list already
     // loaded, so there is no second download. If this fails, nothing is exported.
     const filtersUsed: Record<string, string> = { view: savedView };
@@ -205,13 +213,13 @@ const PackagesList = ({
     if (!authorised?.ok) return;
 
     if (format === "xlsx") {
-      downloadBinaryFile(
-        timestampedFilename("packages", "xlsx"),
-        matrixToXlsxFile(sorted),
-        XLSX_MIME,
+      csv.downloadBinaryFile(
+        csv.timestampedFilename("packages", "xlsx"),
+        csv.matrixToXlsxFile(sorted),
+        csv.XLSX_MIME,
       );
     } else {
-      downloadTextFile(timestampedFilename("packages"), packagesToCsv(sorted));
+      csv.downloadTextFile(csv.timestampedFilename("packages"), csv.packagesToCsv(sorted));
     }
 
     toast.add({
@@ -256,37 +264,24 @@ const PackagesList = ({
 
   return (
     <>
-      <ConfirmPackageActionDialog
-        pending={lifecycle.pending}
-        onClose={lifecycle.closePending}
-        onConfirmed={lifecycle.confirmPending}
-      />
-      <ForceArchivePackageDialog
-        key={`force-archive-${lifecycle.forceArchiveTarget?.pkg.id ?? "none"}`}
-        pkg={lifecycle.forceArchiveTarget?.pkg ?? null}
-        liveGroupCount={lifecycle.forceArchiveTarget?.liveGroupCount ?? 0}
-        onClose={lifecycle.closeForceArchive}
-        onConfirm={lifecycle.forceArchive}
-      />
-      <DeletePackageDialog
-        key={`delete-${lifecycle.deleteTarget?.id ?? "none"}`}
-        pkg={lifecycle.deleteTarget}
-        onClose={lifecycle.closeDelete}
-        onDeleted={lifecycle.finishDelete}
-      />
-      <ArchivedPackagesSheet
-        open={archivedOpen}
-        onOpenChange={setArchivedOpen}
-        packages={archivedPackages}
-        canRestore={can.archiveOrRestorePackage}
-      />
-      <PackageChangeQueueSheet
-        open={queueOpen}
-        onOpenChange={setQueueOpen}
-        requests={pendingChanges}
-        can={can}
-        currentUserId={currentUserId}
-      />
+      <PackageLifecycleDialogs lifecycle={lifecycle} />
+      <MountWhenOpened open={archivedOpen}>
+        <ArchivedPackagesSheet
+          open={archivedOpen}
+          onOpenChange={setArchivedOpen}
+          packages={archivedPackages}
+          canRestore={can.archiveOrRestorePackage}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={queueOpen}>
+        <PackageChangeQueueSheet
+          open={queueOpen}
+          onOpenChange={setQueueOpen}
+          requests={pendingChanges}
+          can={can}
+          currentUserId={currentUserId}
+        />
+      </MountWhenOpened>
 
       <div className="flex flex-col gap-6 w-full mx-auto pb-10">
         <PageHeader
@@ -437,12 +432,12 @@ const PackagesList = ({
           }
           onRowClick={(p) => router.push(`/packages/${p.id}`)}
           getRowId={(p) => p.id}
-          resetPageToken={`${sort.field}:${sort.direction}:${savedView}`}
+          resetPageToken={`${sort.field}:${sort.direction}:${savedView}:${Object.values(filters).join("|")}`}
           sort={sort}
           sortFieldByColumnId={PACKAGE_COLUMN_SORT_FIELDS}
           contextMenuContents={(pkg) => (
             <PackagesActionMenuItems
-              packages={pkg}
+              pkg={pkg}
               can={can}
               actions={rowActions}
               slots={CONTEXT_MENU_SLOTS}

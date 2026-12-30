@@ -6,12 +6,10 @@ import SectionHeading from "@/components/shared/section-heading";
 
 export function DetailSection({
   title,
-  icon,
   children,
   className,
 }: {
   title: string;
-  icon?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {

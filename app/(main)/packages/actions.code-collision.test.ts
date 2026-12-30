@@ -37,7 +37,15 @@ vi.mock("@/lib/supabase/server", () => ({
         insertCalls.push(row);
         return { select: () => ({ single: async () => ({ data: null, error: CODE_COLLISION }) }) };
       },
-      select: () => ({ ilike: () => ({ limit: async () => ({ data: takenRows, error: null }) }) }),
+      select: () => ({
+        ilike: (_column: string, pattern: string) => {
+          const rows = async () => {
+            const like = new RegExp(`^${pattern.replace(/%/g, ".*")}$`, "i");
+            return { data: takenRows.filter((row) => like.test(row.internal_code)), error: null };
+          };
+          return { limit: rows, order: () => ({ limit: rows }) };
+        },
+      }),
     }),
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcCalls.push({ name, args });
@@ -115,6 +123,18 @@ describe("a package code that another package in the agency already uses", () =>
     expect(result).toMatchObject({ ok: false, code: "STALE" });
   });
 
+  it("names the field that made the payload unreadable", async () => {
+    const result = await savePackageAction({ packageId: null, form: { ...FORM_WITH_TAKEN_CODE, title: "x".repeat(201) } });
+    expect(result).toMatchObject({ ok: false, field: "title" });
+    expect(insertCalls).toHaveLength(0);
+  });
+
+  it("refuses to publish an existing package with no last-seen time", async () => {
+    const result = await publishPackageAction({ packageId: "11111111-1111-4111-8111-111111111111", form: FORM_WITH_TAKEN_CODE });
+    expect(result).toMatchObject({ ok: false, code: "STALE" });
+    expect(rpcCalls).toHaveLength(0);
+  });
+
   it("trims the code before writing, so 'UM01 ' and 'UM01' cannot both be saved", async () => {
     await savePackageAction({ packageId: null, form: { ...INITIAL_PACKAGE_FORM_DATA, internalCode: "  UM01  " } });
     expect(insertCalls[0]?.internal_code).toBe("UM01");
@@ -138,6 +158,14 @@ describe("checkPackageCodeAction", () => {
     const own = "11111111-1111-4111-8111-111111111111";
     takenRows = [{ id: own, internal_code: "UM01" }];
     expect(await checkPackageCodeAction({ code: "UM01", packageId: own })).toEqual({ ok: true, available: true });
+  });
+
+  it("keeps a suggestion within the 64-character limit", async () => {
+    const code = "A".repeat(64);
+    takenRows = [{ id: "a", internal_code: code }];
+    const result = await checkPackageCodeAction({ code });
+    expect(result).toMatchObject({ ok: true, available: false });
+    if (result.ok && !result.available) expect(result.suggestion.length).toBeLessThanOrEqual(64);
   });
 
   it("rejects an empty code", async () => {

@@ -1,11 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { crossFieldIssues, isStepValid, stepFieldErrors } from "../../create-package/schemas";
 import type { PackageFormData } from "../../create-package/types";
 import { canOpenPackageEditorStep } from "./decide-package-save-route";
 import { PACKAGE_EDITOR_STEPS, preloadPackageEditorStep } from "./package-editor-steps";
+
+/** A field the server could not read, as its path (`itinerary.0.title`) and the message to put on it. */
+export interface PackageServerIssue {
+  field: string;
+  message: string;
+}
+
+/** The fields of each step's form, to find the step the server's field belongs to. */
+const STEP_FIELDS = [
+  /^(title|internalCode|description|journeyType|category|package_category|days|nights|duration|branch|visibility|defaultCapacity|minGroupSize|seatHoldExpiry|suggestedGuideRatio|maxPilgrims|waitlistEnabled)$/,
+  /^(payment|cancellationPolicy|latePaymentPolicy|priceChangeDisclaimer|financeRoleView)/,
+  /^itinerary$/,
+  /^(includedServices|makkah|madinah|transport|inclusions|exclusions|custom)/,
+  /^(documentRequirements|seatReservationRule|selectedCommunicationTemplates)$/,
+  /^(defaultGroupCapacity|defaultGroupStatus|groupReadinessChecklist)$/,
+];
+
+/** The 1-based step a server field path belongs to, or `undefined`. */
+export function stepOfField(path: string): number | undefined {
+  const index = STEP_FIELDS.findIndex((pattern) => pattern.test(path.split(".")[0]));
+  return index === -1 ? undefined : index + 1;
+}
 
 /**
  * Which step is open, which steps are valid, and which messages to show.
@@ -24,6 +46,9 @@ export function usePackageEditorStepper(formData: PackageFormData) {
   // Bumped each time messages are asked for, so the page can scroll to the first one once it has rendered.
   const [revealCount, setRevealCount] = useState(0);
 
+  // The server's message stays until the form is edited.
+  const [serverIssue, setServerIssue] = useState<(PackageServerIssue & { form: PackageFormData }) | null>(null);
+
   const goToStep = useCallback(
     (index: number) => {
       setDirection(index >= activeStep ? 1 : -1);
@@ -41,13 +66,14 @@ export function usePackageEditorStepper(formData: PackageFormData) {
 
   /** Opens a step by its 1-based number, as the server and the review step report it, with its messages showing. */
   const openStepNumber = useCallback(
-    (step: number) => {
+    (step: number, issue?: PackageServerIssue) => {
+      setServerIssue(issue ? { ...issue, form: formData } : null);
       setLeftSteps((previous) => new Set(previous).add(activeStep));
       setTriedSteps((previous) => new Set(previous).add(step - 1));
       setRevealCount((count) => count + 1);
       setActiveStep(step - 1);
     },
-    [activeStep],
+    [activeStep, formData],
   );
 
   // Download the neighbouring steps once the browser is idle.
@@ -66,29 +92,37 @@ export function usePackageEditorStepper(formData: PackageFormData) {
     return () => cancel(handle as number);
   }, [activeStep]);
 
+  // Validation runs behind typing. Continue and Publish check the live form themselves.
+  const checkedForm = useDeferredValue(formData);
+  const crossIssues = useMemo(() => crossFieldIssues(checkedForm), [checkedForm]);
   const stepValidity = useMemo(() => {
     const validity: Record<number, boolean> = {};
-    for (let step = 1; step <= PACKAGE_EDITOR_STEPS.length; step++) {
-      validity[step] = isStepValid(step, formData);
+    let allValid = true;
+    for (let step = 1; step < PACKAGE_EDITOR_STEPS.length; step++) {
+      validity[step] = isStepValid(step, checkedForm);
+      allValid &&= validity[step];
     }
+    // The review step is complete when every other step is and the rules comparing them pass.
+    validity[PACKAGE_EDITOR_STEPS.length] = allValid && crossIssues.length === 0;
     return validity;
-  }, [formData]);
+  }, [checkedForm, crossIssues]);
 
   const isCurrentStepValid = stepValidity[activeStep + 1];
 
   // The footer always names the first problem; the step itself only shows them once it has been left.
-  const currentStepErrors = useMemo(() => stepFieldErrors(activeStep + 1, formData), [activeStep, formData]);
+  const currentStepErrors = useMemo(() => stepFieldErrors(activeStep + 1, checkedForm), [activeStep, checkedForm]);
   // The review step has no fields of its own: what can still stop it is a rule comparing two earlier steps.
-  const firstStepErrorMessage = useMemo(
-    () =>
-      activeStep === PACKAGE_EDITOR_STEPS.length - 1
-        ? crossFieldIssues(formData)[0]
-        : currentStepErrors
-          ? Object.values(currentStepErrors).flat()[0]
-          : undefined,
-    [activeStep, currentStepErrors, formData],
-  );
-  const inlineFieldErrors = leftSteps.has(activeStep) || triedSteps.has(activeStep) ? currentStepErrors : null;
+  const firstStepErrorMessage =
+    activeStep === PACKAGE_EDITOR_STEPS.length - 1
+      ? crossIssues[0]
+      : currentStepErrors
+        ? Object.values(currentStepErrors).flat()[0]
+        : undefined;
+  const shownStepErrors = leftSteps.has(activeStep) || triedSteps.has(activeStep) ? currentStepErrors : null;
+  const inlineFieldErrors =
+    serverIssue && serverIssue.form === formData && stepOfField(serverIssue.field) === activeStep + 1
+      ? { ...shownStepErrors, [serverIssue.field.split(".")[0]]: [serverIssue.message] }
+      : shownStepErrors;
 
   // The first earlier step that is incomplete, by its 1-based number. The review step uses it to say where to go.
   const firstIncompleteStepNumber = useMemo(() => {
