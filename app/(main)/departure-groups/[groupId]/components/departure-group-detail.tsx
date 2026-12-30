@@ -420,7 +420,11 @@ const DepartureGroupDetailView = ({
         return <AgentTab groupId={group.id} panel={agentPanel} role={role} />;
       case "activity":
         return (
-          <ActivityTab departureGroupId={group.id} activity={detail.activity} />
+          <ActivityTab
+            departureGroupId={group.id}
+            activity={detail.activity}
+            currency={detail.pricing.currency || "LKR"}
+          />
         );
       default:
         return null;
