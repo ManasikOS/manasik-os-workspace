@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import { useMemo, useState } from "react";
 import { BedDouble, BedSingle, Hotel, Percent } from "lucide-react";
 
@@ -8,7 +10,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/data-table/data-table";
 import { header } from "@/components/data-table/sortable-header";
 import SectionHeading from "@/components/shared/section-heading";
-import { Button } from "@/components/ui/button";
 import { KpiCard } from "@/components/data-table/kpi-card";
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 import type {
@@ -25,7 +26,7 @@ import {
   type RoomingBoardMode,
   type RoomingClusterWithGroupCount,
 } from "../../rooming-board";
-import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 import StatusDot from "../status-dot";
 
 const CITY_LABELS: Record<AccommodationCity, string> = {
@@ -50,11 +51,10 @@ const ROOM_STATUS_TONE: Record<RoomStatus, Tone> = {
   BLOCKED: "danger",
 };
 
-const MODE_LABELS: Record<RoomingBoardMode, string> = {
-  PARTIAL: "Partial rooms",
-  MULTI_GROUP: "Shared hotel (2+ groups)",
-  ALL: "All",
-};
+const MODE_OPTIONS: { value: Exclude<RoomingBoardMode, "ALL">; label: string }[] = [
+  { value: "PARTIAL", label: "Partial rooms" },
+  { value: "MULTI_GROUP", label: "Shared hotel (2+ groups)" },
+];
 
 type RoomRow = CrossGroupRoomRow & { stay: RoomingClusterWithGroupCount };
 
@@ -118,7 +118,8 @@ export default function RoomingBoardPanel({
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [mode, setMode] = useState<RoomingBoardMode>("PARTIAL");
+  const { filters, setFilter, clearFilters } = useTableFilters({ mode: "PARTIAL" });
+  const mode = filters.mode as RoomingBoardMode;
 
   const clusters = useMemo(() => clusterRoomsByHotelStay(rooms), [rooms]);
   // Rows stay grouped by hotel stay, so rooms that could be consolidated sit together.
@@ -147,24 +148,18 @@ export default function RoomingBoardPanel({
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search hotel…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "mode", label: "Rooms", value: filters.mode, options: MODE_OPTIONS },
+            ]}
+            onChange={(key, value) => setFilter(key, value)}
+            onClear={clearFilters}
+          />
+        }
         resetPageToken={`${mode}-${search}`}
         emptyMessage="Nothing to show. Try a different filter or search."
         onRowClick={(room) => router.push(`/departure-groups/${room.departureGroupId}?tab=hotels`)}
-        toolbar={
-          <div className={UI_ROW.actions}>
-            {(["PARTIAL", "MULTI_GROUP", "ALL"] as const).map((key) => (
-              <Button
-                key={key}
-                variant={mode === key ? "secondary" : "ghost"}
-                size="sm"
-                aria-pressed={mode === key}
-                onClick={() => setMode(key)}
-              >
-                {MODE_LABELS[key]}
-              </Button>
-            ))}
-          </div>
-        }
       />
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useDeferredValue, useMemo, useState } from "react";
@@ -8,7 +10,6 @@ import { DataTable } from "@/components/data-table/data-table";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
 import SectionHeading from "@/components/shared/section-heading";
-import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 
 import { isSupplierConfirmed } from "@/lib/data/operations/operations-status";
 
@@ -37,24 +38,13 @@ const RISK_LABEL: Record<FlightRiskState, string> = {
   SEATS_SHORT: "Seats Short",
 };
 
-const VIEW_LABELS = [
-  "All Flights",
-  "Flights Confirmed",
-  "Ticketing Deadline Risk",
-  "Overdue",
-  "Passenger Name Mismatch",
-  "Seats Short",
-] as const;
-type ViewLabel = (typeof VIEW_LABELS)[number];
-
-const VIEW_TO_STATE: Record<ViewLabel, "ALL" | "CONFIRMED" | FlightRiskState> = {
-  "All Flights": "ALL",
-  "Flights Confirmed": "CONFIRMED",
-  "Ticketing Deadline Risk": "AT_RISK",
-  Overdue: "OVERDUE",
-  "Passenger Name Mismatch": "NAME_MISMATCH",
-  "Seats Short": "SEATS_SHORT",
-};
+const VIEW_OPTIONS: { value: "CONFIRMED" | FlightRiskState; label: string }[] = [
+  { value: "CONFIRMED", label: "Flights Confirmed" },
+  { value: "AT_RISK", label: "Ticketing Deadline Risk" },
+  { value: "OVERDUE", label: "Overdue" },
+  { value: "NAME_MISMATCH", label: "Passenger Name Mismatch" },
+  { value: "SEATS_SHORT", label: "Seats Short" },
+];
 
 /**
  * The cross-group flight risk queue. Route detail and transit legs stay on
@@ -63,8 +53,8 @@ const VIEW_TO_STATE: Record<ViewLabel, "ALL" | "CONFIRMED" | FlightRiskState> = 
 const FlightsTab = () => {
   const router = useRouter();
   const { snapshot, can } = useOperations();
-  const [viewLabel, setViewLabel] = useState<ViewLabel>("All Flights");
-  const view = VIEW_TO_STATE[viewLabel];
+  const { filters, setFilter, clearFilters } = useTableFilters({ view: "ALL" });
+  const view = filters.view;
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
 
@@ -222,11 +212,6 @@ const FlightsTab = () => {
 
   return (
     <div className={UI_STACK.card}>
-      <SavedViewBar
-        views={VIEW_LABELS}
-        active={viewLabel}
-        onChange={setViewLabel}
-      />
       <DataTable
         heading={<SectionHeading title="Flights & Tickets" />}
         columns={columns}
@@ -234,6 +219,15 @@ const FlightsTab = () => {
         search={search}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search group, airline, PNR, flight number…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "view", label: "View", value: filters.view, options: VIEW_OPTIONS },
+            ]}
+            onChange={(key, value) => setFilter(key, value)}
+            onClear={clearFilters}
+          />
+        }
         resetPageToken={`${view}-${search}`}
         emptyMessage="No flights match this view."
       />

@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import React, { useState } from "react";
 
@@ -35,14 +37,18 @@ const GuidesBriefingsTab = () => {
   const { snapshot, can, guideOptions } = useOperations();
   const [assignTarget, setAssignTarget] = useState<OperationsGuideBoardRow | null>(null);
   const [search, setSearch] = useState("");
+  const { filters, setFilter, clearFilters } = useTableFilters({ readiness: "ALL", guide: "ALL" });
 
   if (snapshot.guideBoard.length === 0) {
     return <EmptyState title="No active groups" />;
   }
 
   const query = search.trim().toLowerCase();
-  const rows = snapshot.guideBoard.filter((g) =>
-    [g.groupName, g.primaryGuideName, g.backupGuideName].some((value) => value?.toLowerCase().includes(query)),
+  const rows = snapshot.guideBoard.filter(
+    (g) =>
+      (filters.readiness === "ALL" || g.readinessStatus === filters.readiness) &&
+      (filters.guide === "ALL" || (g.primaryGuideName ? "ASSIGNED" : "UNASSIGNED") === filters.guide) &&
+      [g.groupName, g.primaryGuideName, g.backupGuideName].some((value) => value?.toLowerCase().includes(query)),
   );
 
   const columns: ColumnDef<OperationsGuideBoardRow>[] = [
@@ -117,7 +123,17 @@ const GuidesBriefingsTab = () => {
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search group or guide…"
-        resetPageToken={search}
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "readiness", label: "Readiness", value: filters.readiness, options: Object.entries(READINESS_LABELS).map(([value, label]) => ({ value, label })) },
+              { key: "guide", label: "Primary Guide", value: filters.guide, options: [{ value: "ASSIGNED", label: "Assigned" }, { value: "UNASSIGNED", label: "Unassigned" }] },
+            ]}
+            onChange={(key, value) => setFilter(key, value)}
+            onClear={clearFilters}
+          />
+        }
+        resetPageToken={`${search}-${JSON.stringify(filters)}`}
         onRowClick={(g) => router.push(`/departure-groups/${g.groupId}?tab=guide`)}
       />
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { useState } from "react";
@@ -118,10 +120,16 @@ const COLUMNS: ColumnDef<InTripGroup>[] = [
 export default function InTripTab() {
   const { inTrip } = useOperations();
   const [search, setSearch] = useState("");
+  const { filters, setFilter, clearFilters } = useTableFilters({ itinerary: "ALL", checkin: "ALL" });
 
   if (!inTrip) return <EmptyState title="Trips are unavailable" description="Refresh to try again." />;
 
-  const rows = inTrip.filter((trip) => trip.groupName.toLowerCase().includes(search.trim().toLowerCase()));
+  const rows = inTrip.filter(
+    (trip) =>
+      (filters.itinerary === "ALL" || trip.itineraryStatus === filters.itinerary) &&
+      (filters.checkin === "ALL" || (trip.latestCheckin?.status ?? "NONE") === filters.checkin) &&
+      trip.groupName.toLowerCase().includes(search.trim().toLowerCase()),
+  );
 
   return (
     <DataTable
@@ -131,8 +139,18 @@ export default function InTripTab() {
       search={search}
       onSearchChange={setSearch}
       searchPlaceholder="Search group…"
-      resetPageToken={search}
-      emptyMessage={search ? undefined : "No trips under way."}
+      toolbar={
+        <FilterMenu
+          groups={[
+            { key: "itinerary", label: "Itinerary", value: filters.itinerary, options: Object.entries(ITINERARY).map(([value, { label }]) => ({ value, label })) },
+            { key: "checkin", label: "Latest check-in", value: filters.checkin, options: [...Object.entries(CHECKIN).map(([value, { label }]) => ({ value, label })), { value: "NONE", label: "No check-in" }] },
+          ]}
+          onChange={(key, value) => setFilter(key, value)}
+          onClear={clearFilters}
+        />
+      }
+      resetPageToken={`${search}-${JSON.stringify(filters)}`}
+      emptyMessage={inTrip.length ? "No trips match." : "No trips under way."}
     />
   );
 }

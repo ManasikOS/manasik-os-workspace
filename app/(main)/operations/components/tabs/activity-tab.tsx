@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import Link from "next/link";
 import React, { useCallback, useDeferredValue, useEffect, useState } from "react";
 
@@ -7,7 +9,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/data-table/data-table";
 import { header } from "@/components/data-table/sortable-header";
 import SectionHeading from "@/components/shared/section-heading";
-import { FilterSelect } from "@/components/data-table/filter-select";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
@@ -76,9 +77,9 @@ function recordHref(entry: ActivityEntry): string {
 
 /** The whole activity trail, filtered and paged on the server. */
 const ActivityTab = () => {
-  const [groupId, setGroupId] = useState(ALL);
-  const [actorName, setActorName] = useState(ALL);
-  const [highImpactOnly, setHighImpactOnly] = useState(true);
+  const { filters, setFilter, clearFilters } = useTableFilters({ groupId: ALL, actorName: ALL, impact: "HIGH" });
+  const { groupId, actorName } = filters;
+  const highImpactOnly = filters.impact === "HIGH";
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
   const [page, setPage] = useState(0);
@@ -148,31 +149,19 @@ const ActivityTab = () => {
         search={searchInput}
         onSearchChange={(value) => filterBy(() => setSearchInput(value))}
         searchPlaceholder="Search all activity…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "groupId", label: "Group", value: filters.groupId, options: data.groups.map((group) => ({ value: group.id, label: group.name })) },
+              { key: "actorName", label: "Staff Owner", value: filters.actorName, options: data.actors.map((name) => ({ value: name, label: name })) },
+              { key: "impact", label: "Impact", value: filters.impact, options: [{ value: "HIGH", label: "High impact only" }] },
+            ]}
+            onChange={(key, value) => filterBy(() => setFilter(key, value))}
+            onClear={() => filterBy(clearFilters)}
+          />
+        }
         emptyMessage="No activity matches this filter."
         serverPagination={{ pageIndex: page, pageSize: PAGE_SIZE, totalRows: data.total, onPageChange: setPage }}
-        toolbar={
-          <div className={UI_ROW.actions}>
-            <FilterSelect
-              label="Group"
-              value={groupId}
-              options={data.groups.map((g) => ({ value: g.id, label: g.name }))}
-              onChange={(value) => filterBy(() => setGroupId(value))}
-            />
-            <FilterSelect
-              label="Staff Owner"
-              value={actorName}
-              options={data.actors.map((name) => ({ value: name, label: name }))}
-              onChange={(value) => filterBy(() => setActorName(value))}
-            />
-            <Button
-              variant={highImpactOnly ? "secondary" : "outline_without_border"}
-              size="sm"
-              onClick={() => filterBy(() => setHighImpactOnly((v) => !v))}
-            >
-              {highImpactOnly ? "Showing high-impact only" : "Showing everything"}
-            </Button>
-          </div>
-        }
       />
     </div>
   );

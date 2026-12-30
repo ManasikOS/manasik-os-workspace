@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import { useMemo, useState } from "react";
 import {
   TriangleAlert,
@@ -15,9 +17,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/data-table/data-table";
 import { header } from "@/components/data-table/sortable-header";
 import SectionHeading from "@/components/shared/section-heading";
-import { FilterMenu } from "@/components/data-table/filter-menu";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/animate-ui/components/animate/tabs";
 import {
   Select,
   SelectContent,
@@ -103,8 +103,9 @@ interface SupportCasesQueueProps {
 export default function SupportCasesQueue({ requests, canManage }: SupportCasesQueueProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<SupportCaseStatusFilter>("OPEN_ALL");
-  const [priority, setPriority] = useState<SupportCasePriorityFilter>("ALL");
+  const { filters, setFilter, clearFilters } = useTableFilters({ status: "OPEN_ALL", priority: "ALL" });
+  const status = filters.status as SupportCaseStatusFilter;
+  const priority = filters.priority as SupportCasePriorityFilter;
   const [now] = useState(() => Date.now());
 
   const filtered = useMemo(
@@ -268,16 +269,6 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
         />
       </div>
 
-      <Tabs value={status} onValueChange={(value) => setStatus(value as SupportCaseStatusFilter)}>
-        <TabsList>
-          {(["OPEN_ALL", "OPEN", "IN_PROGRESS", "RESOLVED", "CANCELLED", "ALL"] as const).map((key) => (
-            <TabsTrigger key={key} value={key}>
-              {key === "OPEN_ALL" ? "Open + In Progress" : key === "ALL" ? "All" : STATUS_LABELS[key]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
       <DataTable
         heading={<SectionHeading title="Support Cases" />}
         columns={columns}
@@ -285,21 +276,19 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search title, pilgrim, or group…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "status", label: "Status", value: filters.status, options: [{ value: "OPEN_ALL", label: "Open + In Progress" }, ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))] },
+              { key: "priority", label: "Priority", value: filters.priority, options: (["URGENT", "HIGH", "NORMAL", "LOW"] as const).map((value) => ({ value, label: PRIORITY_LABELS[value] })) },
+            ]}
+            onChange={(key, value) => setFilter(key, value)}
+            onClear={clearFilters}
+          />
+        }
         resetPageToken={`${status}-${priority}-${search}`}
         emptyMessage="No cases found. Try a different search or filter."
         onRowClick={(row) => router.push(`/pilgrims/${row.pilgrimId}?tab=support`)}
-        toolbar={
-          <FilterMenu
-            groups={[{
-              key: "priority",
-              label: "Priority",
-              value: priority,
-              options: (["URGENT", "HIGH", "NORMAL", "LOW"] as const).map((value) => ({ value, label: PRIORITY_LABELS[value] })),
-            }]}
-            onChange={(_key, value) => setPriority(value as SupportCasePriorityFilter)}
-            onClear={() => setPriority("ALL")}
-          />
-        }
       />
     </div>
   );

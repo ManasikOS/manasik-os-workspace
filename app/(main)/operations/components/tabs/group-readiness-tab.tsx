@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
@@ -36,11 +38,17 @@ const GroupReadinessTab = () => {
   const router = useRouter();
   const { snapshot } = useOperations();
   const [search, setSearch] = useState("");
+  const { filters, setFilter, clearFilters } = useTableFilters({ status: "ALL" });
 
   const rows = useMemo(() => buildReadinessMatrixRows(snapshot.groups), [snapshot.groups]);
   const filtered = useMemo(
-    () => rows.filter((row) => row.groupName.toLowerCase().includes(search.trim().toLowerCase())),
-    [rows, search],
+    () =>
+      rows.filter(
+        (row) =>
+          (filters.status === "ALL" || row.status === filters.status) &&
+          row.groupName.toLowerCase().includes(search.trim().toLowerCase()),
+      ),
+    [rows, search, filters],
   );
 
   if (rows.length === 0) {
@@ -103,7 +111,16 @@ const GroupReadinessTab = () => {
       search={search}
       onSearchChange={setSearch}
       searchPlaceholder="Search group…"
-      resetPageToken={search}
+      toolbar={
+        <FilterMenu
+          groups={[
+            { key: "status", label: "Status", value: filters.status, options: Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label })) },
+          ]}
+          onChange={(key, value) => setFilter(key, value)}
+          onClear={clearFilters}
+        />
+      }
+      resetPageToken={`${search}-${filters.status}`}
       onRowClick={(row) => router.push(`/departure-groups/${row.groupId}`)}
     />
   );

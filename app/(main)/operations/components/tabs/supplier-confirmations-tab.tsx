@@ -1,8 +1,8 @@
 "use client";
 
-import { FilterSelect } from "@/components/data-table/filter-select";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import Link from "next/link";
 import React, { useDeferredValue, useMemo, useState } from "react";
@@ -15,7 +15,6 @@ import { SERVICE_KIND_LABELS } from "@/lib/data/operations/operations-copy";
 import { confirmSupplierServiceAction } from "../../actions";
 import { useOperations } from "../../operations-store";
 import {
-  ALL,
   EMPTY_SUPPLIER_FILTERS,
   type OperationsSupplierRow,
   type SupplierFilters,
@@ -25,7 +24,7 @@ import { buildSupplierColumns } from "../../operations-table/supplier-columns";
 import { DataTable } from "@/components/data-table/data-table";
 import SectionHeading from "@/components/shared/section-heading";
 import RecordSupplierDetailsDialog from "../record-supplier-details-dialog";
-import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * The operational supplier board — every promised service that must be
@@ -40,7 +39,7 @@ const SupplierConfirmationsTab = () => {
 
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
-  const [filters, setFilters] = useState<SupplierFilters>(EMPTY_SUPPLIER_FILTERS);
+  const { filters, setFilter, clearFilters } = useTableFilters<SupplierFilters>(EMPTY_SUPPLIER_FILTERS);
   const [detailsTarget, setDetailsTarget] = useState<OperationsSupplierRow | null>(null);
 
   const [syncFailure, setSyncFailure] = useState<{
@@ -59,8 +58,6 @@ const SupplierConfirmationsTab = () => {
     setSyncFailure(result.warning ? { row, message: result.warning, step: "confirm" } : null);
     if (!result.warning) toast.add({ title: "Supplier confirmed", description: row.serviceLabel });
   };
-
-  const setFilter = (key: keyof SupplierFilters, value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
 
   const groupOptions = useMemo(
     () => [...new Map(snapshot.supplierRows.map((r) => [r.groupId, r.groupName])).entries()].map(([value, label]) => ({ value, label })),
@@ -113,27 +110,6 @@ const SupplierConfirmationsTab = () => {
           </Button>
         </div>
       )}
-      <div className={UI_ROW.actions}>
-        <FilterSelect label="Departure Group" value={filters.groupId} options={groupOptions} onChange={(v) => setFilter("groupId", v)} />
-        <FilterSelect
-          label="Service"
-          value={filters.serviceKind}
-          options={Object.entries(SERVICE_KIND_LABELS).map(([value, label]) => ({ value, label }))}
-          onChange={(v) => setFilter("serviceKind", v)}
-        />
-        <FilterSelect
-          label="Status"
-          value={filters.status}
-          options={Object.entries(SUPPLIER_STATUS_LABELS).map(([value, label]) => ({ value, label }))}
-          onChange={(v) => setFilter("status", v)}
-        />
-        {Object.values(filters).some((v) => v !== ALL) && (
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setFilters(EMPTY_SUPPLIER_FILTERS)}>
-            <X /> Clear filters
-          </Button>
-        )}
-      </div>
-
       <DataTable
         heading={<SectionHeading title="Supplier Confirmations" />}
         columns={columns}
@@ -142,6 +118,17 @@ const SupplierConfirmationsTab = () => {
         search={search}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search service, supplier, reference, departure group…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "groupId", label: "Departure Group", value: filters.groupId, options: groupOptions },
+              { key: "serviceKind", label: "Service", value: filters.serviceKind, options: Object.entries(SERVICE_KIND_LABELS).map(([value, label]) => ({ value, label })) },
+              { key: "status", label: "Status", value: filters.status, options: Object.entries(SUPPLIER_STATUS_LABELS).map(([value, label]) => ({ value, label })) },
+            ]}
+            onChange={(key, value) => setFilter(key, value)}
+            onClear={clearFilters}
+          />
+        }
         onRowClick={(row) => setDetailsTarget(row)}
         resetPageToken={`${search}-${JSON.stringify(filters)}`}
       />

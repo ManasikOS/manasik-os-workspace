@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useDeferredValue, useMemo, useState } from "react";
@@ -8,7 +10,6 @@ import { DataTable } from "@/components/data-table/data-table";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
 import SectionHeading from "@/components/shared/section-heading";
-import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 import { TriangleAlert } from "lucide-react";
 
 import { supplierStatusTone } from "@/lib/data/operations/operations";
@@ -20,6 +21,7 @@ import type { OperationsTransportItem } from "../../types";
 import {
   TRANSPORT_QUEUE_VIEWS,
   filterTransportQueue,
+  type TransportQueueViewId,
 } from "../../transport-queue";
 import {
   SUPPLIER_STATUS_LABELS,
@@ -29,8 +31,6 @@ import {
 import StatusDot from "../status-dot";
 import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
-const VIEW_LABELS = TRANSPORT_QUEUE_VIEWS.map((entry) => entry.label);
-
 /** Real transport operations across every live group — pickup risk,
  *  capacity mismatches and missing driver contacts, all in one queue. */
 const TransportTab = () => {
@@ -39,11 +39,8 @@ const TransportTab = () => {
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
 
-  const [viewLabel, setViewLabel] =
-    useState<(typeof VIEW_LABELS)[number]>("All Routes");
-  const view =
-    TRANSPORT_QUEUE_VIEWS.find((entry) => entry.label === viewLabel)?.id ??
-    "ALL";
+  const { filters, setFilter, clearFilters } = useTableFilters({ view: "ALL" });
+  const view = filters.view as TransportQueueViewId;
 
   const filtered = useMemo(
     () => filterTransportQueue(snapshot.transports, { view, search }),
@@ -175,11 +172,6 @@ const TransportTab = () => {
 
   return (
     <div className={UI_STACK.card}>
-      <SavedViewBar
-        views={VIEW_LABELS}
-        active={viewLabel}
-        onChange={setViewLabel}
-      />
       <DataTable
         heading={<SectionHeading title="Transport Routes" />}
         columns={columns}
@@ -187,6 +179,15 @@ const TransportTab = () => {
         search={search}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search group, route, supplier…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "view", label: "View", value: filters.view, options: TRANSPORT_QUEUE_VIEWS.filter((v) => v.id !== "ALL").map((v) => ({ value: v.id, label: v.label })) },
+            ]}
+            onChange={(key, value) => setFilter(key, value)}
+            onClear={clearFilters}
+          />
+        }
         resetPageToken={`${view}-${search}`}
         emptyMessage="No transport routes match this view."
       />

@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, {
@@ -55,17 +57,17 @@ const AccommodationRoomingTab = ({
   const [searchInput, setSearchInput] = useState("");
   const [outcome, setOutcome] = useState<{ hotel: string; assigned: string[]; skipped: { name: string; reason: string }[] } | null>(null);
   const search = useDeferredValue(searchInput);
+  const { filters, setFilter, clearFilters } = useTableFilters({ city: "ALL", status: "ALL" });
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return snapshot.accommodations;
     const q = search.trim().toLowerCase();
     return snapshot.accommodations.filter(
       (a) =>
-        a.groupName.toLowerCase().includes(q) ||
-        a.hotelName.toLowerCase().includes(q) ||
-        (a.supplierName ?? "").toLowerCase().includes(q),
+        (filters.city === "ALL" || a.city === filters.city) &&
+        (filters.status === "ALL" || a.status === filters.status) &&
+        (!q || [a.groupName, a.hotelName, a.supplierName ?? ""].some((value) => value.toLowerCase().includes(q))),
     );
-  }, [snapshot.accommodations, search]);
+  }, [snapshot.accommodations, search, filters]);
 
   const sorted = useMemo(
     () =>
@@ -257,7 +259,17 @@ const AccommodationRoomingTab = ({
           search={search}
           onSearchChange={setSearchInput}
           searchPlaceholder="Search group, hotel, supplier…"
-          resetPageToken={search}
+          toolbar={
+            <FilterMenu
+              groups={[
+                { key: "city", label: "City", value: filters.city, options: [...new Set(snapshot.accommodations.map((a) => a.city))].map((city) => ({ value: city, label: city.charAt(0) + city.slice(1).toLowerCase() })) },
+                { key: "status", label: "Confirmation", value: filters.status, options: Object.entries(SUPPLIER_STATUS_LABELS).map(([value, label]) => ({ value, label })) },
+              ]}
+              onChange={(key, value) => setFilter(key, value)}
+              onClear={clearFilters}
+            />
+          }
+          resetPageToken={`${search}-${JSON.stringify(filters)}`}
           emptyMessage="No accommodation blocks on active groups."
         />
       )}

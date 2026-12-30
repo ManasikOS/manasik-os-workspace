@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -149,7 +151,13 @@ interface UpcomingGroupsBoardProps {
 const UpcomingGroupsBoard = ({ groups, onSeeAll }: UpcomingGroupsBoardProps) => {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const rows = groups.filter((g) => g.groupName.toLowerCase().includes(search.trim().toLowerCase()));
+  const { filters, setFilter, clearFilters } = useTableFilters({ readiness: "ALL", guide: "ALL" });
+  const rows = groups.filter(
+    (g) =>
+      (filters.readiness === "ALL" || g.readinessStatus === filters.readiness) &&
+      (filters.guide === "ALL" || (g.primaryGuideName ? "ASSIGNED" : "UNASSIGNED") === filters.guide) &&
+      g.groupName.toLowerCase().includes(search.trim().toLowerCase()),
+  );
 
   return (
     <DataTable
@@ -158,8 +166,18 @@ const UpcomingGroupsBoard = ({ groups, onSeeAll }: UpcomingGroupsBoardProps) => 
       search={search}
       onSearchChange={setSearch}
       searchPlaceholder="Search group…"
-      resetPageToken={search}
-      emptyMessage={search ? undefined : "No active groups."}
+      toolbar={
+        <FilterMenu
+          groups={[
+            { key: "readiness", label: "Readiness", value: filters.readiness, options: Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label })) },
+            { key: "guide", label: "Guide", value: filters.guide, options: [{ value: "ASSIGNED", label: "Assigned" }, { value: "UNASSIGNED", label: "Unassigned" }] },
+          ]}
+          onChange={(key, value) => setFilter(key, value)}
+          onClear={clearFilters}
+        />
+      }
+      resetPageToken={`${search}-${JSON.stringify(filters)}`}
+      emptyMessage={groups.length ? "No groups match." : "No active groups."}
       onRowClick={(g) => router.push(`/departure-groups/${g.id}`)}
       heading={
         <SectionHeading
