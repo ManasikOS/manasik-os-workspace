@@ -1,0 +1,275 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { TONE_CLASS } from "@/lib/ui/tone";
+import { cn } from "@/lib/utils";
+import { Compass, Plane, PlaneLanding, PlaneTakeoff, Plus } from "lucide-react";
+import React from "react";
+
+import { FlightStatusBadge } from "../../../components/status-badges";
+import type { DepartureGroupFlight } from "../../../types";
+import { formatDate, formatTime } from "../../../utils";
+import styles from "./flight-boarding-pass.module.css";
+
+const LABEL_CLASS =
+  "text-[10px] font-medium uppercase tracking-wider text-muted-foreground";
+
+function Field({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className={LABEL_CLASS}>{label}</span>
+      <span className="truncate text-sm font-medium tabular-nums text-foreground">
+        {value}
+      </span>
+    </div>
+  );
+}
+
+/** One end of the route. Falls back to the airport name when no code is set. */
+function Endpoint({
+  label,
+  code,
+  name,
+  at,
+  className,
+}: {
+  label: string;
+  code: string;
+  name: string;
+  at: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex min-w-0 flex-col", className)}>
+      <span className={LABEL_CLASS}>{label}</span>
+      <span
+        className={cn(
+          "font-semibold tracking-tight text-foreground wrap-break-word",
+          code ? "text-3xl sm:text-4xl" : "text-lg sm:text-2xl",
+        )}
+      >
+        {code || name || "—"}
+      </span>
+      {code && (
+        <span className="max-w-full truncate text-xs text-muted-foreground">
+          {name}
+        </span>
+      )}
+      <span className="mt-2 text-lg font-semibold tabular-nums text-foreground">
+        {formatTime(at)}
+      </span>
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {formatDate(at)}
+      </span>
+    </div>
+  );
+}
+
+export default function FlightBoardingPass({
+  flight,
+  canManage,
+  onEdit,
+  onViewItinerary,
+}: {
+  flight: DepartureGroupFlight;
+  canManage: boolean;
+  onEdit: (flight: DepartureGroupFlight) => void;
+  onViewItinerary: (flight: DepartureGroupFlight) => void;
+}) {
+  const outbound = flight.direction === "OUTBOUND";
+  const DirectionIcon = outbound ? PlaneTakeoff : PlaneLanding;
+  const legs = flight.legs.slice().sort((a, b) => a.legOrder - b.legOrder);
+  const stops = Math.max(0, legs.length - 1);
+  const stopsLabel =
+    stops === 0 ? "Direct" : `${stops} stop${stops === 1 ? "" : "s"}`;
+  const airline = [flight.airline, flight.flightNumber]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <article
+      className={cn(
+        "flex flex-col text-sm text-card-foreground lg:flex-row",
+        styles.ticket,
+      )}
+      aria-label={outbound ? "Outbound flight" : "Return flight"}
+    >
+      {/* The pass */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col rounded-t-xl bg-card lg:rounded-l-xl lg:rounded-tr-none",
+          styles.pass,
+        )}
+      >
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl bg-primary/10 px-6 py-4 lg:rounded-tr-none">
+          <div className="flex min-w-0 items-center gap-3">
+            <DirectionIcon className="size-5 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <h2 className="whitespace-nowrap text-base font-semibold text-foreground">
+                {outbound ? "Outbound Flight" : "Return Flight"}
+              </h2>
+              <p className="truncate text-xs text-muted-foreground">
+                {airline}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <FlightStatusBadge value={flight.status} />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onViewItinerary(flight)}
+            >
+              <Compass /> Itinerary
+            </Button>
+            {canManage && (
+              <Button variant="ghost" size="sm" onClick={() => onEdit(flight)}>
+                Edit Flight
+              </Button>
+            )}
+          </div>
+        </header>
+
+        <div className="flex flex-col gap-5 px-6 py-5">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(2.5rem,0.6fr)_minmax(0,1fr)] items-center gap-3 sm:gap-6">
+            <Endpoint
+              label="From"
+              code={flight.originAirportCode}
+              name={flight.originAirportName}
+              at={flight.departureAt}
+            />
+            <div className="flex flex-col items-center gap-1">
+              <div className="flex w-full items-center gap-2 text-muted-foreground">
+                <span className="size-1.5 shrink-0 rounded-full border border-current" />
+                <span className="flex-1 border-t border-dashed border-current/50" />
+                <Plane className="size-5 shrink-0 rotate-45 text-primary" />
+                <span className="flex-1 border-t border-dashed border-current/50" />
+                <span className="size-1.5 shrink-0 rounded-full bg-current" />
+              </div>
+              <span className={LABEL_CLASS}>{stopsLabel}</span>
+            </div>
+            <Endpoint
+              label="To"
+              code={flight.destinationAirportCode}
+              name={flight.destinationAirportName}
+              at={flight.arrivalAt}
+              className="items-end text-right"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 border-t border-border/60 pt-4 sm:grid-cols-3 xl:grid-cols-5">
+            <Field
+              label="Booking reference"
+              value={flight.bookingReference ?? "—"}
+            />
+            <Field label="Supplier / agent" value={flight.supplierName ?? "—"} />
+            <Field
+              label="Ticketing deadline"
+              value={formatDate(flight.ticketingDeadline)}
+            />
+            <Field label="Seats held" value={flight.seatsHeld} />
+            <Field label="Seat capacity" value={flight.seatCapacity} />
+          </div>
+
+          {flight.notes && (
+            <p
+              className={cn("rounded-sm px-3 py-2 text-xs", TONE_CLASS.warning)}
+            >
+              {flight.notes}
+            </p>
+          )}
+
+          {(legs.length > 0 || canManage) && (
+            <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  {legs.length > 0
+                    ? "Transit legs"
+                    : "Direct flight — no transit legs."}
+                </p>
+                {canManage && (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => onEdit(flight)}
+                  >
+                    <Plus /> Add Stop
+                  </Button>
+                )}
+              </div>
+              {legs.map((leg) => (
+                <div
+                  key={leg.id}
+                  className="flex flex-col justify-between gap-1 rounded-sm bg-muted/50 px-3 py-2.5 sm:flex-row sm:items-center"
+                >
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className={LABEL_CLASS}>Leg {leg.legOrder}</span>
+                    <span className="text-sm font-medium tabular-nums text-foreground">
+                      {leg.originAirportCode} → {leg.destinationAirportCode}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {leg.airline} {leg.flightNumber}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] tabular-nums text-muted-foreground">
+                    <span>
+                      {formatTime(leg.departureAt)} →{" "}
+                      {formatTime(leg.arrivalAt)}
+                    </span>
+                    {leg.transitDurationMinutes !== null && (
+                      <span>
+                        Transit {Math.floor(leg.transitDurationMinutes / 60)}h{" "}
+                        {leg.transitDurationMinutes % 60}m
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* The tear-off stub */}
+      <div
+        className={cn(
+          "relative flex flex-col justify-between gap-5 rounded-b-xl bg-card px-6 py-5 lg:w-60 lg:shrink-0 lg:rounded-r-xl lg:rounded-bl-none",
+          styles.stub,
+        )}
+      >
+        {/* Perforation */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-4 top-0 border-t-2 border-dashed border-border lg:inset-x-auto lg:inset-y-4 lg:left-0 lg:border-t-0 lg:border-l-2"
+        />
+        <div className="flex flex-col gap-0.5">
+          <span className={LABEL_CLASS}>PNR</span>
+          <span
+            className={cn(
+              "break-all text-2xl font-semibold tracking-wide tabular-nums",
+              flight.pnr ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {flight.pnr ?? "Not issued"}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Cabin class" value={flight.cabinClass} />
+          <Field
+            label="Tickets issued"
+            value={`${flight.seatsTicketed} / ${flight.seatCapacity}`}
+          />
+        </div>
+        {/* Decorative only; faded until there is a PNR. */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "h-10 w-full text-foreground",
+            !flight.pnr && "opacity-20",
+            styles.barcode,
+          )}
+        />
+      </div>
+    </article>
+  );
+}
