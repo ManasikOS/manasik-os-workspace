@@ -999,7 +999,7 @@ export async function sendBookingReminderAction(
   if (!can.sendGroupCommunications) {
     return {
       ok: false,
-      error: "Your role cannot send reminders to pilgrims.",
+      error: "Your role cannot save reminder drafts for pilgrims.",
     };
   }
 

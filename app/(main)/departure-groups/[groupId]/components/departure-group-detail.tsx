@@ -1,5 +1,6 @@
 "use client";
 
+import type { GroupFinancialSafety } from "@/lib/data/finance/group-safety";
 import PageHeader from "@/components/shared/page-header";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
@@ -57,6 +58,7 @@ import {
   type DepartureGroupDetail,
   type DepartureGroupTabId,
   type MoveTargetGroupOption,
+  SeatHoldSweepStatus,
 } from "../../types";
 import { departureCountdown, formatDate, formatDateTime } from "../../utils";
 import { findDepartureBlocker } from "../../attention";
@@ -130,6 +132,8 @@ interface DepartureGroupDetailViewProps {
   branches: string[];
   /** Departure Operations Agent state/findings/proposals for this group. */
   agentPanel: GroupAgentPanel;
+  seatHoldSweep: SeatHoldSweepStatus;
+  financialSafety: GroupFinancialSafety | null;
   visibleTabs: DepartureGroupTabId[];
   initialTab: DepartureGroupTabId;
   /** Open the Add Booking sheet on mount (from the list's `?add=1` deep link). */
@@ -150,6 +154,8 @@ const DepartureGroupDetailView = ({
   moveTargets,
   branches,
   agentPanel,
+  seatHoldSweep,
+  financialSafety,
   visibleTabs,
   initialTab,
   initialAddBooking = false,
@@ -304,10 +310,10 @@ const DepartureGroupDetailView = ({
               can.editGroupDetails ? () => setEditOpen(true) : undefined
             }
             agentState={
-              agentPanel.state
+              agentPanel.status?.lastReview
                 ? {
-                    lastRunAt: agentPanel.state.lastRunAt,
-                    nextRunAt: agentPanel.state.nextRunAt,
+                    lastRunAt: agentPanel.status.lastReview.at,
+                    nextRunAt: agentPanel.status.nextEligibleAt,
                   }
                 : null
             }
@@ -316,6 +322,7 @@ const DepartureGroupDetailView = ({
       case "pilgrims":
         return (
           <PilgrimsBookingsTab
+            seatHoldSweep={seatHoldSweep}
             deviationIds={recordIds}
             manifest={detail.manifest}
             bookings={detail.bookings}
@@ -375,6 +382,7 @@ const DepartureGroupDetailView = ({
       case "payments":
         return (
           <PaymentsTab
+            financialSafety={financialSafety}
             recordIds={recordIds}
             payments={detail.payments}
             bookings={detail.bookings}

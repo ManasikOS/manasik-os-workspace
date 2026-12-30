@@ -14,7 +14,7 @@ import type { DepartureOpsSettingsRow } from "./types";
 
 const MODE_OPTIONS: { value: DepartureOpsSettingsRow["departure_ops_mode"]; label: string; description: string }[] = [
   { value: "OFF", label: "Off", description: "The agent never runs." },
-  { value: "SHADOW", label: "Shadow", description: "Runs the full review, records what it would have done, writes nothing." },
+  { value: "SHADOW", label: "Shadow", description: "Reviews and saves a preview only. No tasks, readiness changes, findings or approvals are written." },
   { value: "PROPOSE", label: "Propose", description: "Internal tasks/findings write automatically; anything external is a proposal." },
   { value: "ACTIVE", label: "Active", description: "Same as Propose — nothing external ever writes without approval (D4)." },
 ];

@@ -157,6 +157,14 @@ export async function saveDepartureOpsSettings(input: DepartureOpsSettingsInput)
   }
 
   const supabase = createClient(await cookies());
+  // A person changing the mode replaces whatever an automatic change said about the old one.
+  const cleared = await supabase
+    .from("ai_settings")
+    .update({ departure_ops_mode_reason: null, departure_ops_mode_changed_at: null })
+    .eq("agency_id", agencyId)
+    .neq("departure_ops_mode", input.mode);
+  if (cleared.error) return { ok: false, error: cleared.error.message };
+
   const { error } = await supabase
     .from("ai_settings")
     .update({

@@ -36,6 +36,8 @@ export interface DepartureGroupAgentStateRow {
   suppressed_until: string | null;
   suppressed_by: string | null;
   suppressed_reason: string | null;
+  mode_changed_at: string | null;
+  mode_change_reason: string | null;
   created_at: string;
   updated_at: string;
 }

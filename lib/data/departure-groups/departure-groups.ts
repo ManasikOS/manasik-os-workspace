@@ -1415,6 +1415,40 @@ export function buildBlockers(
   const pilgrims = allPilgrims.filter(
     (pilgrim) => pilgrim.departure_group_id === group.id && isTravellingPilgrim(store, pilgrim),
   );
+
+  // The go or no-go date for the minimum group size: warned as it nears, overdue once it has passed.
+  if (!group.archived && ["PLANNING", "PREPARING", "READY_TO_DEPART"].includes(group.group_status) &&
+      group.minimum_size_decision_date) {
+    const decisionAt = colomboDayBounds(group.minimum_size_decision_date).end.toISOString();
+    const bookings = store.bookings.filter((booking) => booking.departure_group_id === group.id);
+    const seatsIn = (statuses: string[]) => bookings
+      .filter((booking) => statuses.includes(booking.booking_status))
+      .reduce((sum, booking) => sum + booking.traveller_count, 0);
+    const confirmed = seatsIn(["CONFIRMED"]);
+    const held = seatsIn(["HELD", "DEPOSIT_PENDING"]);
+    if (confirmed < group.minimum_group_size && inWarningWindow(decisionAt)) {
+      const missed = Date.parse(decisionAt) <= now;
+      add({
+        id: "minimum-size-decision",
+        severity: "CRITICAL",
+        title: missed ? "Minimum-size decision date missed" : "Minimum-size decision due",
+        message: confirmed + " of " + group.minimum_group_size + " travellers confirmed" +
+          (held > 0 ? ", " + held + " held or awaiting deposit" : ""),
+        actionLabel: "Review bookings",
+        tab: "pilgrims",
+        recordIds: [],
+        affectedCount: group.minimum_group_size - confirmed,
+        dueAt: decisionAt,
+        owner: group.operations_owner_name,
+        deadline: {
+          source: "Minimum-size decision date",
+          nextStep: "Decide whether this departure goes ahead, then confirm held bookings or move the decision date.",
+          affectedLabel: (group.minimum_group_size - confirmed) + " more confirmed travellers needed",
+        },
+      });
+    }
+  }
+
   const travellerImpact = (rows: DepartureGroupPilgrimRow[]) => ({
     affectedLabel: rows.length + (rows.length === 1 ? " traveller" : " travellers"),
     travellerIds: rows.map((row) => row.id),
@@ -2266,6 +2300,8 @@ export const getDepartureGroupDetail = cache(
       outstandingBalance: can.viewFinance ? b.outstanding_balance : 0,
       nextDueAt: b.next_due_at,
       seatHoldExpiresAt: b.seat_hold_expires_at,
+      holdReleasedAt: b.hold_released_at,
+      waitlistPosition: b.waitlist_position,
       bookedAt: b.booked_at,
       createdAt: b.created_at,
       payerPilgrimId: b.payer_pilgrim_id ?? null,
@@ -4418,6 +4454,7 @@ export function releaseGroupExpiredSeatHolds(
 export function promoteGroupWaitlistBooking(input: {
   departureGroupId: string;
   bookingId?: string;
+  bypassReason?: string;
 }): Promise<PromoteWaitlistOutcome> {
   return mutate([input.departureGroupId], (data, actor) =>
     promoteWaitlistBookingInStore(data, input, actor),

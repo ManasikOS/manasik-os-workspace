@@ -564,13 +564,13 @@ const OverviewTab = ({
         </div>
       )}
 
-      {/* {overview.forecasts && (
+      {overview.forecasts && (
         <DepartureForecastCards
           forecasts={overview.forecasts}
           onEditDecision={onEditDecision}
           onOpenReadiness={() => onNavigate("readiness")}
         />
-      )} */}
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Readiness by category */}

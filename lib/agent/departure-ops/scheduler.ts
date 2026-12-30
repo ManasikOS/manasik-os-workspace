@@ -20,6 +20,7 @@ import type { Db } from "@/lib/data/departure-groups/departure-groups-repository
 import { getAgencySettings } from "@/lib/data/settings/settings-repository";
 
 import type { DepartureGroupAgentStateRow, DepartureOpsAgencyMode } from "@/lib/agent/kernel/proposals/types";
+import { resolveCopilotMode } from "@/lib/agent/departure-ops/mode";
 import { recordDepartureOpsRun } from "@/lib/agent/departure-ops/telemetry";
 import {
   buildOpsSnapshot,
@@ -98,12 +99,18 @@ export async function reviewGroupIfDue(
     departure_ops_mode: "SHADOW",
   };
 
-  const effectiveMode: DepartureOpsAgencyMode =
-    !state || state.mode === "INHERIT" ? aiSettings.departure_ops_mode : state.mode;
+  const { blockedBy, canWrite } = resolveCopilotMode(
+    {
+      agencyEnabled: aiSettings.departure_ops_enabled,
+      agencyMode: aiSettings.departure_ops_mode,
+      groupMode: state?.mode ?? null,
+      suppressedUntil: state?.suppressed_until ?? null,
+    },
+    now,
+  );
+  const suppressed = blockedBy === "MUTED";
 
-  const suppressed = state?.suppressed_until && new Date(state.suppressed_until).getTime() > now.getTime();
-
-  if (!aiSettings.departure_ops_enabled || effectiveMode === "OFF" || suppressed) {
+  if (blockedBy) {
     // Fall back to a plain weekly re-check when there's nothing more
     // specific to schedule against yet — a state row genuinely may not
     // exist here (a group predating the seeding trigger/backfill, or one
@@ -113,7 +120,7 @@ export async function reviewGroupIfDue(
     });
     return {
       kind: "SKIPPED",
-      reason: suppressed ? "suppressed" : !aiSettings.departure_ops_enabled ? "agency disabled" : "mode is OFF",
+      reason: suppressed ? "suppressed" : blockedBy === "AGENCY_DISABLED" ? "agency disabled" : "mode is OFF",
     };
   }
 
@@ -133,7 +140,7 @@ export async function reviewGroupIfDue(
   );
   const materialStateUnchanged =
     !!state &&
-    state.last_fingerprint === snapshot.fingerprint &&
+    state.last_fingerprint === reviewedFingerprint(snapshot.fingerprint, !canWrite) &&
     state.last_tier === snapshot.group.tier &&
     !newlyOverdueRequiredItem;
 
@@ -155,7 +162,7 @@ export async function reviewGroupIfDue(
     await upsertState(ctx, {
       last_run_at: now.toISOString(),
       next_run_at: nextRunAtFor(snapshot.group.tier, now).toISOString(),
-      last_fingerprint: snapshot.fingerprint,
+      last_fingerprint: reviewedFingerprint(snapshot.fingerprint, !canWrite),
       last_tier: snapshot.group.tier,
       consecutive_noop_runs: (state?.consecutive_noop_runs ?? 0) + 1,
     });
@@ -181,16 +188,23 @@ export async function reviewGroupIfDue(
   await upsertState(ctx, {
     last_run_at: now.toISOString(),
     next_run_at: nextRunAtFor(snapshot.group.tier, now).toISOString(),
-    last_fingerprint: result.fingerprint,
+    last_fingerprint: reviewedFingerprint(result.fingerprint, result.preview === true),
     last_tier: result.tier,
     consecutive_noop_runs: 0,
     // D11: a POST-tier group gets its one close-out review, then goes
     // quiet — an explicit OFF, not just a long next_run_at, so it reads
     // correctly in the UI and never has to be re-derived.
-    ...(result.tier === "POST" ? { mode: "OFF" as const } : {}),
+    ...(result.tier === "POST"
+      ? { mode: "OFF" as const, mode_changed_at: now.toISOString(), mode_change_reason: "Turned off after the close-out review: this group has departed." }
+      : {}),
   });
 
   return { kind: "RAN", result };
+}
+
+/** A preview reviewed the group without saving anything, so leaving Shadow must count as news and review again. */
+function reviewedFingerprint(fingerprint: string, preview: boolean): string {
+  return preview ? `preview:${fingerprint}` : fingerprint;
 }
 
 async function upsertState(

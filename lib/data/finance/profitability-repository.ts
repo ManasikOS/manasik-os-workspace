@@ -68,38 +68,41 @@ export interface GroupProfitabilityRow {
  * collected and outstanding revenue are summed live from that group's
  * bookings, so a payment recorded five minutes ago is already reflected.
  */
-export async function listGroupProfitability(client: Db): Promise<GroupProfitabilityRow[]> {
+export async function listGroupProfitability(client: Db, groupId?: string): Promise<GroupProfitabilityRow[]> {
+  /** Every source is read whole for the workspace, or narrowed to one departure for its own page. */
+  const only = <Query>(query: Query, column = "departure_group_id"): Query =>
+    groupId ? (query as { eq(column: string, value: string): unknown }).eq(column, groupId) as Query : query;
   const [costingResult, groupResult, bookingResult, payableResult, costEstimateResult] = await Promise.all([
-    fetchAllRows((from, to) => client.from("departure_group_costing").select("*").order("departure_group_id").range(from, to)),
+    fetchAllRows((from, to) => only(client.from("departure_group_costing").select("*")).order("departure_group_id").range(from, to)),
     fetchAllRows((from, to) =>
-      client
+      only(client
         .from("departure_groups")
         .select(
           "id, group_name, group_code, group_status, departure_date, departure_group_package_snapshots ( pricing_snapshot )",
-        )
+        ), "id")
         .order("id")
         .range(from, to),
     ),
     fetchAllRows((from, to) =>
-      client
+      only(client
         .from("departure_group_bookings")
-        .select("departure_group_id, total_booking_value, amount_paid, outstanding_balance, booking_status")
+        .select("departure_group_id, total_booking_value, amount_paid, outstanding_balance, booking_status"))
         .order("id")
         .range(from, to),
     ),
     fetchAllRows((from, to) =>
-      client
+      only(client
         .from("finance_supplier_payable_rows")
-        .select("departure_group_id, amount, outstanding_amount, currency")
+        .select("departure_group_id, amount, outstanding_amount, currency"))
         .order("commitment_id")
         .range(from, to),
     ),
     fetchAllRows((from, to) =>
-      client
+      only(client
         .from("departure_group_cost_estimates")
         .select(
           "departure_group_id, flight_cost_per_pilgrim, accommodation_cost_per_pilgrim, transport_cost_per_pilgrim, visa_insurance_cost_per_pilgrim, catering_cost_per_pilgrim, guide_operations_cost_per_pilgrim, contingency_cost_per_pilgrim, fixed_cost_per_departure",
-        )
+        ))
         .order("departure_group_id")
         .range(from, to),
     ),

@@ -459,7 +459,7 @@ const DocumentsVisaTab = ({
                   }
                   onClick={openReminder}
                 >
-                  <MegaphoneIcon /> Send Document Reminder
+                  <MegaphoneIcon /> Draft document reminder
                 </Button>
               )}
               {can.manageDocumentsAndVisa && (

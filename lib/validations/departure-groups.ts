@@ -575,6 +575,7 @@ export const flagFlightIssueSchema = z.object({
 export const promoteWaitlistSchema = z.object({
   departureGroupId: entityId(),
   bookingId: entityId().optional(),
+  bypassReason: z.string().trim().max(500).optional(),
 });
 
 export const releaseExpiredHoldsSchema = z.object({

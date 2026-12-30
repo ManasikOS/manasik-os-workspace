@@ -54,11 +54,14 @@ const RecordPaymentDialog = lazyDialog(loadRecordPaymentDialog);
 const loadSelectBookingDialog = () =>
   import("../select-booking-dialog");
 const SelectBookingDialog = lazyDialog(loadSelectBookingDialog);
+import DepartureSafetyCard from "../departure-safety-card";
+import type { GroupFinancialSafety } from "@/lib/data/finance/group-safety";
 const loadSendReminderDialog = () =>
   import("../send-reminder-dialog");
 const SendReminderDialog = lazyDialog(loadSendReminderDialog);
 
 interface PaymentsTabProps {
+  financialSafety: GroupFinancialSafety | null;
   recordIds?: string[];
   payments: DepartureGroupPaymentSummary | null;
   /** The ledger is booking-level: money is owed by a booking, not a pilgrim. */
@@ -127,6 +130,7 @@ const PaymentsTab = ({
   group,
   activity,
   role,
+  financialSafety,
 }: PaymentsTabProps) => {
   const can = useDepartureCapabilities(role);
   const [paymentBookingId, setPaymentBookingId] = useState<string | null>(null);
@@ -258,7 +262,7 @@ const PaymentsTab = ({
         )}
         {can.sendGroupCommunications && (
           <DropdownMenuItem onClick={() => setReminderBookingId(booking.id)}>
-            <MegaphoneIcon /> Send Payment Reminder
+            <MegaphoneIcon /> Draft payment reminder
           </DropdownMenuItem>
         )}
       </>
@@ -358,6 +362,8 @@ const PaymentsTab = ({
         />
       </div>
 
+      {financialSafety && <DepartureSafetyCard safety={financialSafety} />}
+
       {/* Readiness links — the money facts that gate departure. */}
       <Card className="gap-4">
         <SectionHeading
@@ -439,7 +445,7 @@ const PaymentsTab = ({
                     size="sm"
                     onClick={() => startAction("REMINDER")}
                   >
-                    <MegaphoneIcon /> Send Reminder
+                    <MegaphoneIcon /> Draft reminder
                   </Button>
                 )}
               </div>
@@ -465,7 +471,7 @@ const PaymentsTab = ({
           title={
             picking === "PAYMENT"
               ? "Record a payment for which booking?"
-              : "Send a reminder to which booking?"
+              : "Draft a reminder for which booking?"
           }
           description={`${owingBookings.length} booking${
             owingBookings.length === 1 ? " has" : "s have"

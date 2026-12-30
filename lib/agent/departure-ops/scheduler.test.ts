@@ -22,14 +22,14 @@ vi.mock("@/lib/data/settings/settings-repository", () => ({ getAgencySettings: a
 const { reviewGroupIfDue, sweepDueGroups } = await import("./scheduler");
 
 /** A review context whose group was last reviewed `daysAgo` days ago and has not changed since. */
-function context(daysAgo: number) {
-  const state = { mode: "INHERIT", last_fingerprint: "same", last_tier: "PLANNING", last_run_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() };
+function context(daysAgo: number, fingerprint = "same") {
+  const state = { mode: "INHERIT", last_fingerprint: fingerprint, last_tier: "PLANNING", last_run_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() };
   const db = {
     from: (table: string) => {
       const query = {
         select: () => query,
         eq: () => query,
-        maybeSingle: async () => ({ data: table === "ai_settings" ? { departure_ops_enabled: true, departure_ops_mode: "SHADOW" } : state, error: null }),
+        maybeSingle: async () => ({ data: table === "ai_settings" ? { departure_ops_enabled: true, departure_ops_mode: "PROPOSE" } : state, error: null }),
         upsert: async () => ({ error: null }),
       };
       return query;
@@ -47,6 +47,11 @@ describe("reviewGroupIfDue with an overdue required item", () => {
     daysOverdue = 5;
     expect((await reviewGroupIfDue(context(1))).kind).toBe("NOOP");
     expect(executeDepartureOpsTurn).not.toHaveBeenCalled();
+  });
+
+  it("reviews again once a group that was only previewed may write", async () => {
+    daysOverdue = null;
+    expect((await reviewGroupIfDue(context(1, "preview:same"))).kind).toBe("RAN");
   });
 
   it("runs once when the item became overdue since the last review", async () => {

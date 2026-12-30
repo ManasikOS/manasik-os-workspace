@@ -39,7 +39,6 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
 
 import {
-  promoteWaitlistAction,
   releaseExpiredHoldsAction,
 } from "../../../actions";
 import {
@@ -60,6 +59,7 @@ import type {
   GroupActivityLog,
   MoveTargetGroupOption,
   ServiceAddon,
+  SeatHoldSweepStatus,
 } from "../../../types";
 import { matrixToXlsx, XLSX_MIME } from "../../../xlsx";
 import {
@@ -102,6 +102,8 @@ const PilgrimCustomisationDrawer = lazyDialog(loadPilgrimCustomisationDrawer);
 const loadRecordPaymentDialog = () =>
   import("../record-payment-dialog");
 const RecordPaymentDialog = lazyDialog(loadRecordPaymentDialog);
+import SeatHoldPanel from "../seat-hold-panel";
+import WaitlistPromotionDialog from "../waitlist-promotion-dialog";
 const loadSendReminderDialog = () =>
   import("../send-reminder-dialog");
 const SendReminderDialog = lazyDialog(loadSendReminderDialog);
@@ -120,6 +122,7 @@ interface PilgrimsBookingsTabProps {
   accommodations: DepartureGroupAccommodation[];
   transports: DepartureGroupTransport[];
   serviceAddons: ServiceAddon[];
+  seatHoldSweep: SeatHoldSweepStatus;
 }
 
 const PilgrimsBookingsTab = ({
@@ -136,6 +139,7 @@ const PilgrimsBookingsTab = ({
   accommodations,
   transports,
   serviceAddons,
+  seatHoldSweep,
 }: PilgrimsBookingsTabProps) => {
   const can = useDepartureCapabilities(role);
   const canInvoice = capabilitiesForFinance(role).createInvoices;
@@ -164,6 +168,7 @@ const PilgrimsBookingsTab = ({
   const [editBookingId, setEditBookingId] = useState<string | null>(null);
   const [detailBookingId, setDetailBookingId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [mountedAt] = useState(() => Date.now());
 
   const bookingsById = useMemo(
@@ -272,21 +277,6 @@ const PilgrimsBookingsTab = ({
         description: `${result.releasedSeats} seat${result.releasedSeats === 1 ? "" : "s"} returned to the group.`,
       });
     });
-  const promoteWaitlist = () =>
-    startSeatTransition(async () => {
-      const result = await promoteWaitlistAction({
-        departureGroupId: group.id,
-      });
-      if (!result.ok)
-        return void toast.add({
-          title: "Could not promote",
-          description: result.error,
-        });
-      toast.add({
-        title: "Promoted from waitlist",
-        description: `${result.bookingReference} (${result.primaryContactName}) now holds ${result.travellerCount} seat${result.travellerCount === 1 ? "" : "s"}.`,
-      });
-    });
   const exportManifest = (format: "csv" | "xlsx") => {
     if (!rows.length)
       return void toast.add({
@@ -371,7 +361,7 @@ const PilgrimsBookingsTab = ({
             setReminder({ bookingId: pilgrim.bookingId, kind: "PAYMENT" })
           }
         >
-          <MegaphoneIcon /> Send Payment Reminder
+          <MegaphoneIcon /> Draft payment reminder
         </MenuItem>
       )}
       {can.sendGroupCommunications && (
@@ -380,7 +370,7 @@ const PilgrimsBookingsTab = ({
             setReminder({ bookingId: pilgrim.bookingId, kind: "DOCUMENT" })
           }
         >
-          <MegaphoneIcon /> Send Document Reminder
+          <MegaphoneIcon /> Draft document reminder
         </MenuItem>
       )}
       {can.cancelBookings && (
@@ -582,6 +572,8 @@ const PilgrimsBookingsTab = ({
         }
       />
 
+      <SeatHoldPanel bookings={bookings} sweep={seatHoldSweep} now={mountedAt} />
+
       <DataTable
         heading={
           <SectionHeading
@@ -608,15 +600,9 @@ const PilgrimsBookingsTab = ({
                   <Button
                     variant="secondary"
                     size="sm"
-                    disabled={isSeatPending || group.availableSeats <= 0}
-                    onClick={promoteWaitlist}
+                    onClick={() => setWaitlistOpen(true)}
                   >
-                    {isSeatPending ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <ArrowUpFromLine />
-                    )}{" "}
-                    Promote from waitlist ({waitlisted.length})
+                    <ArrowUpFromLine /> Promote from waitlist ({waitlisted.length})
                   </Button>
                 )}
                 <span className={UI_TEXT.meta}>
@@ -674,6 +660,8 @@ const PilgrimsBookingsTab = ({
                   }
                 : null
             }
+            // The impact summary covers every change, even when a blocker narrows the list above.
+            allDeviations={selectedTraveller?.deviations}
             departureGroupId={group.id}
             open={reviewCustomisationsId !== null}
             onClose={() => setReviewCustomisationsId(null)}
@@ -740,6 +728,17 @@ const PilgrimsBookingsTab = ({
             currency={snapshot.currency || "LKR"}
             open={reminder !== null}
             onClose={() => setReminder(null)}
+          />
+        </MountWhenOpened>
+      )}
+      {can.addBookings && (
+        <MountWhenOpened open={waitlistOpen}>
+          <WaitlistPromotionDialog
+            groupId={group.id}
+            bookings={bookings}
+            availableSeats={group.availableSeats}
+            open={waitlistOpen}
+            onClose={() => setWaitlistOpen(false)}
           />
         </MountWhenOpened>
       )}

@@ -8,7 +8,9 @@ import {
   setBookingPayerInStore,
   validateBookingRequest,
   type BookableGroup,
+  promoteWaitlistBookingInStore,
 } from "./departure-groups-bookings";
+import { bookingFixture } from "./departure-groups-phase-a-fixtures";
 import type {
   DepartureGroupBookingRow,
   DepartureGroupPilgrimRow,
@@ -355,5 +357,41 @@ describe("createGroupBookingInStore — capacity race", () => {
     data.groups.push(fixtureGroup({ sales_status: "SALES_CLOSED" }));
     const outcome = createGroupBookingInStore(data, fixtureBookingInput(), actor);
     expect(outcome.ok).toBe(false);
+  });
+});
+
+describe("promoteWaitlistBookingInStore queue order", () => {
+  function queue() {
+    const fixture = bookingFixture({ status: "WAITLIST" });
+    const { data, group, booking } = fixture;
+    group.available_seats = booking.traveller_count;
+    booking.waitlist_position = 2;
+    const head = { ...booking, id: "head", booking_reference: "HEAD", traveller_count: booking.traveller_count + 1, waitlist_position: 1 };
+    data.bookings.push(head);
+    return fixture;
+  }
+  const promote = (fixture: ReturnType<typeof queue>, bypassReason?: string) =>
+    promoteWaitlistBookingInStore(
+      fixture.data,
+      { departureGroupId: fixture.group.id, bookingId: fixture.booking.id, bypassReason },
+      { id: null, name: "Staff", agencyId: fixture.group.agency_id },
+    );
+
+  it("asks why before passing over a party that cannot fit", () => {
+    expect(promote(queue(), "  ")).toMatchObject({ ok: false, error: expect.stringContaining("bypassed") });
+  });
+
+  it("records the reason and the passed-over booking", () => {
+    const fixture = queue();
+    expect(promote(fixture, "Party of three cannot be seated").ok).toBe(true);
+    const logged = fixture.data.activity.at(-1)!;
+    expect(logged.message).toContain("HEAD did not fit");
+    expect(logged.after_value).toMatchObject({ bypassed_booking_id: "head", bypass_reason: "Party of three cannot be seated" });
+  });
+
+  it("does not let anyone jump a first party that fits", () => {
+    const fixture = queue();
+    fixture.group.available_seats = 20;
+    expect(promote(fixture, "In a hurry").ok).toBe(false);
   });
 });

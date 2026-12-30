@@ -449,7 +449,7 @@ export default function BookingDetailView({
                 )}
                 {can.sendGroupCommunications && (
                   <DropdownMenuItem onClick={() => setReminder("PAYMENT")}>
-                    <MegaphoneIcon /> Send Reminder
+                    <MegaphoneIcon /> Draft reminder
                   </DropdownMenuItem>
                 )}
                 {canInvoice && (

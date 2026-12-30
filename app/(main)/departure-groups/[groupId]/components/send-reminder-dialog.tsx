@@ -86,7 +86,7 @@ const ACTION_TYPE: Record<ReminderKind, string> = {
 };
 
 /**
- * Composes a payment or document reminder for a booking.
+ * Composes a payment or document reminder draft for a booking.
  *
  * Nothing is transmitted: no messaging gateway is wired into this codebase, so
  * the dialog is honest about it — the draft is the operator's to send, and what
@@ -221,14 +221,14 @@ const SendReminderDialog = ({
 
       toast.add({
         title: isPayment
-          ? "Payment reminder logged"
-          : "Document reminder logged",
+          ? "Payment reminder draft saved"
+          : "Document reminder draft saved",
         description: `${result.bookingReference}: ${
           CHANNELS.find((entry) => entry.value === result.channel)?.label ??
           result.channel
-        } reminder recorded for ${result.recipientName} (${
+        } draft saved for ${result.recipientName} (${
           result.recipientPhone
-        }). Send the copied draft from your device — nothing was transmitted.`,
+        }). Nothing was sent: copy it and send it from your own device.`,
       });
       onClose();
       onSaved?.();
@@ -240,7 +240,7 @@ const SendReminderDialog = ({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {isPayment ? "Send Payment Reminder" : "Send Document Reminder"}
+            {isPayment ? "Payment reminder draft" : "Document reminder draft"}
           </DialogTitle>
           <DialogDescription>
             {booking?.bookingReference} · {booking?.primaryContactName} ·{" "}
@@ -285,7 +285,7 @@ const SendReminderDialog = ({
                 )}
                 <div className={UI_ROW.split}>
                   <span className="text-muted-foreground">
-                    Last {isPayment ? "payment" : "document"} reminder
+                    Last {isPayment ? "payment" : "document"} draft saved
                   </span>
                   <span className="text-foreground">
                     {lastReminder
@@ -324,18 +324,15 @@ const SendReminderDialog = ({
                   >
                     <InputGroupText className="justify-between w-full">
                       <p>Message</p>
-                      {/* Copying is the whole point of the flow — nothing is
-                          transmitted, so the operator sends this themselves. */}
-                      {/* <Button
+                      <Button
                         type="button"
                         variant="ghost"
                         size="xs"
                         onClick={copyDraft}
-                        className={cn(copied && "text-emerald-600")}
                       >
                         {copied ? <Check /> : <Copy />}
                         {copied ? "Copied" : "Copy draft"}
-                      </Button> */}
+                      </Button>
                     </InputGroupText>
                   </InputGroupAddon>
                   <InputGroupTextarea
@@ -354,11 +351,10 @@ const SendReminderDialog = ({
               <div className="flex items-start gap-2 rounded-sm bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
                 <Info className={UI_ICON.lead} />
                 <span>
-                  No messaging gateway is connected yet, so nothing is sent from
-                  here. Copy the draft and send it from your own{" "}
-                  {CHANNELS.find((entry) => entry.value === channel)?.label} —
-                  logging it records the follow-up on this group&apos;s activity
-                  trail.
+                  Saving does not send anything. Copy the draft and send it from
+                  your own{" "}
+                  {CHANNELS.find((entry) => entry.value === channel)?.label}. The
+                  saved draft is recorded on this group&apos;s activity trail.
                 </span>
               </div>
             </>
@@ -381,7 +377,7 @@ const SendReminderDialog = ({
             onClick={submit}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Log Reminder
+            Save reminder draft
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -68,6 +68,24 @@ describe("departure attention", () => {
       .toEqual([confirmed.data.pilgrims[0].id]);
   });
 
+  it("surfaces an approaching and a missed minimum-size decision date", () => {
+    const { group, data, booking } = operationalFixture();
+    group.minimum_group_size = booking.traveller_count + 1;
+    const decision = (date: string | null) => {
+      group.minimum_size_decision_date = date;
+      return buildBlockers(group, data, [], data.pilgrims, Date.parse(NOW))
+        .find((blocker) => blocker.id === "minimum-size-decision");
+    };
+    const day = (offset: number) => new Date(Date.parse(NOW) + offset * 86_400_000).toISOString().slice(0, 10);
+
+    expect(decision(null)).toBeUndefined();
+    expect(decision(day(30))).toBeUndefined();
+    expect(decision(day(4))?.urgency).toBe("EARLY_WARNING");
+    expect(decision(day(-2))).toMatchObject({ urgency: "OVERDUE", affectedCount: expect.any(Number) });
+    group.minimum_group_size = 0;
+    expect(decision(day(-2))).toBeUndefined();
+  });
+
   it("limits the Needs attention view to active groups with actionable issues", () => {
     const fixture = operationalFixture();
     fixture.booking.next_due_at = "2026-09-14T10:00:00Z";
