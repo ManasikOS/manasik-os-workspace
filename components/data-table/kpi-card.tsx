@@ -28,9 +28,11 @@ export function KpiCard({
         {icon && <div>{icon}</div>}
         <p className="text-xs font-medium text-muted-foreground">{title}</p>
       </div>{" "}
-      <p className="mt-2 text-4xl  tabular-nums font-semibold tracking-tight">
-        {value}
-      </p>
+      <div className="@container mt-2">
+        <p className="text-2xl tabular-nums font-semibold tracking-tight @[19rem]:text-4xl">
+          {value}
+        </p>
+      </div>
       {desc && (
         <div className="mt-3 text-xs text-muted-foreground font-normal">
           {desc}
