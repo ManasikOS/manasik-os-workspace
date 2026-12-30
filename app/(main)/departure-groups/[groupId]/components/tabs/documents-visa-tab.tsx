@@ -29,8 +29,8 @@ import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
-  BadgeCheck,
   CheckCircle2,
+  ChevronRight,
   Download,
   Eye,
   Hourglass,
@@ -109,6 +109,9 @@ const UNRESOLVED_VISA: PilgrimVisaStatus[] = [
   "SUBMITTED",
   "UNDER_REVIEW",
 ];
+
+const progressTone = (percent: number) =>
+  percent >= 100 ? "success" : "warning";
 
 /**
  * Document and visa completion is not a separate ledger — it is the same
@@ -447,7 +450,14 @@ const DocumentsVisaTab = ({
           act={
             <div className="flex flex-wrap items-center gap-2">
               {can.sendGroupCommunications && (
-                <Button variant="secondary" onClick={openReminder}>
+                <Button
+                  variant={
+                    bookingsNeedingReminder.length > 0
+                      ? "secondary"
+                      : "outline_without_border"
+                  }
+                  onClick={openReminder}
+                >
                   <MegaphoneIcon /> Send Document Reminder
                 </Button>
               )}
@@ -468,7 +478,10 @@ const DocumentsVisaTab = ({
                 </>
               )}
               {can.exportReports && (
-                <Button variant="ghost" onClick={exportVisaBatch}>
+                <Button
+                  variant="outline_without_border"
+                  onClick={exportVisaBatch}
+                >
                   <Download /> Export Visa Batch
                 </Button>
               )}
@@ -490,6 +503,9 @@ const DocumentsVisaTab = ({
                   ? 0
                   : Math.round((documentsComplete / manifest.length) * 100)
               }
+              tone={progressTone(
+                manifest.length === 0 ? 0 : (documentsComplete / manifest.length) * 100,
+              )}
             />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -503,6 +519,9 @@ const DocumentsVisaTab = ({
                   ? 0
                   : Math.round((visasApproved / manifest.length) * 100)
               }
+              tone={progressTone(
+                manifest.length === 0 ? 0 : (visasApproved / manifest.length) * 100,
+              )}
             />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -525,7 +544,7 @@ const DocumentsVisaTab = ({
         </div>
 
         {!recordIds && (
-          <div className="max-w-full py-1 px-1 overflow-x-auto no-scrollbar">
+          <div className="max-w-full">
             <Tabs
               value={subtab}
               className=""
@@ -533,7 +552,8 @@ const DocumentsVisaTab = ({
             >
               <TabsList
                 aria-label="Filter document and visa requirements"
-                className="shadow-sm!"
+                // Bare pills: the card is already the frame.
+                className="bg-transparent! dark:bg-transparent! border-none! shadow-none! p-0!"
               >
                 {SUBTABS.map((entry) => (
                   <TabsTrigger key={entry} value={entry}>
@@ -564,11 +584,14 @@ const DocumentsVisaTab = ({
                     "Submitted",
                     "Visa ID",
                     "Issue",
-                    "",
+                    "Actions",
                   ].map((label) => (
                     <TableHead
                       key={label}
-                      className="h-10 px-3 text-xs font-medium text-muted-foreground"
+                      className={cn(
+                        "h-10 px-3 text-xs font-medium text-muted-foreground",
+                        label === "Actions" && "text-right",
+                      )}
                     >
                       {label}
                     </TableHead>
@@ -593,7 +616,15 @@ const DocumentsVisaTab = ({
                         <span className="text-xs tabular-nums text-foreground">
                           {row.documentsCompleted} / {row.documentsRequired}
                         </span>
-                        <ProgressBar percent={row.documentCompletionPercent} />
+                        <ProgressBar
+                          percent={row.documentCompletionPercent}
+                          tone={
+                            row.visaStatus === "REJECTED" ||
+                            row.visaStatus === "REWORK_REQUIRED"
+                              ? "danger"
+                              : progressTone(row.documentCompletionPercent)
+                          }
+                        />
                       </div>
                     </TableCell>
                     <TableCell className="px-3 py-2.5">
@@ -613,16 +644,11 @@ const DocumentsVisaTab = ({
                     >
                       {row.visaIssueNote ?? "—"}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          title="Open document checklist"
-                          onClick={() => setOpenPilgrimId(row.id)}
-                        >
-                          <BadgeCheck />
-                        </Button>
+                    <TableCell
+                      className="px-3 py-2.5"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-end gap-1">
                         {row.visaFilePath && (
                           <Button
                             variant="ghost"
@@ -673,6 +699,15 @@ const DocumentsVisaTab = ({
                               <XCircle />
                             </Button>
                           )}
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          title="Open document checklist"
+                          aria-label={`Open document checklist for ${row.fullName}`}
+                          onClick={() => setOpenPilgrimId(row.id)}
+                        >
+                          <ChevronRight />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
