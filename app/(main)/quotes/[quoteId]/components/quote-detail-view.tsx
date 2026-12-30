@@ -4,6 +4,11 @@ import { useState, useTransition } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import Link from "next/link";
 
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@/components/animate-ui/components/animate/tabs";
 import PageHeader from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,27 +21,41 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
+import { ToneBadge } from "@/components/ui/tone-badge";
+import {
+  UI_DIALOG,
+  UI_ICON,
+  UI_ROW,
+  UI_STACK,
+  UI_TEXT,
+} from "@/design-tokens";
 import {
   AlertTriangle,
+  Ban,
+  CalendarDays,
   CheckCircle2,
   History,
   Loader2,
+  MoreVertical,
   PackageCheck,
+  Phone,
+  Send,
+  Users,
   XCircle,
 } from "lucide-react";
 
 import type { QuotesCapabilities } from "@/lib/access/quotes-access";
 import type { LeadActivityRow, LeadQuoteRow, LeadRow } from "@/lib/types/leads";
 import { QUOTE_STATUS_LABEL, QUOTE_STATUS_TONE } from "@/lib/quotes/status";
-import {
-  formatDate,
-  formatExactLKR,
-  ROOM_PREFERENCE_LABELS,
-} from "@/app/(main)/leads/utils";
+import { formatDate, formatExactLKR } from "@/app/(main)/leads/utils";
 import { TONE_STAT_CARD, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +67,13 @@ import {
   extendQuoteValidityAction,
   updateQuoteStatusFromDetailAction,
 } from "../actions";
+
+import {
+  QuoteActivityTab,
+  QuoteCommercialsTab,
+  QuoteOverviewTab,
+  QuotePaymentPlanTab,
+} from "./quote-tabs";
 
 export interface QuoteDetailData {
   quote: LeadQuoteRow;
@@ -78,15 +104,6 @@ const TAB_LABELS: Record<TabId, string> = {
   "payment-plan": "Payment Plan",
   activity: "Activity",
 };
-
-function Fact({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className="text-sm text-foreground">{value}</span>
-    </div>
-  );
-}
 
 export default function QuoteDetailView({
   data,
@@ -122,6 +139,9 @@ export default function QuoteDetailView({
     quote.status === "PENDING_APPROVAL" ||
     quote.status === "SENT" ||
     quote.status === "VIEWED";
+
+  const isAwaitingDecision =
+    quote.status === "SENT" || quote.status === "VIEWED";
 
   const decide = (status: "ACCEPTED" | "DECLINED" | "DRAFT" | "SENT") =>
     startTransition(async () => {
@@ -208,188 +228,216 @@ export default function QuoteDetailView({
       });
     });
 
+  const canReject = can.rejectQuote && isAwaitingDecision;
+  const canRevise = can.createQuote && quote.status !== "DRAFT";
+  const canCancel = can.editQuote && isOpen;
+
+  /** The one next step for where the quote stands; the rest sit in the menu. */
+  const primaryAction = () => {
+    if (can.acceptOnBehalf && isAwaitingDecision) {
+      return (
+        <Button onClick={() => decide("ACCEPTED")} disabled={pending}>
+          <CheckCircle2 /> Accept
+        </Button>
+      );
+    }
+    if (can.approveDiscount && quote.status === "PENDING_APPROVAL") {
+      return (
+        <Button onClick={() => decide("DRAFT")} disabled={pending}>
+          <CheckCircle2 /> Approve discount
+        </Button>
+      );
+    }
+    if (can.sendQuote && quote.status === "DRAFT") {
+      return (
+        <Button onClick={() => decide("SENT")} disabled={pending}>
+          <Send /> Record as sent
+        </Button>
+      );
+    }
+    if (quote.booking_id) {
+      return (
+        <Button
+          nativeButton={false}
+          render={<Link href={`/bookings/${quote.booking_id}`} />}
+        >
+          <PackageCheck /> View booking
+        </Button>
+      );
+    }
+    if (can.convertToBooking && quote.status === "ACCEPTED") {
+      return (
+        <Button onClick={convert} disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : <PackageCheck />}
+          Convert to booking
+        </Button>
+      );
+    }
+    return null;
+  };
+
+  const warnings = [
+    signals.expiringWithoutFollowUp &&
+      "Expiring within 72 hours with no follow-up logged.",
+    signals.discountOutsideBand &&
+      `Discount exceeds the ${data.discountBandPercent}% approval-free band.`,
+    signals.priceDiffersFromCurrent &&
+      `Snapshot price differs from the group's current pricing${
+        data.currentPricePerPerson !== null
+          ? ` (now ${formatExactLKR(data.currentPricePerPerson)}/person)`
+          : ""
+      }.`,
+  ].filter((warning): warning is string => Boolean(warning));
+
+  const travellerCount = quote.adults + quote.children;
+
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={quote.reference}
-        breadcrumb={[
-          { title: "Quotes", link: "/quotes" },
-          { title: quote.reference, link: `/quotes/${quote.id}` },
-        ]}
-        subTitle={lead ? `${lead.full_name} · ${lead.mobile}` : "—"}
-        action={
-          <div className="flex items-center gap-2">
-            {can.acceptOnBehalf &&
-              (quote.status === "SENT" || quote.status === "VIEWED") && (
-                <Button
-                  size="sm"
-                  variant="outline_without_border"
-                  onClick={() => decide("ACCEPTED")}
-                  disabled={pending}
-                >
-                  <CheckCircle2 /> Accept
-                </Button>
+    <div className="mx-auto flex w-full flex-col gap-8 pb-10">
+      <div>
+        <PageHeader
+          title={`Quote ${quote.reference}`}
+          breadcrumb={[
+            { title: "Quotes", link: "/quotes" },
+            { title: quote.reference, link: `/quotes/${quote.id}` },
+          ]}
+          subTitle={
+            lead ? (
+              <>
+                {lead.full_name} ·{" "}
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <Phone className={UI_ICON.xs} />
+                  {lead.mobile}
+                </span>
+              </>
+            ) : (
+              "—"
+            )
+          }
+          action={
+            <div className="flex items-center gap-3">
+              {primaryAction()}
+              {(canReject || canRevise || canCancel) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        variant="outline_without_border"
+                        aria-label="More quote actions"
+                      >
+                        <MoreVertical />
+                      </Button>
+                    }
+                  />
+                  <DropdownMenuContent align="end">
+                    {canRevise && (
+                      <DropdownMenuItem onClick={revise} disabled={pending}>
+                        <History /> Revise
+                      </DropdownMenuItem>
+                    )}
+                    {canReject && (
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => decide("DECLINED")}
+                        disabled={pending}
+                      >
+                        <XCircle /> Reject
+                      </DropdownMenuItem>
+                    )}
+                    {canCancel && (
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => setCancelling(true)}
+                        disabled={pending}
+                      >
+                        <Ban /> Cancel quote
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
-            {can.rejectQuote &&
-              (quote.status === "SENT" || quote.status === "VIEWED") && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => decide("DECLINED")}
-                  disabled={pending}
-                >
-                  <XCircle /> Reject
-                </Button>
-              )}
-            {can.createQuote && quote.status !== "DRAFT" && (
-              <Button
-                size="sm"
-                variant="outline_without_border"
-                onClick={revise}
-                disabled={pending}
+            </div>
+          }
+        />
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+          <div className={UI_ROW.actions}>
+            <ToneBadge
+              tone={QUOTE_STATUS_TONE[quote.status]}
+              label={QUOTE_STATUS_LABEL[quote.status]}
+            />
+            {data.bookingReference && (
+              <Badge variant="secondary">
+                Booked: {data.bookingReference}
+              </Badge>
+            )}
+            {supersedes && (
+              <Link
+                href={`/quotes/${supersedes.id}`}
+                className={`${UI_TEXT.meta} underline`}
               >
-                <History /> Revise
-              </Button>
+                Revision of {supersedes.reference}
+              </Link>
             )}
-            {can.approveDiscount && quote.status === "PENDING_APPROVAL" && (
-              <Button size="sm" onClick={() => decide("DRAFT")} disabled={pending}>
-                <CheckCircle2 /> Approve discount
-              </Button>
-            )}
-            {can.sendQuote && quote.status === "DRAFT" && (
-              <Button
-                size="sm"
-                variant="outline_without_border"
-                onClick={() => decide("SENT")}
-                disabled={pending}
+            {revisions.length > 0 && (
+              <Link
+                href={`/quotes/${revisions[0].id}`}
+                className={`${UI_TEXT.meta} underline`}
               >
-                <CheckCircle2 /> Record as sent
-              </Button>
-            )}
-            {quote.booking_id && (
-              <Button
-                size="sm"
-                nativeButton={false}
-                render={<Link href={`/bookings/${quote.booking_id}`} />}
-              >
-                <PackageCheck /> View booking
-              </Button>
-            )}
-            {can.convertToBooking && quote.status === "ACCEPTED" && !quote.booking_id && (
-              <Button size="sm" onClick={convert} disabled={pending}>
-                {pending ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <PackageCheck />
-                )}
-                Convert to booking
-              </Button>
-            )}
-            {can.editQuote && isOpen && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setCancelling(true)}
-                disabled={pending}
-              >
-                Cancel
-              </Button>
+                {revisions.length} revision{revisions.length === 1 ? "" : "s"} →
+              </Link>
             )}
           </div>
-        }
-      />
-
-      <div className="flex items-center gap-2 flex-wrap">
-        <ToneBadge
-          tone={QUOTE_STATUS_TONE[quote.status]}
-          label={QUOTE_STATUS_LABEL[quote.status]}
-        />
-        {supersedes && (
-          <Link
-            href={`/quotes/${supersedes.id}`}
-            className="text-xs text-muted-foreground underline"
+          <div
+            className={`${UI_TEXT.bodyMuted} flex flex-wrap items-center gap-x-5 gap-y-1`}
           >
-            Revision of {supersedes.reference}
-          </Link>
-        )}
-        {revisions.length > 0 && (
-          <Link
-            href={`/quotes/${revisions[0].id}`}
-            className="text-xs text-muted-foreground underline"
-          >
-            {revisions.length} revision{revisions.length === 1 ? "" : "s"} →
-          </Link>
-        )}
-        {data.bookingReference && (
-          <Badge variant="secondary">Booked: {data.bookingReference}</Badge>
-        )}
+            <span className={UI_ROW.icon}>
+              <CalendarDays className={UI_ICON.sm} />
+              Valid until {formatDate(quote.valid_until)}
+            </span>
+            <span className={UI_ROW.icon}>
+              <Users className={UI_ICON.sm} />
+              {travellerCount} traveller{travellerCount === 1 ? "" : "s"} ·{" "}
+              {formatExactLKR(quote.total_lkr)}
+            </span>
+          </div>
+        </div>
       </div>
 
-      {(signals.expiringWithoutFollowUp ||
-        signals.discountOutsideBand ||
-        signals.priceDiffersFromCurrent) && (
+      {warnings.length > 0 && (
         <Card className={cn("gap-2", TONE_STAT_CARD.warning)}>
-          {signals.expiringWithoutFollowUp && (
-            <p
-              className={cn(
-                "flex items-center gap-1.5 text-xs",
-                TONE_TEXT.warning,
-              )}
-            >
-              <AlertTriangle className="size-3.5" /> Expiring within 72 hours
-              with no follow-up logged.
+          <ul className={UI_STACK.sm}>
+            {warnings.map((warning) => (
+              <li
+                key={warning}
+                className={cn("flex items-start gap-2 text-xs", TONE_TEXT.warning)}
+              >
+                <AlertTriangle className={UI_ICON.lead} />
+                {warning}
+              </li>
+            ))}
+          </ul>
+          {riskExplanation ? (
+            <p className={`${UI_TEXT.body} border-t border-border/40 pt-2`}>
+              {riskExplanation}
             </p>
-          )}
-          {signals.discountOutsideBand && (
-            <p
-              className={cn(
-                "flex items-center gap-1.5 text-xs",
-                TONE_TEXT.warning,
-              )}
-            >
-              <AlertTriangle className="size-3.5" /> Discount exceeds the{" "}
-              {data.discountBandPercent}% approval-free band.
-            </p>
-          )}
-          {signals.priceDiffersFromCurrent && (
-            <p
-              className={cn(
-                "flex items-center gap-1.5 text-xs",
-                TONE_TEXT.warning,
-              )}
-            >
-              <AlertTriangle className="size-3.5" /> Snapshot price differs from
-              the group&apos;s current pricing
-              {data.currentPricePerPerson !== null &&
-                ` (now ${formatExactLKR(data.currentPricePerPerson)}/person)`}
-              .
-            </p>
-          )}
-          {!riskExplanation && (
+          ) : (
             <Button
               size="sm"
               variant="outline_without_border"
-              className="self-start mt-1"
+              className="mt-1 self-start"
               onClick={explainRisk}
               disabled={explaining}
+              aria-busy={explaining}
             >
-              {explaining ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                "Ask Manasik Copilot to explain"
-              )}
+              {explaining && <Loader2 className="animate-spin" />}
+              Ask Manasik Copilot to explain
             </Button>
-          )}
-          {riskExplanation && (
-            <p className="text-xs text-foreground pt-1 border-t border-border/40">
-              {riskExplanation}
-            </p>
           )}
         </Card>
       )}
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabId)}>
-        <TabsList>
+        <TabsList mdShadow className="w-full">
           {TAB_IDS.map((id) => (
             <TabsTrigger key={id} value={id}>
               {TAB_LABELS[id]}
@@ -398,190 +446,53 @@ export default function QuoteDetailView({
         </TabsList>
       </Tabs>
 
-      {tab === "overview" && (
-        <Card className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4">
-          <Fact label="Package" value={quote.pricing_snapshot.packageName} />
-          <Fact
-            label="Group"
-            value={quote.pricing_snapshot.groupLabel ?? "—"}
+      <div>
+        {tab === "overview" && <QuoteOverviewTab quote={quote} />}
+        {tab === "commercials" && (
+          <QuoteCommercialsTab
+            quote={quote}
+            canExtend={can.sendQuote && isAwaitingDecision}
+            pending={pending}
+            onExtend={extend}
           />
-          <Fact
-            label="Dates"
-            value={quote.pricing_snapshot.groupDates ?? "—"}
-          />
-          <Fact
-            label="Room preference"
-            value={ROOM_PREFERENCE_LABELS[quote.room_preference]}
-          />
-          <Fact
-            label="Travellers"
-            value={`${quote.adults} adult${quote.adults === 1 ? "" : "s"}${quote.children > 0 ? `, ${quote.children} child${quote.children === 1 ? "" : "ren"}` : ""}`}
-          />
-          <Fact
-            label="Sent"
-            value={quote.sent_at ? formatDate(quote.sent_at) : "Not yet sent"}
-          />
-          <Fact label="Valid until" value={formatDate(quote.valid_until)} />
-          <Fact label="Created by" value={quote.created_by_name} />
-          {quote.cancelled_at && (
-            <Fact
-              label="Cancelled"
-              value={`${formatDate(quote.cancelled_at)} — ${quote.rejection_reason ?? ""}`}
-            />
-          )}
-        </Card>
-      )}
-
-      {tab === "commercials" && (
-        <Card className="flex flex-col gap-3 p-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            <Fact
-              label="Price per person"
-              value={
-                quote.price_per_person !== null
-                  ? formatExactLKR(quote.price_per_person)
-                  : "—"
-              }
-            />
-            <Fact label="Total" value={formatExactLKR(quote.total_lkr)} />
-            <Fact label="Deposit" value={formatExactLKR(quote.deposit_lkr)} />
-            <Fact
-              label="Discount"
-              value={
-                quote.discount_amount > 0
-                  ? formatExactLKR(quote.discount_amount)
-                  : "None"
-              }
-            />
-            {quote.discount_reason && (
-              <Fact label="Discount reason" value={quote.discount_reason} />
-            )}
-            {quote.discount_approved_by && (
-              <Fact
-                label="Discount approved by"
-                value={quote.discount_approved_by}
-              />
-            )}
-          </div>
-          {quote.inclusions.length > 0 && (
-            <div>
-              <p className="text-[11px] text-muted-foreground mb-1">
-                Inclusions
-              </p>
-              <ul className="text-sm text-foreground list-disc pl-5">
-                {quote.inclusions.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {quote.exclusions.length > 0 && (
-            <div>
-              <p className="text-[11px] text-muted-foreground mb-1">
-                Exclusions
-              </p>
-              <ul className="text-sm text-foreground list-disc pl-5">
-                {quote.exclusions.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {(quote.status === "SENT" || quote.status === "VIEWED") &&
-            can.sendQuote && (
-              <div className="flex items-center gap-2 pt-2 border-t border-border/40">
-                <span className="text-xs text-muted-foreground">
-                  Extend validity:
-                </span>
-                <Button
-                  size="sm"
-                  variant="outline_without_border"
-                  onClick={() => extend(3)}
-                  disabled={pending}
-                >
-                  +3 days
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline_without_border"
-                  onClick={() => extend(7)}
-                  disabled={pending}
-                >
-                  +7 days
-                </Button>
-              </div>
-            )}
-        </Card>
-      )}
-
-      {tab === "payment-plan" && (
-        <Card className="p-0 overflow-x-auto no-scrollbar">
-          {quote.payment_milestones.length === 0 ? (
-            <EmptyState
-              title="No instalment schedule on this quote"
-              description="This quote was sent with only a total and deposit — converting it will use the departure group's own payment schedule."
-            />
-          ) : (
-            <ul className="divide-y divide-border/20">
-              {quote.payment_milestones.map((m, i) => (
-                <li
-                  key={i}
-                  className="flex items-center justify-between px-4 py-3 text-sm"
-                >
-                  <span className="text-foreground">{m.label}</span>
-                  <span className="text-muted-foreground">
-                    {m.dueDate ? formatDate(m.dueDate) : m.dueLabel}
-                  </span>
-                  <span className="tabular-nums text-foreground">
-                    {formatExactLKR(m.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      )}
-
-      {tab === "activity" && (
-        <Card className="p-0 overflow-x-auto no-scrollbar">
-          {activity.length === 0 ? (
-            <EmptyState title="No activity yet" />
-          ) : (
-            <ul className="divide-y divide-border/20">
-              {activity.map((a) => (
-                <li key={a.id} className="px-4 py-3">
-                  <p className="text-sm text-foreground">{a.message}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {a.actor_name} · {formatDate(a.created_at)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      )}
+        )}
+        {tab === "payment-plan" && <QuotePaymentPlanTab quote={quote} />}
+        {tab === "activity" && <QuoteActivityTab activity={activity} />}
+      </div>
 
       <Dialog open={cancelling} onOpenChange={setCancelling}>
-        <DialogContent>
+        <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>Cancel quote</DialogTitle>
-            <DialogDescription>{quote.reference}</DialogDescription>
+            <DialogDescription>
+              {quote.reference}
+              {lead ? ` · ${lead.full_name}` : ""}
+            </DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={cancelReason}
-            onChange={(e) => setCancelReason(e.target.value)}
-            placeholder="Why is this quote being cancelled?"
-            rows={3}
-          />
+          <div className={UI_STACK.field}>
+            <label htmlFor="cancel-quote-reason" className={UI_TEXT.label}>
+              Reason <span className="text-destructive">*</span>
+            </label>
+            <Textarea
+              id="cancel-quote-reason"
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Why is this quote being cancelled?"
+              rows={3}
+              required
+            />
+          </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setCancelling(false)}>
               Back
             </Button>
             <Button
+              variant="destructive"
               onClick={confirmCancel}
               disabled={pending || !cancelReason.trim()}
             >
-              {pending ? <Loader2 className="animate-spin" /> : "Cancel quote"}
+              {pending && <Loader2 className="animate-spin" />}
+              Cancel quote
             </Button>
           </DialogFooter>
         </DialogContent>
