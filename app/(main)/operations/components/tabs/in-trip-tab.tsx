@@ -10,14 +10,13 @@ import { DataTable } from "@/components/data-table/data-table";
 import { header } from "@/components/data-table/sortable-header";
 import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/tone-badge";
+import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import { UI_STACK, UI_TEXT } from "@/design-tokens";
 import type { InTripGroup } from "@/lib/data/operations/operations-insights-repository";
 import type { Tone } from "@/lib/ui/tone";
 
 import { useOperations } from "../../operations-store";
 import { formatDate, formatDateTime } from "../../utils";
-import StatusDot from "../status-dot";
 
 const CHECKIN: Record<string, { label: string; tone: Tone }> = {
   ALL_CLEAR: { label: "All clear", tone: "success" },
@@ -50,7 +49,7 @@ const COLUMNS: ColumnDef<InTripGroup>[] = [
     header: header("Itinerary"),
     cell: ({ row }) => {
       const itinerary = ITINERARY[row.original.itineraryStatus];
-      return <StatusDot tone={itinerary.tone} label={itinerary.label} />;
+      return <ToneBadge tone={itinerary.tone} label={itinerary.label} />;
     },
   },
   {
@@ -62,7 +61,7 @@ const COLUMNS: ColumnDef<InTripGroup>[] = [
       const checkin = CHECKIN[latest.status];
       return (
         <div className={WRAP}>
-          {checkin && <StatusDot tone={checkin.tone} label={checkin.label} />}
+          {checkin && <ToneBadge tone={checkin.tone} label={checkin.label} />}
           <span className={UI_TEXT.meta}>
             {latest.staffName} · {formatDateTime(latest.createdAt)}
             {latest.note && ` · ${latest.note}`}
@@ -107,6 +106,7 @@ const COLUMNS: ColumnDef<InTripGroup>[] = [
   },
   {
     id: "actions",
+    meta: { pin: "right" },
     header: header(""),
     cell: ({ row }) => (
       <Button variant="ghost" size="sm" render={<Link href={`/itinerary-services/${row.original.groupId}`} />}>
@@ -120,7 +120,7 @@ const COLUMNS: ColumnDef<InTripGroup>[] = [
 export default function InTripTab() {
   const { inTrip } = useOperations();
   const [search, setSearch] = useState("");
-  const { filters, setFilter, clearFilters } = useTableFilters({ itinerary: "ALL", checkin: "ALL" });
+  const { filters, setFilter, clearFilters } = useTableFilters("in-trip", { itinerary: "ALL", checkin: "ALL" });
 
   if (!inTrip) return <EmptyState title="Trips are unavailable" description="Refresh to try again." />;
 

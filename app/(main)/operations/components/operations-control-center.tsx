@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { Download, MoreVertical, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   computeOperationsKpis,
@@ -65,11 +65,14 @@ import { UI_ROW, UI_TEXT } from "@/design-tokens";
  * (`useSearchParams` follows the native History API.)
  */
 function showTab(tab: OperationsTabId) {
-  window.history.replaceState(null, "", operationsWorkspaceHref(tab));
+  const href = operationsWorkspaceHref(tab);
+  // A new history entry per tab, so Back returns to the one before.
+  if (href !== window.location.pathname + window.location.search) window.history.pushState(null, "", href);
 }
 
 const OperationsControlCenter = () => {
-  const { snapshot, can, handoffs, supportCases, canManageSupportCases } = useOperations();
+  const { snapshot, can, handoffs, supportCases, canManageSupportCases, copilot } = useOperations();
+  const pendingApprovals = copilot?.groups.reduce((sum, g) => sum + g.pendingApprovals, 0) ?? 0;
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -95,6 +98,13 @@ const OperationsControlCenter = () => {
   const [pendingFilter, setPendingFilter] = useState<string | null>(null);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [addSupplierOpen, setAddSupplierOpen] = useState(false);
+
+  // A jump's filter applies to that jump only, not to a later Back or Forward.
+  useEffect(() => {
+    const forget = () => setPendingFilter(null);
+    window.addEventListener("popstate", forget);
+    return () => window.removeEventListener("popstate", forget);
+  }, []);
 
   const canOpen = (next: OperationsTabId) => visibleTabs.some((entry) => entry.id === next);
 
@@ -141,14 +151,14 @@ const OperationsControlCenter = () => {
       case "suppliers":
         return <SupplierConfirmationsTab />;
       case "flights":
-        return <FlightsTab />;
+        return <FlightsTab initialView={pendingFilter} />;
       case "accommodation":
-        return <AccommodationRoomingTab view={view} />;
+        return <AccommodationRoomingTab view={view} initialRooming={pendingFilter} />;
       case "transport":
-        return <TransportTab />;
+        return <TransportTab initialView={pendingFilter} />;
       case "support":
         return supportCases ? (
-          <SupportCasesQueue requests={supportCases} canManage={canManageSupportCases} />
+          <SupportCasesQueue requests={supportCases} canManage={canManageSupportCases} initialPriority={pendingFilter} />
         ) : null;
       case "guides":
         return <GuidesBriefingsTab />;
@@ -171,9 +181,14 @@ const OperationsControlCenter = () => {
         title="Operations Control Center"
         subTitle="Track supplier confirmations, travel readiness, staff tasks, and critical group risks."
         action={
-          <div className={UI_ROW.default}>
+          <div className={cn(UI_ROW.default, "flex-wrap")}>
             <Button variant="outline_without_border" render={<Link href="/operations/approvals" />}>
               <Sparkles /> AI Approvals
+              {pendingApprovals > 0 && (
+                <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold tabular-nums text-primary-foreground">
+                  {pendingApprovals}
+                </span>
+              )}
             </Button>
             {can.createTask && (
               <Button
@@ -211,7 +226,10 @@ const OperationsControlCenter = () => {
         }
       />
 
-      <OperationsMetrics kpis={kpis} activeGroupCount={snapshot.groups.length} readOnly={can.readOnly} canOpen={canOpen} onOpen={goToTab} />
+      {/* The summary belongs to Overview; on a queue tab the work starts right under the header. */}
+      {tab === "overview" && (
+        <OperationsMetrics kpis={kpis} activeGroupCount={snapshot.groups.length} readOnly={can.readOnly} canOpen={canOpen} onOpen={goToTab} />
+      )}
       {snapshot.loadWarnings.length > 0 && (
         <div role="alert" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-md p-3", TONE_CLASS.warning)}>
           <p className={UI_TEXT.body}>
@@ -222,10 +240,14 @@ const OperationsControlCenter = () => {
           </Button>
         </div>
       )}
-      <OperationsAlerts alerts={alerts} />
-      <UnacknowledgedOperationsHandoffs handoffs={handoffs} canAcknowledge={can.acknowledgeInboxHandoff} />
+      {tab === "overview" && (
+        <>
+          <OperationsAlerts alerts={alerts} />
+          <UnacknowledgedOperationsHandoffs handoffs={handoffs} canAcknowledge={can.acknowledgeInboxHandoff} />
+        </>
+      )}
 
-      <div className="mt-2">
+      <div className={cn(tab === "overview" && "mt-2")}>
         <Tabs
           value={tab}
           onValueChange={(next) => {

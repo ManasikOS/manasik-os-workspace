@@ -52,10 +52,8 @@ const TaskBulkActionsBar = ({ selected, clear, can }: TaskBulkActionsBarProps) =
         taskRefs={refs}
         itemsLabel={`${refs.length} task(s) selected`}
         open={reassignOpen}
-        onClose={() => {
-          setReassignOpen(false);
-          clear();
-        }}
+        onClose={() => setReassignOpen(false)}
+        onSaved={clear}
       />
     </div>
   );

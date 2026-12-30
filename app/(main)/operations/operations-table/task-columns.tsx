@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { header, sortableHeader } from "@/components/data-table/sortable-header";
 import type { DataTableSort } from "@/components/data-table/data-table";
-import { PersonChip } from "@/components/ui/tone-badge";
+import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 
 import type { OperationsTaskItem } from "../types";
 import {
@@ -27,7 +27,6 @@ import {
   taskStatusTone,
   type TaskSort,
 } from "../utils";
-import StatusDot from "../components/status-dot";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface TaskRowActions {
@@ -118,8 +117,9 @@ export function buildTaskColumns(
       id: "priority",
       header: sortableHeader("Priority", "priority", sort, onSortChange),
       cell: ({ row }) => {
+        if (row.original.status === "COMPLETE") return <span className={UI_TEXT.meta}>—</span>;
         const label = taskPriorityLabel(row.original, nowIso);
-        return <StatusDot tone={taskPriorityTone(label)} label={label} />;
+        return <ToneBadge tone={taskPriorityTone(label)} label={label} />;
       },
     },
     {
@@ -127,7 +127,7 @@ export function buildTaskColumns(
       header: header("Status"),
       cell: ({ row }) => {
         const item = row.original;
-        return <StatusDot tone={taskStatusTone(item.status)} label={TASK_STATUS_LABELS[item.status] ?? item.status} />;
+        return <ToneBadge tone={taskStatusTone(item.status)} label={TASK_STATUS_LABELS[item.status] ?? item.status} />;
       },
     },
     {
@@ -139,6 +139,7 @@ export function buildTaskColumns(
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => {
         const item = row.original;

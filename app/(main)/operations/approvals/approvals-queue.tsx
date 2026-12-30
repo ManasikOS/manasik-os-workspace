@@ -7,14 +7,13 @@ import React, { useMemo, useState } from "react";
 import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/tone-badge";
+import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import type { AgencyOpenProposal } from "@/lib/data/departure-groups/departure-groups-agent";
 
 import ProposalDecisionDialog from "@/app/(main)/departure-groups/[groupId]/components/proposal-decision-dialog";
 import { riskTone } from "@/app/(main)/departure-groups/components/agent-tone";
 import { relativeTimestamp } from "@/app/(main)/departure-groups/utils";
-import StatusDot from "../components/status-dot";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const RISK_FILTERS = ["ALL", "HIGH", "MEDIUM", "LOW"] as const;
@@ -80,7 +79,7 @@ export default function ApprovalsQueue({
             <Card key={p.id} className="gap-2 p-4">
               <div className={`${UI_ROW.actions} justify-between`}>
                 <div className={UI_ROW.default}>
-                  <StatusDot tone={riskTone(p.risk)} label={`${p.risk} risk`} />
+                  <ToneBadge tone={riskTone(p.risk)} label={`${p.risk} risk`} />
                   <Link
                     href={`/departure-groups/${p.groupId}?tab=agent`}
                     className={`${UI_TEXT.meta} hover:text-foreground hover:underline`}

@@ -104,10 +104,11 @@ const CATEGORY_URGENCY: Record<string, number> = {
  * doubles as the default sort (mirrors `scoreVisaApplication`).
  */
 export function scoreTaskPriority(task: OperationsTaskItem, nowIso: string): number {
+  if (task.status === "COMPLETE") return 0;
   const now = Date.parse(nowIso);
   const due = Date.parse(task.dueAt);
   const daysToDue = (due - now) / 86_400_000;
-  const overdue = task.status === "OVERDUE" || (task.status !== "COMPLETE" && due < now);
+  const overdue = task.status === "OVERDUE" || due < now;
 
   let score = CATEGORY_URGENCY[task.category] ?? 1;
   score += Math.max(0, 14 - task.daysUntilDeparture) / 14; // closer departure, higher score
@@ -224,7 +225,7 @@ export function buildReadinessMatrixRows(groups: OperationsGroupSummary[]): Read
         cells,
         overall: g.readinessScore,
         status: g.readinessStatus,
-        primaryBlocker: g.blockers[0]?.message ?? "All clear",
+        primaryBlocker: g.blockers[0]?.title ?? "All clear",
       };
     })
     .sort((a, b) => a.daysUntilDeparture - b.daysUntilDeparture);

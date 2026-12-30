@@ -1,5 +1,6 @@
 "use client";
 
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { FilterMenu } from "@/components/data-table/filter-menu";
 import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -28,18 +29,17 @@ import {
   daysRemainingLabel,
   formatDateTime,
 } from "../../utils";
-import StatusDot from "../status-dot";
 import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /** Real transport operations across every live group — pickup risk,
  *  capacity mismatches and missing driver contacts, all in one queue. */
-const TransportTab = () => {
+const TransportTab = ({ initialView }: { initialView: string | null }) => {
   const router = useRouter();
   const { snapshot } = useOperations();
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
 
-  const { filters, setFilter, clearFilters } = useTableFilters({ view: "ALL" });
+  const { filters, setFilter, clearFilters } = useTableFilters("transport", { view: initialView ?? "ALL" }, initialView !== null);
   const view = filters.view as TransportQueueViewId;
 
   const filtered = useMemo(
@@ -130,7 +130,7 @@ const TransportTab = () => {
         const item = row.original;
         return (
           <div className={UI_STACK.xs}>
-            <StatusDot
+            <ToneBadge
               tone={supplierStatusTone(item.status)}
               label={SUPPLIER_STATUS_LABELS[item.status] ?? item.status}
             />
@@ -151,6 +151,7 @@ const TransportTab = () => {
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => (
         <Button

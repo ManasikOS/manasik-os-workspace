@@ -9,7 +9,7 @@ import React, { useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { header } from "@/components/data-table/sortable-header";
 import SectionHeading from "@/components/shared/section-heading";
-import { EmptyState } from "@/components/ui/tone-badge";
+import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import { UI_STACK, UI_TEXT } from "@/design-tokens";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import {
@@ -21,7 +21,6 @@ import { percentTone, TONE_TEXT } from "@/lib/ui/tone";
 
 import { useOperations } from "../../operations-store";
 import { daysRemainingLabel } from "../../utils";
-import StatusDot from "../status-dot";
 
 const STATUS_LABELS: Record<string, string> = {
   READY: "Ready",
@@ -38,7 +37,7 @@ const GroupReadinessTab = () => {
   const router = useRouter();
   const { snapshot } = useOperations();
   const [search, setSearch] = useState("");
-  const { filters, setFilter, clearFilters } = useTableFilters({ status: "ALL" });
+  const { filters, setFilter, clearFilters } = useTableFilters("readiness", { status: "ALL" });
 
   const rows = useMemo(() => buildReadinessMatrixRows(snapshot.groups), [snapshot.groups]);
   const filtered = useMemo(
@@ -93,7 +92,7 @@ const GroupReadinessTab = () => {
       header: header("Status / Blocker"),
       cell: ({ row }) => (
         <div className={`${UI_STACK.xs} max-w-64 whitespace-normal`}>
-          <StatusDot
+          <ToneBadge
             tone={readinessStatusTone(row.original.status)}
             label={STATUS_LABELS[row.original.status] ?? row.original.status}
           />

@@ -1,5 +1,6 @@
 "use client";
 
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { FilterMenu } from "@/components/data-table/filter-menu";
 import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -16,7 +17,6 @@ import { isSupplierConfirmed } from "@/lib/data/operations/operations-status";
 import { useOperations } from "../../operations-store";
 import type { FlightRiskState, OperationsFlightItem } from "../../types";
 import { daysRemainingLabel, formatDateTime } from "../../utils";
-import StatusDot from "../status-dot";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const RISK_TONE: Record<
@@ -38,7 +38,8 @@ const RISK_LABEL: Record<FlightRiskState, string> = {
   SEATS_SHORT: "Seats Short",
 };
 
-const VIEW_OPTIONS: { value: "CONFIRMED" | FlightRiskState; label: string }[] = [
+const VIEW_OPTIONS: { value: "ANY_RISK" | "CONFIRMED" | FlightRiskState; label: string }[] = [
+  { value: "ANY_RISK", label: "Any risk" },
   { value: "CONFIRMED", label: "Flights Confirmed" },
   { value: "AT_RISK", label: "Ticketing Deadline Risk" },
   { value: "OVERDUE", label: "Overdue" },
@@ -50,10 +51,10 @@ const VIEW_OPTIONS: { value: "CONFIRMED" | FlightRiskState; label: string }[] = 
  * The cross-group flight risk queue. Route detail and transit legs stay on
  * the Departure Group's own Flights tab — this view is exception-only.
  */
-const FlightsTab = () => {
+const FlightsTab = ({ initialView }: { initialView: string | null }) => {
   const router = useRouter();
   const { snapshot, can } = useOperations();
-  const { filters, setFilter, clearFilters } = useTableFilters({ view: "ALL" });
+  const { filters, setFilter, clearFilters } = useTableFilters("flights", { view: initialView ?? "ALL" }, initialView !== null);
   const view = filters.view;
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
@@ -62,7 +63,9 @@ const FlightsTab = () => {
     const byView =
       view === "ALL"
         ? snapshot.flights
-        : view === "CONFIRMED"
+        : view === "ANY_RISK"
+          ? snapshot.flights.filter((f) => f.riskState !== "OK")
+          : view === "CONFIRMED"
           ? snapshot.flights.filter((f) => isSupplierConfirmed({ serviceKind: "FLIGHT", status: f.status }))
           : snapshot.flights.filter((f) => f.issues.some((issue) => issue.kind === view));
     if (!search.trim()) return byView;
@@ -154,14 +157,14 @@ const FlightsTab = () => {
       cell: ({ row }) => (
         <div className={`${UI_STACK.xs} items-start`}>
           {!isSupplierConfirmed({ serviceKind: "FLIGHT", status: row.original.status }) && (
-            <StatusDot tone="warning" label="Not confirmed" />
+            <ToneBadge tone="warning" label="Not confirmed" />
           )}
           {row.original.issues.map((issue) => (
-            <StatusDot key={issue.kind} tone={RISK_TONE[issue.kind]} label={RISK_LABEL[issue.kind]} />
+            <ToneBadge key={issue.kind} tone={RISK_TONE[issue.kind]} label={RISK_LABEL[issue.kind]} />
           ))}
           {row.original.issues.length === 0 &&
             isSupplierConfirmed({ serviceKind: "FLIGHT", status: row.original.status }) && (
-              <StatusDot tone="success" label="Confirmed" />
+              <ToneBadge tone="success" label="Confirmed" />
             )}
         </div>
       ),
@@ -177,6 +180,7 @@ const FlightsTab = () => {
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => (
         <div className={UI_ROW.tight}>

@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { header } from "@/components/data-table/sortable-header";
-import { PersonChip } from "@/components/ui/tone-badge";
+import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 
 import { supplierStatusTone } from "@/lib/data/operations/operations";
 import { SERVICE_KIND_LABELS } from "@/lib/data/operations/operations-copy";
@@ -20,7 +20,6 @@ import type { OperationsSupplierRow } from "../types";
 import { SUPPLIER_STATUS_LABELS, daysRemainingLabel, formatDate } from "../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
-import StatusDot from "../components/status-dot";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface SupplierRowActions {
@@ -78,7 +77,7 @@ export function buildSupplierColumns(actions: SupplierRowActions, canConfirm: bo
       header: header("Status"),
       cell: ({ row }) => {
         const item = row.original;
-        return <StatusDot tone={supplierStatusTone(item.status)} label={SUPPLIER_STATUS_LABELS[item.status] ?? item.status} />;
+        return <ToneBadge tone={supplierStatusTone(item.status)} label={SUPPLIER_STATUS_LABELS[item.status] ?? item.status} />;
       },
     },
     {
@@ -97,6 +96,7 @@ export function buildSupplierColumns(actions: SupplierRowActions, canConfirm: bo
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => {
         const item = row.original;

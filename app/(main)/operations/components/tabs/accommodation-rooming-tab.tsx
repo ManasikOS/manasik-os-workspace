@@ -1,5 +1,6 @@
 "use client";
 
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { FilterMenu } from "@/components/data-table/filter-menu";
 import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -38,7 +39,6 @@ import {
   daysRemainingLabel,
   formatDate,
 } from "../../utils";
-import StatusDot from "../status-dot";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
@@ -48,8 +48,10 @@ import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
  */
 const AccommodationRoomingTab = ({
   view,
+  initialRooming,
 }: {
   view: OperationsWorkspaceView | null;
+  initialRooming: string | null;
 }) => {
   const router = useRouter();
   const { snapshot, can, roomingBoardRooms } = useOperations();
@@ -57,7 +59,7 @@ const AccommodationRoomingTab = ({
   const [searchInput, setSearchInput] = useState("");
   const [outcome, setOutcome] = useState<{ hotel: string; assigned: string[]; skipped: { name: string; reason: string }[] } | null>(null);
   const search = useDeferredValue(searchInput);
-  const { filters, setFilter, clearFilters } = useTableFilters({ city: "ALL", status: "ALL" });
+  const { filters, setFilter, clearFilters } = useTableFilters("stays", { city: "ALL", status: "ALL", rooming: initialRooming ?? "ALL" }, initialRooming !== null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -65,6 +67,7 @@ const AccommodationRoomingTab = ({
       (a) =>
         (filters.city === "ALL" || a.city === filters.city) &&
         (filters.status === "ALL" || a.status === filters.status) &&
+        (filters.rooming === "ALL" || a.roomingTone !== "success") &&
         (!q || [a.groupName, a.hotelName, a.supplierName ?? ""].some((value) => value.toLowerCase().includes(q))),
     );
   }, [snapshot.accommodations, search, filters]);
@@ -167,7 +170,7 @@ const AccommodationRoomingTab = ({
       id: "confirmation",
       header: header("Confirmation Status"),
       cell: ({ row }) => (
-        <StatusDot
+        <ToneBadge
           tone={supplierStatusTone(row.original.status)}
           label={
             SUPPLIER_STATUS_LABELS[row.original.status] ?? row.original.status
@@ -179,7 +182,7 @@ const AccommodationRoomingTab = ({
       id: "rooming",
       header: header("Rooming Status"),
       cell: ({ row }) => (
-        <StatusDot
+        <ToneBadge
           tone={row.original.roomingTone}
           label={row.original.roomingLabel}
         />
@@ -187,6 +190,7 @@ const AccommodationRoomingTab = ({
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => {
         const item = row.original;
@@ -202,7 +206,7 @@ const AccommodationRoomingTab = ({
                 disabled={isPending}
                 onClick={() => autoAssign(item.groupId, item.id)}
               >
-                Auto-Assign Rooms
+                Auto-Assign
               </Button>
             )}
             <Button
@@ -212,7 +216,7 @@ const AccommodationRoomingTab = ({
                 router.push(`/departure-groups/${item.groupId}?tab=hotels`)
               }
             >
-              Open Rooming Board
+              Open Hotels
             </Button>
           </div>
         );
@@ -262,7 +266,8 @@ const AccommodationRoomingTab = ({
           toolbar={
             <FilterMenu
               groups={[
-                { key: "city", label: "City", value: filters.city, options: [...new Set(snapshot.accommodations.map((a) => a.city))].map((city) => ({ value: city, label: city.charAt(0) + city.slice(1).toLowerCase() })) },
+                { key: "rooming", label: "Rooming", value: filters.rooming, options: [{ value: "GAPS", label: "Has gaps" }] },
+            { key: "city", label: "City", value: filters.city, options: [...new Set(snapshot.accommodations.map((a) => a.city))].map((city) => ({ value: city, label: city.charAt(0) + city.slice(1).toLowerCase() })) },
                 { key: "status", label: "Confirmation", value: filters.status, options: Object.entries(SUPPLIER_STATUS_LABELS).map(([value, label]) => ({ value, label })) },
               ]}
               onChange={(key, value) => setFilter(key, value)}

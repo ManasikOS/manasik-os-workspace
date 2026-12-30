@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import SectionHeading from "@/components/shared/section-heading";
 import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 import { MAX_CRITICAL_ALERTS } from "@/lib/data/operations/operations-copy";
-import { TONE_BAR } from "@/lib/ui/tone";
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { cn } from "@/lib/utils";
 
 import { formatShortDate } from "../../departure-groups/utils";
@@ -40,18 +40,17 @@ const OperationsAlerts = ({ alerts }: { alerts: OperationsBlocker[] }) => {
                 className="min-w-0 flex-1 rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <span className={UI_ROW.default}>
-                  <span
-                    aria-hidden="true"
-                    className={cn("size-1.5 shrink-0 rounded-full", TONE_BAR[alert.urgency === "CRITICAL" ? "danger" : "warning"])}
-                  />
                   <span className={`${UI_TEXT.bodyStrong} min-w-0 sm:truncate`}>
                     {alert.groupName} · {alert.title}
                   </span>
-                  <span className={`${UI_TEXT.micro} shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-medium`}>
-                    {alert.domain === "OPERATIONS" ? "OPS" : alert.domain}
-                  </span>
+                  <ToneBadge
+                    tone={alert.urgency === "CRITICAL" ? "danger" : "warning"}
+                    label={alert.domain === "OPERATIONS" ? "OPS" : alert.domain}
+                    className="shrink-0 py-2 text-[10px] font-medium"
+                  />
+                  <span className="sr-only">{alert.urgency === "CRITICAL" ? "Critical" : "Warning"}</span>
                 </span>
-                <span className={`${UI_TEXT.meta} mt-0.5 block pl-3.5 tabular-nums`}>
+                <span className={`${UI_TEXT.meta} mt-0.5 block tabular-nums`}>
                   {due} · {owner}
                 </span>
               </Link>

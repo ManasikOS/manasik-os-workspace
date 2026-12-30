@@ -13,7 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { PersonChip } from "@/components/ui/tone-badge";
+import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 
 import { updateOperationsTaskStatusAction } from "../actions";
@@ -28,7 +28,6 @@ import {
   taskStatusTone,
 } from "../utils";
 import ReassignTaskDialog from "./reassign-task-dialog";
-import StatusDot from "./status-dot";
 import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface TaskDrawerProps {
@@ -75,11 +74,15 @@ const TaskDrawer = ({ task, open, onClose, can }: TaskDrawerProps) => {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className={`${UI_TEXT.meta} mb-1`}>Priority</p>
-                <StatusDot tone={taskPriorityTone(taskPriorityLabel(task, new Date().toISOString()))} label={taskPriorityLabel(task, new Date().toISOString())} />
+                {task.status === "COMPLETE" ? (
+                  <span className={UI_TEXT.meta}>—</span>
+                ) : (
+                  <ToneBadge tone={taskPriorityTone(taskPriorityLabel(task, new Date().toISOString()))} label={taskPriorityLabel(task, new Date().toISOString())} />
+                )}
               </div>
               <div>
                 <p className={`${UI_TEXT.meta} mb-1`}>Status</p>
-                <StatusDot tone={taskStatusTone(task.status)} label={TASK_STATUS_LABELS[task.status] ?? task.status} />
+                <ToneBadge tone={taskStatusTone(task.status)} label={TASK_STATUS_LABELS[task.status] ?? task.status} />
               </div>
               <div>
                 <p className={`${UI_TEXT.meta} mb-1`}>Owner</p>

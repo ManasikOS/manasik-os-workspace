@@ -25,22 +25,25 @@ interface ReassignTaskDialogProps {
   currentOwnerName?: string | null;
   open: boolean;
   onClose: () => void;
+  /** Called after a successful save, not on cancel. */
+  onSaved?: () => void;
 }
 
-const ReassignTaskDialog = ({ taskRefs, itemsLabel, currentOwnerName, open, onClose }: ReassignTaskDialogProps) => {
+const ReassignTaskDialog = ({ taskRefs, itemsLabel, currentOwnerName, open, onClose, onSaved }: ReassignTaskDialogProps) => {
   const [isPending, startTransition] = useTransition();
   const [name, setName] = useState("");
 
   useResetOnOpen(open, taskRefs.map((r) => r.id).join(","), () => setName(currentOwnerName ?? ""));
 
-  const submit = () => {
+  const submit = (ownerName: string) => {
     startTransition(async () => {
-      const result = await bulkUpdateOperationsTasksAction({ taskIds: taskRefs, ownerName: name.trim() });
+      const result = await bulkUpdateOperationsTasksAction({ taskIds: taskRefs, ownerName });
       if (!result.ok) {
         toast.add({ title: "Could not reassign", description: result.error });
         return;
       }
-      toast.add({ title: name.trim() ? `Assigned to ${name.trim()}` : "Unassigned" });
+      toast.add({ title: ownerName ? `Assigned to ${ownerName}` : "Unassigned" });
+      onSaved?.();
       onClose();
     });
   };
@@ -52,12 +55,17 @@ const ReassignTaskDialog = ({ taskRefs, itemsLabel, currentOwnerName, open, onCl
           <DialogTitle>Reassign task{taskRefs.length > 1 ? "s" : ""}</DialogTitle>
           <DialogDescription>{itemsLabel}</DialogDescription>
         </DialogHeader>
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Owner name (leave blank to unassign)" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Owner name" aria-label="Owner name" />
         <DialogFooter>
+          {(taskRefs.length > 1 || currentOwnerName) && (
+            <Button variant="ghost" className="mr-auto text-destructive" disabled={isPending} onClick={() => submit("")}>
+              Unassign{taskRefs.length > 1 ? ` ${taskRefs.length} tasks` : ""}
+            </Button>
+          )}
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={isPending}>
+          <Button onClick={() => submit(name.trim())} disabled={isPending || !name.trim()}>
             {isPending && <Loader2 className="animate-spin" />} Save
           </Button>
         </DialogFooter>

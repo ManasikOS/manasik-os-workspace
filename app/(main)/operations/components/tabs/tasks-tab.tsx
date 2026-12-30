@@ -52,13 +52,15 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
 
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
-  const { filters, setFilter, clearFilters } = useTableFilters<TaskFilters & { view: string }>({
-    ...EMPTY_TASK_FILTERS,
-    view: initialView && isSavedView(initialView) ? initialView : ALL,
-  });
+  const { filters, setFilter, clearFilters } = useTableFilters<TaskFilters & { view: string }>(
+    "tasks",
+    { ...EMPTY_TASK_FILTERS, view: initialView && isSavedView(initialView) ? initialView : ALL },
+    initialView !== null,
+  );
   const savedView: TaskSavedView = isSavedView(filters.view) ? filters.view : "All";
   const [sort, setSort] = useState<TaskSort>(DEFAULT_TASK_SORT);
-  const [drawerTask, setDrawerTask] = useState<OperationsTaskItem | null>(null);
+  const [drawerTaskId, setDrawerTaskId] = useState<string | null>(null);
+  const drawerTask = snapshot.tasks.find((t) => t.id === drawerTaskId) ?? null;
   const [reassignTarget, setReassignTarget] = useState<OperationsTaskItem | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -90,7 +92,7 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
         sort,
         (s) => setSort(s as TaskSort),
         {
-          onOpen: (item) => setDrawerTask(item),
+          onOpen: (item) => setDrawerTaskId(item.id),
           onComplete: async (item) => {
             const result = await updateOperationsTaskStatusAction({ id: item.id, departureGroupId: item.groupId, status: "COMPLETE" });
             if (!result.ok) {
@@ -141,7 +143,7 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
             onClear={clearFilters}
           />
         }
-        onRowClick={(item) => setDrawerTask(item)}
+        onRowClick={(item) => setDrawerTaskId(item.id)}
         resetPageToken={`${savedView}-${search}-${JSON.stringify(filters)}`}
         sort={{ field: sort.field, direction: sort.direction }}
         sortFieldByColumnId={{ group: "group", due: "dueAt", priority: "priority" }}
@@ -153,7 +155,7 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
         }
       />
 
-      <TaskDrawer task={drawerTask} open={drawerTask !== null} onClose={() => setDrawerTask(null)} can={can} />
+      <TaskDrawer task={drawerTask} open={drawerTask !== null} onClose={() => setDrawerTaskId(null)} can={can} />
       <ReassignTaskDialog
         taskRefs={reassignTarget ? [{ id: reassignTarget.id, departureGroupId: reassignTarget.groupId }] : []}
         itemsLabel={reassignTarget?.title ?? ""}

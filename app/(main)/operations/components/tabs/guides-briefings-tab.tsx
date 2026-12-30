@@ -9,7 +9,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import { header } from "@/components/data-table/sortable-header";
 import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PersonChip } from "@/components/ui/tone-badge";
+import { EmptyState, PersonChip, ToneBadge } from "@/components/ui/tone-badge";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { readinessStatusTone } from "@/lib/data/operations/operations";
@@ -18,7 +18,6 @@ import { useOperations } from "../../operations-store";
 import type { OperationsGuideBoardRow } from "../../types";
 import { daysRemainingLabel } from "../../utils";
 import AssignGuideDialog from "../assign-guide-dialog";
-import StatusDot from "../status-dot";
 
 const READINESS_LABELS: Record<string, string> = {
   READY: "Ready",
@@ -37,7 +36,7 @@ const GuidesBriefingsTab = () => {
   const { snapshot, can, guideOptions } = useOperations();
   const [assignTarget, setAssignTarget] = useState<OperationsGuideBoardRow | null>(null);
   const [search, setSearch] = useState("");
-  const { filters, setFilter, clearFilters } = useTableFilters({ readiness: "ALL", guide: "ALL" });
+  const { filters, setFilter, clearFilters } = useTableFilters("guides", { readiness: "ALL", guide: "ALL" });
 
   if (snapshot.guideBoard.length === 0) {
     return <EmptyState title="No active groups" />;
@@ -70,7 +69,7 @@ const GuidesBriefingsTab = () => {
       id: "whatsapp",
       header: header("WhatsApp Group"),
       cell: ({ row }) => (
-        <StatusDot
+        <ToneBadge
           tone={row.original.hasWhatsappGroup ? "success" : "warning"}
           label={row.original.hasWhatsappGroup ? "Created" : "Missing"}
         />
@@ -80,7 +79,7 @@ const GuidesBriefingsTab = () => {
       id: "emergency",
       header: header("Emergency Contact"),
       cell: ({ row }) => (
-        <StatusDot
+        <ToneBadge
           tone={row.original.hasEmergencyContact ? "success" : "danger"}
           label={row.original.hasEmergencyContact ? "Available" : "Missing"}
         />
@@ -90,7 +89,7 @@ const GuidesBriefingsTab = () => {
       id: "readiness",
       header: header("Readiness"),
       cell: ({ row }) => (
-        <StatusDot
+        <ToneBadge
           tone={readinessStatusTone(row.original.readinessStatus)}
           label={READINESS_LABELS[row.original.readinessStatus] ?? row.original.readinessStatus}
         />
@@ -98,6 +97,7 @@ const GuidesBriefingsTab = () => {
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => (
         <div className={UI_ROW.tight} onClick={(event) => event.stopPropagation()}>

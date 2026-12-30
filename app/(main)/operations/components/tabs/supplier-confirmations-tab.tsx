@@ -39,7 +39,7 @@ const SupplierConfirmationsTab = () => {
 
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
-  const { filters, setFilter, clearFilters } = useTableFilters<SupplierFilters>(EMPTY_SUPPLIER_FILTERS);
+  const { filters, setFilter, clearFilters } = useTableFilters<SupplierFilters>("suppliers", EMPTY_SUPPLIER_FILTERS);
   const [detailsTarget, setDetailsTarget] = useState<OperationsSupplierRow | null>(null);
 
   const [syncFailure, setSyncFailure] = useState<{
@@ -129,7 +129,11 @@ const SupplierConfirmationsTab = () => {
             onClear={clearFilters}
           />
         }
-        onRowClick={(row) => setDetailsTarget(row)}
+        onRowClick={(row) => {
+          if (row.serviceKind === "FLIGHT") router.push(`/departure-groups/${row.groupId}?tab=flights`);
+          else if (can.confirmSupplier) setDetailsTarget(row);
+          else router.push(`/departure-groups/${row.groupId}`);
+        }}
         resetPageToken={`${search}-${JSON.stringify(filters)}`}
       />
 

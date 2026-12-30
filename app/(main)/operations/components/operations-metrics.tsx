@@ -88,7 +88,7 @@ const OperationsMetrics = ({
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-5">
+    <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-3">
       {cards.filter((card) => canOpen(card.tab)).map((card) =>
         readOnly ? (
           <KpiCard

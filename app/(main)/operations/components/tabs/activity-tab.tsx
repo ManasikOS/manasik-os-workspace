@@ -13,13 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import { ActorChip } from "@/components/ui/copilot-mark";
-import { EmptyState } from "@/components/ui/tone-badge";
+import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import type { ActivityEntry, ActivityPage } from "@/lib/data/operations/operations-insights-repository";
 
 import { loadOperationsActivityAction } from "../../activity-actions";
 import { ALL } from "../../types";
 import { formatDateTime } from "../../utils";
-import StatusDot from "../status-dot";
 
 const PAGE_SIZE = 50;
 
@@ -46,6 +45,7 @@ const COLUMNS: ColumnDef<ActivityEntry>[] = [
   },
   {
     id: "actions",
+    meta: { pin: "right" },
     header: header(""),
     cell: ({ row }) => (
       <Button variant="ghost" size="sm" render={<Link href={recordHref(row.original)} />}>
@@ -77,7 +77,7 @@ function recordHref(entry: ActivityEntry): string {
 
 /** The whole activity trail, filtered and paged on the server. */
 const ActivityTab = () => {
-  const { filters, setFilter, clearFilters } = useTableFilters({ groupId: ALL, actorName: ALL, impact: "HIGH" });
+  const { filters, setFilter, clearFilters } = useTableFilters("activity", { groupId: ALL, actorName: ALL, impact: "HIGH" });
   const { groupId, actorName } = filters;
   const highImpactOnly = filters.impact === "HIGH";
   const [searchInput, setSearchInput] = useState("");
@@ -131,7 +131,7 @@ const ActivityTab = () => {
         <Card className="gap-2">
           {data.proposals.map((p) => (
             <Link key={p.id} href={`/departure-groups/${p.groupId}?tab=agent`} className={`${UI_ROW.actions} text-sm`}>
-              <StatusDot
+              <ToneBadge
                 tone={p.status === "FAILED" ? "danger" : "warning"}
                 label={p.status === "FAILED" ? "Failed" : "Awaiting approval"}
               />

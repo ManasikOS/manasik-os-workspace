@@ -1,5 +1,6 @@
 "use client";
 
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { FilterMenu } from "@/components/data-table/filter-menu";
 import { useTableFilters } from "../../use-table-filters";
 import { useMemo, useState } from "react";
@@ -27,7 +28,6 @@ import {
   type RoomingClusterWithGroupCount,
 } from "../../rooming-board";
 import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
-import StatusDot from "../status-dot";
 
 const CITY_LABELS: Record<AccommodationCity, string> = {
   MAKKAH: "Makkah",
@@ -99,7 +99,7 @@ const COLUMNS: ColumnDef<RoomRow>[] = [
     id: "status",
     header: header("Status"),
     cell: ({ row }) => (
-      <StatusDot tone={ROOM_STATUS_TONE[row.original.status]} label={ROOM_STATUS_LABELS[row.original.status]} />
+      <ToneBadge tone={ROOM_STATUS_TONE[row.original.status]} label={ROOM_STATUS_LABELS[row.original.status]} />
     ),
   },
   { id: "notes", header: header("Notes"), cell: ({ row }) => <span className={UI_TEXT.meta}>{row.original.notes ?? "—"}</span> },
@@ -118,7 +118,7 @@ export default function RoomingBoardPanel({
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const { filters, setFilter, clearFilters } = useTableFilters({ mode: "PARTIAL" });
+  const { filters, setFilter, clearFilters } = useTableFilters("rooming-board", { mode: "PARTIAL" });
   const mode = filters.mode as RoomingBoardMode;
 
   const clusters = useMemo(() => clusterRoomsByHotelStay(rooms), [rooms]);

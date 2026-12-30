@@ -1,5 +1,6 @@
 "use client";
 
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { FilterMenu } from "@/components/data-table/filter-menu";
 import { useTableFilters } from "../../use-table-filters";
 import { useMemo, useState } from "react";
@@ -45,7 +46,6 @@ import {
   type SupportCaseStatusFilter,
 } from "../../support-cases";
 import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
-import StatusDot from "../status-dot";
 
 const CATEGORY_LABELS: Record<PilgrimSupportCategory, string> = {
   MOBILITY: "Mobility",
@@ -92,6 +92,7 @@ const titleCase = (value: string) => value.charAt(0) + value.slice(1).toLowerCas
 interface SupportCasesQueueProps {
   requests: CrossPilgrimSupportRow[];
   canManage: boolean;
+  initialPriority?: string | null;
 }
 
 /**
@@ -100,10 +101,10 @@ interface SupportCasesQueueProps {
  * case's status through the existing `updateSupportRequestStatusAction`, which
  * enforces its own permission check.
  */
-export default function SupportCasesQueue({ requests, canManage }: SupportCasesQueueProps) {
+export default function SupportCasesQueue({ requests, canManage, initialPriority }: SupportCasesQueueProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const { filters, setFilter, clearFilters } = useTableFilters({ status: "OPEN_ALL", priority: "ALL" });
+  const { filters, setFilter, clearFilters } = useTableFilters("support", { status: "OPEN_ALL", priority: initialPriority ?? "ALL" }, Boolean(initialPriority));
   const status = filters.status as SupportCaseStatusFilter;
   const priority = filters.priority as SupportCasePriorityFilter;
   const [now] = useState(() => Date.now());
@@ -177,7 +178,7 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
     {
       id: "priority",
       header: header("Priority"),
-      cell: ({ row }) => <StatusDot tone={PRIORITY_TONE[row.original.priority]} label={PRIORITY_LABELS[row.original.priority]} />,
+      cell: ({ row }) => <ToneBadge tone={PRIORITY_TONE[row.original.priority]} label={PRIORITY_LABELS[row.original.priority]} />,
     },
     {
       id: "owner",
@@ -203,12 +204,13 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
     {
       id: "status",
       header: header("Status"),
-      cell: ({ row }) => <StatusDot tone={STATUS_TONE[row.original.status]} label={STATUS_LABELS[row.original.status]} />,
+      cell: ({ row }) => <ToneBadge tone={STATUS_TONE[row.original.status]} label={STATUS_LABELS[row.original.status]} />,
     },
     ...(canManage
       ? [
           {
             id: "actions",
+            meta: { pin: "right" },
             header: header(""),
             cell: ({ row: { original: r } }) => (
               <div className={UI_ROW.tight} onClick={(e) => e.stopPropagation()}>

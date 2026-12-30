@@ -55,6 +55,18 @@ function columnLabel<TData>(column: ColumnDef<TData>): string | null {
   return null;
 }
 
+/**
+ * `meta: { align: "right" }` lines a column's heading and cells up on the right;
+ * `meta: { pin: "right" }` keeps it in view while a wide table scrolls sideways.
+ */
+const columnClass = <TData,>(column: ColumnDef<TData>) => {
+  const meta = column.meta as { align?: "right"; pin?: "right" } | undefined;
+  return cn(
+    meta?.align === "right" && "text-right",
+    meta?.pin === "right" && "md:sticky md:right-0 md:z-10 md:bg-card",
+  );
+};
+
 export interface DataTableSort {
   field: string;
   direction: "asc" | "desc";
@@ -102,6 +114,8 @@ interface DataTableProps<TData> {
   rowsAreButtons?: boolean;
   /** `aria-label` for a row, used only when `rowsAreButtons` is set. */
   rowAriaLabel?: (row: TData) => string;
+  /** Drops the pagination footer while every row already fits on one page of ten. */
+  hidePaginationWhenFits?: boolean;
   /** For a list paged on the server: `data` is then the current page only. */
   serverPagination?: {
     pageIndex: number;
@@ -137,6 +151,7 @@ export function DataTable<TData>({
   rowsAreButtons = false,
   rowAriaLabel,
   serverPagination,
+  hidePaginationWhenFits = false,
 }: DataTableProps<TData>) {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const pageState = serverPagination
@@ -262,7 +277,10 @@ export function DataTable<TData>({
                       : "none"
                   : undefined
               }
-              className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap"
+              className={cn(
+                "h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap",
+                columnClass(header.column.columnDef),
+              )}
             >
               {!header.isPlaceholder &&
                 flexRender(header.column.columnDef.header, header.getContext())}
@@ -546,7 +564,10 @@ export function DataTable<TData>({
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
                           key={cell.id}
-                          className="px-4 py-5 align-middle whitespace-nowrap"
+                          className={cn(
+                            "px-4 py-5 align-middle whitespace-nowrap",
+                            columnClass(cell.column.columnDef),
+                          )}
                         >
                           {flexRender(
                             cell.column.columnDef.cell,
@@ -581,6 +602,7 @@ export function DataTable<TData>({
           </TableBody>
         </Table>
       </div>
+      {!(hidePaginationWhenFits && totalRows <= Math.min(pageSize, 10)) && (
       <div
         className={cn(
           "flex items-center justify-end px-4 py-2.5 bg-muted/20 border-t border-border/40 text-xs text-muted-foreground",
@@ -655,6 +677,7 @@ export function DataTable<TData>({
           </div>
         </div>
       </div>
+      )}
     </Card>
   );
 }

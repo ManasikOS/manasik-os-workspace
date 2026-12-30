@@ -1765,6 +1765,8 @@ export function buildBlockers(
       id: "readiness-" + item.id,
       severity: item.required || item.status === "BLOCKED" ? "CRITICAL" : "WARNING",
       message: item.label + (item.status === "BLOCKED" ? " is blocked" : " is still open"),
+      title: item.label.replace(/\s*\(\d+%\)/, "").replace(/\s+(verified|confirmed|completed?)$/i, "") +
+        (item.status === "BLOCKED" ? " blocked" : " outstanding"),
       domain: item.responsible_role,
       actionLabel: "Open requirement",
       tab: "readiness",

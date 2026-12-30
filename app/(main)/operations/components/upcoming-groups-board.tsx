@@ -11,7 +11,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import { header } from "@/components/data-table/sortable-header";
 import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/tone-badge";
+import { ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
 import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { readinessStatusTone, supplierStatusTone } from "@/lib/data/operations/operations";
@@ -19,7 +19,6 @@ import { percentTone, type Tone } from "@/lib/ui/tone";
 
 import type { OperationsGroupSummary, OperationsServiceLine } from "../types";
 import { daysRemainingLabel } from "../utils";
-import StatusDot from "./status-dot";
 
 const STATUS_LABELS: Record<string, string> = {
   READY: "Ready",
@@ -42,19 +41,19 @@ function sentenceCase(status: string): string {
 function ServiceCell({ lines }: { lines: OperationsServiceLine[] }) {
   if (lines.length === 0) return <span className={UI_TEXT.meta}>—</span>;
   if (lines.length === 1) {
-    return <StatusDot tone={supplierStatusTone(lines[0].status)} label={sentenceCase(lines[0].status)} />;
+    return <ToneBadge tone={supplierStatusTone(lines[0].status)} label={sentenceCase(lines[0].status)} />;
   }
   const done = lines.filter((line) => supplierStatusTone(line.status) === "success").length;
   const tone: Tone = done === lines.length ? "success" : "warning";
-  return <StatusDot tone={tone} label={`${done}/${lines.length}`} className="tabular-nums" />;
+  return <ToneBadge tone={tone} label={`${done}/${lines.length}`} className="tabular-nums" />;
 }
 
 /** A count of outstanding items: zero is quiet, the column header says what is counted. */
 function CountCell({ count, noun }: { count: number; noun: string }) {
   if (count === 0) return <span className={UI_TEXT.meta}>Clear</span>;
   return (
-    <span title={`${count} ${noun}`}>
-      <StatusDot tone="warning" label={String(count)} className="tabular-nums" />
+    <span className="inline-flex justify-end" title={`${count} ${noun}`}>
+      <ToneBadge tone="warning" label={String(count)} className="tabular-nums" />
       <span className="sr-only"> {noun}</span>
     </span>
   );
@@ -76,11 +75,12 @@ const COLUMNS: ColumnDef<OperationsGroupSummary>[] = [
   },
   {
     id: "readiness",
+    meta: { align: "right" },
     header: header("Readiness"),
     cell: ({ row: { original: g } }) => (
-      <div className={`${UI_STACK.field} w-32`}>
+      <div className={`${UI_STACK.field} ml-auto w-32 tabular-nums`}>
         <div className={`${UI_ROW.between} gap-2`}>
-          <StatusDot
+          <ToneBadge
             tone={readinessStatusTone(g.readinessStatus)}
             label={STATUS_LABELS[g.readinessStatus] ?? g.readinessStatus}
           />
@@ -102,11 +102,13 @@ const COLUMNS: ColumnDef<OperationsGroupSummary>[] = [
   },
   {
     id: "visa",
+    meta: { align: "right" },
     header: header("Visa due"),
     cell: ({ row }) => <CountCell count={row.original.visaPendingCount} noun="pending" />,
   },
   {
     id: "payments",
+    meta: { align: "right" },
     header: header("Overdue pay"),
     cell: ({ row }) =>
       row.original.paymentsOverdueCount === null ? (
@@ -119,7 +121,7 @@ const COLUMNS: ColumnDef<OperationsGroupSummary>[] = [
     id: "guide",
     header: header("Guide"),
     cell: ({ row }) => (
-      <StatusDot
+      <ToneBadge
         tone={row.original.primaryGuideName ? "success" : "danger"}
         label={row.original.primaryGuideName ? "Yes" : "None"}
       />
@@ -151,7 +153,7 @@ interface UpcomingGroupsBoardProps {
 const UpcomingGroupsBoard = ({ groups, onSeeAll }: UpcomingGroupsBoardProps) => {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const { filters, setFilter, clearFilters } = useTableFilters({ readiness: "ALL", guide: "ALL" });
+  const { filters, setFilter, clearFilters } = useTableFilters("upcoming", { readiness: "ALL", guide: "ALL" });
   const rows = groups.filter(
     (g) =>
       (filters.readiness === "ALL" || g.readinessStatus === filters.readiness) &&
@@ -162,6 +164,7 @@ const UpcomingGroupsBoard = ({ groups, onSeeAll }: UpcomingGroupsBoardProps) => 
   return (
     <DataTable
       columns={COLUMNS}
+      hidePaginationWhenFits
       data={rows}
       search={search}
       onSearchChange={setSearch}
