@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { TONE_CLASS } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import { Compass, Plane, PlaneLanding, PlaneTakeoff, Plus } from "lucide-react";
@@ -65,6 +66,57 @@ function Endpoint({
   );
 }
 
+/** False until both ends of the route have an airport code or a name. */
+export function hasRoute(flight: DepartureGroupFlight): boolean {
+  return Boolean(
+    (flight.originAirportCode || flight.originAirportName) &&
+    (flight.destinationAirportCode || flight.destinationAirportName),
+  );
+}
+
+/**
+ * A draft with no route has nothing to put on a ticket: its times are
+ * placeholders, so prompt for the flight instead of showing them.
+ */
+function UnconfiguredFlight({
+  flight,
+  canManage,
+  onEdit,
+}: {
+  flight: DepartureGroupFlight;
+  canManage: boolean;
+  onEdit: (flight: DepartureGroupFlight) => void;
+}) {
+  const name =
+    flight.direction === "OUTBOUND" ? "Outbound Flight" : "Return Flight";
+  const DirectionIcon =
+    flight.direction === "OUTBOUND" ? PlaneTakeoff : PlaneLanding;
+
+  return (
+    <Card className="items-center gap-3 border-dashed border-border py-8 text-center">
+      <DirectionIcon aria-hidden="true" className="size-6 text-primary" />
+      <div className="flex flex-col gap-1">
+        <h2 className="text-base font-semibold text-foreground">
+          {name} not configured yet
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          Add the route and schedule to create its boarding pass.
+        </p>
+      </div>
+      {flight.notes && (
+        <p className={cn("rounded-sm px-3 py-2 text-xs", TONE_CLASS.warning)}>
+          {flight.notes}
+        </p>
+      )}
+      {canManage && (
+        <Button variant="secondary" size="sm" onClick={() => onEdit(flight)}>
+          <Plus /> Configure {name}
+        </Button>
+      )}
+    </Card>
+  );
+}
+
 export default function FlightBoardingPass({
   flight,
   canManage,
@@ -85,6 +137,16 @@ export default function FlightBoardingPass({
   const airline = [flight.airline, flight.flightNumber]
     .filter(Boolean)
     .join(" · ");
+
+  if (flight.status === "DRAFT" && !hasRoute(flight)) {
+    return (
+      <UnconfiguredFlight
+        flight={flight}
+        canManage={canManage}
+        onEdit={onEdit}
+      />
+    );
+  }
 
   return (
     <article

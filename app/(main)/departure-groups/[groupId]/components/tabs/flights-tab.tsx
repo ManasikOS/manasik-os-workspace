@@ -18,11 +18,7 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
-import {
-  EmptyState,
-  FlightStatusBadge,
-  ProgressBar,
-} from "../../../components/status-badges";
+import { EmptyState, ProgressBar } from "../../../components/status-badges";
 import { downloadTextFile, timestampedFilename, toCsv } from "../../../csv";
 import type {
   DepartureGroupFlight,
@@ -30,13 +26,10 @@ import type {
   FlightDirection,
   PilgrimDeviation,
 } from "../../../types";
-import {
-  deviationTone,
-  formatDate,
-} from "../../../utils";
+import { deviationTone, formatDate } from "../../../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
-import FlightBoardingPass from "./flight-boarding-pass";
+import FlightBoardingPass, { hasRoute } from "./flight-boarding-pass";
 import { buildFlightTicketingColumns } from "./flight-ticketing-columns";
 import {
   DropdownMenu,
@@ -74,21 +67,19 @@ interface FlightsTabProps {
   role: StaffRole;
 }
 
-function FlightDetailField({
+function SummaryStat({
   label,
-  value,
-  mono,
+  children,
 }: {
   label: string;
-  value: React.ReactNode;
-  mono?: boolean;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className={`text-sm text-foreground ${mono ? "tabular-nums" : ""}`}>
-        {value}
-      </span>
+    <div className="flex items-baseline gap-1.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-sm font-medium tabular-nums text-foreground">
+        {children}
+      </dd>
     </div>
   );
 }
@@ -153,9 +144,14 @@ const FlightsTab = ({
   const visibleFlights = recordIds
     ? flights.filter((flight) => recordIds.includes(flight.id))
     : flights;
-  const summaryFlight = recordIds
-    ? visibleFlights[0]
-    : flights.find((flight) => flight.direction === "OUTBOUND");
+  const activeFlights = visibleFlights.filter(
+    (flight) => flight.status !== "CANCELLED",
+  );
+  // ISO dates, so they sort as text.
+  const earliestDeadline =
+    activeFlights
+      .flatMap((flight) => flight.ticketingDeadline ?? [])
+      .sort()[0] ?? null;
   // Memoised so the search below only recomputes when the manifest or the search changes.
   const ticketed = useMemo(
     () => manifest.filter((row) => row.flightStatus === "TICKETED"),
@@ -270,109 +266,87 @@ const FlightsTab = ({
         />
       </MountWhenOpened>
 
-      {/* Top summary */}
-      <Card className="gap-4">
-        <SectionHeading
-          title="Flight status"
-          act={
-            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-              {!recordIds && can.manageFlights && (
-                <Button
-                  variant="secondary"
-                  disabled={availableDirections.length === 0}
-                  onClick={() => setFlightDialog({ mode: "add" })}
-                >
-                  <Plus /> Add Flight
-                </Button>
-              )}
-
-              {can.manageFlights && can.exportReports && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button variant={"outline_without_border"}>
-                        <MoreVertical />
-                      </Button>
-                    }
-                  />
-                  <DropdownMenuContent>
-                    {can.manageFlights && (
-                      <DropdownMenuItem
-                        disabled={flights.length === 0}
-                        onClick={() => setTicketingOpen(true)}
-                      >
-                        <Upload /> Upload Ticket / PNR
-                      </DropdownMenuItem>
-                    )}
-                    {can.manageFlights && (
-                      <DropdownMenuItem
-                        disabled={flights.length === 0}
-                        onClick={() => setMarkIssuedOpen(true)}
-                      >
-                        <TicketCheck /> Mark Tickets Issued
-                      </DropdownMenuItem>
-                    )}
-                    {can.exportReports && (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          exportFlightManifest(visibleFlights, manifest)
-                        }
-                      >
-                        <Download /> Export Flight Manifest
-                      </DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </div>
-          }
-        />
-
-        {summaryFlight ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-            <FlightDetailField
-              label="Flight status"
-              value={<FlightStatusBadge value={summaryFlight.status} />}
-            />
-            <FlightDetailField
-              label="Seats held"
-              value={summaryFlight.seatsHeld}
-              mono
-            />
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">
-                Tickets issued
-              </span>
-              <span className="text-sm text-foreground tabular-nums">
+      {/* Totals across the flights; each flight's own detail is on its pass. */}
+      <Card className="flex-row flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3">
+        <h2 className="sr-only">Flight summary</h2>
+        {visibleFlights.length > 0 ? (
+          <dl className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <SummaryStat label="Flights">
+              {recordIds
+                ? activeFlights.filter(hasRoute).length
+                : `${activeFlights.filter(hasRoute).length} of 2`}
+            </SummaryStat>
+            <SummaryStat label="Tickets">
+              <span className="inline-flex items-center gap-2">
                 {ticketed.length} / {manifest.length}
+                <ProgressBar percent={ticketedPercent} className="w-16" />
               </span>
-              <ProgressBar percent={ticketedPercent} />
-            </div>
-            <FlightDetailField
-              label="Ticket documents on file"
-              value={`${withDocument.length} / ${manifest.length}`}
-              mono
-            />
-            <FlightDetailField
-              label="Ticketing deadline"
-              value={formatDate(summaryFlight.ticketingDeadline)}
-            />
-            <FlightDetailField
-              label="Supplier / agent"
-              value={summaryFlight.supplierName ?? "—"}
-            />
-            <FlightDetailField
-              label="PNR"
-              value={summaryFlight.pnr ?? "Not issued"}
-              mono
-            />
-          </div>
+            </SummaryStat>
+            <SummaryStat label="Documents">
+              {withDocument.length} / {manifest.length}
+            </SummaryStat>
+            <SummaryStat label="Deadline">
+              {formatDate(earliestDeadline)}
+            </SummaryStat>
+          </dl>
         ) : (
           <EmptyState
             title="No flights recorded"
             description="Add the outbound and return sectors to start tracking seats and ticketing."
           />
         )}
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {!recordIds &&
+            can.manageFlights &&
+            availableDirections.length > 0 && (
+              <Button
+                variant="secondary"
+                onClick={() => setFlightDialog({ mode: "add" })}
+              >
+                <Plus /> Add Flight
+              </Button>
+            )}
+
+          {can.manageFlights && can.exportReports && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant={"outline_without_border"}>
+                    <MoreVertical />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent>
+                {can.manageFlights && (
+                  <DropdownMenuItem
+                    disabled={flights.length === 0}
+                    onClick={() => setTicketingOpen(true)}
+                  >
+                    <Upload /> Upload Ticket / PNR
+                  </DropdownMenuItem>
+                )}
+                {can.manageFlights && (
+                  <DropdownMenuItem
+                    disabled={flights.length === 0}
+                    onClick={() => setMarkIssuedOpen(true)}
+                  >
+                    <TicketCheck /> Mark Tickets Issued
+                  </DropdownMenuItem>
+                )}
+                {can.exportReports && (
+                  <DropdownMenuItem
+                    onClick={() =>
+                      exportFlightManifest(visibleFlights, manifest)
+                    }
+                  >
+                    <Download /> Export Flight Manifest
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       </Card>
 
       {visibleFlights.map((flight) => (
