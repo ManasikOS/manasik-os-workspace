@@ -44,17 +44,3 @@
       radial-gradient(circle at 0 100%, var(--cut)) bottom / 100% 51% no-repeat;
   }
 }
-
-.barcode {
-  background-image: repeating-linear-gradient(
-    90deg,
-    currentColor 0 2px,
-    transparent 2px 4px,
-    currentColor 4px 5px,
-    transparent 5px 8px,
-    currentColor 8px 11px,
-    transparent 11px 13px,
-    currentColor 13px 14px,
-    transparent 14px 17px
-  );
-}

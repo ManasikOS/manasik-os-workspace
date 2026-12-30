@@ -322,15 +322,6 @@ export default function FlightBoardingPass({
             value={`${flight.seatsTicketed} / ${flight.seatCapacity}`}
           />
         </div>
-        {/* Decorative only; faded until there is a PNR. */}
-        <div
-          aria-hidden="true"
-          className={cn(
-            "h-10 w-full text-foreground",
-            !flight.pnr && "opacity-20",
-            styles.barcode,
-          )}
-        />
       </div>
     </article>
   );
