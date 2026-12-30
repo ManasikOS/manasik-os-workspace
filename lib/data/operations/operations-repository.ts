@@ -275,6 +275,8 @@ export async function buildOperationsSnapshot(
       severity: b.severity,
       urgency: urgencyFor(b.severity, daysUntilDeparture),
       message: b.message,
+      title: b.title ?? b.message,
+      domain: b.domain ?? (b.tab === "payments" ? "FINANCE" : b.tab === "documents" ? "VISA" : "OPERATIONS"),
       actionLabel: b.actionLabel,
       tab: b.tab,
       filter: b.filter,

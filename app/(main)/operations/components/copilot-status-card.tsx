@@ -3,9 +3,8 @@
 import Link from "next/link";
 
 import { Card } from "@/components/ui/card";
-import { ToneBadge } from "@/components/ui/tone-badge";
-
 import { useOperations } from "../operations-store";
+import StatusDot from "./status-dot";
 import { formatDateTime } from "../utils";
 
 /** What Manasik Copilot actually did on the active groups: reviews, failures and what awaits a person. */
@@ -23,7 +22,7 @@ export default function CopilotStatusCard() {
     <Card className="gap-2">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-foreground">Manasik Copilot</h3>
-        <ToneBadge tone={copilot.enabled ? "info" : "neutral"} label={copilot.enabled ? "Reviews on" : "Reviews off"} />
+        <StatusDot tone={copilot.enabled ? "info" : "neutral"} label={copilot.enabled ? "Reviews on" : "Reviews off"} />
       </div>
       <p className="text-xs text-muted-foreground">
         {reviewed} of {copilot.groups.length} active group(s) have a recorded run.
@@ -31,7 +30,7 @@ export default function CopilotStatusCard() {
 
       {failed.map((g) => (
         <Link key={g.groupId} href={`/departure-groups/${g.groupId}?tab=agent`} className="flex items-center gap-2 text-xs">
-          <ToneBadge tone="danger" label="Review failed" />
+          <StatusDot tone="danger" label="Review failed" />
           <span className="min-w-0 truncate text-foreground">
             {g.groupName} · {formatDateTime(g.lastRunAt)}
           </span>

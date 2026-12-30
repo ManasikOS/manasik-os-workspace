@@ -167,7 +167,6 @@ const OperationsControlCenter = () => {
             </Button>
             {can.createTask && (
               <Button
-                variant="secondary"
                 onClick={() => setCreateTaskOpen(true)}
               >
                 <Plus /> Create Task
@@ -202,7 +201,7 @@ const OperationsControlCenter = () => {
         }
       />
 
-      <OperationsMetrics kpis={kpis} readOnly={can.readOnly} canOpen={canOpen} onOpen={goToTab} />
+      <OperationsMetrics kpis={kpis} activeGroupCount={snapshot.groups.length} readOnly={can.readOnly} canOpen={canOpen} onOpen={goToTab} />
       {snapshot.loadWarnings.length > 0 && (
         <div role="alert" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-md p-3", TONE_CLASS.warning)}>
           <p className="text-sm text-foreground">

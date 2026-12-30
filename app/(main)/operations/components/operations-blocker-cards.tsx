@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { Card } from "@/components/ui/card";
-import { ToneBadge } from "@/components/ui/tone-badge";
 import SectionHeading from "@/components/shared/section-heading";
+import { UI_TEXT } from "@/design-tokens";
 import { canOpenOperationsTab } from "@/lib/access/operations-access";
 
 import { deriveOperationsBlockerCards } from "../blocker-cards";
@@ -13,8 +13,8 @@ import { useOperations } from "../operations-store";
 import type { OperationsTabId } from "../types";
 
 /**
- * "What needs attention" — one card per blocker type the viewer may act on.
- * Each card only opens the queue that resolves it; it never shows a
+ * "What needs attention": one row per blocker type the viewer may act on.
+ * Each row only opens the queue that resolves it; it never shows a
  * mini-workflow of its own.
  */
 export default function OperationsBlockerCards({
@@ -43,36 +43,44 @@ export default function OperationsBlockerCards({
   return (
     <div className="flex flex-col gap-3">
       <SectionHeading title="What needs attention" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {cards.map((card) => {
-          const body = (
-            <Card className="h-full gap-1 transition-colors hover:bg-muted/40">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-foreground">{card.label}</p>
-                <ToneBadge
-                  tone={card.count > 0 ? "warning" : "success"}
-                  label={card.count > 0 ? String(card.count) : "Clear"}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">{card.hint}</p>
-            </Card>
-          );
-          return "href" in card.destination ? (
-            <Link key={card.id} href={card.destination.href} className="block">
-              {body}
-            </Link>
-          ) : (
-            <button
-              key={card.id}
-              type="button"
-              className="block text-left"
-              onClick={() => onOpenTab((card.destination as { tab: OperationsTabId }).tab)}
-            >
-              {body}
-            </button>
-          );
-        })}
-      </div>
+      <Card className="gap-0">
+        <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+          {cards.map((card) => {
+            const body = (
+              <>
+                <span className={card.count > 0 ? UI_TEXT.body : UI_TEXT.bodyMuted}>{card.label}</span>
+                <span
+                  className={
+                    card.count > 0 ? `${UI_TEXT.figure} font-semibold` : `${UI_TEXT.meta} opacity-60`
+                  }
+                >
+                  {card.count > 0 ? card.count : "Clear"}
+                </span>
+              </>
+            );
+            const rowClass =
+              "flex w-full items-center justify-between gap-3 rounded-sm py-2.5 text-left hover:bg-muted/50";
+            return (
+              <li key={card.id} className="border-b border-border/40">
+                {"href" in card.destination ? (
+                  <Link href={card.destination.href} className={rowClass} title={card.hint}>
+                    {body}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className={rowClass}
+                    title={card.hint}
+                    onClick={() => onOpenTab((card.destination as { tab: OperationsTabId }).tab)}
+                  >
+                    {body}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
     </div>
   );
 }

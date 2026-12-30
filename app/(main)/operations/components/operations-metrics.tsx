@@ -6,7 +6,6 @@ import type { OperationsKpis } from "../types";
 import {
   AlertTriangle,
   ListCheck,
-  ListOrdered,
   PlaneTakeoff,
   Truck,
   User,
@@ -17,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 interface OperationsMetricsProps {
   kpis: OperationsKpis;
+  activeGroupCount: number;
   readOnly: boolean;
   canOpen: (tab: "overview" | "readiness" | "suppliers" | "tasks") => boolean;
   onOpen: (
@@ -28,6 +28,7 @@ interface OperationsMetricsProps {
 /** Six KPI cards, each a quick jump into the tab that owns the number. */
 const OperationsMetrics = ({
   kpis,
+  activeGroupCount,
   readOnly,
   canOpen,
   onOpen,
@@ -80,7 +81,7 @@ const OperationsMetrics = ({
     {
       title: "Group Readiness Average",
       value: `${kpis.readinessAverage}%`,
-      desc: "Across active groups",
+      desc: `Average of ${activeGroupCount} active group${activeGroupCount === 1 ? "" : "s"}`,
       tab: "readiness",
       icon: <Users className="size-4 text-muted-foreground" />,
     },

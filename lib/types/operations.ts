@@ -47,6 +47,10 @@ export interface OperationsBlocker {
   /** Severity re-weighted by proximity to departure — what the alert feed sorts on. */
   urgency: "CRITICAL" | "WARNING";
   message: string;
+  /** Short headline for ledger rows; `message` when the blocker has none. */
+  title: string;
+  /** Team tag, e.g. `OPERATIONS`, `VISA`, `FINANCE`. */
+  domain: string;
   actionLabel: string;
   tab: DepartureGroupTabId;
   filter?: string;

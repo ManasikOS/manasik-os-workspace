@@ -5,7 +5,7 @@ import React, { useMemo } from "react";
 import { colomboDayKey } from "@/lib/date";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PersonChip, ToneBadge } from "@/components/ui/tone-badge";
+import { EmptyState } from "@/components/ui/tone-badge";
 import SectionHeading from "@/components/shared/section-heading";
 
 import {
@@ -32,7 +32,12 @@ import OperationsPriorities from "../operations-priorities";
 import OperationsBlockerCards from "../operations-blocker-cards";
 import UpcomingGroupsBoard from "../upcoming-groups-board";
 
-import { ActorChip } from "@/components/ui/copilot-mark";
+import StatusDot from "../status-dot";
+import { FLIGHT_STATUS_LABELS } from "../../../departure-groups/utils";
+import type { FlightStatus } from "../../../departure-groups/types";
+import { displayActorName } from "@/lib/agent/identity";
+import { UI_TEXT } from "@/design-tokens";
+
 interface OverviewTabProps {
   onNavigate: (tab: OperationsTabId, filter?: string) => void;
 }
@@ -44,10 +49,21 @@ const READINESS_LABELS: Record<string, string> = {
   NOT_STARTED: "Not Started",
 };
 
+/** Rows under one heading per group, so the group is named once rather than on every row. */
+function byGroup<T extends { groupId: string; groupName: string }>(rows: T[]) {
+  const groups = new Map<string, { groupId: string; groupName: string; rows: T[] }>();
+  for (const row of rows) {
+    const group = groups.get(row.groupId) ?? { groupId: row.groupId, groupName: row.groupName, rows: [] };
+    group.rows.push(row);
+    groups.set(row.groupId, group);
+  }
+  return [...groups.values()];
+}
+
 /** The agency's operational mission control — one screen answering "what
  *  can stop a group from departing, and who owns fixing it?" */
 const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
-  const { snapshot, can } = useOperations();
+  const { snapshot, can, currentStaffName } = useOperations();
   const seesLogistics = can.viewSupplierBoard || can.assignedGroupOnly;
 
   const pendingSuppliers = useMemo(
@@ -145,22 +161,22 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
               )
             ) : (
               <div className="flex flex-col gap-4">
-                {pendingSuppliers.map((s) => (
-                  <div
-                    key={s.id}
-                    className="flex items-center justify-between text-sm"
-                  >
-                    <div>
-                      <p className="text-foreground">{s.serviceLabel}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {s.groupName} ·{" "}
-                        {daysRemainingLabel(s.daysUntilDeparture)}
-                      </p>
-                    </div>
-                    <ToneBadge
-                      tone={supplierStatusTone(s.status)}
-                      label={SUPPLIER_STATUS_LABELS[s.status] ?? s.status}
-                    />
+                {byGroup(pendingSuppliers).map((group) => (
+                  <div key={group.groupId}>
+                    <p className={UI_TEXT.labelMuted}>
+                      {group.groupName} · {daysRemainingLabel(group.rows[0].daysUntilDeparture)}
+                    </p>
+                    <ul className="divide-y divide-border/40">
+                      {group.rows.map((s) => (
+                        <li key={s.id} className="flex items-center justify-between gap-2 py-2">
+                          <span className={UI_TEXT.body}>{s.serviceLabel}</span>
+                          <StatusDot
+                            tone={supplierStatusTone(s.status)}
+                            label={SUPPLIER_STATUS_LABELS[s.status] ?? FLIGHT_STATUS_LABELS[s.status as FlightStatus] ?? s.status}
+                          />
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 ))}
               </div>
@@ -190,23 +206,23 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
               />
             ) : (
               <div className="flex flex-col gap-4">
-                {todaysTasks.map((t) => (
-                  <div
-                    key={t.id}
-                    className="flex items-center justify-between text-sm gap-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-foreground truncate">{t.title}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {t.groupName} · {formatDateTime(t.dueAt)}
-                      </p>
-                    </div>
-                    <ToneBadge
-                      tone={taskPriorityTone(
-                        taskPriorityLabel(t, snapshot.nowIso),
-                      )}
-                      label={taskPriorityLabel(t, snapshot.nowIso)}
-                    />
+                {byGroup(todaysTasks).map((group) => (
+                  <div key={group.groupId}>
+                    <p className={UI_TEXT.labelMuted}>{group.groupName}</p>
+                    <ul className="divide-y divide-border/40">
+                      {group.rows.map((t) => {
+                        const priority = taskPriorityLabel(t, snapshot.nowIso);
+                        return (
+                          <li key={t.id} className="flex items-center justify-between gap-2 py-2">
+                            <div className="min-w-0">
+                              <p className={`${UI_TEXT.body} truncate`}>{t.title}</p>
+                              <p className={`${UI_TEXT.caption} tabular-nums`}>{formatDateTime(t.dueAt)}</p>
+                            </div>
+                            <StatusDot tone={taskPriorityTone(priority)} label={priority} />
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 ))}
               </div>
@@ -231,33 +247,23 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
             {riskiestGroups.length === 0 ? (
               <EmptyState title="No active groups" />
             ) : (
-              <div className="flex flex-col gap-4">
+              <ul className="divide-y divide-border/40">
                 {riskiestGroups.map((g) => (
-                  <div
-                    key={g.id}
-                    className="flex items-center justify-between text-sm"
-                  >
-                    <div>
-                      <p className="text-foreground">{g.groupName}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {g.blockers[0]?.message ?? "All clear"}
-                      </p>
+                  <li key={g.id} className="flex items-center justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <p className={UI_TEXT.body}>{g.groupName}</p>
+                      <p className={`${UI_TEXT.caption} truncate`}>{g.blockers[0]?.title ?? "All clear"}</p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs tabular-nums text-foreground">
-                        {g.readinessScore}%
-                      </span>
-                      <ToneBadge
+                    <div className="flex shrink-0 items-center gap-3">
+                      <StatusDot
                         tone={readinessStatusTone(g.readinessStatus)}
-                        label={
-                          READINESS_LABELS[g.readinessStatus] ??
-                          g.readinessStatus
-                        }
+                        label={READINESS_LABELS[g.readinessStatus] ?? g.readinessStatus}
                       />
+                      <span className={`${UI_TEXT.number} w-9 text-right`}>{g.readinessScore}%</span>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </Card>
 
@@ -280,21 +286,17 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
               <EmptyState title="Everything has an owner" />
             ) : (
               <div className="flex flex-col gap-4">
-                {unassigned.map((t) => (
-                  <div
-                    key={t.id}
-                    className="flex items-center justify-between text-sm gap-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-foreground truncate">{t.title}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {t.groupName}
-                      </p>
-                    </div>
-                    <ToneBadge
-                      tone={taskStatusTone(t.status)}
-                      label={TASK_STATUS_LABELS[t.status] ?? t.status}
-                    />
+                {byGroup(unassigned).map((group) => (
+                  <div key={group.groupId}>
+                    <p className={UI_TEXT.labelMuted}>{group.groupName}</p>
+                    <ul className="divide-y divide-border/40">
+                      {group.rows.map((t) => (
+                        <li key={t.id} className="flex items-center justify-between gap-2 py-2">
+                          <span className={`${UI_TEXT.body} min-w-0 truncate`}>{t.title}</span>
+                          <StatusDot tone={taskStatusTone(t.status)} label={TASK_STATUS_LABELS[t.status] ?? t.status} />
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 ))}
               </div>
@@ -321,19 +323,24 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
           {recentActivity.length === 0 ? (
             <EmptyState title="No high-impact activity yet" />
           ) : (
-            <div className="flex flex-col gap-4">
-              {recentActivity.map((a) => (
-                <div key={a.id} className="flex items-start gap-3 text-sm">
-                  <ActorChip name={a.actorName} />
-                  <div className="min-w-0">
-                    <p className="text-foreground">{a.message}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {a.groupName} · {formatDate(a.createdAt)}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ul className="divide-y divide-border/40">
+              {recentActivity.map((a) => {
+                // Accounts with no display name are recorded by email address.
+                const actor = displayActorName(a.actorName);
+                return (
+                  <li key={a.id} className="flex items-start gap-3 py-2">
+                    <span className={`${UI_TEXT.label} w-24 shrink-0 truncate pt-0.5`} title={actor}>
+                      {a.actorName === currentStaffName ? "You" : actor.split("@")[0]}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={UI_TEXT.body}>{a.message}</p>
+                      <p className={UI_TEXT.caption}>{a.groupName}</p>
+                    </div>
+                    <span className={`${UI_TEXT.numberMuted} shrink-0 pt-0.5`}>{formatDate(a.createdAt)}</span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </Card>
         )}
