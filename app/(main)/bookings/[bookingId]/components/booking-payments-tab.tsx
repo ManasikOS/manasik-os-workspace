@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 
-import { Card } from "@/components/ui/card";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
+import { DetailSection } from "@/components/shared/detail-field";
+import { Button } from "@/components/ui/button";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 import { TONE_TEXT } from "@/lib/ui/tone";
-import { cn } from "@/lib/utils";
-import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 import type { DepartureGroupBooking } from "@/app/(main)/departure-groups/types";
 import { formatDate, formatExactCurrency } from "@/app/(main)/departure-groups/utils";
@@ -18,53 +19,42 @@ export default function BookingPaymentsTab({
   currency: string;
 }) {
   return (
-        <div className={UI_STACK.page}>
-          <Card className={`${UI_STACK.sm} p-4`}>
-            <div className={UI_ROW.split}>
-              <span className={UI_TEXT.bodyMuted}>
-                Amount paid
-              </span>
-              <span
-                className={cn("text-sm tabular-nums", TONE_TEXT.success)}
-              >
-                {formatExactCurrency(booking.amountPaid, currency)}
-              </span>
-            </div>
-            <div className={UI_ROW.split}>
-              <span className={UI_TEXT.bodyMuted}>
-                Outstanding balance
-              </span>
-              <span
-                className={cn(
-                  "text-sm tabular-nums",
-                  booking.outstandingBalance > 0 && "text-destructive",
-                )}
-              >
-                {formatExactCurrency(booking.outstandingBalance, currency)}
-              </span>
-            </div>
-            {booking.nextDueAt && (
-              <div className={UI_ROW.split}>
-                <span className={UI_TEXT.bodyMuted}>
-                  Next due
-                </span>
-                <span className={UI_TEXT.figure}>
-                  {formatDate(booking.nextDueAt)}
-                </span>
-              </div>
-            )}
-          </Card>
-          <p className={UI_TEXT.meta}>
-            Full transaction history, invoices and refunds for this booking live
-            in{" "}
-            <Link
-              href="/finance?view=receivables&subview=balances"
-              className="underline"
-            >
-              Finance
-            </Link>
-            .
-          </p>
-        </div>
+    <div className={UI_STACK.page}>
+      <KpiRow columns={3}>
+        <KpiCard title="Paid" value={formatExactCurrency(booking.amountPaid, currency)} />
+        <KpiCard
+          title="Outstanding"
+          value={formatExactCurrency(booking.outstandingBalance, currency)}
+          desc={
+            booking.outstandingBalance > 0 ? (
+              <span className={TONE_TEXT.warning}>Payment due</span>
+            ) : (
+              <span className={TONE_TEXT.success}>Settled in full</span>
+            )
+          }
+        />
+        <KpiCard
+          title="Next due"
+          value={booking.nextDueAt ? formatDate(booking.nextDueAt) : "Not set"}
+        />
+      </KpiRow>
+
+      <DetailSection
+        title="Transaction History"
+        act={
+          <Button
+            size="sm"
+            variant="outline_without_border"
+            render={<Link href="/finance?view=receivables&subview=balances" />}
+          >
+            Open Finance
+          </Button>
+        }
+      >
+        <p className={UI_TEXT.bodyMuted}>
+          Transactions, invoices and refunds for this booking are kept in Finance.
+        </p>
+      </DetailSection>
+    </div>
   );
 }

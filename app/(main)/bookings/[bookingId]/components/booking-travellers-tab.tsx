@@ -1,12 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import { DetailSection, Row, RowList } from "@/components/shared/detail-field";
+import { EmptyState } from "@/components/ui/tone-badge";
 import { useState } from "react";
-import { Plus, UserRound, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -23,16 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
 import type { TravellerRelationshipType } from "@/lib/data/departure-groups/departure-groups-bookings";
 
@@ -42,7 +34,6 @@ import {
 } from "@/app/(main)/departure-groups/actions";
 import {
   PaymentStatusBadge,
-  ProgressBar,
   SeatStatusBadge,
   VisaStatusBadge,
 } from "@/app/(main)/departure-groups/components/status-badges";
@@ -78,7 +69,6 @@ export default function BookingTravellersTab({
   can: DepartureGroupCapabilities;
   onChanged: () => void;
 }) {
-  const router = useRouter();
   const [relationshipOpen, setRelationshipOpen] = useState(false);
   const [relFrom, setRelFrom] = useState("");
   const [relTo, setRelTo] = useState("");
@@ -137,129 +127,92 @@ export default function BookingTravellersTab({
 
   return (
     <div className={UI_STACK.page}>
-          <Card className="p-0 overflow-x-auto no-scrollbar">
-            <Table>
-              <TableHeader>
-                <TableRow className={UI_TABLE.headerRow}>
-                  {[
-                    "Pilgrim",
-                    "Passport",
-                    "Seat",
-                    "Visa",
-                    "Payment",
-                    "Docs",
-                  ].map((label) => (
-                    <TableHead
-                      key={label}
-                      className={UI_TABLE.headCompact}
-                    >
-                      {label}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody className={UI_TABLE.body}>
-                {travellers.map((traveller) => (
-                  <TableRow
-                    key={traveller.id}
-                    className="hover:bg-muted/40 cursor-pointer"
-                    onClick={() =>
-                      router.push(
-                        `/departure-groups/${group.id}/pilgrim/${traveller.pilgrimId}`,
-                      )
-                    }
-                  >
-                    <TableCell className={`${UI_TEXT.body} ${UI_TABLE.cellCompact}`}>
-                      {traveller.fullName}
-                    </TableCell>
-                    <TableCell className={`${UI_TEXT.numberMuted} ${UI_TABLE.cellCompact}`}>
-                      {traveller.passportNumber ?? "—"}
-                    </TableCell>
-                    <TableCell className={UI_TABLE.cellCompact}>
-                      <SeatStatusBadge value={traveller.seatStatus} />
-                    </TableCell>
-                    <TableCell className={UI_TABLE.cellCompact}>
-                      <VisaStatusBadge value={traveller.visaStatus} />
-                    </TableCell>
-                    <TableCell className={UI_TABLE.cellCompact}>
-                      <PaymentStatusBadge value={traveller.paymentStatus} />
-                    </TableCell>
-                    <TableCell className={UI_TABLE.cellCompact}>
-                      <div className={`${UI_STACK.xs} min-w-20`}>
-                        <span className={`${UI_TEXT.caption} tabular-nums text-foreground`}>
-                          {traveller.documentsCompleted} /{" "}
-                          {traveller.documentsRequired}
-                        </span>
-                        <ProgressBar
-                          percent={traveller.documentCompletionPercent}
-                        />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-
-          <Card className={`${UI_STACK.md} p-4`}>
-            <div className={UI_ROW.between}>
-              <div>
-                <p className={UI_TEXT.bodyStrong}>
-                  Traveller relationships
-                </p>
-                <p className={UI_TEXT.meta}>
-                  Mahram, spouse and family links between travellers on this
-                  booking.
-                </p>
-              </div>
-              {can.addBookings && travellers.length >= 2 && (
+      <DetailSection title="Travellers">
+        <RowList>
+          {travellers.map((traveller) => (
+            <Row
+              key={traveller.id}
+              title={
+                <Link
+                  href={`/departure-groups/${group.id}/pilgrim/${traveller.pilgrimId}`}
+                  className="hover:text-primary"
+                >
+                  {traveller.fullName}
+                </Link>
+              }
+              meta={`Passport ${traveller.passportNumber ?? "not recorded"}`}
+              aside={
                 <Button
                   size="sm"
                   variant="outline_without_border"
-                  onClick={openRelationshipDialog}
+                  aria-label={`Open ${traveller.fullName}`}
+                  render={
+                    <Link href={`/departure-groups/${group.id}/pilgrim/${traveller.pilgrimId}`} />
+                  }
                 >
-                  <Plus /> Add
+                  Open
                 </Button>
-              )}
-            </div>
-            {travellerRelationships.length === 0 ? (
-              <p className={UI_TEXT.meta}>
-                No relationships recorded yet.
-              </p>
-            ) : (
-              <div className="flex flex-col divide-y divide-border/20">
-                {travellerRelationships.map((r) => (
-                  <div
-                    key={r.id}
-                    className="flex items-center justify-between gap-3 py-2"
-                  >
-                    <div className={`${UI_ROW.default} ${UI_TEXT.body} min-w-0`}>
-                      <UserRound className={`${UI_ICON.smMuted} shrink-0`} />
-                      <span className="truncate">
-                        {r.fromName} is {RELATIONSHIP_LABELS[r.relationship]} of{" "}
-                        {r.toName}
-                      </span>
-                      {r.isMahram && (
-                        <Badge variant="secondary" className="shrink-0">
-                          Mahram
-                        </Badge>
-                      )}
-                    </div>
-                    {can.addBookings && (
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label="Remove relationship"
-                        onClick={() => removeRelationship(r.id)}
-                      >
-                        <X className={UI_ICON.sm} />
-                      </Button>
-                    )}
-                  </div>
-                ))}
+              }
+            >
+              <div className={`${UI_ROW.actions} mt-1`}>
+                <span className={UI_ROW.icon}>
+                  <span className={UI_TEXT.meta}>Seat</span>
+                  <span><SeatStatusBadge value={traveller.seatStatus} /></span>
+                </span>
+                <span className={UI_ROW.icon}>
+                  <span className={UI_TEXT.meta}>Visa</span>
+                  <span><VisaStatusBadge value={traveller.visaStatus} /></span>
+                </span>
+                <span className={UI_ROW.icon}>
+                  <span className={UI_TEXT.meta}>Payment</span>
+                  <span><PaymentStatusBadge value={traveller.paymentStatus} /></span>
+                </span>
               </div>
-            )}
-          </Card>
+            </Row>
+          ))}
+        </RowList>
+      </DetailSection>
+
+      <DetailSection
+        title="Relationships"
+        act={
+          can.addBookings &&
+          travellers.length >= 2 && (
+            <Button size="sm" variant="outline_without_border" onClick={openRelationshipDialog}>
+              <Plus /> Add
+            </Button>
+          )
+        }
+      >
+        {travellerRelationships.length === 0 ? (
+          <EmptyState
+            title="No relationships recorded"
+            description="Mahram, spouse and family links between travellers on this booking."
+          />
+        ) : (
+          <RowList>
+            {travellerRelationships.map((r) => (
+              <Row
+                key={r.id}
+                title={`${r.fromName} is ${RELATIONSHIP_LABELS[r.relationship]} of ${r.toName}`}
+                meta={r.isMahram ? "Satisfies a mahram requirement" : undefined}
+                aside={
+                  can.addBookings && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label="Remove relationship"
+                      onClick={() => removeRelationship(r.id)}
+                    >
+                      <X className={UI_ICON.sm} />
+                    </Button>
+                  )
+                }
+              />
+            ))}
+          </RowList>
+        )}
+      </DetailSection>
 
       {can.addBookings && (
         <Dialog open={relationshipOpen} onOpenChange={setRelationshipOpen}>
@@ -280,7 +233,9 @@ export default function BookingTravellersTab({
                   onValueChange={(v) => setRelFrom(v ?? "")}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Choose a traveller" />
+                    <SelectValue placeholder="Choose a traveller">
+                      {travellers.find((t) => t.id === relFrom)?.fullName}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {travellers.map((t) => (
@@ -302,7 +257,7 @@ export default function BookingTravellersTab({
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue>{RELATIONSHIP_LABELS[relType]}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {(
@@ -323,7 +278,9 @@ export default function BookingTravellersTab({
                 </label>
                 <Select value={relTo} onValueChange={(v) => setRelTo(v ?? "")}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Choose a traveller" />
+                    <SelectValue placeholder="Choose a traveller">
+                      {travellers.find((t) => t.id === relTo)?.fullName}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {travellers

@@ -1,10 +1,10 @@
 "use client";
 
+import { DetailSection, Field, FieldGrid } from "@/components/shared/detail-field";
 import { useState } from "react";
 
-import { KpiCard } from "@/components/data-table/kpi-card";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupAddon,
@@ -26,7 +26,6 @@ import type {
 } from "@/lib/data/marketing/campaigns-repository";
 import type { AttributionType } from "@/lib/types/campaigns";
 import { TONE_TEXT } from "@/lib/ui/tone";
-import { cn } from "@/lib/utils";
 
 import { setBookingCampaignAction } from "@/app/(main)/campaigns/actions";
 import { setBookingPayerAction } from "@/app/(main)/departure-groups/actions";
@@ -38,24 +37,11 @@ import {
   formatExactCurrency,
 } from "@/app/(main)/departure-groups/utils";
 
-function Fact({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: React.ReactNode;
-  mono?: boolean;
-}) {
-  return (
-    <div className={UI_STACK.xxs}>
-      <span className={UI_TEXT.caption}>{label}</span>
-      <span className={cn(UI_TEXT.body, mono && "tabular-nums")}>
-        {value}
-      </span>
-    </div>
-  );
-}
+const ATTRIBUTION_LABELS: Record<AttributionType, string> = {
+  DIRECT: "Direct",
+  ASSISTED: "Assisted",
+  UNKNOWN: "Unknown",
+};
 
 export default function BookingOverviewTab({
   booking,
@@ -124,177 +110,161 @@ export default function BookingOverviewTab({
   };
 
   return (
-        <div className={UI_STACK.page}>
-          <Card className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
-            <Fact label="Travellers" value={booking.travellerCount} mono />
-            <Fact
-              label="Room occupancy"
-              value={ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}
-            />
-            <Fact label="Booked" value={formatDate(booking.bookedAt)} />
-            <Fact label="Created" value={formatDate(booking.createdAt)} />
-            {isHold && (
-              <Fact
-                label="Seat hold expires"
-                value={formatDateTime(booking.seatHoldExpiresAt)}
-              />
-            )}
-            {can.viewFinance && booking.nextDueAt && (
-              <Fact
-                label="Next payment due"
-                value={formatDate(booking.nextDueAt)}
-              />
-            )}
-          </Card>
+    <div className={UI_STACK.page}>
+      {can.viewFinance && (
+        <KpiRow columns={3}>
+          <KpiCard
+            title="Total booking value"
+            value={formatExactCurrency(booking.totalBookingValue, currency)}
+            desc={`${formatExactCurrency(booking.packagePricePerPerson, currency)} per traveller`}
+          />
+          <KpiCard title="Paid" value={formatExactCurrency(booking.amountPaid, currency)} />
+          <KpiCard
+            title="Outstanding"
+            value={formatExactCurrency(booking.outstandingBalance, currency)}
+            desc={
+              booking.outstandingBalance <= 0 ? (
+                <span className={TONE_TEXT.success}>Settled in full</span>
+              ) : booking.nextDueAt ? (
+                <span className={TONE_TEXT.warning}>Next due {formatDate(booking.nextDueAt)}</span>
+              ) : (
+                "No due date set"
+              )
+            }
+          />
+        </KpiRow>
+      )}
 
-          {can.viewFinance && (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <KpiCard
-                title="Total booking value"
-                value={formatExactCurrency(booking.totalBookingValue, currency)}
-              />
-              <KpiCard
-                title="Amount paid"
-                value={formatExactCurrency(booking.amountPaid, currency)}
-              />
-              <KpiCard
-                title="Outstanding balance"
-                value={formatExactCurrency(
-                  booking.outstandingBalance,
-                  currency,
-                )}
-                desc={
-                  booking.outstandingBalance > 0 ? (
-                    <span className={TONE_TEXT.warning}>Payment due</span>
-                  ) : (
-                    <span className={TONE_TEXT.success}>Settled in full</span>
-                  )
-                }
-              />
-              <KpiCard
-                title="Average per traveller"
-                value={formatExactCurrency(
-                  booking.packagePricePerPerson,
-                  currency,
-                )}
-              />
-            </div>
+      <DetailSection title="Booking Information">
+        <FieldGrid>
+          <Field label="Departure Group" value={group.groupName} />
+          <Field label="Travellers" value={booking.travellerCount} />
+          <Field label="Room Occupancy" value={ROOM_TYPE_LABELS[booking.roomOccupancyPreference]} />
+          <Field label="Booked" value={formatDate(booking.bookedAt)} />
+          <Field label="Created" value={formatDate(booking.createdAt)} />
+          {isHold && (
+            <Field label="Seat Hold Expires" value={formatDateTime(booking.seatHoldExpiresAt)} />
           )}
+        </FieldGrid>
+      </DetailSection>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card className={`${UI_STACK.md} p-4`}>
-            <p className={UI_TEXT.bodyStrong}>
-              Campaign attribution
-            </p>
-            {can.editGroupDetails ? (
-              <>
-                <div className={UI_STACK.field}>
-                  <label className={UI_TEXT.labelMuted}>
-                    Campaign
-                  </label>
-                  <Select
-                    value={campaignId}
-                    onValueChange={(v) => {
-                      const next = v ?? "NONE";
-                      setCampaignId(next);
-                      saveAttribution(next, attributionType);
-                    }}
-                    disabled={savingAttribution}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="NONE">No campaign</SelectItem>
-                      {campaignOptions.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {campaignId !== "NONE" && (
-                  <div className={UI_STACK.field}>
-                    <label className={UI_TEXT.labelMuted}>
-                      Attribution
-                    </label>
-                    <Select
-                      value={attributionType}
-                      onValueChange={(v) => {
-                        const next = (v ?? "UNKNOWN") as AttributionType;
-                        setAttributionType(next);
-                        saveAttribution(campaignId, next);
-                      }}
-                      disabled={savingAttribution}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="DIRECT">Direct</SelectItem>
-                        <SelectItem value="ASSISTED">Assisted</SelectItem>
-                        <SelectItem value="UNKNOWN">Unknown</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </>
-            ) : (
-              <p className={UI_TEXT.meta}>
-                {campaignOptions.find(
-                  (c) => c.id === campaignAttribution.campaignId,
-                )?.name ?? "No campaign attributed"}
-              </p>
-            )}
-            </Card>
-
-            <Card className={`${UI_STACK.md} p-4`}>
-            <p className={UI_TEXT.bodyStrong}>Payer</p>
-            <p className={UI_TEXT.meta}>
-              Who is actually settling this booking, if different from the
-              on-the-ground contact above.
-            </p>
-            {can.addBookings ? (
-              <>
-                <InputGroup>
-                  <InputGroupAddon align="block-start">Name</InputGroupAddon>
-                  <InputGroupInput
-                    value={payerName}
-                    onChange={(e) => setPayerName(e.target.value)}
-                    placeholder={booking.primaryContactName}
-                  />
-                </InputGroup>
-                <InputGroup>
-                  <InputGroupAddon align="block-start">Email</InputGroupAddon>
-                  <InputGroupInput
-                    type="email"
-                    value={payerEmail}
-                    onChange={(e) => setPayerEmail(e.target.value)}
-                    placeholder="payer@example.com"
-                  />
-                </InputGroup>
-                <Button
-                  size="sm"
-                  variant="outline_without_border"
-                  className="self-start"
-                  disabled={
-                    savingPayer ||
-                    (payerName.trim() === (booking.payerName ?? "") &&
-                      payerEmail.trim() === (booking.payerEmail ?? ""))
-                  }
-                  onClick={savePayer}
-                >
-                  {savingPayer ? "Saving…" : "Save payer"}
-                </Button>
-              </>
-            ) : (
-              <p className={UI_TEXT.number}>
-                {booking.payerName ?? "Same as primary contact"}
-              </p>
-            )}
-            </Card>
+      <DetailSection
+        title="Payer"
+        act={
+          can.addBookings && (
+            <Button
+              size="sm"
+              variant="outline_without_border"
+              disabled={
+                savingPayer ||
+                (payerName.trim() === (booking.payerName ?? "") &&
+                  payerEmail.trim() === (booking.payerEmail ?? ""))
+              }
+              onClick={savePayer}
+            >
+              {savingPayer ? "Saving…" : "Save payer"}
+            </Button>
+          )
+        }
+      >
+        <p className={UI_TEXT.bodyMuted}>
+          Who is settling this booking, if different from the primary contact.
+        </p>
+        {can.addBookings ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <InputGroup>
+              <InputGroupAddon align="block-start">Name</InputGroupAddon>
+              <InputGroupInput
+                value={payerName}
+                onChange={(e) => setPayerName(e.target.value)}
+                placeholder={booking.primaryContactName}
+              />
+            </InputGroup>
+            <InputGroup>
+              <InputGroupAddon align="block-start">Email</InputGroupAddon>
+              <InputGroupInput
+                type="email"
+                value={payerEmail}
+                onChange={(e) => setPayerEmail(e.target.value)}
+                placeholder="payer@example.com"
+              />
+            </InputGroup>
           </div>
-        </div>
+        ) : (
+          <FieldGrid>
+            <Field label="Name" value={booking.payerName ?? "Same as primary contact"} />
+            <Field label="Email" value={booking.payerEmail} />
+          </FieldGrid>
+        )}
+      </DetailSection>
+
+      <DetailSection title="Campaign Attribution">
+        {can.editGroupDetails ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.caption}>Campaign</span>
+              <Select
+                value={campaignId}
+                onValueChange={(v) => {
+                  const next = v ?? "NONE";
+                  setCampaignId(next);
+                  saveAttribution(next, attributionType);
+                }}
+                disabled={savingAttribution}
+              >
+                <SelectTrigger className="w-full" aria-label="Campaign">
+                  <SelectValue>
+                    {campaignOptions.find((c) => c.id === campaignId)?.name ?? "No campaign"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">No campaign</SelectItem>
+                  {campaignOptions.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {campaignId !== "NONE" && (
+              <div className={UI_STACK.field}>
+                <span className={UI_TEXT.caption}>Attribution</span>
+                <Select
+                  value={attributionType}
+                  onValueChange={(v) => {
+                    const next = (v ?? "UNKNOWN") as AttributionType;
+                    setAttributionType(next);
+                    saveAttribution(campaignId, next);
+                  }}
+                  disabled={savingAttribution}
+                >
+                  <SelectTrigger className="w-full" aria-label="Attribution">
+                    <SelectValue>{ATTRIBUTION_LABELS[attributionType]}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(ATTRIBUTION_LABELS).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+        ) : (
+          <FieldGrid>
+            <Field
+              label="Campaign"
+              value={
+                campaignOptions.find((c) => c.id === campaignAttribution.campaignId)?.name ??
+                "No campaign attributed"
+              }
+            />
+          </FieldGrid>
+        )}
+      </DetailSection>
+    </div>
   );
 }

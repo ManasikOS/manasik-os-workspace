@@ -1,19 +1,18 @@
 "use client";
 
+import { DetailSection, Row, RowList } from "@/components/shared/detail-field";
 import { useMemo, useState, useTransition } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
-import SectionHeading from "@/components/shared/section-heading";
 
 import { identifyBookingBlockers, type BookingBlockerTravellerInput } from "@/lib/bookings/blockers";
 import type { BookingInconsistency } from "@/lib/bookings/inconsistencies";
 import type { Tone } from "@/lib/ui/tone";
 
 import { analyzeBookingAction } from "../analysis-actions";
-import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const SEVERITY_TONE: Record<"CRITICAL" | "WARNING", Tone> = { CRITICAL: "danger", WARNING: "warning" };
 
@@ -74,54 +73,45 @@ export default function BookingAiAnalysisTab({
 
   return (
     <div className={UI_STACK.page}>
-      <div>
-        <SectionHeading title="Blockers" description="Computed deterministically from this booking's own data — never from a model guess." />
+      <DetailSection
+        title="Blockers"
+        act={
+          <Button size="sm" variant="outline_without_border" onClick={analyze} disabled={pending}>
+            {pending ? <Loader2 className="animate-spin" /> : <Sparkles />}
+            Ask Manasik Copilot
+          </Button>
+        }
+      >
         {blockers.length === 0 ? (
           <EmptyState title="No blockers found" description="Nothing here needs attention right now." />
         ) : (
-          <Card className="p-0 divide-y divide-border/20 mt-3">
+          <RowList>
             {blockers.map((b) => (
-              <div key={b.id} className="flex items-center gap-3 px-4 py-3">
-                <ToneBadge tone={SEVERITY_TONE[b.severity]} label={b.severity} />
-                <p className={UI_TEXT.body}>{b.message}</p>
-              </div>
+              <Row
+                key={b.id}
+                title={b.message}
+                aside={<ToneBadge tone={SEVERITY_TONE[b.severity]} label={b.severity} />}
+              />
             ))}
-          </Card>
+          </RowList>
         )}
-      </div>
-
-      <div className={UI_ROW.default}>
-        <Sparkles className={`${UI_ICON.md} text-primary`} />
-        <Button size="sm" variant="outline_without_border" onClick={analyze} disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : null}
-          Ask Manasik Copilot to sequence &amp; check for inconsistencies
-        </Button>
-      </div>
-
-      {error && <p className={UI_TEXT.error}>{error}</p>}
-
-      {narration && (
-        <Card className={`${UI_STACK.sm} p-4`}>
-          <p className={UI_TEXT.body}>{narration.resolutionSequence}</p>
-        </Card>
-      )}
+        {error && <p className={UI_TEXT.error}>{error}</p>}
+        {narration && <p className={UI_TEXT.body}>{narration.resolutionSequence}</p>}
+      </DetailSection>
 
       {inconsistencies !== null && (
-        <div>
-          <SectionHeading title="Inconsistencies" description="Quote, booking and invoice figures cross-checked against each other." />
+        <DetailSection title="Inconsistencies">
           {inconsistencies.length === 0 ? (
             <EmptyState title="Nothing inconsistent" description="Quote, booking and invoice totals all agree." />
           ) : (
-            <Card className="p-0 divide-y divide-border/20 mt-3">
+            <RowList>
               {inconsistencies.map((i) => (
-                <div key={i.id} className="px-4 py-3">
-                  <p className={UI_TEXT.body}>{i.message}</p>
-                </div>
+                <Row key={i.id} title={i.message} />
               ))}
-            </Card>
+            </RowList>
           )}
           {narration && <p className={UI_TEXT.meta}>{narration.inconsistencyNotes}</p>}
-        </div>
+        </DetailSection>
       )}
     </div>
   );
