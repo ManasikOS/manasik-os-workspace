@@ -71,6 +71,7 @@ import { cn } from "@/lib/utils";
 import { markAccommodationConfirmedAction } from "../../../actions";
 import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
+import { toggleRowDetails } from "../../../components/toggle-row-details";
 
 const AccommodationReferenceDialog = dynamic(
   () => import("../accommodation-reference-dialog"),
@@ -137,6 +138,16 @@ function stayLabel(accommodation: DepartureGroupAccommodation): string {
   return `${range} · ${accommodation.nights}N`;
 }
 
+/**
+ * The package's hotel wording often quotes its own "(within 200m)", which can
+ * disagree with the distance field. The field is the one source of distance.
+ */
+function hotelNotes(accommodation: DepartureGroupAccommodation): string | null {
+  const { notes, distanceDescription } = accommodation;
+  if (!notes || !distanceDescription) return notes;
+  return notes.replace(/\s*\(within [^)]*\)/gi, "").trim() || null;
+}
+
 /** One property: name and actions, then its stay. The rest sits in a drawer. */
 function HotelRow({
   accommodation,
@@ -163,15 +174,20 @@ function HotelRow({
     accommodation.status !== "CANCELLED";
   // Without a hotel there is nothing to confirm yet, so set it up first.
   const needsHotel = !accommodation.hotelName;
+  const notes = hotelNotes(accommodation);
   const caption = [
-    accommodation.notes ?? accommodation.distanceDescription,
+    notes,
+    accommodation.distanceDescription,
     accommodation.mealPlan,
   ]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <li className="py-3 last:pb-0">
+    <li
+      className="-mx-2 cursor-pointer rounded-sm px-2 py-3 transition-colors hover:bg-muted/30"
+      onClick={toggleRowDetails}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className="text-sm font-medium text-foreground">
@@ -252,7 +268,10 @@ function HotelRow({
           </span>
           {caption && <span className="block truncate">{caption}</span>}
         </summary>
-        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div
+          data-drawer
+          className="mt-3 grid cursor-auto grid-cols-2 gap-3 md:grid-cols-4"
+        >
           <Detail
             label="Supplier / broker"
             value={accommodation.supplierName ?? "Not assigned"}
@@ -299,9 +318,9 @@ function HotelRow({
             }
           />
           {/* The collapsed line cuts long notes off. */}
-          {accommodation.notes && (
+          {notes && (
             <div className="col-span-full">
-              <Detail label="Notes" value={accommodation.notes} />
+              <Detail label="Notes" value={notes} />
             </div>
           )}
         </div>
