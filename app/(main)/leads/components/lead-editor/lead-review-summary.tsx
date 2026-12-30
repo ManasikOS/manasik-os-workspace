@@ -18,7 +18,6 @@ import {
 import type { StaffRow } from "@/lib/types/leads";
 import OpportunityPreviewCard from "./opportunity-preview-card";
 import { cn } from "@/lib/utils";
-import { Card } from "@/components/ui/card";
 import SectionHeading from "@/components/shared/section-heading";
 import FormDataLabel from "@/components/ui/form-data-label";
 import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
@@ -42,7 +41,7 @@ function Field({
 }) {
   if (!value && value !== 0) return null;
   return (
-    <div className={cn("flex flex-col gap-0.5 min-w-0", full && "col-span-2")}>
+    <div className={cn("flex flex-col gap-0.5 min-w-0", full && "@lg:col-span-2")}>
       <span className={`${UI_TEXT.caption} font-medium`}>
         {label}
       </span>
@@ -104,9 +103,9 @@ export default function LeadReviewSummary({
       />
 
       {/* ── Contact Details ──────────────────────────────────────────────── */}
-      <Card className={`${UI_STACK.md} p-5 pt-3`}>
+      <section className={`${UI_STACK.md} border-b border-border/50 pb-5 last:border-b-0 last:pb-0`}>
         <SectionHeading title="Contact Details" />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
           <FormDataLabel label="Full Name" value={formData.fullName || "-"} />
           <FormDataLabel label="Mobile" value={formData.mobile || "-"} />
           <FormDataLabel label="Email" value={formData.email || "-"} />
@@ -122,11 +121,11 @@ export default function LeadReviewSummary({
             value={CONTACT_CHANNEL_LABELS[formData.preferredChannel] || "-"}
           />
         </div>
-      </Card>
+      </section>
 
-      <Card className={`${UI_STACK.md} p-5 pt-3`}>
+      <section className={`${UI_STACK.md} border-b border-border/50 pb-5 last:border-b-0 last:pb-0`}>
         <SectionHeading title="Sales Setup" />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
           <FormDataLabel
             label="Lead Source"
             value={SOURCE_LABELS[formData.source]}
@@ -150,12 +149,12 @@ export default function LeadReviewSummary({
             value={TEMPERATURE_LABELS[formData.temperature]}
           />
         </div>
-      </Card>
+      </section>
 
       {/* ── Travel Interest ──────────────────────────────────────────────── */}
-      <Card className={`${UI_STACK.md} p-5 pt-3`}>
+      <section className={`${UI_STACK.md} border-b border-border/50 pb-5 last:border-b-0 last:pb-0`}>
         <SectionHeading title="Travel Interest" />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
           <FormDataLabel
             label="Journey Type"
             value={JOURNEY_TYPE_LABELS[formData.journeyType]}
@@ -191,12 +190,12 @@ export default function LeadReviewSummary({
             />
           )}
         </div>
-      </Card>
+      </section>
 
       {/* ── Next Action ──────────────────────────────────────────────────── */}
-      <Card className={`${UI_STACK.md} p-5 pt-3`}>
+      <section className={`${UI_STACK.md} border-b border-border/50 pb-5 last:border-b-0 last:pb-0`}>
         <SectionHeading title="Next Action" />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
           <FormDataLabel
             label="Follow-Up Date"
             value={followUpDate?.toString() || "-"}
@@ -222,7 +221,7 @@ export default function LeadReviewSummary({
             </div>
           </>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

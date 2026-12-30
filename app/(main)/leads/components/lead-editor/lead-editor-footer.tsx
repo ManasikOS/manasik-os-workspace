@@ -22,7 +22,7 @@ interface LeadEditorFooterProps {
 const HINT_ID = "lead-editor-hint";
 
 /**
- * The editor's actions, kept in view at the bottom of the screen.
+ * The editor's actions, at the foot of the stepper card and kept in view.
  *
  * One row on wide screens: Cancel, the hint, then Back and the main action.
  * On a phone: the hint, then the main action (full width), then Cancel. The
@@ -42,9 +42,9 @@ export function LeadEditorFooter({
   return (
     <div
       className={cn(
-        "sticky bottom-2 z-20 flex flex-col gap-2 rounded-md px-3 py-3 sm:bottom-4",
-        "border border-border/50 bg-card/90 shadow-sm backdrop-blur-md",
-        "sm:flex-row sm:items-center sm:gap-3 sm:px-4",
+        "sticky bottom-0 z-20 flex flex-col gap-2 rounded-br-md px-3 py-3 @max-3xl:rounded-bl-md",
+        "border-t border-border/50 bg-card/90 backdrop-blur-md",
+        "sm:flex-row sm:items-center sm:gap-3 sm:px-5",
       )}
     >
       {hint ? (

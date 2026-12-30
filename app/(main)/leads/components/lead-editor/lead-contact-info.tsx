@@ -81,7 +81,7 @@ export default function LeadContactInfo({
 }: LeadContactInfoProps) {
   return (
     <div className="">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-1">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3.5 mt-1">
         <div className={UI_STACK.xs}>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>

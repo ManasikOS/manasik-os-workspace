@@ -88,7 +88,7 @@ export default function LeadSalesSetup({
 }: LeadSalesSetupProps) {
   return (
     <div className="">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-1">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3.5 mt-1">
         <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
@@ -223,7 +223,7 @@ export default function LeadSalesSetup({
           </DropdownMenu>
         </div>
 
-        <fieldset className={`${UI_STACK.xs} md:col-span-2`}>
+        <fieldset className={`${UI_STACK.xs} @lg:col-span-2`}>
           <InputGroupText>Lead Temperature</InputGroupText>{" "}
           <div className="grid grid-cols-3 gap-1.5 p-1 rounded-sm bg-card dark:bg-input/20 shadow-sm ">
             {(["HOT", "WARM", "COLD"] as LeadTemperature[]).map((value) => {

@@ -58,7 +58,7 @@ export default function LeadNextAction({
   return (
     <div className="">
       {/* Every new lead needs a next follow-up: the server rejects a lead without one. */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3.5">
         {/* Follow-up date/time */}
         <div className={UI_STACK.xs}>
           <DateTimePicker
@@ -112,7 +112,7 @@ export default function LeadNextAction({
         </div>
 
         {/* Task Owner */}
-        <div className={`${UI_STACK.xs} md:col-span-2`}>
+        <div className={`${UI_STACK.xs} @lg:col-span-2`}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">

@@ -198,7 +198,7 @@ export default function LeadTravelInterest({
         </div>
       </fieldset>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-4">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3.5 mt-4">
         {/* Interested In */}
         <div className={UI_STACK.xs}>
           <DropdownMenu>
@@ -260,7 +260,7 @@ export default function LeadTravelInterest({
         </div>
 
         {/* Desired Package — full width */}
-        <div className={`${UI_STACK.xs} md:col-span-2`}>
+        <div className={`${UI_STACK.xs} @lg:col-span-2`}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -418,7 +418,7 @@ export default function LeadTravelInterest({
         </div>
 
         {/* Budget Range */}
-        <div className={`${UI_STACK.xs} md:col-span-2`}>
+        <div className={`${UI_STACK.xs} @lg:col-span-2`}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -448,7 +448,7 @@ export default function LeadTravelInterest({
 
         {/* Hajj quota waitlist */}
         {journeyType === "HAJJ" && (
-          <div className="md:col-span-2 pt-1">
+          <div className="@lg:col-span-2 pt-1">
             <label
               className={cn(
                 "flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-sm cursor-pointer select-none border",
