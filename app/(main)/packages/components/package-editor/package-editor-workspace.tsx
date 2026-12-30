@@ -16,6 +16,7 @@ import { usePackageEditorSave } from "./use-package-editor-save";
 import { usePackageEditorStepper } from "./use-package-editor-stepper";
 import { useUnsavedChangesGuard, type BlockedNavigation } from "@/hooks/use-unsaved-changes-guard";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_STACK } from "@/design-tokens";
 
 const loadPackageChangeReviewSheet = () =>
   import("../package-change-review-sheet");
@@ -161,7 +162,7 @@ export function PackageEditorWorkspace({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-4">
+      <div className={UI_STACK.card}>
         <div className="flex flex-col overflow-hidden rounded-md empty:hidden">
           <PackageEditorNotices
             mode={mode}
@@ -210,7 +211,7 @@ export function PackageEditorWorkspace({
             initial={{ opacity: 0, x: steps.direction >= 0 ? 16 : -16 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="flex flex-col gap-4"
+            className={UI_STACK.card}
           >
             <PackageEditorStepContent
               stepIndex={steps.activeStep}

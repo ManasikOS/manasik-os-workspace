@@ -16,6 +16,7 @@ import { PACKAGE_LIMITS } from "@/lib/validations/packages";
 import { PackageFormData, GroupReadinessRequirement } from "../types";
 import type { PackageFieldErrors } from "../schemas";
 import { Field, parseCount, RowActions, SelectField, TextField, useListEditor } from "./shared";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepGroupDefaultsProps {
   formData: PackageFormData;
@@ -64,9 +65,9 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
   const checklistError = fieldErrors?.groupReadinessChecklist?.[0];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       {/* GROUP 1: default group settings */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Default group settings</CardTitle>
           <CardDescription>
@@ -132,7 +133,7 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
       </section>
 
       {/* GROUP 2: departure group readiness checklist template */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Departure group readiness checklist</CardTitle>
           <CardDescription>
@@ -152,7 +153,7 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
           </CardAction>
         </CardHeader>
 
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className={UI_STACK.md}>
           {formData.groupReadinessChecklist.map((gr, idx) => (
             <Card variant="md-shadow" key={gr.id} className="gap-4 p-4">
               <CardHeader>
@@ -175,7 +176,7 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
                 </CardAction>
               </CardHeader>
 
-              <CardContent className="flex flex-col gap-4">
+              <CardContent className={UI_STACK.card}>
                 <div className="grid grid-cols-1 gap-3 @xl:grid-cols-4">
                   <div className="@xl:col-span-2">
                     <TextField
@@ -206,7 +207,7 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <label className={`${UI_ROW.default} text-xs text-muted-foreground`}>
                   <Switch
                     checked={gr.required}
                     onCheckedChange={(chk) =>
@@ -220,7 +221,7 @@ export const StepGroupDefaults: React.FC<StepGroupDefaultsProps> = ({
           ))}
 
           {checklistError ? (
-            <p className="text-xs text-destructive">{checklistError}</p>
+            <p className={UI_TEXT.error}>{checklistError}</p>
           ) : null}
         </CardContent>
       </section>

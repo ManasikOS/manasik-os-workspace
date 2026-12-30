@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { TONE_CLASS } from "@/lib/ui/tone";
 import { diffRowsById, diffStringLists, diffWords, type ListRowDiff } from "@/lib/packages/change-diff";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * Shows what one package field was and what it would become, the way a code review shows a changed file: removed text in red, added text in green,
@@ -85,8 +86,8 @@ function ObjectListDiff({ before, after }: { before: { id?: string }[]; after: {
   const unchanged = rows.length - visible.length;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      {visible.length === 0 ? <p className="text-sm text-muted-foreground">Same rows, in a different order.</p> : null}
+    <div className={UI_STACK.field}>
+      {visible.length === 0 ? <p className={UI_TEXT.bodyMuted}>Same rows, in a different order.</p> : null}
       {visible.map((row, index) => {
         const subject = (row.after ?? row.before) as Record<string, unknown>;
         return (
@@ -97,7 +98,7 @@ function ObjectListDiff({ before, after }: { before: { id?: string }[]; after: {
                 <>
                   <p className={cn("rounded-xs px-1", REMOVED_CLASS)}>{describeRow(row.before as Record<string, unknown>)}</p>
                   <p className={cn("mt-1 rounded-xs px-1", ADDED_CLASS)}>{describeRow(row.after as Record<string, unknown>)}</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className={`${UI_TEXT.caption} mt-1`}>
                     Changed: {changedKeys(row.before as Record<string, unknown>, row.after as Record<string, unknown>).join(", ")}
                   </p>
                 </>
@@ -108,7 +109,7 @@ function ObjectListDiff({ before, after }: { before: { id?: string }[]; after: {
           </div>
         );
       })}
-      {unchanged > 0 ? <p className="text-[11px] text-muted-foreground">{unchanged} unchanged row{unchanged === 1 ? "" : "s"} not shown.</p> : null}
+      {unchanged > 0 ? <p className={UI_TEXT.caption}>{unchanged} unchanged row{unchanged === 1 ? "" : "s"} not shown.</p> : null}
     </div>
   );
 }
@@ -131,7 +132,7 @@ function StringListDiff({ before, after }: { before: string[]; after: string[] }
           {row.after ?? row.before}
         </span>
       ))}
-      {rows.length === 0 ? <span className="text-sm text-muted-foreground">empty</span> : null}
+      {rows.length === 0 ? <span className={UI_TEXT.bodyMuted}>empty</span> : null}
     </div>
   );
 }
@@ -154,17 +155,17 @@ export default function PackageChangeDiffView({ label, before, after, className 
     body = <ObjectListDiff before={(before ?? []) as { id?: string }[]} after={(after ?? []) as { id?: string }[]} />;
   } else {
     body = (
-      <p className="flex flex-wrap items-center gap-2 text-sm">
+      <p className={`${UI_ROW.actions} text-sm`}>
         <span className={cn("rounded-xs px-1.5 py-0.5", REMOVED_CLASS)}>{scalarText(before)}</span>
-        <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden />
+        <ArrowRight className={UI_ICON.smMuted} aria-hidden />
         <span className={cn("rounded-xs px-1.5 py-0.5", ADDED_CLASS)}>{scalarText(after)}</span>
       </p>
     );
   }
 
   return (
-    <section className={cn("flex flex-col gap-1.5", className)} aria-label={`${label}: before and after`}>
-      <h4 className="text-xs font-medium text-muted-foreground">{label}</h4>
+    <section className={cn(UI_STACK.field, className)} aria-label={`${label}: before and after`}>
+      <h4 className={UI_TEXT.labelMuted}>{label}</h4>
       {body}
     </section>
   );

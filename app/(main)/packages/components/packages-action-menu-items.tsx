@@ -8,6 +8,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdow
 import type { PackageCapabilities } from "@/lib/access/packages-access";
 
 import type { PackageLifecycleTarget } from "../use-package-lifecycle";
+import { UI_TEXT } from "@/design-tokens";
 
 /**
  * Slot components that let the same menu body render inside either a
@@ -70,7 +71,7 @@ export function PackagesActionMenuItems<T extends PackageLifecycleTarget>({
       {!detail && (
         <>
           {/* Plain div — ContextMenuLabel requires a Group parent we can't provide. */}
-          <div className="px-1.5 py-1 text-xs font-medium text-muted-foreground">{pkg.code}</div>
+          <div className={`${UI_TEXT.labelMuted} px-1.5 py-1`}>{pkg.code}</div>
           <MenuItem onClick={() => actions.onOpen?.(pkg)}>
             <Eye /> Open Package
           </MenuItem>

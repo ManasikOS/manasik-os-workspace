@@ -61,7 +61,9 @@ import {
   PackagesActionMenuItems,
 } from "./packages-action-menu-items";
 import SectionHeading from "@/components/shared/section-heading";
+import { UI_TEXT } from "@/design-tokens";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ROW } from "@/design-tokens";
 
 const loadArchivedPackagesSheet = () =>
   import("./archived-packages-sheet");
@@ -287,7 +289,7 @@ const PackagesList = ({
         />
       </MountWhenOpened>
 
-      <div className="flex flex-col gap-6 w-full mx-auto pb-10">
+      <div className="mx-auto flex w-full flex-col gap-8 pb-10">
         <PageHeader
           subTitle="The commercial catalogue behind every departure group."
           title="Packages"
@@ -306,7 +308,7 @@ const PackagesList = ({
                   <ToneBadge
                     tone="warning"
                     label={String(pendingChanges.length)}
-                    className="ml-1 px-1.5 py-0.5 text-[10px] tabular-nums"
+                    className="ml-1 tabular-nums"
                   />
                 </Button>
               )}
@@ -348,7 +350,7 @@ const PackagesList = ({
                   <DropdownMenuItem onClick={() => setArchivedOpen(true)}>
                     <Archive /> View Archived Packages
                     {archivedPackages.length > 0 && (
-                      <span className="ml-auto text-[10px] tabular-nums px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+                      <span className={`${UI_TEXT.micro} ml-auto tabular-nums px-1.5 py-0.5 rounded-sm bg-muted`}>
                         {archivedPackages.length}
                       </span>
                     )}
@@ -361,7 +363,7 @@ const PackagesList = ({
 
         <PackagesKpi kpis={kpis} packageCount={filtered.length} />
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className={`${UI_ROW.split} flex-wrap`}>
           <SavedViewBar<PackageSavedView>
             views={PACKAGE_SAVED_VIEWS}
             active={savedView}
@@ -377,7 +379,7 @@ const PackagesList = ({
             <>
               <div className="flex justify-between items-end">
                 <SectionHeading title={savedView} />
-                <span className="text-xs text-muted-foreground min-w-fit">
+                <span className={`${UI_TEXT.meta} hidden min-w-fit sm:inline`}>
                   Sorted by {sortLabel(sort).toLowerCase()}
                 </span>
               </div>

@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PackageDetailLoading() {
   return (
-    <div className="flex flex-col gap-6 w-full mx-auto pb-10">
+    <div className="mx-auto flex w-full flex-col gap-8 pb-10">
       <div className="flex items-end justify-between gap-5">
         <div className="flex flex-col gap-2">
           <Skeleton className="h-4 w-40" />

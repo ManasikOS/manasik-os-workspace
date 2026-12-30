@@ -34,6 +34,7 @@ import {
   TextField,
   useListEditor,
 } from "./shared";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepJourneyTemplateProps {
   formData: PackageFormData;
@@ -291,9 +292,9 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
     fieldErrors?.itinerary?.[0] ?? fieldErrors?.duration?.[0];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       {/* GROUP: day-by-day itinerary */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Day-by-day itinerary</CardTitle>
           <CardDescription>
@@ -302,8 +303,8 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
+        <CardContent className={UI_STACK.card}>
+          <div className={UI_ROW.actions}>
             {formData.journeyType === "Hajj" ? (
               <Button
                 type="button"
@@ -354,21 +355,21 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
           </div>
 
           {itineraryListError ? (
-            <p className="text-xs text-destructive">{itineraryListError}</p>
+            <p className={UI_TEXT.error}>{itineraryListError}</p>
           ) : null}
 
           {formData.itinerary.length === 0 ? (
             <div
               role="status"
-              className="flex flex-col items-center gap-2 rounded-md border border-dashed py-8 text-center"
+              className={`${UI_STACK.sm} items-center rounded-md border border-dashed py-8 text-center`}
             >
               <Calendar className="size-8 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">
+              <p className={UI_TEXT.bodyMuted}>
                 No itinerary days yet. Choose a generator above or add a day.
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className={UI_STACK.md}>
               {formData.itinerary.map((item, idx) => {
                 const isExpanded = expandedDayId === item.id;
                 const colorClass =
@@ -394,10 +395,10 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
                       }
                     >
                       <CardTitle className="text-sm">{item.title}</CardTitle>
-                      <CardDescription className="flex flex-wrap items-center gap-2 text-xs">
+                      <CardDescription className={`${UI_ROW.actions} text-xs`}>
                         <span>Day {item.dayNumber}</span>
                         {item.location && (
-                          <span className="flex items-center gap-1">
+                          <span className={UI_ROW.tight}>
                             <MapPin className="size-3" /> {item.location}
                           </span>
                         )}
@@ -446,7 +447,7 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
                     </CardHeader>
 
                     {isExpanded && (
-                      <CardContent className="flex flex-col gap-4">
+                      <CardContent className={UI_STACK.card}>
                         <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3">
                           <div className="@xl:col-span-2">
                             <TextField
@@ -481,9 +482,9 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
                         <div
                           role="group"
                           aria-label={`Category for day ${item.dayNumber}`}
-                          className="flex flex-col mt-2 gap-2"
+                          className={`${UI_STACK.sm} mt-2`}
                         >
-                          <span className="text-xs font-medium text-muted-foreground">
+                          <span className={UI_TEXT.labelMuted}>
                             Category Tag{" "}
                             <span className="text-destructive">*</span>
                           </span>

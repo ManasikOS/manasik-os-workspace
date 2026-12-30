@@ -18,6 +18,7 @@ import type { PackageListItem } from "@/lib/types/packages";
 import { restorePackageAction } from "../actions";
 import { JourneyTypeBadge, PackageStatusBadge } from "./package-status-badges";
 import { Card } from "@/components/ui/card";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ArchivedPackagesSheetProps {
   open: boolean;
@@ -89,17 +90,17 @@ const ArchivedPackagesSheet = ({
 
         <div className="flex-1 overflow-y-auto custom-scroll px-4 py-4">
           {packages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+            <div className={`${UI_STACK.sm} items-center justify-center py-16 text-center`}>
               <PackageOpen className="size-6 text-muted-foreground/60" />
-              <p className="text-sm font-medium text-foreground">
+              <p className={UI_TEXT.bodyStrong}>
                 No archived packages
               </p>
-              <p className="text-xs text-muted-foreground max-w-xs">
+              <p className={`${UI_TEXT.meta} max-w-xs`}>
                 Archiving a package from the list moves it here.
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {packages.map((pkg) => (
                 <Card
                   key={pkg.id}
@@ -107,13 +108,13 @@ const ArchivedPackagesSheet = ({
                   className="gap-0 px-3 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
+                    <p className={`${UI_TEXT.bodyStrong} truncate`}>
                       {pkg.title}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                    <div className={`${UI_ROW.actions} mt-1.5`}>
                       <Badge
                         variant="outline"
-                        className="text-[10px] tabular-nums text-muted-foreground"
+                        className={`${UI_TEXT.micro} tabular-nums`}
                       >
                         {pkg.code}
                       </Badge>
@@ -122,7 +123,7 @@ const ArchivedPackagesSheet = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 mt-3">
+                  <div className={`${UI_ROW.default} justify-end mt-3`}>
                     <Button
                       variant="ghost"
                       onClick={() => router.push(`/packages/${pkg.id}`)}

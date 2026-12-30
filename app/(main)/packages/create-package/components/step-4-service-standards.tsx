@@ -35,6 +35,7 @@ import {
   TextField,
   useListEditor,
 } from "./shared";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepServiceStandardsProps {
   formData: PackageFormData;
@@ -130,12 +131,12 @@ function StringListSection({
   textClassName?: string;
 }) {
   return (
-    <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+    <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className={UI_STACK.md}>
         <InputGroup>
           <FieldLabel label={`Add custom ${noun}`} />
           <ButtonGroup className="w-full items-center">
@@ -164,7 +165,7 @@ function StringListSection({
           </ButtonGroup>
         </InputGroup>
 
-        {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        {error ? <p className={UI_TEXT.error}>{error}</p> : null}
 
         {items.map((item, i) => (
           <Card
@@ -173,7 +174,7 @@ function StringListSection({
             variant="md-shadow"
             className="flex-row items-center justify-between gap-3 px-3 py-2"
           >
-            <span className={cn("flex items-center gap-2", textClassName)}>
+            <span className={cn(UI_ROW.default, textClassName)}>
               <Icon className={cn("size-3.5", iconClassName)} />
               {item}
             </span>
@@ -261,9 +262,9 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
   const exclusionsError = fieldErrors?.exclusions?.[0];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       {/* GROUP 1: service inclusion checklist */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Included services</CardTitle>
           <CardDescription>
@@ -271,7 +272,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             {formData.includedServices.length} selected.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className={UI_STACK.md}>
           <div
             role="group"
             aria-label="Included services"
@@ -296,13 +297,13 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             })}
           </div>
           {servicesError ? (
-            <p className="text-xs text-destructive">{servicesError}</p>
+            <p className={UI_TEXT.error}>{servicesError}</p>
           ) : null}
         </CardContent>
       </section>
 
       {/* GROUP 2: accommodation standards, one collapsible section per city */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Accommodation standards</CardTitle>
           <CardDescription>
@@ -318,15 +319,15 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
               return (
                 <AccordionItem key={city.id} value={city.id}>
                   <AccordionTrigger>
-                    <span className="flex flex-col gap-0.5">
+                    <span className={UI_STACK.xxs}>
                       <span>{city.title}</span>
-                      <span className="text-xs font-normal text-muted-foreground">
+                      <span className={`${UI_TEXT.meta} font-normal`}>
                         {standard || "Rating not set"} · {nights} night
                         {nights === 1 ? "" : "s"}
                       </span>
                     </span>
                   </AccordionTrigger>
-                  <AccordionContent className="flex flex-col gap-4 px-1 pt-2 pb-4">
+                  <AccordionContent className={`${UI_STACK.card} px-1 pt-2 pb-4`}>
                     <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
                       <Field error={cityError}>
                         <SelectField
@@ -384,12 +385,12 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
 
                     {/* Exact hotel guarantee toggle */}
                     <Card variant="md-shadow" className="gap-0! px-4 py-4">
-                      <div className="flex items-center gap-0 justify-between">
+                      <div className={`${UI_ROW.between} gap-0`}>
                         <div>
-                          <p className="text-sm font-medium text-foreground">
+                          <p className={UI_TEXT.bodyStrong}>
                             Exact Hotel Guarantee
                           </p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className={UI_TEXT.meta}>
                             Promise a named hotel instead of &ldquo;or
                             similar&rdquo;.
                           </p>
@@ -404,7 +405,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
                       </div>
 
                       {formData[city.guaranteeKey] && (
-                        <div className="flex flex-col gap-3">
+                        <div className={UI_STACK.md}>
                           <TextField
                             label="Hotel Name"
                             maxLength={PACKAGE_LIMITS.shortText}
@@ -435,7 +436,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
       </section>
 
       {/* GROUP 3: transport requirements */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Default transport requirements</CardTitle>
           <CardDescription>
@@ -453,12 +454,12 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             </Button>
           </CardAction>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className={UI_STACK.md}>
           {formData.transportRequirements.map((tr, idx) => (
             <Card variant="md-shadow" key={tr.id} className="gap-4 p-4">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-sm">
-                  <Bus className="size-3.5 text-muted-foreground" />
+                <CardTitle className={`${UI_ROW.default} text-sm`}>
+                  <Bus className={UI_ICON.smMuted} />
                   {tr.routeLabel || `Route ${idx + 1}`}
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -523,7 +524,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             </Card>
           ))}
           {transportError ? (
-            <p className="text-xs text-destructive">{transportError}</p>
+            <p className={UI_TEXT.error}>{transportError}</p>
           ) : null}
         </CardContent>
       </section>

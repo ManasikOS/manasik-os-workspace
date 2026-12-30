@@ -16,6 +16,7 @@ import { TONE_CLASS } from "@/lib/ui/tone";
 import { TriangleAlert } from "lucide-react";
 
 import type { PackageLifecycleTarget } from "../use-package-lifecycle";
+import { UI_DIALOG, UI_ICON } from "@/design-tokens";
 
 /**
  * Follow-up dialog shown when `archivePackageAction` refuses a normal
@@ -49,7 +50,7 @@ const ForceArchivePackageDialog = ({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Archive despite live departure groups?</DialogTitle>
           <DialogDescription>
@@ -63,7 +64,7 @@ const ForceArchivePackageDialog = ({
         <div
           className={`flex items-start gap-2 rounded-sm px-3 py-2 text-xs ${TONE_CLASS.warning}`}
         >
-          <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+          <TriangleAlert className={UI_ICON.lead} />
           <span>
             {canForce
               ? "This is an administrator-only override. A reason is required and is kept on the package's activity log."

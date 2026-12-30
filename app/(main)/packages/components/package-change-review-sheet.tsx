@@ -19,6 +19,7 @@ import { TONE_CLASS } from "@/lib/ui/tone";
 import { groupChangesByTier, type PackageColumnChange } from "@/lib/packages/change-diff";
 
 import PackageChangeDiffView from "./package-change-diff-view";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * The before / after comparison, in a side sheet, shown before a change to a package that is already on sale is saved (TASK-043).
@@ -93,10 +94,10 @@ export default function PackageChangeReviewSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 custom-scroll">
+        <div className={`${UI_STACK.page} min-h-0 flex-1 overflow-y-auto px-5 py-4 custom-scroll`}>
           {sensitiveCount > 0 ? (
             <div className={cn("flex items-start gap-2 rounded-sm px-3 py-2 text-xs", needsApproval ? TONE_CLASS.warning : TONE_CLASS.info)}>
-              {needsApproval ? <ShieldAlert className="mt-0.5 size-3.5 shrink-0" /> : <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />}
+              {needsApproval ? <ShieldAlert className={UI_ICON.lead} /> : <TriangleAlert className={UI_ICON.lead} />}
               <span>
                 {needsApproval
                   ? "An administrator must approve the payment and booking changes below before they take effect. The package stays as it is until then."
@@ -129,13 +130,13 @@ export default function PackageChangeReviewSheet({
 
           {groups.basic.length > 0 ? (
             <div className="rounded-sm border border-border/50 px-3 py-2.5">
-              <p className="text-xs font-medium text-muted-foreground">Saved straight away (display text only)</p>
+              <p className={UI_TEXT.labelMuted}>Saved straight away (display text only)</p>
               <p className="mt-1 text-sm">{groups.basic.map((change) => change.label).join(", ")}</p>
             </div>
           ) : null}
 
           {sensitiveCount > 0 ? (
-            <div className="space-y-3">
+            <div className={UI_STACK.md}>
               <InputGroup>
                 <InputGroupAddon align="block-start">
                   <InputGroupText>Reason for this change</InputGroupText>
@@ -149,7 +150,7 @@ export default function PackageChangeReviewSheet({
                   aria-invalid={reason.length > 0 && !!reasonProblem}
                 />
               </InputGroup>
-              {reason.length > 0 && reasonProblem ? <p className="text-xs text-destructive">{reasonProblem}</p> : null}
+              {reason.length > 0 && reasonProblem ? <p className={UI_TEXT.error}>{reasonProblem}</p> : null}
 
               {needsApproval && pendingChangeExists ? (
                 <label className="flex items-start gap-2 text-xs">
@@ -182,10 +183,10 @@ export default function PackageChangeReviewSheet({
 
 function ChangeGroup({ title, hint, changes }: { title: string; hint: string; changes: PackageColumnChange[] }) {
   return (
-    <div className="space-y-3">
+    <div className={UI_STACK.md}>
       <div className="flex items-baseline justify-between gap-2 border-b border-border/40 pb-1.5">
         <h3 className="text-sm font-semibold">{title}</h3>
-        <span className="text-[11px] text-muted-foreground">{hint}</span>
+        <span className={UI_TEXT.caption}>{hint}</span>
       </div>
       {changes.map((change) => (
         <div key={change.column} className="rounded-sm border border-border/50 p-3">
