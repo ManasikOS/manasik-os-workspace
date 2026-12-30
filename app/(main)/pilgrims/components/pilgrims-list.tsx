@@ -59,6 +59,7 @@ import { buildPilgrimColumns } from "../pilgrims-table/pilgrims-columns";
 import { downloadTextFile, pilgrimsToCsv, timestampedFilename } from "../csv";
 import AddPilgrimDialog from "./add-pilgrim-dialog";
 import { sendPaymentReminderAction } from "../actions";
+import SectionHeading from "@/components/shared/section-heading";
 
 const PilgrimsList = () => {
   const { pilgrims, currentStaffName, can } = usePilgrims();
@@ -286,6 +287,7 @@ const PilgrimsList = () => {
         <DataTable<PilgrimListItem>
           columns={columns}
           data={sorted}
+          heading={<SectionHeading title={savedView} />}
           search={list.search}
           onSearchChange={list.setSearch}
           searchPlaceholder="Search by name, passport number, WhatsApp, email, pilgrim ID…"

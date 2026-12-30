@@ -287,7 +287,10 @@ const DepartureGroupDetailView = ({
         return (
           <OverviewTab
             overview={detail.overview}
-            queueProposals={proposalsByBlocker(detail, agentPanel.openProposals)}
+            queueProposals={proposalsByBlocker(
+              detail,
+              agentPanel.openProposals,
+            )}
             hasAgentProposals={agentPanel.openProposals.length > 0}
             snapshot={detail.snapshot}
             pricing={detail.pricing}
@@ -296,7 +299,9 @@ const DepartureGroupDetailView = ({
             manifest={detail.manifest}
             role={role}
             onNavigate={goToTab}
-            onEditDecision={can.editGroupDetails ? () => setEditOpen(true) : undefined}
+            onEditDecision={
+              can.editGroupDetails ? () => setEditOpen(true) : undefined
+            }
             agentState={
               agentPanel.state
                 ? {
@@ -693,7 +698,10 @@ const DepartureGroupDetailView = ({
             value={tab}
             onValueChange={(next) => goToTab(next as DepartureGroupTabId)}
           >
-            <TabsList className="w-full">
+            <TabsList
+              mdShadow
+              className="w-full"
+            >
               {tabs.map((entry) => (
                 <TabsTrigger key={entry.id} value={entry.id}>
                   {entry.label}

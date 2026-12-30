@@ -183,14 +183,24 @@ const PilgrimsBookingsTab = ({
   const travellersOf = (id: string | null) =>
     id ? (travellersByBooking.get(id) ?? []) : [];
 
-  const affectedDeviations = useMemo(() => deviationIds ? new Set(deviationIds) : null, [deviationIds]);
+  const affectedDeviations = useMemo(
+    () => (deviationIds ? new Set(deviationIds) : null),
+    [deviationIds],
+  );
   const visibleTravellers = useMemo(
-    () => affectedDeviations
-      ? manifest.filter((pilgrim) => pilgrim.deviations.some((deviation) => affectedDeviations.has(deviation.id)))
-      : manifest,
+    () =>
+      affectedDeviations
+        ? manifest.filter((pilgrim) =>
+            pilgrim.deviations.some((deviation) =>
+              affectedDeviations.has(deviation.id),
+            ),
+          )
+        : manifest,
     [affectedDeviations, manifest],
   );
-  const selectedTraveller = manifest.find((pilgrim) => pilgrim.id === reviewCustomisationsId);
+  const selectedTraveller = manifest.find(
+    (pilgrim) => pilgrim.id === reviewCustomisationsId,
+  );
 
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -210,8 +220,12 @@ const PilgrimsBookingsTab = ({
   }, [visibleTravellers, search]);
   const bookingRows = useMemo(() => {
     const needle = bookingSearch.trim().toLowerCase();
-    const bookingIds = affectedDeviations && new Set(visibleTravellers.map((pilgrim) => pilgrim.bookingId));
-    const visible = bookingIds ? bookings.filter((booking) => bookingIds.has(booking.id)) : bookings;
+    const bookingIds =
+      affectedDeviations &&
+      new Set(visibleTravellers.map((pilgrim) => pilgrim.bookingId));
+    const visible = bookingIds
+      ? bookings.filter((booking) => bookingIds.has(booking.id))
+      : bookings;
     return needle
       ? visible.filter((booking) =>
           [
@@ -462,11 +476,15 @@ const PilgrimsBookingsTab = ({
     renderActions: pilgrimActions,
     renderCustomisations: (pilgrim) => {
       const affected = affectedDeviations
-        ? pilgrim.deviations.filter((deviation) => affectedDeviations.has(deviation.id))
+        ? pilgrim.deviations.filter((deviation) =>
+            affectedDeviations.has(deviation.id),
+          )
         : null;
-      const label = affected
-        ? affected.map((deviation) => deviation.summary).join(" · ")
-        : <DepartureCustomisationCountBadge pilgrim={pilgrim} />;
+      const label = affected ? (
+        affected.map((deviation) => deviation.summary).join(" · ")
+      ) : (
+        <DepartureCustomisationCountBadge pilgrim={pilgrim} />
+      );
       return can.manageTravellerCustomisations || can.approveDiscounts ? (
         <button
           type="button"
@@ -479,7 +497,9 @@ const PilgrimsBookingsTab = ({
         >
           {label}
         </button>
-      ) : label;
+      ) : (
+        label
+      );
     },
   });
   const bookingColumns = buildDepartureBookingColumns({
@@ -492,7 +512,7 @@ const PilgrimsBookingsTab = ({
       <DataTable
         heading={
           <SectionHeading
-            title="Pilgrims & Bookings"
+            title="Pilgrims"
             act={
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 {can.exportReports && (
@@ -537,8 +557,7 @@ const PilgrimsBookingsTab = ({
               <strong className="text-foreground">
                 {
                   manifest.filter(
-                    (pilgrim) =>
-                      pilgrim.roomAssignmentStatus !== "UNASSIGNED",
+                    (pilgrim) => pilgrim.roomAssignmentStatus !== "UNASSIGNED",
                   ).length
                 }
               </strong>{" "}
@@ -642,12 +661,18 @@ const PilgrimsBookingsTab = ({
       {(can.manageTravellerCustomisations || can.approveDiscounts) && (
         <MountWhenOpened open={reviewCustomisationsId !== null}>
           <PilgrimCustomisationDrawer
-            row={selectedTraveller ? {
-              ...selectedTraveller,
-              deviations: affectedDeviations
-                ? selectedTraveller.deviations.filter((deviation) => affectedDeviations.has(deviation.id))
-                : selectedTraveller.deviations,
-            } : null}
+            row={
+              selectedTraveller
+                ? {
+                    ...selectedTraveller,
+                    deviations: affectedDeviations
+                      ? selectedTraveller.deviations.filter((deviation) =>
+                          affectedDeviations.has(deviation.id),
+                        )
+                      : selectedTraveller.deviations,
+                  }
+                : null
+            }
             departureGroupId={group.id}
             open={reviewCustomisationsId !== null}
             onClose={() => setReviewCustomisationsId(null)}

@@ -175,7 +175,8 @@ export function DataTable<TData>({
       const widths = cells.map((cell) => cell.getBoundingClientRect().width);
       if (!widths.some(Boolean)) return;
       setColumnWidths((previous) =>
-        widths.length === previous.length && widths.every((width, index) => width === previous[index])
+        widths.length === previous.length &&
+        widths.every((width, index) => width === previous[index])
           ? previous
           : widths,
       );
@@ -194,8 +195,14 @@ export function DataTable<TData>({
     if (!scrollArea || !controls || !inlineHeader) return;
 
     const measure = () => {
-      scrollArea.style.setProperty("--table-controls-height", `${controls.offsetHeight}px`);
-      scrollArea.style.setProperty("--table-columns-height", `${inlineHeader.offsetHeight}px`);
+      scrollArea.style.setProperty(
+        "--table-controls-height",
+        `${controls.offsetHeight}px`,
+      );
+      scrollArea.style.setProperty(
+        "--table-columns-height",
+        `${inlineHeader.offsetHeight}px`,
+      );
     };
 
     const observer = new ResizeObserver(measure);
@@ -208,9 +215,10 @@ export function DataTable<TData>({
   function revealColumnControl(event: React.FocusEvent<HTMLDivElement>) {
     const viewport = event.currentTarget.getBoundingClientRect();
     const target = event.target.getBoundingClientRect();
-    const offset = target.left < viewport.left
-      ? target.left - viewport.left
-      : Math.max(0, target.right - viewport.right);
+    const offset =
+      target.left < viewport.left
+        ? target.left - viewport.left
+        : Math.max(0, target.right - viewport.right);
 
     if (offset !== 0) bodyViewportRef.current?.scrollBy({ left: offset });
   }
@@ -220,18 +228,26 @@ export function DataTable<TData>({
       <TableRow key={group.id} className="hover:bg-transparent border-none!">
         {group.headers.map((header) => {
           const sortField = sortFieldByColumnId?.[header.column.id];
-          const direction = sort?.field === sortField ? sort?.direction : undefined;
+          const direction =
+            sort?.field === sortField ? sort?.direction : undefined;
 
           return (
             <TableHead
               key={header.id}
               colSpan={header.colSpan}
-              aria-sort={semantic && sortField
-                ? direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"
-                : undefined}
+              aria-sort={
+                semantic && sortField
+                  ? direction === "asc"
+                    ? "ascending"
+                    : direction === "desc"
+                      ? "descending"
+                      : "none"
+                  : undefined
+              }
               className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap"
             >
-              {!header.isPlaceholder && flexRender(header.column.columnDef.header, header.getContext())}
+              {!header.isPlaceholder &&
+                flexRender(header.column.columnDef.header, header.getContext())}
             </TableHead>
           );
         })}
@@ -261,10 +277,19 @@ export function DataTable<TData>({
   const clearSelection = () => setRowSelection({});
 
   return (
-    <Card ref={scrollAreaRef} className={cn("p-0 bg-card gap-0", styles.card, styles.scrollArea)}>
-      <div ref={controlsRef} className={cn("sticky top-0 z-20 rounded-t-md bg-card", styles.controls)}>
-        {heading && <div className="border-b border-border/40 px-6 py-5">{heading}</div>}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 py-3 border-b border-border/40">
+    <Card
+      ref={scrollAreaRef}
+      className={cn("p-0 bg-card gap-0", styles.card, styles.scrollArea)}
+    >
+      <div
+        ref={controlsRef}
+        className={cn(
+          "sticky top-0 z-20 rounded-t-md bg-card",
+          styles.controls,
+        )}
+      >
+        {heading && <div className=" px-6 py-5">{heading}</div>}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 pb-3 border-b border-border/40">
           <div className="relative flex-1 max-w-lg">
             <SearchInput
               onChange={(e) => {
@@ -295,10 +320,20 @@ export function DataTable<TData>({
         )}
         <Table
           role="presentation"
-          className={cn("table-fixed border-collapse text-left", styles.headerTrack)}
-          style={columnWidths.length === leafColumns.length
-            ? { width: columnWidths.reduce((total, width) => total + width, 0) }
-            : undefined}
+          className={cn(
+            "table-fixed border-collapse text-left",
+            styles.headerTrack,
+          )}
+          style={
+            columnWidths.length === leafColumns.length
+              ? {
+                  width: columnWidths.reduce(
+                    (total, width) => total + width,
+                    0,
+                  ),
+                }
+              : undefined
+          }
           containerProps={{
             className: cn("border-b border-border/40", styles.stickyColumns),
             onFocus: revealColumnControl,
@@ -419,15 +454,22 @@ export function DataTable<TData>({
                     scope="col"
                     className="h-0 px-4 py-0"
                     aria-sort={
-                      !sortField ? undefined : sort?.field === sortField
-                        ? sort.direction === "asc" ? "ascending" : "descending"
-                        : "none"
+                      !sortField
+                        ? undefined
+                        : sort?.field === sortField
+                          ? sort.direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none"
                     }
                   >
                     <span className="sr-only">{label ?? column.id}</span>
                     <span
                       aria-hidden="true"
-                      className={cn("block h-0 overflow-hidden whitespace-nowrap text-sm font-medium tracking-tight", sortField && "pr-5")}
+                      className={cn(
+                        "block h-0 overflow-hidden whitespace-nowrap text-sm font-medium tracking-tight",
+                        sortField && "pr-5",
+                      )}
                     >
                       {label}
                     </span>
@@ -521,7 +563,12 @@ export function DataTable<TData>({
           </TableBody>
         </Table>
       </div>
-      <div className={cn("flex items-center justify-end px-4 py-2.5 bg-muted/20 border-t border-border/40 text-xs text-muted-foreground", styles.pagination)}>
+      <div
+        className={cn(
+          "flex items-center justify-end px-4 py-2.5 bg-muted/20 border-t border-border/40 text-xs text-muted-foreground",
+          styles.pagination,
+        )}
+      >
         <div className="flex items-center gap-2">
           {search && (
             <span className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded font-medium">
