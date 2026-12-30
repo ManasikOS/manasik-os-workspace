@@ -40,19 +40,19 @@ import type {
 import { formatDateTime, formatExactCurrency } from "../../../utils";
 import { markTransportConfirmedAction } from "../../../actions";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { toggleRowDetails } from "../../../components/toggle-row-details";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const AddEditTransportDialog = dynamic(
-  () => import("../add-edit-transport-dialog"),
-);
-const TransportConfirmationDialog = dynamic(
-  () => import("../transport-confirmation-dialog"),
-);
-const TransportReferenceDialog = dynamic(
-  () => import("../transport-reference-dialog"),
-);
+const loadAddEditTransportDialog = () =>
+  import("../add-edit-transport-dialog");
+const AddEditTransportDialog = lazyDialog(loadAddEditTransportDialog);
+const loadTransportConfirmationDialog = () =>
+  import("../transport-confirmation-dialog");
+const TransportConfirmationDialog = lazyDialog(loadTransportConfirmationDialog);
+const loadTransportReferenceDialog = () =>
+  import("../transport-reference-dialog");
+const TransportReferenceDialog = lazyDialog(loadTransportReferenceDialog);
 
 interface TransportTabProps {
   recordIds?: string[];

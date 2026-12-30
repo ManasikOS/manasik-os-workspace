@@ -17,7 +17,6 @@ import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import { Archive, Download, Import, MoreVertical, Plus } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import React, { useMemo, useState } from "react";
 
@@ -77,8 +76,12 @@ import DepartureGroupsKPI from "./departure-groups-kpi-cards/departure-groups-kp
  * actually opened them at least once — otherwise every visitor pays for their
  * JS on first paint whether or not they have permission to open them.
  */
-const ArchivedGroupsSheet = dynamic(() => import("./archived-groups-sheet"));
-const ImportGroupsDialog = dynamic(() => import("./import-groups-dialog"));
+const loadArchivedGroupsSheet = () =>
+  import("./archived-groups-sheet");
+const ArchivedGroupsSheet = lazyDialog(loadArchivedGroupsSheet);
+const loadImportGroupsDialog = () =>
+  import("./import-groups-dialog");
+const ImportGroupsDialog = lazyDialog(loadImportGroupsDialog);
 import {
   buildGroupColumns,
   GROUP_COLUMN_SORT_FIELDS,
@@ -89,6 +92,7 @@ import {
   CONTEXT_MENU_SLOTS,
 } from "./groups-table/group-action-menu-items";
 import SectionHeading from "@/components/shared/section-heading";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
 const ALL = ALL_FILTER;
 

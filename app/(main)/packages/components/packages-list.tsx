@@ -35,7 +35,6 @@ import {
 } from "lucide-react";
 import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import dynamic from "next/dynamic";
 import React, { useMemo, useState } from "react";
 
 import MountWhenOpened from "../../departure-groups/components/mount-when-opened";
@@ -62,9 +61,14 @@ import {
   PackagesActionMenuItems,
 } from "./packages-action-menu-items";
 import SectionHeading from "@/components/shared/section-heading";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const ArchivedPackagesSheet = dynamic(() => import("./archived-packages-sheet"));
-const PackageChangeQueueSheet = dynamic(() => import("./package-change-queue-sheet"));
+const loadArchivedPackagesSheet = () =>
+  import("./archived-packages-sheet");
+const ArchivedPackagesSheet = lazyDialog(loadArchivedPackagesSheet);
+const loadPackageChangeQueueSheet = () =>
+  import("./package-change-queue-sheet");
+const PackageChangeQueueSheet = lazyDialog(loadPackageChangeQueueSheet);
 
 const ALL = "ALL";
 

@@ -62,18 +62,24 @@ import type {
 } from "../../../types";
 import { formatDate } from "../../../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const MarkApplicationsSubmittedDialog = dynamic(
-  () => import("../mark-applications-submitted-dialog"),
-);
-const PilgrimDocumentsDrawer = dynamic(
-  () => import("../pilgrim-documents-drawer"),
-);
-const RejectVisaDialog = dynamic(() => import("../reject-visa-dialog"));
-const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
-const UploadVisaDialog = dynamic(() => import("../upload-visa-dialog"));
+const loadMarkApplicationsSubmittedDialog = () =>
+  import("../mark-applications-submitted-dialog");
+const MarkApplicationsSubmittedDialog = lazyDialog(loadMarkApplicationsSubmittedDialog);
+const loadPilgrimDocumentsDrawer = () =>
+  import("../pilgrim-documents-drawer");
+const PilgrimDocumentsDrawer = lazyDialog(loadPilgrimDocumentsDrawer);
+const loadRejectVisaDialog = () =>
+  import("../reject-visa-dialog");
+const RejectVisaDialog = lazyDialog(loadRejectVisaDialog);
+const loadSendReminderDialog = () =>
+  import("../send-reminder-dialog");
+const SendReminderDialog = lazyDialog(loadSendReminderDialog);
+const loadUploadVisaDialog = () =>
+  import("../upload-visa-dialog");
+const UploadVisaDialog = lazyDialog(loadUploadVisaDialog);
 
 interface DocumentsVisaTabProps {
   manifest: DepartureGroupManifestRow[];

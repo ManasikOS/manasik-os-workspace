@@ -70,6 +70,7 @@ import OverviewTab from "./tabs/overview-tab";
 import MountWhenOpened from "../../components/mount-when-opened";
 import type { GroupAgentPanel } from "@/lib/data/departure-groups/departure-groups-agent";
 import { Card } from "@/components/ui/card";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
 // Only one tab is ever mounted, so each one (with its dialogs and drawers) is downloaded when first
 // opened. Overview stays in the page's own bundle: it is where the page lands.
@@ -109,15 +110,15 @@ const TransportTab = dynamic(() => import("./tabs/transport-tab"), {
   loading: tabLoading,
 });
 
-const AddBookingSheet = dynamic(
-  () => import("../../components/add-booking-sheet"),
-);
-const EditGroupDetailsSheet = dynamic(
-  () => import("./edit-group-details-sheet"),
-);
-const TemplateComparisonDialog = dynamic(
-  () => import("./template-comparison-dialog"),
-);
+const loadAddBookingSheet = () =>
+  import("../../components/add-booking-sheet");
+const AddBookingSheet = lazyDialog(loadAddBookingSheet);
+const loadEditGroupDetailsSheet = () =>
+  import("./edit-group-details-sheet");
+const EditGroupDetailsSheet = lazyDialog(loadEditGroupDetailsSheet);
+const loadTemplateComparisonDialog = () =>
+  import("./template-comparison-dialog");
+const TemplateComparisonDialog = lazyDialog(loadTemplateComparisonDialog);
 
 interface DepartureGroupDetailViewProps {
   detail: DepartureGroupDetail;

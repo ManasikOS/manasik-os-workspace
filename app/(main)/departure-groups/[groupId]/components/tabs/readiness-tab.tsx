@@ -58,10 +58,12 @@ import {
   percentTone,
   readinessTone,
 } from "../../../utils";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const ReadinessItemDrawer = dynamic(() => import("../readiness-item-drawer"));
+const loadReadinessItemDrawer = () =>
+  import("../readiness-item-drawer");
+const ReadinessItemDrawer = lazyDialog(loadReadinessItemDrawer);
 
 interface ReadinessTabProps {
   recordIds?: string[];

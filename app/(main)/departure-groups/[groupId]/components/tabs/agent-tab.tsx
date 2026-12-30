@@ -29,10 +29,12 @@ import { setGroupAgentSuppressionAction } from "../../../agent-proposal-actions"
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import { proposalStatusTone, riskTone, severityTone } from "../../../components/agent-tone";
 import { formatDateTime, relativeTimestamp } from "../../../utils";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const ProposalDecisionDialog = dynamic(() => import("../proposal-decision-dialog"));
+const loadProposalDecisionDialog = () =>
+  import("../proposal-decision-dialog");
+const ProposalDecisionDialog = lazyDialog(loadProposalDecisionDialog);
 
 interface AgentTabProps {
   groupId: string;

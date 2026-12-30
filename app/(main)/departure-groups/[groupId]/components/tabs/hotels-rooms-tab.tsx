@@ -69,25 +69,31 @@ import {
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import { markAccommodationConfirmedAction } from "../../../actions";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { toggleRowDetails } from "../../../components/toggle-row-details";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const AccommodationReferenceDialog = dynamic(
-  () => import("../accommodation-reference-dialog"),
-);
-const AccommodationVoucherDialog = dynamic(
-  () => import("../accommodation-voucher-dialog"),
-);
-const AssignRoomDialog = dynamic(() => import("../assign-room-dialog"));
-const AutoAssignRoomsDialog = dynamic(
-  () => import("../auto-assign-rooms-dialog"),
-);
-const EditAccommodationSheet = dynamic(
-  () => import("../edit-accommodation-dialog"),
-);
-const EditRoomDialog = dynamic(() => import("../edit-room-dialog"));
-const GenerateRoomsDialog = dynamic(() => import("../generate-rooms-dialog"));
+const loadAccommodationReferenceDialog = () =>
+  import("../accommodation-reference-dialog");
+const AccommodationReferenceDialog = lazyDialog(loadAccommodationReferenceDialog);
+const loadAccommodationVoucherDialog = () =>
+  import("../accommodation-voucher-dialog");
+const AccommodationVoucherDialog = lazyDialog(loadAccommodationVoucherDialog);
+const loadAssignRoomDialog = () =>
+  import("../assign-room-dialog");
+const AssignRoomDialog = lazyDialog(loadAssignRoomDialog);
+const loadAutoAssignRoomsDialog = () =>
+  import("../auto-assign-rooms-dialog");
+const AutoAssignRoomsDialog = lazyDialog(loadAutoAssignRoomsDialog);
+const loadEditAccommodationSheet = () =>
+  import("../edit-accommodation-dialog");
+const EditAccommodationSheet = lazyDialog(loadEditAccommodationSheet);
+const loadEditRoomDialog = () =>
+  import("../edit-room-dialog");
+const EditRoomDialog = lazyDialog(loadEditRoomDialog);
+const loadGenerateRoomsDialog = () =>
+  import("../generate-rooms-dialog");
+const GenerateRoomsDialog = lazyDialog(loadGenerateRoomsDialog);
 
 interface HotelsRoomsTabProps {
   accommodationIds?: string[];

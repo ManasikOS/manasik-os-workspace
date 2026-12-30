@@ -46,7 +46,6 @@ import { useState, useTransition, type ComponentProps } from "react";
 import { signOutAction } from "@/app/(auth)/actions";
 import { AgencySwitcher } from "@/components/app-shell/agency-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import dynamic from "next/dynamic";
 
 import type { AgencyMembership } from "@/lib/data/departure-groups/departure-groups";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
@@ -73,6 +72,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Moon, Moon3, Settings2, Sun, User } from "reicon-react";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
 /**
  * Every item's `visible` is the real capability check for its module, not a
@@ -409,10 +409,15 @@ const loadSettingsDialog = () =>
     import("@/app/(main)/management/settings/components/settings-dialog"),
     import("@/app/(main)/management/settings/organisation/organisation-form"),
   ]).then(([module]) => module.SettingsDialog);
-const SettingsDialog = dynamic(loadSettingsDialog, { ssr: false });
+const SettingsDialog = lazyDialog(
+  async () => ({ default: await loadSettingsDialog() }),
+  { preload: false },
+);
 
 /** Same posture as Settings: loaded only when the Document Vault is opened. */
-const VaultDialog = dynamic(() => import("@/components/vault/vault-dialog"), { ssr: false });
+const VaultDialog = lazyDialog(() => import("@/components/vault/vault-dialog"), {
+  preload: false,
+});
 
 /**
  * Account-menu trigger that also warms the settings code for roles that can

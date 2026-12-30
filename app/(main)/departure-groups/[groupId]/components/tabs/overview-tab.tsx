@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import React, { useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import type { QueueProposal } from "../../../queue-proposals";
 import QueueProposalCard, {
   type QueueProposalDecision,
@@ -53,9 +52,10 @@ import {
 import { TONE_BAR, TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 
 import { ActorChip } from "@/components/ui/copilot-mark";
-const ProposalDecisionDialog = dynamic(
-  () => import("../proposal-decision-dialog"),
-);
+import { lazyDialog } from "@/lib/lazy-dialog";
+const loadProposalDecisionDialog = () =>
+  import("../proposal-decision-dialog");
+const ProposalDecisionDialog = lazyDialog(loadProposalDecisionDialog);
 
 interface OverviewTabProps {
   queueProposals: Map<string, QueueProposal[]>;

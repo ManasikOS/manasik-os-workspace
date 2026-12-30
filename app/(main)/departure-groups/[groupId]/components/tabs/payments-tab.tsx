@@ -50,12 +50,18 @@ import type {
 } from "../../../types";
 import { formatDate, formatExactCurrency } from "../../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const RecordPaymentDialog = dynamic(() => import("../record-payment-dialog"));
-const SelectBookingDialog = dynamic(() => import("../select-booking-dialog"));
-const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
+const loadRecordPaymentDialog = () =>
+  import("../record-payment-dialog");
+const RecordPaymentDialog = lazyDialog(loadRecordPaymentDialog);
+const loadSelectBookingDialog = () =>
+  import("../select-booking-dialog");
+const SelectBookingDialog = lazyDialog(loadSelectBookingDialog);
+const loadSendReminderDialog = () =>
+  import("../send-reminder-dialog");
+const SendReminderDialog = lazyDialog(loadSendReminderDialog);
 
 interface PaymentsTabProps {
   recordIds?: string[];

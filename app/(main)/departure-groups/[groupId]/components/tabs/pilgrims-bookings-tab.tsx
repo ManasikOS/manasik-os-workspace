@@ -67,29 +67,43 @@ import {
   buildDeparturePilgrimColumns,
   DepartureCustomisationCountBadge,
 } from "./pilgrims-bookings-columns";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { type ReminderKind } from "../send-reminder-dialog";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const BookingDetailDialog = dynamic(
-  () => import("../booking-detail/booking-detail-dialog"),
-);
-const CancelBookingDialog = dynamic(() => import("../cancel-booking-dialog"));
-const CustomiseTravellerDialog = dynamic(
-  () => import("../customisation/dialogs/customise-traveller-dialog"),
-);
-const EraseTravellerDataDialog = dynamic(
-  () => import("../erase-traveller-data-dialog"),
-);
-const EditBookingDialog = dynamic(() => import("../edit-booking-dialog"));
-const ImportPilgrimsDialog = dynamic(() => import("../import-pilgrims-dialog"));
-const InvoicePreviewDialog = dynamic(() => import("../invoice-preview-dialog"));
-const MoveBookingDialog = dynamic(() => import("../move-booking-dialog"));
-const PilgrimCustomisationDrawer = dynamic(
-  () => import("../pilgrim-customisation-drawer"),
-);
-const RecordPaymentDialog = dynamic(() => import("../record-payment-dialog"));
-const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
+const loadBookingDetailDialog = () =>
+  import("../booking-detail/booking-detail-dialog");
+const BookingDetailDialog = lazyDialog(loadBookingDetailDialog);
+const loadCancelBookingDialog = () =>
+  import("../cancel-booking-dialog");
+const CancelBookingDialog = lazyDialog(loadCancelBookingDialog);
+const loadCustomiseTravellerDialog = () =>
+  import("../customisation/dialogs/customise-traveller-dialog");
+const CustomiseTravellerDialog = lazyDialog(loadCustomiseTravellerDialog);
+const loadEraseTravellerDataDialog = () =>
+  import("../erase-traveller-data-dialog");
+const EraseTravellerDataDialog = lazyDialog(loadEraseTravellerDataDialog);
+const loadEditBookingDialog = () =>
+  import("../edit-booking-dialog");
+const EditBookingDialog = lazyDialog(loadEditBookingDialog);
+const loadImportPilgrimsDialog = () =>
+  import("../import-pilgrims-dialog");
+const ImportPilgrimsDialog = lazyDialog(loadImportPilgrimsDialog);
+const loadInvoicePreviewDialog = () =>
+  import("../invoice-preview-dialog");
+const InvoicePreviewDialog = lazyDialog(loadInvoicePreviewDialog);
+const loadMoveBookingDialog = () =>
+  import("../move-booking-dialog");
+const MoveBookingDialog = lazyDialog(loadMoveBookingDialog);
+const loadPilgrimCustomisationDrawer = () =>
+  import("../pilgrim-customisation-drawer");
+const PilgrimCustomisationDrawer = lazyDialog(loadPilgrimCustomisationDrawer);
+const loadRecordPaymentDialog = () =>
+  import("../record-payment-dialog");
+const RecordPaymentDialog = lazyDialog(loadRecordPaymentDialog);
+const loadSendReminderDialog = () =>
+  import("../send-reminder-dialog");
+const SendReminderDialog = lazyDialog(loadSendReminderDialog);
 
 interface PilgrimsBookingsTabProps {
   deviationIds?: string[];

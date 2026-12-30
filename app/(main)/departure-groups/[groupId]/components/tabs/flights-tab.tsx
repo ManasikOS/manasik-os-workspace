@@ -37,22 +37,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const AddEditFlightDialog = dynamic(() => import("../add-edit-flight-dialog"));
-const BulkUploadTicketsDialog = dynamic(
-  () => import("../bulk-upload-tickets-dialog"),
-);
-const FlightItineraryDialog = dynamic(
-  () => import("../flight-itinerary-dialog"),
-);
-const FlightTicketingDialog = dynamic(
-  () => import("../flight-ticketing-dialog"),
-);
-const MarkTicketsIssuedDialog = dynamic(
-  () => import("../mark-tickets-issued-dialog"),
-);
+const loadAddEditFlightDialog = () =>
+  import("../add-edit-flight-dialog");
+const AddEditFlightDialog = lazyDialog(loadAddEditFlightDialog);
+const loadBulkUploadTicketsDialog = () =>
+  import("../bulk-upload-tickets-dialog");
+const BulkUploadTicketsDialog = lazyDialog(loadBulkUploadTicketsDialog);
+const loadFlightItineraryDialog = () =>
+  import("../flight-itinerary-dialog");
+const FlightItineraryDialog = lazyDialog(loadFlightItineraryDialog);
+const loadFlightTicketingDialog = () =>
+  import("../flight-ticketing-dialog");
+const FlightTicketingDialog = lazyDialog(loadFlightTicketingDialog);
+const loadMarkTicketsIssuedDialog = () =>
+  import("../mark-tickets-issued-dialog");
+const MarkTicketsIssuedDialog = lazyDialog(loadMarkTicketsIssuedDialog);
 
 interface FlightsTabProps {
   recordIds?: string[];

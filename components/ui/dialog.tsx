@@ -5,10 +5,12 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useEnterTransition } from "@/components/ui/use-enter-transition";
 import { XIcon } from "lucide-react";
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+function Dialog({ open, ...props }: DialogPrimitive.Root.Props) {
+  const shownOpen = useEnterTransition(open);
+  return <DialogPrimitive.Root data-slot="dialog" {...props} open={shownOpen} />;
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {

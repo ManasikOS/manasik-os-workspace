@@ -1,12 +1,16 @@
 "use client";
 
-import dynamic from "next/dynamic";
 
 import type { usePackageLifecycle } from "../use-package-lifecycle";
 import ConfirmPackageActionDialog from "./confirm-package-action-dialog";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const DeletePackageDialog = dynamic(() => import("./delete-package-dialog"));
-const ForceArchivePackageDialog = dynamic(() => import("./force-archive-package-dialog"));
+const loadDeletePackageDialog = () =>
+  import("./delete-package-dialog");
+const DeletePackageDialog = lazyDialog(loadDeletePackageDialog);
+const loadForceArchivePackageDialog = () =>
+  import("./force-archive-package-dialog");
+const ForceArchivePackageDialog = lazyDialog(loadForceArchivePackageDialog);
 
 /** The dialogs behind `usePackageLifecycle()`. Each is mounted only while open, so what was typed never outlives it. */
 export default function PackageLifecycleDialogs({

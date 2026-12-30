@@ -41,10 +41,12 @@ import type {
   DepartureGroupTransport,
 } from "../../../types";
 import { formatDate, formatDateTime, formatTime } from "../../../utils";
-import dynamic from "next/dynamic";
 import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
 
-const CreateTaskDialog = dynamic(() => import("../create-task-dialog"));
+const loadCreateTaskDialog = () =>
+  import("../create-task-dialog");
+const CreateTaskDialog = lazyDialog(loadCreateTaskDialog);
 
 interface GuideOperationsTabProps {
   group: DepartureGroupListItem;
