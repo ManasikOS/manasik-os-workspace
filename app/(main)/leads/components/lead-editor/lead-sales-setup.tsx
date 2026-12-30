@@ -26,6 +26,7 @@ import {
 } from "../../utils";
 import { TONE_BADGE_BORDER, TONE_CLASS } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ICON, UI_STACK } from "@/design-tokens";
 
 interface LeadSalesSetupProps {
   /** Who a lead can be assigned to. */
@@ -88,7 +89,7 @@ export default function LeadSalesSetup({
   return (
     <div className="">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-1">
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup>
@@ -121,7 +122,7 @@ export default function LeadSalesSetup({
         </div>
 
         {source === "REFERRAL" && (
-          <div className="flex flex-col gap-1">
+          <div className={UI_STACK.xs}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>Referred By (Pilgrim / Agent)</InputGroupText>
@@ -138,11 +139,11 @@ export default function LeadSalesSetup({
           </div>
         )}
 
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
-                <Tag className="size-3 inline-block mr-1 text-muted-foreground" />
+                <Tag className={`${UI_ICON.xs} inline-block mr-1 text-muted-foreground`} />
                 Campaign / Reference
               </InputGroupText>
             </InputGroupAddon>
@@ -160,7 +161,7 @@ export default function LeadSalesSetup({
         </div>
 
         {/* Assigned Owner */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -194,7 +195,7 @@ export default function LeadSalesSetup({
         </div>
 
         {/* Pipeline Stage */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -222,7 +223,7 @@ export default function LeadSalesSetup({
           </DropdownMenu>
         </div>
 
-        <fieldset className="flex flex-col gap-1 md:col-span-2">
+        <fieldset className={`${UI_STACK.xs} md:col-span-2`}>
           <InputGroupText>Lead Temperature</InputGroupText>{" "}
           <div className="grid grid-cols-3 gap-1.5 p-1 rounded-sm bg-card dark:bg-input/20 shadow-sm ">
             {(["HOT", "WARM", "COLD"] as LeadTemperature[]).map((value) => {

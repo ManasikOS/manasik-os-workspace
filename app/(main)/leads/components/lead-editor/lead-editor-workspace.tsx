@@ -22,6 +22,7 @@ import { useLeadEditorForm } from "./use-lead-editor-form";
 import { useLeadEditorStepper } from "./use-lead-editor-stepper";
 import { useLeadEditorSubmit } from "./use-lead-editor-submit";
 import { validateLeadForm } from "./validate-lead-form";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface LeadEditorWorkspaceProps {
   currentStaffId: string;
@@ -187,7 +188,7 @@ export function LeadEditorWorkspace({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-4">
+      <div className={UI_STACK.card}>
         {/* One bar holds the stepper and the open step's title, so the form
             starts as high as it can. */}
         <Card className="scroll-mt-20 gap-4 py-4 w-full">
@@ -209,7 +210,7 @@ export function LeadEditorWorkspace({
                 stepper.stepHasError(LEAD_EDITOR_STEPS[index]),
             })}
           />
-          <header className="flex flex-col gap-0.5 border-t border-border/50 pt-4">
+          <header className={`${UI_STACK.xxs} border-t border-border/50 pt-4`}>
             <h2
               ref={stepHeadingRef}
               tabIndex={-1}
@@ -217,7 +218,7 @@ export function LeadEditorWorkspace({
             >
               {currentStep.label}
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               {currentStep.description}
             </p>
           </header>
@@ -226,7 +227,7 @@ export function LeadEditorWorkspace({
         {emailDuplicateNotice ? (
           <div
             role="alert"
-            className="flex w-full flex-wrap items-center justify-between gap-2 rounded-md border border-border/50 bg-card p-3 text-sm"
+            className={`${UI_ROW.actions} w-full justify-between rounded-md border border-border/50 bg-card p-3 text-sm`}
           >
             <span>{emailDuplicateNotice}</span>
             <Button

@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface LeadContactInfoProps {
   fullName: string;
@@ -81,7 +82,7 @@ export default function LeadContactInfo({
   return (
     <div className="">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-1">
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
               <InputGroupText>Full Name</InputGroupText>
@@ -100,14 +101,14 @@ export default function LeadContactInfo({
           {errors.fullName && (
             <span
               id="lead-name-error"
-              className="text-[11px] text-destructive font-medium"
+              className={`${UI_TEXT.errorCaption} font-medium`}
             >
               {errors.fullName}
             </span>
           )}
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <InputGroup
             className={
               errors.mobile
@@ -143,14 +144,14 @@ export default function LeadContactInfo({
           {errors.mobile && (
             <span
               id="lead-mobile-error"
-              className="text-[11px] text-destructive font-medium"
+              className={`${UI_TEXT.errorCaption} font-medium`}
             >
               {errors.mobile}
             </span>
           )}
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText> Email Address</InputGroupText>
@@ -167,14 +168,14 @@ export default function LeadContactInfo({
           {errors.email && (
             <span
               id="lead-email-error"
-              className="text-[11px] text-destructive font-medium"
+              className={`${UI_TEXT.errorCaption} font-medium`}
             >
               {errors.email}
             </span>
           )}
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -203,7 +204,7 @@ export default function LeadContactInfo({
           </DropdownMenu>
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup>
@@ -232,7 +233,7 @@ export default function LeadContactInfo({
           </DropdownMenu>
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup>

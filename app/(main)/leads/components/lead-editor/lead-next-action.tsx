@@ -20,6 +20,7 @@ import type { FollowUpType } from "../../types";
 import type { StaffRow } from "@/lib/types/leads";
 import { FOLLOW_UP_TYPE_LABELS } from "../../utils";
 import { DateTimePicker } from "@/components/shared/date-time-picker";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface LeadNextActionProps {
   /** Who a follow-up task can be given to. */
@@ -59,7 +60,7 @@ export default function LeadNextAction({
       {/* Every new lead needs a next follow-up: the server rejects a lead without one. */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {/* Follow-up date/time */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DateTimePicker
             value={nextFollowUpAt}
             label={"Next Follow-up"}
@@ -68,16 +69,16 @@ export default function LeadNextAction({
           {errors.nextFollowUpAt && (
             <span
               id="lead-followup-error"
-              className="text-[11px] text-destructive font-medium flex items-center gap-1"
+              className={`${UI_ROW.tight} ${UI_TEXT.errorCaption} font-medium`}
             >
-              <AlertCircle className="size-3" />
+              <AlertCircle className={UI_ICON.xs} />
               {errors.nextFollowUpAt}
             </span>
           )}
         </div>
 
         {/* Follow-up Type */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -111,7 +112,7 @@ export default function LeadNextAction({
         </div>
 
         {/* Task Owner */}
-        <div className="flex flex-col gap-1 md:col-span-2">
+        <div className={`${UI_STACK.xs} md:col-span-2`}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -141,7 +142,7 @@ export default function LeadNextAction({
       </div>
 
       {/* Notes — always visible */}
-      <div className="flex flex-col gap-1 mt-4">
+      <div className={`${UI_STACK.xs} mt-4`}>
         <InputGroup className="h-28">
           <InputGroupAddon align="block-start">
             <InputGroupText>Initial Enquiry / Internal Notes</InputGroupText>
@@ -152,7 +153,7 @@ export default function LeadNextAction({
             placeholder="e.g. Travelling with spouse; asks about instalment plans; prefers a 14-day package."
             value={notes}
             onChange={(event) => onNotesChange(event.target.value)}
-            className="text-xs p-2.5"
+            className="p-2.5"
           />
         </InputGroup>
       </div>

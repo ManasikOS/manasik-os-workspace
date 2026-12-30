@@ -4,6 +4,7 @@ import { AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { UI_ICON, UI_ROW } from "@/design-tokens";
 
 interface LeadEditorFooterProps {
   isWorking: boolean;
@@ -57,14 +58,14 @@ export function LeadEditorFooter({
               : "text-muted-foreground",
           )}
         >
-          <AlertCircle className="size-3.5 shrink-0" aria-hidden />
+          <AlertCircle className={`${UI_ICON.sm} shrink-0`} aria-hidden />
           <span className="line-clamp-2">{hint.text}</span>
         </p>
       ) : (
         <span className="hidden sm:order-2 sm:block sm:flex-1" />
       )}
 
-      <div className="order-2 flex flex-wrap items-center gap-2 sm:order-3 sm:flex-nowrap">
+      <div className={`${UI_ROW.actions} order-2 sm:order-3 sm:flex-nowrap`}>
         {!isFirstStep ? (
           <Button
             type="button"

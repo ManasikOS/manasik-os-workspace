@@ -28,6 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Card } from "@/components/ui/card";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface DuplicateCheckSectionProps {
   mobile: string;
@@ -75,8 +76,8 @@ export default function DuplicateCheckSection({
   const showClear = checked && !duplicate && !isChecking && !checkFailed;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-start justify-start flex-col gap-2 w-full">
+    <div className={UI_STACK.md}>
+      <div className={`${UI_STACK.sm} items-start justify-start w-full`}>
         <InputGroup className="w-fit">
           <InputGroupAddon align="block-start">
             <InputGroupText>WhatsApp / Mobile Number</InputGroupText>
@@ -119,7 +120,7 @@ export default function DuplicateCheckSection({
         >
           {showClear ? (
             <>
-              <CheckCircle2 className="size-3.5" /> No existing lead uses this
+              <CheckCircle2 className={UI_ICON.sm} /> No existing lead uses this
               number. You can continue.
             </>
           ) : isChecking ? (
@@ -143,7 +144,7 @@ export default function DuplicateCheckSection({
             <div className="flex items-start justify-between gap-2">
               <div
                 className={cn(
-                  "flex items-center gap-2 font-semibold text-xs uppercase tracking-wide",
+                  "flex items-center gap-2 text-xs font-semibold",
                   TONE_TEXT.warning,
                 )}
               >
@@ -172,7 +173,7 @@ export default function DuplicateCheckSection({
                 TONE_BADGE_BORDER.warning,
               )}
             >
-              <span className="font-semibold text-foreground text-sm">
+              <span className={UI_TEXT.emphasis}>
                 {duplicate.lead.name}{" "}
                 <span className="tabular-nums text-muted-foreground font-normal">
                   ({duplicate.lead.reference})
@@ -182,7 +183,7 @@ export default function DuplicateCheckSection({
                 {duplicate.lead.mobile}
                 {duplicate.lead.email ? ` · ${duplicate.lead.email}` : ""}
               </span>
-              <span className="text-[11px] text-muted-foreground mt-0.5">
+              <span className={`${UI_TEXT.caption} mt-0.5`}>
                 Owner:{" "}
                 <strong className="text-foreground">
                   {duplicate.lead.assignedToName}
@@ -203,7 +204,7 @@ export default function DuplicateCheckSection({
               >
                 To create a separate lead anyway, choose a reason:
               </label>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={UI_ROW.actions}>
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     id="duplicate-reason"
@@ -220,7 +221,7 @@ export default function DuplicateCheckSection({
                       )?.label ?? "Select a reason"}
                     </span>
                     <ChevronDown
-                      className="size-3.5 text-muted-foreground"
+                      className={UI_ICON.smMuted}
                       aria-hidden="true"
                     />
                   </DropdownMenuTrigger>
@@ -237,7 +238,7 @@ export default function DuplicateCheckSection({
                 </DropdownMenu>
 
                 {duplicateReason && (
-                  <label className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer font-medium select-none">
+                  <label className={`${UI_TEXT.label} ${UI_ROW.icon} cursor-pointer select-none`}>
                     <Checkbox
                       checked={createAnyway}
                       onCheckedChange={(value) =>

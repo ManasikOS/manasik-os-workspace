@@ -36,6 +36,7 @@ import {
   localInputToIso,
   nextStage,
 } from "../utils";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface LogContactSubmission {
   summary: string;
@@ -115,21 +116,21 @@ function LogContactForm({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MessageSquare className="size-4 text-primary" /> Log contact
+          <DialogTitle className={UI_ROW.default}>
+            <MessageSquare className={`${UI_ICON.md} text-primary`} /> Log contact
           </DialogTitle>
           <DialogDescription>
             {lead.name} · {lead.reference}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
+        <div className={UI_STACK.md}>
+          <div className={UI_STACK.xs}>
             <label
               htmlFor="log-contact-summary"
-              className="text-xs font-medium text-foreground"
+              className={UI_TEXT.label}
             >
               What happened? <span className="text-destructive">*</span>
             </label>
@@ -140,15 +141,15 @@ function LogContactForm({
                 value={summary}
                 onChange={(event) => setSummary(event.target.value)}
                 placeholder="e.g. Called and shared the 14-day Executive quote. Wants to confirm with family this week."
-                className="text-xs p-2.5"
+                className="p-2.5"
               />
             </InputGroup>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className={UI_STACK.xs}>
             <label
               htmlFor="log-contact-stage"
-              className="text-xs font-medium text-foreground"
+              className={UI_TEXT.label}
             >
               Move to stage
             </label>
@@ -156,12 +157,12 @@ function LogContactForm({
               value={stage}
               onValueChange={(value) => setStage(value as LeadStage)}
             >
-              <SelectTrigger id="log-contact-stage" className="w-full text-xs">
-                <SelectValue />
+              <SelectTrigger id="log-contact-stage" className="w-full">
+                <SelectValue>{() => STAGE_LABELS[stage]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {ACTIVE_STAGE_ORDER.map((entry) => (
-                  <SelectItem key={entry} value={entry} className="text-xs">
+                  <SelectItem key={entry} value={entry}>
                     {STAGE_LABELS[entry]}
                     {entry === lead.stage ? " (no change)" : ""}
                   </SelectItem>
@@ -170,7 +171,7 @@ function LogContactForm({
             </Select>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer select-none">
+          <label className={`${UI_TEXT.label} ${UI_ROW.default} cursor-pointer select-none`}>
             <Checkbox
               checked={scheduleNext}
               onCheckedChange={(checked) => setScheduleNext(checked === true)}
@@ -180,31 +181,30 @@ function LogContactForm({
 
           {scheduleNext && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1">
+              <div className={UI_STACK.xs}>
                 <label
                   htmlFor="log-contact-when"
-                  className="text-xs font-medium text-foreground"
+                  className={UI_TEXT.label}
                 >
                   When
                 </label>
                 <InputGroup>
                   <InputGroupAddon align="inline-start" className="pl-2.5">
-                    <Calendar className="size-3.5 text-muted-foreground" />
+                    <Calendar className={UI_ICON.smMuted} />
                   </InputGroupAddon>
                   <InputGroupInput
                     id="log-contact-when"
                     type="datetime-local"
                     value={followUpAt}
                     onChange={(event) => setFollowUpAt(event.target.value)}
-                    className="text-xs"
                   />
                 </InputGroup>
               </div>
 
-              <div className="flex flex-col gap-1">
+              <div className={UI_STACK.xs}>
                 <label
                   htmlFor="log-contact-type"
-                  className="text-xs font-medium text-foreground"
+                  className={UI_TEXT.label}
                 >
                   Type
                 </label>
@@ -214,8 +214,8 @@ function LogContactForm({
                     setFollowUpType(value as FollowUpType)
                   }
                 >
-                  <SelectTrigger id="log-contact-type" className="w-full text-xs">
-                    <SelectValue />
+                  <SelectTrigger id="log-contact-type" className="w-full">
+                    <SelectValue>{() => FOLLOW_UP_TYPE_LABELS[followUpType]}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {(
@@ -224,7 +224,7 @@ function LogContactForm({
                         string,
                       ][]
                     ).map(([value, label]) => (
-                      <SelectItem key={value} value={value} className="text-xs">
+                      <SelectItem key={value} value={value}>
                         {label}
                       </SelectItem>
                     ))}
@@ -235,8 +235,8 @@ function LogContactForm({
           )}
 
           {!scheduleNext && (
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-              <AlertCircle className="size-3" />
+            <p className={`${UI_ROW.tight} ${UI_TEXT.caption}`}>
+              <AlertCircle className={UI_ICON.xs} />
               This lead will show as having no follow-up scheduled.
             </p>
           )}
@@ -244,19 +244,19 @@ function LogContactForm({
           {error && (
             <p
               role="alert"
-              className="text-[11px] text-destructive font-medium flex items-center gap-1"
+              className={`${UI_ROW.tight} ${UI_TEXT.errorCaption} font-medium`}
             >
-              <AlertCircle className="size-3" />
+              <AlertCircle className={UI_ICON.xs} />
               {error}
             </p>
           )}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} className="text-xs font-semibold">
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit} className="text-xs font-semibold">
+          <Button onClick={submit}>
             Save contact
           </Button>
         </DialogFooter>

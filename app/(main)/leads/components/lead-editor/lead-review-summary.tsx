@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import SectionHeading from "@/components/shared/section-heading";
 import FormDataLabel from "@/components/ui/form-data-label";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface LeadReviewSummaryProps {
   formData: AddLeadFormData;
@@ -42,10 +43,10 @@ function Field({
   if (!value && value !== 0) return null;
   return (
     <div className={cn("flex flex-col gap-0.5 min-w-0", full && "col-span-2")}>
-      <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">
+      <span className={`${UI_TEXT.caption} font-medium`}>
         {label}
       </span>
-      <span className="text-sm font-medium text-foreground leading-tight wrap-break-word">
+      <span className={`${UI_TEXT.bodyStrong} leading-tight wrap-break-word`}>
         {value}
       </span>
     </div>
@@ -91,7 +92,7 @@ export default function LeadReviewSummary({
   const followUpDate = formatFollowUpDate(formData.nextFollowUpAt);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
       {/* ── Estimated pipeline value ─────────────────────────────────────── */}
       <OpportunityPreviewCard
         packages={packages}
@@ -103,7 +104,7 @@ export default function LeadReviewSummary({
       />
 
       {/* ── Contact Details ──────────────────────────────────────────────── */}
-      <Card className="p-5 flex flex-col pt-3 gap-3">
+      <Card className={`${UI_STACK.md} p-5 pt-3`}>
         <SectionHeading title="Contact Details" />
         <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           <FormDataLabel label="Full Name" value={formData.fullName || "-"} />
@@ -123,7 +124,7 @@ export default function LeadReviewSummary({
         </div>
       </Card>
 
-      <Card className="p-5 flex flex-col pt-3 gap-3">
+      <Card className={`${UI_STACK.md} p-5 pt-3`}>
         <SectionHeading title="Sales Setup" />
         <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           <FormDataLabel
@@ -152,7 +153,7 @@ export default function LeadReviewSummary({
       </Card>
 
       {/* ── Travel Interest ──────────────────────────────────────────────── */}
-      <Card className="p-5 flex flex-col pt-3 gap-3">
+      <Card className={`${UI_STACK.md} p-5 pt-3`}>
         <SectionHeading title="Travel Interest" />
         <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           <FormDataLabel
@@ -193,7 +194,7 @@ export default function LeadReviewSummary({
       </Card>
 
       {/* ── Next Action ──────────────────────────────────────────────────── */}
-      <Card className="p-5 flex flex-col pt-3 gap-3">
+      <Card className={`${UI_STACK.md} p-5 pt-3`}>
         <SectionHeading title="Next Action" />
         <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           <FormDataLabel
@@ -210,12 +211,12 @@ export default function LeadReviewSummary({
         {formData.notes && (
           <>
             <Divider />
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide flex items-center gap-1">
-                <MessageSquareText className="size-3" />
+            <div className={UI_STACK.xs}>
+              <span className={`${UI_ROW.tight} ${UI_TEXT.caption} font-medium`}>
+                <MessageSquareText className={UI_ICON.xs} />
                 Notes
               </span>
-              <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+              <p className={`${UI_TEXT.body} leading-relaxed whitespace-pre-wrap`}>
                 {formData.notes}
               </p>
             </div>

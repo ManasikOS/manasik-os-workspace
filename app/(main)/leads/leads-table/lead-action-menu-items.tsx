@@ -30,6 +30,7 @@ import type { LeadListItem } from "../types";
 import { STAGE_LABELS, nextStage, whatsappLink } from "../utils";
 import { dialDigits } from "@/lib/data/leads/leads";
 import type { LeadRowActions } from "./leads-columns";
+import { UI_TEXT } from "@/design-tokens";
 
 /**
  * Slot components that let the same menu body render inside either a
@@ -50,7 +51,7 @@ export interface MenuSlots {
 /** `ContextMenuLabel` needs a Group parent, so use a plain div styled the same. */
 function ContextMenuPlainLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-1.5 py-1 text-xs font-medium text-muted-foreground">
+    <div className={`${UI_TEXT.labelMuted} px-1.5 py-1`}>
       {children}
     </div>
   );

@@ -20,6 +20,7 @@ import type { LeadListItem } from "../types";
 import { formatDate, ROOM_PREFERENCE_LABELS } from "../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface FindAvailableGroupsSheetProps {
   lead: LeadListItem | null;
@@ -97,18 +98,18 @@ function GroupSearchResults({
   return (
     <>
       <SheetHeader className="gap-1">
-        <div className="flex items-center gap-2 text-base font-bold">
-          <Search className="size-4 text-primary" />
+        <div className={`${UI_ROW.default} text-base font-bold`}>
+          <Search className={`${UI_ICON.md} text-primary`} />
           <SheetTitle>Available departure groups</SheetTitle>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI_TEXT.bodyMuted}>
           {lead.name} needs {lead.partySize} seat
           {lead.partySize === 1 ? "" : "s"} ·{" "}
           {ROOM_PREFERENCE_LABELS[lead.roomPreference]}
         </p>
       </SheetHeader>
 
-      <div className="flex flex-col gap-3 px-4 pb-6">
+      <div className={`${UI_STACK.md} px-4 pb-6`}>
         {loading && (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
             <Loader2 className="size-5 animate-spin" />
@@ -116,7 +117,7 @@ function GroupSearchResults({
         )}
 
         {!loading && groups.length === 0 && (
-          <Card className="p-4 text-sm text-muted-foreground text-center">
+          <Card className={`${UI_TEXT.bodyMuted} p-4 text-center`}>
             No sellable groups currently have {lead.partySize} seat
             {lead.partySize === 1 ? "" : "s"} free for this journey type.
           </Card>
@@ -129,10 +130,10 @@ function GroupSearchResults({
               <Card key={group.id} className="p-3 gap-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold text-foreground">
+                    <p className={UI_TEXT.emphasis}>
                       {group.groupName}
                     </p>
-                    <p className="text-xs text-muted-foreground tabular-nums">
+                    <p className={UI_TEXT.numberMuted}>
                       {group.groupCode}
                     </p>
                   </div>
@@ -150,19 +151,19 @@ function GroupSearchResults({
                   </Badge>
                 </div>
 
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <CalendarRange className="size-3.5" />
+                <div className={`${UI_TEXT.meta} flex items-center gap-3`}>
+                  <span className={UI_ROW.tight}>
+                    <CalendarRange className={UI_ICON.sm} />
                     {formatDate(group.departureDate)} –{" "}
                     {formatDate(group.returnDate)}
                   </span>
-                  <span className="flex items-center gap-1">
-                    <Users className="size-3.5" />
+                  <span className={UI_ROW.tight}>
+                    <Users className={UI_ICON.sm} />
                     {group.availableSeats} seats left
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className={UI_ROW.between}>
                   <span
                     className={cn(
                       "text-sm font-semibold tabular-nums",

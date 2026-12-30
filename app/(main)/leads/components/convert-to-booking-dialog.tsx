@@ -23,6 +23,7 @@ import type { LeadListItem } from "../types";
 import { formatExactLKR, ROOM_PREFERENCE_LABELS } from "../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 interface ConvertToBookingDialogProps {
   lead: LeadListItem | null;
@@ -116,10 +117,10 @@ function ConvertForm({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <PackageCheck className="size-4 text-primary" /> Ready to create
+          <DialogTitle className={UI_ROW.default}>
+            <PackageCheck className={`${UI_ICON.md} text-primary`} /> Ready to create
             booking
           </DialogTitle>
           <DialogDescription>
@@ -128,19 +129,19 @@ function ConvertForm({
         </DialogHeader>
 
         <Card className="p-3 gap-2">
-          <div className="flex items-center justify-between text-sm">
+          <div className={`${UI_ROW.between} text-sm`}>
             <span className="text-muted-foreground">Traveller count</span>
             <span className="font-medium text-foreground">
               {lead.partySize}
             </span>
           </div>
-          <div className="flex items-center justify-between text-sm">
+          <div className={`${UI_ROW.between} text-sm`}>
             <span className="text-muted-foreground">Room preference</span>
             <span className="font-medium text-foreground">
               {ROOM_PREFERENCE_LABELS[lead.roomPreference]}
             </span>
           </div>
-          <div className="flex items-center justify-between text-sm pt-2 border-t border-border/40">
+          <div className={`${UI_ROW.between} text-sm pt-2 border-t border-border/40`}>
             <span className="text-muted-foreground">Total</span>
             <span className="font-bold text-foreground tabular-nums">
               {price?.ok ? formatExactLKR(price.totalLkr) : "—"}
@@ -160,19 +161,18 @@ function ConvertForm({
         </Card>
 
         {price?.ok && price.quoteReference && (
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             Price taken from accepted quote {price.quoteReference}.
           </p>
         )}
         {price && !price.ok && (
-          <p className="text-xs text-destructive">{price.error}</p>
+          <p className={UI_TEXT.error}>{price.error}</p>
         )}
 
         <DialogFooter>
           <Button
             variant="outline"
             onClick={onClose}
-            className="text-xs font-semibold"
             disabled={converting}
           >
             Cancel
@@ -180,7 +180,6 @@ function ConvertForm({
           <Button
             onClick={confirm}
             disabled={converting || !price?.ok}
-            className="text-xs font-semibold"
           >
             {converting ? (
               <Loader2 className="animate-spin" />

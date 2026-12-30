@@ -37,6 +37,8 @@ import {
   type DataTableSort,
 } from "@/components/data-table/data-table";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
+import SectionHeading from "@/components/shared/section-heading";
+import { TONE_TEXT } from "@/lib/ui/tone";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 
 import { authoriseLeadExportAction } from "../actions";
@@ -86,6 +88,7 @@ import LogContactDialog, {
 import ManageLeadSourcesSheet from "./manage-lead-sources-sheet";
 import MarkLostDialog from "./mark-lost-dialog";
 import { UserAdd2, PhoneOutgoing } from "reicon-react";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 function matchesQuickFilter(
   lead: LeadListItem,
@@ -408,7 +411,7 @@ const LeadsList = () => {
         onConfirm={handleMarkLost}
       />
 
-      <div className="flex flex-col gap-6">
+      <div className="mx-auto flex w-full flex-col gap-8 pb-10">
         <PageHeader
           subTitle="Track enquiries from first contact to confirmed booking"
           title="Leads"
@@ -417,7 +420,7 @@ const LeadsList = () => {
             { title: "Leads", link: "/leads" },
           ]}
           action={
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4">
               {can.createLead && (
                 <Button render={<Link href="/leads/new" />}>
                   <Plus /> Add Lead
@@ -462,7 +465,7 @@ const LeadsList = () => {
         />
         <KpiRow columns={can.viewPipelineValue ? 3 : 4}>
           <KpiCard
-            icon={<UserAdd2 className="size-5 text-muted-foreground" />}
+            icon={<UserAdd2 className={UI_ICON.mdMuted} />}
             title="New Leads (30d)"
             value={String(kpis.newLeads)}
             desc={
@@ -474,7 +477,7 @@ const LeadsList = () => {
             selected={quickFilter === "new"}
           />
           <KpiCard
-            icon={<PhoneOutgoing className="size-5 text-muted-foreground" />}
+            icon={<PhoneOutgoing className={UI_ICON.mdMuted} />}
             title="Contacted"
             value={`${kpis.contacted}/${sorted.length}`}
             desc={`${kpis.contactRate}% first-contact rate`}
@@ -486,9 +489,9 @@ const LeadsList = () => {
             icon={
               <AlertCircle
                 className={cn(
-                  "size-4",
+                  UI_ICON.md,
                   kpis.overdueFollowUps > 0
-                    ? "text-destructive"
+                    ? TONE_TEXT.danger
                     : "text-muted-foreground",
                 )}
               />
@@ -512,7 +515,7 @@ const LeadsList = () => {
             selected={quickFilter === "overdue"}
           />
           <KpiCard
-            icon={<CheckCircle2 className="size-4 text-muted-foreground" />}
+            icon={<CheckCircle2 className={UI_ICON.mdMuted} />}
             title="Booked"
             value={String(kpis.booked)}
             desc={`${kpis.conversionRate}% conversion rate`}
@@ -521,7 +524,7 @@ const LeadsList = () => {
           />
           {can.viewPipelineValue && (
             <KpiCard
-              icon={<TrendingUp className="size-4 text-muted-foreground" />}
+              icon={<TrendingUp className={UI_ICON.mdMuted} />}
               title="Estimated Pipeline Value"
               value={formatCurrencyLKR(kpis.openPipelineLkr)}
               desc="Open leads, not yet booked"
@@ -535,20 +538,6 @@ const LeadsList = () => {
           onChange={setSavedView}
         />
 
-        <div className="flex items-center justify-between gap-4 w-full">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold tracking-tight text-foreground">
-              {savedView}
-            </h2>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-sm bg-primary/10 text-primary tabular-nums">
-              {sorted.length} of {leads.length}
-            </span>
-          </div>
-          <span className="text-xs text-muted-foreground">
-            Sorted by {sortLabel(sort).toLowerCase()}
-          </span>
-        </div>
-
         <div
           className={cn(
             "transition-opacity duration-150",
@@ -559,6 +548,14 @@ const LeadsList = () => {
             columns={columns}
             data={sorted}
             search={list.search}
+            heading={
+              <div className="flex justify-between items-end gap-4">
+                <SectionHeading title={savedView} />
+                <span className={`${UI_TEXT.meta} hidden min-w-fit tabular-nums sm:inline`}>
+                  {sorted.length} of {leads.length} · Sorted by {sortLabel(sort).toLowerCase()}
+                </span>
+              </div>
+            }
             onSearchChange={list.setSearch}
             searchPlaceholder="Search by name, mobile, email, lead ID, package…"
             onRowClick={(lead) => setOpenLeadId(lead.id)}
@@ -588,7 +585,7 @@ const LeadsList = () => {
                     : `Nothing in "${savedView}".`
             }
             toolbar={
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className={`${UI_ROW.actions} justify-end`}>
                 <FilterMenu<keyof LeadFilters>
                   groups={[
                     {

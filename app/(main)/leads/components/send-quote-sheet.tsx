@@ -21,6 +21,7 @@ import type { LeadListItem } from "../types";
 import { formatExactLKR, ROOM_PREFERENCE_LABELS, whatsappLink } from "../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface SendQuoteSheetProps {
   lead: LeadListItem | null;
@@ -156,23 +157,23 @@ Quote ${result.reference}`;
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="data-[side=right]:sm:max-w-md w-full">
         <SheetHeader className="gap-1">
-          <SheetTitle className="flex items-center gap-2">
-            <FileText className="size-4 text-primary" /> Send quote
+          <SheetTitle className={UI_ROW.default}>
+            <FileText className={`${UI_ICON.md} text-primary`} /> Send quote
           </SheetTitle>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             {lead.name} · {lead.reference}
           </p>
         </SheetHeader>
 
-        <div className="flex flex-col gap-4 px-4 pb-6">
+        <div className={`${UI_STACK.card} px-4 pb-6`}>
           <Card className="p-4 gap-2">
-            <p className="text-sm font-semibold text-foreground">
+            <p className={UI_TEXT.emphasis}>
               {lead.packageName}
             </p>
             {groupLabel && (
-              <p className="text-xs text-muted-foreground">{groupLabel}</p>
+              <p className={UI_TEXT.meta}>{groupLabel}</p>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className={UI_TEXT.meta}>
               {lead.adults} adult{lead.adults === 1 ? "" : "s"}
               {lead.children > 0
                 ? `, ${lead.children} child${lead.children === 1 ? "" : "ren"}`
@@ -180,7 +181,7 @@ Quote ${result.reference}`;
               · {ROOM_PREFERENCE_LABELS[lead.roomPreference]}
             </p>
             <div className="flex items-baseline justify-between mt-2 pt-2 border-t border-border/40">
-              <span className="text-xs text-muted-foreground">
+              <span className={UI_TEXT.meta}>
                 {formatExactLKR(roomPricePerPerson)} × {lead.partySize}
               </span>
               <span className="text-lg font-bold text-foreground tabular-nums">
@@ -193,17 +194,17 @@ Quote ${result.reference}`;
                 TONE_TEXT.success,
               )}
             >
-              <span className="text-xs">Booking deposit</span>
+              <span>Booking deposit</span>
               <span className="text-sm font-semibold tabular-nums">
                 {formatExactLKR(deposit)}
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">
+            <p className={`${UI_TEXT.caption} mt-1`}>
               Valid for 7 days from today.
             </p>
           </Card>
 
-          <div className="flex flex-col gap-2">
+          <div className={UI_STACK.sm}>
             <Button
               disabled={sending !== null}
               onClick={() => send("WHATSAPP")}

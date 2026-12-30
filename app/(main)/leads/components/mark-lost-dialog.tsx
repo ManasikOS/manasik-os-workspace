@@ -22,6 +22,7 @@ import React, { useState } from "react";
 
 import type { LeadListItem, LeadLostReason } from "../types";
 import { LOST_REASON_LABELS } from "../utils";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface MarkLostDialogProps {
   /** One lead, or a bulk selection. `null` closes the dialog. */
@@ -83,9 +84,9 @@ function MarkLostForm({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md border border-destructive/20">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
+          <DialogTitle className={`${UI_ROW.default} text-destructive`}>
             <Ban className="size-5" />
             {single ? "Mark lead as lost?" : `Mark ${leads.length} leads as lost?`}
           </DialogTitle>
@@ -96,11 +97,11 @@ function MarkLostForm({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
+        <div className={UI_STACK.md}>
+          <div className={UI_STACK.xs}>
             <label
               htmlFor="mark-lost-reason"
-              className="text-xs font-medium text-foreground"
+              className={UI_TEXT.label}
             >
               Reason <span className="text-destructive">*</span>
             </label>
@@ -111,17 +112,17 @@ function MarkLostForm({
                 setError(null);
               }}
             >
-              <SelectTrigger id="mark-lost-reason" className="w-full text-xs">
-                <SelectValue />
+              <SelectTrigger id="mark-lost-reason" className="w-full">
+                <SelectValue>{() => reason ? LOST_REASON_LABELS[reason] : "— Select a reason —"}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="" className="text-xs">
+                <SelectItem value="">
                   — Select a reason —
                 </SelectItem>
                 {(
                   Object.entries(LOST_REASON_LABELS) as [LeadLostReason, string][]
                 ).map(([value, label]) => (
-                  <SelectItem key={value} value={value} className="text-xs">
+                  <SelectItem key={value} value={value}>
                     {label}
                   </SelectItem>
                 ))}
@@ -129,10 +130,10 @@ function MarkLostForm({
             </Select>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className={UI_STACK.xs}>
             <label
               htmlFor="mark-lost-note"
-              className="text-xs font-medium text-foreground"
+              className={UI_TEXT.label}
             >
               Note (optional)
             </label>
@@ -143,7 +144,7 @@ function MarkLostForm({
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="e.g. Quoted LKR 1.2M; competitor offered 1.05M for the same dates."
-                className="text-xs p-2.5"
+                className="p-2.5"
               />
             </InputGroup>
           </div>
@@ -151,22 +152,21 @@ function MarkLostForm({
           {error && (
             <p
               role="alert"
-              className="text-[11px] text-destructive font-medium flex items-center gap-1"
+              className={`${UI_ROW.tight} ${UI_TEXT.errorCaption} font-medium`}
             >
-              <AlertCircle className="size-3" />
+              <AlertCircle className={UI_ICON.xs} />
               {error}
             </p>
           )}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} className="text-xs font-semibold">
+          <Button variant="outline" onClick={onClose}>
             Keep in pipeline
           </Button>
           <Button
             variant="destructive"
             onClick={confirm}
-            className="text-xs font-semibold"
           >
             Mark as lost
           </Button>

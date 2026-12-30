@@ -33,6 +33,7 @@ import {
 import { useLeads } from "../../leads-store";
 import type { LeadListItem } from "../../types";
 import { SectionLabel } from "./offer-parts";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface CompareOptionsDialogProps {
   lead: LeadListItem;
@@ -135,7 +136,7 @@ export default function CompareOptionsDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-3xl max-h-[88vh] overflow-y-auto">
+      <DialogContent className={cn(UI_DIALOG.scrollingXl, "sm:max-w-3xl!")}>
         <DialogHeader>
           <DialogTitle>Compare Options</DialogTitle>
           <DialogDescription>
@@ -143,112 +144,114 @@ export default function CompareOptionsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {!data && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Checking live departure
-            groups…
-          </p>
-        )}
-        {data && !data.ok && (
-          <p className={cn("text-sm", TONE_TEXT.danger)}>{data.error}</p>
-        )}
-        {data?.ok && offers.length === 0 && (
-          <p className="text-sm text-foreground">
-            {data.result.noMatch?.reason ?? "No viable options to compare."}
-          </p>
-        )}
+        <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
+          {!data && (
+            <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
+              <Loader2 className={`${UI_ICON.md} animate-spin`} /> Checking live departure
+              groups…
+            </p>
+          )}
+          {data && !data.ok && (
+            <p className={cn("text-sm", TONE_TEXT.danger)}>{data.error}</p>
+          )}
+          {data?.ok && offers.length === 0 && (
+            <p className={UI_TEXT.body}>
+              {data.result.noMatch?.reason ?? "No viable options to compare."}
+            </p>
+          )}
 
-        {offers.length > 0 && (
-          <div className="flex flex-col gap-4">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border/60">
-                    <th className="py-2 pr-3 text-left text-xs font-medium text-muted-foreground align-bottom">
-                      Package / Group
-                    </th>
-                    {offers.map((offer) => (
-                      <th
-                        key={offer.id}
-                        className="py-2 px-3 text-left align-bottom min-w-44"
-                      >
-                        {offer.isRecommended && (
-                          <ToneBadge
-                            tone="success"
-                            label="Recommended"
-                            className="mb-1"
-                          />
-                        )}
-                        <p className="font-semibold text-foreground">
-                          {offer.packageName}
-                        </p>
-                        <p className="text-xs font-normal text-muted-foreground">
-                          {offer.groupName}
-                        </p>
+          {offers.length > 0 && (
+            <div className={UI_STACK.card}>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border/60">
+                      <th className={`${UI_TEXT.labelMuted} py-2 pr-3 text-left align-bottom`}>
+                        Package / Group
                       </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {ROWS.map((row) => (
-                    <tr key={row.label} className="border-b border-border/30">
-                      <td className="py-1.5 pr-3 text-xs text-muted-foreground whitespace-nowrap">
-                        {row.label}
-                      </td>
                       {offers.map((offer) => (
-                        <td
+                        <th
                           key={offer.id}
-                          className="py-1.5 px-3 text-foreground tabular-nums"
+                          className="py-2 px-3 text-left align-bottom min-w-44"
                         >
-                          {row.value(offer)}
-                        </td>
+                          {offer.isRecommended && (
+                            <ToneBadge
+                              tone="success"
+                              label="Recommended"
+                              className="mb-1"
+                            />
+                          )}
+                          <p className="font-semibold text-foreground">
+                            {offer.packageName}
+                          </p>
+                          <p className={`${UI_TEXT.meta} font-normal`}>
+                            {offer.groupName}
+                          </p>
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                  {can.applyCopilotChanges && (
-                    <tr>
-                      <td />
-                      {offers.map((offer) => (
-                        <td key={offer.id} className="pt-2 px-3">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => select(offer)}
-                            disabled={selecting !== null}
+                  </thead>
+                  <tbody>
+                    {ROWS.map((row) => (
+                      <tr key={row.label} className="border-b border-border/30">
+                        <td className={`${UI_TEXT.meta} py-1.5 pr-3 whitespace-nowrap`}>
+                          {row.label}
+                        </td>
+                        {offers.map((offer) => (
+                          <td
+                            key={offer.id}
+                            className="py-1.5 px-3 text-foreground tabular-nums"
                           >
-                            {selecting === offer.id && (
-                              <Loader2 className="animate-spin" />
-                            )}
-                            Select Option
-                          </Button>
-                        </td>
-                      ))}
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {offers.some((offer) => offer.roomTypeAssumed) && (
-              <p className="text-[11px] text-muted-foreground">
-                * Room type assumed — confirm with the customer.
-              </p>
-            )}
-
-            {recommended && data?.ok && (
-              <div className="flex flex-col gap-1">
-                <SectionLabel>Manasik recommendation</SectionLabel>
-                <p className="text-sm font-medium text-foreground">
-                  {recommended.packageName}
-                </p>
-                {data.result.recommendationReason && (
-                  <p className="text-sm text-muted-foreground">
-                    {data.result.recommendationReason}
-                  </p>
-                )}
+                            {row.value(offer)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                    {can.applyCopilotChanges && (
+                      <tr>
+                        <td />
+                        {offers.map((offer) => (
+                          <td key={offer.id} className="pt-2 px-3">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => select(offer)}
+                              disabled={selecting !== null}
+                            >
+                              {selecting === offer.id && (
+                                <Loader2 className="animate-spin" />
+                              )}
+                              Select Option
+                            </Button>
+                          </td>
+                        ))}
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            )}
-          </div>
-        )}
+              {offers.some((offer) => offer.roomTypeAssumed) && (
+                <p className={UI_TEXT.caption}>
+                  * Room type assumed — confirm with the customer.
+                </p>
+              )}
+
+              {recommended && data?.ok && (
+                <div className={UI_STACK.xs}>
+                  <SectionLabel>Manasik recommendation</SectionLabel>
+                  <p className={UI_TEXT.bodyStrong}>
+                    {recommended.packageName}
+                  </p>
+                  {data.result.recommendationReason && (
+                    <p className={UI_TEXT.bodyMuted}>
+                      {data.result.recommendationReason}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         <DialogFooter>
           {can.createQuoteDraft && recommended && (

@@ -5,6 +5,7 @@ import { useProgressRouter } from "@/hooks/use-progress-router";
 import type { LeadPackageRow, StaffRow } from "@/lib/types/leads";
 
 import { LeadEditorWorkspace } from "./lead-editor-workspace";
+import { UI_STACK } from "@/design-tokens";
 
 interface LeadEditorScreenProps {
   currentStaffId: string;
@@ -24,7 +25,7 @@ export default function LeadEditorScreen({
   const router = useProgressRouter();
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-4 pb-6">
+    <div className={`${UI_STACK.card} mx-auto w-full pb-6`}>
       <PageHeader
         title="Add lead"
         subTitle="Capture a new enquiry and schedule the first follow-up"

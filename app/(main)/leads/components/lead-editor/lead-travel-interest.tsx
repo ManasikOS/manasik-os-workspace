@@ -24,6 +24,7 @@ import { formatCurrencyLKR, ROOM_PREFERENCE_LABELS } from "../../utils";
 import { TONE_BADGE_BORDER, TONE_CLASS } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface LeadTravelInterestProps {
   packages: LeadPackageRow[];
@@ -171,7 +172,7 @@ export default function LeadTravelInterest({
   return (
     <div className="no-scrollbar">
       {/* Journey Type toggle */}
-      <fieldset className="flex flex-col gap-1.5">
+      <fieldset className={UI_STACK.field}>
         <InputGroupText>
           {" "}
           Journey Type <span className="text-destructive">*</span>
@@ -199,7 +200,7 @@ export default function LeadTravelInterest({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-4">
         {/* Interested In */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -230,7 +231,7 @@ export default function LeadTravelInterest({
         </div>
 
         {/* Preferred Period */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -259,14 +260,14 @@ export default function LeadTravelInterest({
         </div>
 
         {/* Desired Package — full width */}
-        <div className="flex flex-col gap-1 md:col-span-2">
+        <div className={`${UI_STACK.xs} md:col-span-2`}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
                 <InputGroupAddon align="block-start">
                   <InputGroupText>
                     <span>Desired Package</span>
-                    <span className="ml-1 text-[11px] text-muted-foreground font-normal">
+                    <span className={`${UI_TEXT.caption} ml-1 font-normal`}>
                       — drives the estimated value
                     </span>
                   </InputGroupText>
@@ -297,7 +298,7 @@ export default function LeadTravelInterest({
         </div>
 
         {/* Room Preference */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -326,7 +327,7 @@ export default function LeadTravelInterest({
         </div>
 
         {/* Departure City */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
@@ -355,7 +356,7 @@ export default function LeadTravelInterest({
         </div>
 
         {/* Adult Travellers counter */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>Adult Travellers</InputGroupText>
@@ -386,7 +387,7 @@ export default function LeadTravelInterest({
         </div>
 
         {/* Children counter */}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>Children</InputGroupText>
@@ -417,7 +418,7 @@ export default function LeadTravelInterest({
         </div>
 
         {/* Budget Range */}
-        <div className="flex flex-col gap-1 md:col-span-2">
+        <div className={`${UI_STACK.xs} md:col-span-2`}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup className="cursor-pointer">
