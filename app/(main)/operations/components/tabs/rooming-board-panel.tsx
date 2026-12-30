@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BedDouble } from "lucide-react";
+import { BedDouble, BedSingle, Hotel, Percent } from "lucide-react";
 
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,7 @@ import {
   summariseRoomingBoard,
   type RoomingBoardMode,
 } from "../../rooming-board";
+import { UI_ICON } from "@/design-tokens";
 
 const CITY_LABELS: Record<AccommodationCity, string> = {
   MAKKAH: "Makkah",
@@ -86,10 +87,10 @@ export default function RoomingBoardPanel({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Rooms" value={String(summary.rooms)} />
-        <KpiCard title="Partial rooms" value={String(summary.partialRooms)} />
-        <KpiCard title="Occupancy" value={`${summary.occupancyPercent}%`} />
-        <KpiCard title="Hotel clusters" value={String(summary.clusters)} />
+        <KpiCard icon={<BedDouble className={UI_ICON.mdMuted} />} title="Rooms" value={String(summary.rooms)} />
+        <KpiCard icon={<BedSingle className={UI_ICON.mdMuted} />} title="Partial rooms" value={String(summary.partialRooms)} />
+        <KpiCard icon={<Percent className={UI_ICON.mdMuted} />} title="Occupancy" value={`${summary.occupancyPercent}%`} />
+        <KpiCard icon={<Hotel className={UI_ICON.mdMuted} />} title="Hotel clusters" value={String(summary.clusters)} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

@@ -20,12 +20,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { Route, TriangleAlert } from "lucide-react";
+import {
+  Route,
+  TriangleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleHelp,
+  PlaneTakeoff,
+} from "lucide-react";
 
 import { EmptyState } from "@/app/(main)/departure-groups/components/status-badges";
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 import type { CrossGroupItinerarySummary } from "@/lib/data/operations/itinerary-repository";
 import { TONE_TEXT, type Tone } from "@/lib/ui/tone";
+import { UI_ICON } from "@/design-tokens";
 
 const STATUS_LABELS: Record<CrossGroupItinerarySummary["status"], string> = {
   NOT_STARTED: "Not Started",
@@ -111,10 +119,11 @@ export default function ItineraryListView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Upcoming departures" value={String(upcoming.length)} />
-        <KpiCard title="Not started" value={String(notStartedCount)} />
-        <KpiCard title="Published" value={String(publishedCount)} />
+        <KpiCard icon={<PlaneTakeoff className={UI_ICON.mdMuted} />} title="Upcoming departures" value={String(upcoming.length)} />
+        <KpiCard icon={<CircleDashed className={UI_ICON.mdMuted} />} title="Not started" value={String(notStartedCount)} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Published" value={String(publishedCount)} />
         <KpiCard
+          icon={<CircleHelp className={UI_ICON.mdMuted} />}
           title="Unconfirmed events"
           value={String(unconfirmedTotal)}
           desc={

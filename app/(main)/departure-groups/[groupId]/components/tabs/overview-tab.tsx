@@ -7,13 +7,7 @@ import { Card } from "@/components/ui/card";
 
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
-import {
-  ArrowRight,
-  CalendarClock,
-  ChevronDown,
-  CircleCheck,
-  UserRound,
-} from "lucide-react";
+import { ArrowRight, CalendarClock, ChevronDown, CircleCheck, UserRound, ClipboardCheck, Users, DollarSign, Scale, TrendingUp, Wallet } from "lucide-react";
 import React, { useState } from "react";
 import Link from "next/link";
 import type { QueueProposal } from "../../../queue-proposals";
@@ -54,6 +48,7 @@ import { TONE_BAR, TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 import { ActorChip } from "@/components/ui/copilot-mark";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { KpiCard } from "@/components/data-table/kpi-card";
 const loadProposalDecisionDialog = () =>
   import("../proposal-decision-dialog");
 const ProposalDecisionDialog = lazyDialog(loadProposalDecisionDialog);
@@ -73,37 +68,6 @@ interface OverviewTabProps {
   onEditDecision?: () => void;
   /** Cadence only — `state.lastRunAt`/`nextRunAt`. Deliberately not the full Agent tab payload; see the Blockers card below. */
   agentState: { lastRunAt: string | null; nextRunAt: string | null } | null;
-}
-
-function DepartureGroupOverviewMetric({
-  title,
-  value,
-  caption,
-  accent,
-}: {
-  title: string;
-  value: React.ReactNode;
-  caption?: React.ReactNode;
-  accent?: string;
-}) {
-  return (
-    <Card className="justify-between gap-0">
-      <div>
-        <p className={UI_TEXT.labelMuted}>{title}</p>
-        <p
-          className={cn(
-            "mt-2 tabular-nums  text-4xl font-semibold tracking-tight",
-            accent,
-          )}
-        >
-          {value}
-        </p>
-      </div>
-      {caption && (
-        <div className={`${UI_TEXT.meta} mt-3`}>{caption}</div>
-      )}
-    </Card>
-  );
 }
 
 function CategoryCircleProgress({
@@ -434,10 +398,11 @@ const OverviewTab = ({
 
       {/* KPI row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <DepartureGroupOverviewMetric
+        <KpiCard
+          icon={<ClipboardCheck className={UI_ICON.mdMuted} />}
           title="Departure readiness"
           value={`${readiness.score}%`}
-          caption={
+          desc={
             <div className={UI_STACK.sm}>
               <ProgressBar
                 percent={readiness.score}
@@ -459,24 +424,26 @@ const OverviewTab = ({
             </div>
           }
         />
-        <DepartureGroupOverviewMetric
+        <KpiCard
+          icon={<CalendarClock className={UI_ICON.mdMuted} />}
           title="Departure countdown"
           value={
             group.daysUntilDeparture >= 0
               ? `${group.daysUntilDeparture} days`
               : "Departed"
           }
-          caption={formatDate(group.departureDate)}
-          accent={
+          desc={formatDate(group.departureDate)}
+          valueClassName={
             group.daysUntilDeparture >= 0 && group.daysUntilDeparture <= 14
               ? TONE_TEXT.warning
               : undefined
           }
         />
-        <DepartureGroupOverviewMetric
+        <KpiCard
+          icon={<Users className={UI_ICON.mdMuted} />}
           title="Seats booked"
           value={`${group.bookedSeats} / ${group.capacity}`}
-          caption={
+          desc={
             <button
               type="button"
               className="text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -494,53 +461,57 @@ const OverviewTab = ({
 
       {can.viewFinance && costing && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <DepartureGroupOverviewMetric
+          <KpiCard
+            icon={<DollarSign className={UI_ICON.mdMuted} />}
             title="Est. cost / pilgrim"
             value={formatCurrency(
               costing.estimatedVariableCostPerPax,
               pricing.currency,
             )}
-            caption={
+            desc={
               costing.fixedCostPerDeparture > 0
                 ? `+ ${formatCurrency(costing.fixedCostPerDeparture, pricing.currency)} fixed per departure`
                 : "No fixed cost recorded for this departure"
             }
           />
-          <DepartureGroupOverviewMetric
+          <KpiCard
+            icon={<Scale className={UI_ICON.mdMuted} />}
             title="Break-even headcount"
             value={
               costing.breakEvenHeadcount === null
                 ? "—"
                 : `${costing.breakEvenHeadcount} seats`
             }
-            caption={
+            desc={
               costing.breakEvenHeadcount === null
                 ? "Margin per seat is not positive at the current price"
                 : `${costing.confirmedPax} confirmed so far`
             }
           />
-          <DepartureGroupOverviewMetric
+          <KpiCard
+            icon={<TrendingUp className={UI_ICON.mdMuted} />}
             title="Estimated margin"
             value={formatCurrency(
               costing.estimatedGrossMargin,
               pricing.currency,
             )}
-            accent={
+            valueClassName={
               costing.estimatedGrossMargin < 0
                 ? TONE_TEXT.danger
                 : TONE_TEXT.success
             }
-            caption={`At ${costing.confirmedPax} confirmed seat${costing.confirmedPax === 1 ? "" : "s"}, before actual supplier reconciliation`}
+            desc={`At ${costing.confirmedPax} confirmed seat${costing.confirmedPax === 1 ? "" : "s"}, before actual supplier reconciliation`}
           />
           {payments ? (
-            <DepartureGroupOverviewMetric
+            <KpiCard
+              icon={<Wallet className={UI_ICON.mdMuted} />}
               title="Collection status"
-              accent={TONE_TEXT.success}
+              valueClassName={TONE_TEXT.success}
               value={formatCurrency(
                 payments.collectedAmount,
                 payments.currency,
               )}
-              caption={
+              desc={
                 <button
                   type="button"
                   className="text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -555,10 +526,11 @@ const OverviewTab = ({
               }
             />
           ) : (
-            <DepartureGroupOverviewMetric
+            <KpiCard
+              icon={<Wallet className={UI_ICON.mdMuted} />}
               title="Collection status"
               value="—"
-              caption="Restricted to finance roles"
+              desc="Restricted to finance roles"
             />
           )}
         </div>

@@ -8,7 +8,7 @@ import {
 } from "@/components/shared/detail-field";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/tone-badge";
-import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_ROW, UI_STACK, UI_TEXT, UI_ICON } from "@/design-tokens";
 import type { LeadActivityRow, LeadQuoteRow } from "@/lib/types/leads";
 
 import {
@@ -16,6 +16,7 @@ import {
   formatExactLKR,
   ROOM_PREFERENCE_LABELS,
 } from "@/app/(main)/leads/utils";
+import { DollarSign, PiggyBank, Tag } from "lucide-react";
 
 export function QuoteOverviewTab({ quote }: { quote: LeadQuoteRow }) {
   const { adults, children } = quote;
@@ -87,6 +88,7 @@ export function QuoteCommercialsTab({
     <div className={UI_STACK.page}>
       <KpiRow columns={3}>
         <KpiCard
+          icon={<DollarSign className={UI_ICON.mdMuted} />}
           title="Total"
           value={formatExactLKR(quote.total_lkr)}
           desc={
@@ -95,8 +97,9 @@ export function QuoteCommercialsTab({
               : "No discount applied"
           }
         />
-        <KpiCard title="Deposit" value={formatExactLKR(quote.deposit_lkr)} />
+        <KpiCard icon={<PiggyBank className={UI_ICON.mdMuted} />} title="Deposit" value={formatExactLKR(quote.deposit_lkr)} />
         <KpiCard
+          icon={<Tag className={UI_ICON.mdMuted} />}
           title="Price per person"
           value={
             quote.price_per_person !== null

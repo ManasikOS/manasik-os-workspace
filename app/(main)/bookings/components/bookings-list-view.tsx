@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, TriangleAlert } from "lucide-react";
+import { Plus, TriangleAlert, CalendarCheck, CircleCheck, Wallet } from "lucide-react";
 
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import {
@@ -122,9 +122,10 @@ export default function BookingsListView({
 
       {/* Four across only from xl: a money figure overflows a narrower tile. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard title="Total bookings" value={String(bookings.length)} />
-        <KpiCard title="Confirmed" value={String(confirmedCount)} />
+        <KpiCard icon={<CalendarCheck className={UI_ICON.mdMuted} />} title="Total bookings" value={String(bookings.length)} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Confirmed" value={String(confirmedCount)} />
         <KpiCard
+          icon={<TriangleAlert className={UI_ICON.mdMuted} />}
           title="Payment at risk"
           value={String(atRiskCount)}
           desc={
@@ -137,6 +138,7 @@ export default function BookingsListView({
         />
         {can.viewFinance && (
           <KpiCard
+            icon={<Wallet className={UI_ICON.mdMuted} />}
             title="Outstanding balance"
             value={formatTotals(outstandingTotal, formatExactCurrency)}
           />

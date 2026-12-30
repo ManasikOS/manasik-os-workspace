@@ -28,7 +28,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { Plus, Trash2, Users } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Users,
+  Armchair,
+  CircleDashed,
+  ClipboardList,
+  PlaneTakeoff,
+} from "lucide-react";
 
 import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import type {
@@ -41,6 +49,7 @@ import {
   removePassengerFromFlightAction,
   updateFlightBaggageRulesAction,
 } from "../../actions";
+import { UI_ICON } from "@/design-tokens";
 
 interface FlightManifestViewProps {
   flight: CrossGroupFlightRow;
@@ -94,10 +103,10 @@ export default function FlightManifestView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Manifest" value={String(manifest.length)} />
-        <KpiCard title="Seat capacity" value={String(flight.seatCapacity)} />
-        <KpiCard title="Seats free" value={String(unassignedInThisFlight)} />
-        <KpiCard title="Departure" value={formatDateTime(flight.departureAt)} />
+        <KpiCard icon={<ClipboardList className={UI_ICON.mdMuted} />} title="Manifest" value={String(manifest.length)} />
+        <KpiCard icon={<Armchair className={UI_ICON.mdMuted} />} title="Seat capacity" value={String(flight.seatCapacity)} />
+        <KpiCard icon={<CircleDashed className={UI_ICON.mdMuted} />} title="Seats free" value={String(unassignedInThisFlight)} />
+        <KpiCard icon={<PlaneTakeoff className={UI_ICON.mdMuted} />} title="Departure" value={formatDateTime(flight.departureAt)} />
       </div>
 
       <div className="flex items-center gap-2">

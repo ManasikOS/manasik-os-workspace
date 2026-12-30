@@ -38,7 +38,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { MessageSquareWarning, Plus, Star } from "lucide-react";
+import { MessageSquareWarning, Plus, Star, ClipboardList, Inbox } from "lucide-react";
 
 import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import { updateSupportRequestStatusAction } from "@/app/(main)/pilgrims/actions";
@@ -48,6 +48,7 @@ import type { PilgrimSupportStatus } from "@/lib/types/pilgrims";
 import type { Tone } from "@/lib/ui/tone";
 
 import { createSurveyAction } from "../actions";
+import { UI_ICON } from "@/design-tokens";
 
 const STATUS_LABELS: Record<PilgrimSupportStatus, string> = {
   OPEN: "Open",
@@ -121,10 +122,11 @@ export default function FeedbackComplaintsView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Complaints" value={String(complaints.length)} />
-        <KpiCard title="Open complaints" value={String(openComplaints)} />
-        <KpiCard title="Survey responses" value={String(totalResponses)} />
+        <KpiCard icon={<MessageSquareWarning className={UI_ICON.mdMuted} />} title="Complaints" value={String(complaints.length)} />
+        <KpiCard icon={<Inbox className={UI_ICON.mdMuted} />} title="Open complaints" value={String(openComplaints)} />
+        <KpiCard icon={<ClipboardList className={UI_ICON.mdMuted} />} title="Survey responses" value={String(totalResponses)} />
         <KpiCard
+          icon={<Star className={UI_ICON.mdMuted} />}
           title="Average score"
           value={overallAverage !== null ? overallAverage.toFixed(1) : "—"}
         />

@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_STACK, UI_TEXT, UI_ICON } from "@/design-tokens";
 import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
 import type {
   BookingCampaignAttribution,
@@ -36,6 +36,7 @@ import {
   formatDateTime,
   formatExactCurrency,
 } from "@/app/(main)/departure-groups/utils";
+import { CircleCheck, DollarSign, Wallet } from "lucide-react";
 
 const ATTRIBUTION_LABELS: Record<AttributionType, string> = {
   DIRECT: "Direct",
@@ -114,12 +115,14 @@ export default function BookingOverviewTab({
       {can.viewFinance && (
         <KpiRow columns={3}>
           <KpiCard
+            icon={<DollarSign className={UI_ICON.mdMuted} />}
             title="Total booking value"
             value={formatExactCurrency(booking.totalBookingValue, currency)}
             desc={`${formatExactCurrency(booking.packagePricePerPerson, currency)} per traveller`}
           />
-          <KpiCard title="Paid" value={formatExactCurrency(booking.amountPaid, currency)} />
+          <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Paid" value={formatExactCurrency(booking.amountPaid, currency)} />
           <KpiCard
+            icon={<Wallet className={UI_ICON.mdMuted} />}
             title="Outstanding"
             value={formatExactCurrency(booking.outstandingBalance, currency)}
             desc={

@@ -15,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { TrendingDown, TrendingUp, PlaneTakeoff, TriangleAlert } from "lucide-react";
 
 import { EmptyState } from "@/app/(main)/departure-groups/components/status-badges";
 import {
@@ -24,6 +24,7 @@ import {
 } from "@/app/(main)/departure-groups/utils";
 import type { GroupProfitabilityRow } from "@/lib/data/finance/profitability-repository";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { UI_ICON } from "@/design-tokens";
 
 type Filter = "ALL" | "UPCOMING" | "NEGATIVE_MARGIN" | "CASH_NEGATIVE";
 
@@ -100,8 +101,9 @@ export default function ProfitabilityView({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Upcoming departures" value={String(upcoming.length)} />
+        <KpiCard icon={<PlaneTakeoff className={UI_ICON.mdMuted} />} title="Upcoming departures" value={String(upcoming.length)} />
         <KpiCard
+          icon={<TrendingUp className={UI_ICON.mdMuted} />}
           title="Total estimated margin"
           value={estimatedMarginLabel || formatExactCurrency(0)}
           desc={
@@ -116,8 +118,9 @@ export default function ProfitabilityView({
             )
           }
         />
-        <KpiCard title="Negative margin" value={String(negativeMarginCount)} />
+        <KpiCard icon={<TrendingDown className={UI_ICON.mdMuted} />} title="Negative margin" value={String(negativeMarginCount)} />
         <KpiCard
+          icon={<TriangleAlert className={UI_ICON.mdMuted} />}
           title="Cash-negative before departure"
           value={String(cashNegativeCount)}
           desc={

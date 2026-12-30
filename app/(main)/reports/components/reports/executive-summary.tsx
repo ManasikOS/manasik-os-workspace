@@ -6,6 +6,8 @@ import type { ReportBookingFact, ReportGroupFact } from "@/lib/types/reports";
 
 import { ComparisonDelta } from "../comparison-delta";
 import { formatCurrency, formatExactCurrency, formatPercent } from "../../utils";
+import { Banknote, CalendarCheck, ClipboardCheck, Percent, TrendingUp, Users } from "lucide-react";
+import { UI_ICON } from "@/design-tokens";
 
 /**
  * The CEO-focused Executive Business Summary — six KPI tiles, each with a
@@ -29,26 +31,31 @@ export function ExecutiveSummary({
   return (
     <KpiRow>
       <KpiCard
+        icon={<Banknote className={UI_ICON.mdMuted} />}
         title="Revenue"
         value={Object.entries(summary.revenueByCurrency).map(([currency, amount]) => formatExactCurrency(amount, currency)).join(" · ") || formatCurrency(0)}
         desc={hasComparison ? <ComparisonDelta delta={summary.revenueDeltaPercent} /> : undefined}
       />
       <KpiCard
+        icon={<CalendarCheck className={UI_ICON.mdMuted} />}
         title="Bookings"
         value={String(summary.bookingsCount)}
         desc={hasComparison ? <ComparisonDelta delta={summary.bookingsDeltaPercent} /> : undefined}
       />
       <KpiCard
+        icon={<Users className={UI_ICON.mdMuted} />}
         title="Pilgrims"
         value={String(summary.pilgrimsCount)}
         desc={`Across ${summary.activeGroupsCount} active group${summary.activeGroupsCount === 1 ? "" : "s"}`}
       />
       <KpiCard
+        icon={<Percent className={UI_ICON.mdMuted} />}
         title="Collection Rate"
         value={summary.collectionRatePercent === null ? "—" : formatPercent(summary.collectionRatePercent)}
         desc={`Target: ${COLLECTION_RATE_TARGET_PERCENT}%`}
       />
       <KpiCard
+        icon={<ClipboardCheck className={UI_ICON.mdMuted} />}
         title="Average Group Readiness"
         value={formatPercent(summary.avgGroupReadinessPercent)}
         desc={
@@ -59,6 +66,7 @@ export function ExecutiveSummary({
       />
       {showMargin && (
         <KpiCard
+          icon={<TrendingUp className={UI_ICON.mdMuted} />}
           title="Projected Gross Margin"
           value={summary.projectedGrossMarginPercent === null ? "—" : formatPercent(summary.projectedGrossMarginPercent)}
           desc={

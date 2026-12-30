@@ -6,6 +6,8 @@ import { largestCurrencyDue, type FinanceKpis } from "@/lib/data/finance/finance
 import { SUPPLIER_PAYABLE_WINDOW_DAYS } from "@/lib/data/finance/finance-copy";
 import type { FinanceCapabilities, FinanceTabId } from "@/lib/access/finance-access";
 import { formatExactCurrency } from "../utils";
+import { CircleCheck, TriangleAlert, Truck, Undo2, Wallet } from "lucide-react";
+import { UI_ICON } from "@/design-tokens";
 
 interface FinanceMetricsProps {
   kpis: FinanceKpis;
@@ -38,6 +40,7 @@ export default function FinanceMetrics({ kpis, onOpen, can }: FinanceMetricsProp
     <div className="flex flex-wrap gap-4 *:flex-1 *:basis-72">
       {can.viewLedger && (
         <KpiCard
+          icon={<CircleCheck className={UI_ICON.mdMuted} />}
           title="Collected this month"
           value={collected.value}
           desc={join("Payments less refunds", collected.others)}
@@ -45,12 +48,14 @@ export default function FinanceMetrics({ kpis, onOpen, can }: FinanceMetricsProp
         />
       )}
       <KpiCard
+        icon={<Wallet className={UI_ICON.mdMuted} />}
         title="Owed by customers"
         value={outstanding.value}
         desc={join(count(kpis.outstandingReceivablesCount, "booking"), outstanding.others)}
         onSelect={() => onOpen("receivables")}
       />
       <KpiCard
+        icon={<TriangleAlert className={UI_ICON.mdMuted} />}
         title="Overdue from customers"
         value={overdue.value}
         desc={
@@ -62,6 +67,7 @@ export default function FinanceMetrics({ kpis, onOpen, can }: FinanceMetricsProp
       />
       {can.viewSupplierPayables && (
         <KpiCard
+          icon={<Truck className={UI_ICON.mdMuted} />}
           title="Owed to suppliers"
           value={payables.value}
           desc={join(`Overdue or due in ${SUPPLIER_PAYABLE_WINDOW_DAYS} days`, payables.others)}
@@ -70,6 +76,7 @@ export default function FinanceMetrics({ kpis, onOpen, can }: FinanceMetricsProp
       )}
       {can.viewRefunds && (
         <KpiCard
+          icon={<Undo2 className={UI_ICON.mdMuted} />}
           title="Refunds pending"
           value={refunds.value}
           desc={join(count(kpis.refundsPendingCount, "request"), refunds.others)}

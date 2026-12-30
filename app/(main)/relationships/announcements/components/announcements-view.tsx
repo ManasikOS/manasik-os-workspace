@@ -33,7 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { Plus, Speaker } from "lucide-react";
+import { Plus, Speaker, MailOpen, Megaphone, Radio, Send } from "lucide-react";
 
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 import type { GroupPickerOption } from "@/lib/data/operations/bookings-repository";
@@ -53,6 +53,7 @@ import {
   createAnnouncementAction,
   sendAnnouncementAction,
 } from "../actions";
+import { UI_ICON } from "@/design-tokens";
 
 
 /** Matches the server's abandoned-claim window: after it, a stuck send can be started again. */
@@ -144,10 +145,10 @@ export default function AnnouncementsView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Announcements" value={String(announcements.length)} />
-        <KpiCard title="Sent" value={String(sentCount)} />
-        <KpiCard title="Total reach" value={String(totalReach)} />
-        <KpiCard title="Read" value={String(totalRead)} />
+        <KpiCard icon={<Megaphone className={UI_ICON.mdMuted} />} title="Announcements" value={String(announcements.length)} />
+        <KpiCard icon={<Send className={UI_ICON.mdMuted} />} title="Sent" value={String(sentCount)} />
+        <KpiCard icon={<Radio className={UI_ICON.mdMuted} />} title="Total reach" value={String(totalReach)} />
+        <KpiCard icon={<MailOpen className={UI_ICON.mdMuted} />} title="Read" value={String(totalRead)} />
       </div>
 
       <Card className="p-0 overflow-x-auto no-scrollbar">

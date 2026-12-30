@@ -55,6 +55,7 @@ const loadSelectBookingDialog = () =>
   import("../select-booking-dialog");
 const SelectBookingDialog = lazyDialog(loadSelectBookingDialog);
 import DepartureSafetyCard from "../departure-safety-card";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import type { GroupFinancialSafety } from "@/lib/data/finance/group-safety";
 const loadSendReminderDialog = () =>
   import("../send-reminder-dialog");
@@ -72,46 +73,6 @@ interface PaymentsTabProps {
   /** The group's trail, read to show when a booking was last chased. */
   activity: GroupActivityLog[];
   role: StaffRole;
-}
-
-function DepartureGroupPaymentMetric({
-  title,
-  value,
-  exact,
-  caption,
-  tone,
-  icon,
-}: {
-  title: string;
-  value: string;
-  /** The unrounded figure, shown on hover. */
-  exact?: string;
-  caption?: React.ReactNode;
-  tone?: string;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <Card className="gap-2 justify-between">
-      <div>
-        <div className={UI_ROW.icon}>
-          {icon && <div>{icon}</div>}
-          <p className={UI_TEXT.labelMuted}>{title}</p>
-        </div>
-        <p
-          title={exact}
-          className={cn(
-            "mt-2 whitespace-nowrap tabular-nums text-xl font-semibold tracking-tight xl:text-3xl",
-            tone,
-          )}
-        >
-          {value}
-        </p>
-      </div>
-      {caption && (
-        <p className={`${UI_TEXT.meta} mt-2`}>{caption}</p>
-      )}
-    </Card>
-  );
 }
 
 /**
@@ -295,22 +256,22 @@ const PaymentsTab = ({
 
   return (
     <div className={UI_STACK.page}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <DepartureGroupPaymentMetric
+      <KpiRow>
+        <KpiCard
           title="Expected revenue"
           value={formatHeadlineAmount(payments.expectedRevenue, currency)}
-          exact={formatLedgerAmount(payments.expectedRevenue, currency)}
-          caption={`${liveBookings.length} live booking${
+          valueTitle={formatLedgerAmount(payments.expectedRevenue, currency)}
+          desc={`${liveBookings.length} live booking${
             liveBookings.length === 1 ? "" : "s"
           }`}
           icon={<DollarSign className={UI_ICON.mdMuted} />}
         />
-        <DepartureGroupPaymentMetric
+        <KpiCard
           title="Collected"
           value={formatHeadlineAmount(payments.collectedAmount, currency)}
-          exact={formatLedgerAmount(payments.collectedAmount, currency)}
+          valueTitle={formatLedgerAmount(payments.collectedAmount, currency)}
           // Refunds only take space when there is money to give back.
-          caption={
+          desc={
             <>
               {collectedPercent}% of expected
               {payments.refundPendingAmount > 0 && (
@@ -321,14 +282,14 @@ const PaymentsTab = ({
               )}
             </>
           }
-          tone={TONE_TEXT.success}
+          valueClassName={TONE_TEXT.success}
           icon={<Ticket className={UI_ICON.mdMuted} />}
         />
-        <DepartureGroupPaymentMetric
+        <KpiCard
           title="Outstanding"
           value={formatHeadlineAmount(payments.outstandingAmount, currency)}
-          exact={formatLedgerAmount(payments.outstandingAmount, currency)}
-          caption={
+          valueTitle={formatLedgerAmount(payments.outstandingAmount, currency)}
+          desc={
             <>
               {owing} booking{owing === 1 ? "" : "s"} still owing
               {payments.overdueAmount > 0 && (
@@ -341,26 +302,26 @@ const PaymentsTab = ({
           }
           icon={<Wallet2 className={UI_ICON.mdMuted} />}
         />
-        <DepartureGroupPaymentMetric
+        <KpiCard
           title="Supplier payables"
           value={
             can.viewSupplierCosts
               ? formatHeadlineAmount(payments.supplierPayablesDue, currency)
               : "Restricted"
           }
-          exact={
+          valueTitle={
             can.viewSupplierCosts
               ? formatLedgerAmount(payments.supplierPayablesDue, currency)
               : undefined
           }
-          caption={
+          desc={
             can.viewSupplierCosts
               ? "Hotels and transport"
               : "Requires cost access"
           }
           icon={<WalletCards className={UI_ICON.mdMuted} />}
         />
-      </div>
+      </KpiRow>
 
       {financialSafety && <DepartureSafetyCard safety={financialSafety} />}
 

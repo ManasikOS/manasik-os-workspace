@@ -10,7 +10,7 @@ import {
   Row,
   RowList,
 } from "@/components/shared/detail-field";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, FileText, Luggage, Stamp, Wallet } from "lucide-react";
 import React from "react";
 
 import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
@@ -56,6 +56,7 @@ export default function OverviewTab({
     <div className="flex flex-col gap-5">
       <KpiRow>
         <KpiCard
+          icon={<FileText className={UI_ICON.mdMuted} />}
           title="Documents"
           value={`${activeJourney.documentsCompleted} / ${activeJourney.documentsRequired}`}
           desc={
@@ -68,6 +69,7 @@ export default function OverviewTab({
           onSelect={open("documents")}
         />
         <KpiCard
+          icon={<Stamp className={UI_ICON.mdMuted} />}
           title="Visa"
           value={
             VISA_STATUS_LABELS[activeJourney.visaStatus] ??
@@ -77,6 +79,7 @@ export default function OverviewTab({
           onSelect={open("visa")}
         />
         <KpiCard
+          icon={<Wallet className={UI_ICON.mdMuted} />}
           title="Balance Due"
           value={
             activeJourney.outstandingBalance > 0
@@ -91,6 +94,7 @@ export default function OverviewTab({
           onSelect={open("payments")}
         />
         <KpiCard
+          icon={<Luggage className={UI_ICON.mdMuted} />}
           title="Travel Setup"
           value={
             activeJourney.flightStatus === "TICKETED"

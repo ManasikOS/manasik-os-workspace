@@ -5,6 +5,10 @@ import React from "react";
 interface KpiCardProps {
   title: string;
   value: string;
+  /** Shown on hover, e.g. the unrounded amount. */
+  valueTitle?: string;
+  /** Colours the figure with a status tone from `lib/ui/tone`. */
+  valueClassName?: string;
   desc?: React.ReactNode;
   icon?: React.ReactNode;
   /** Makes the tile a real toggle button — used for KPI-row quick filters. */
@@ -17,6 +21,8 @@ interface KpiCardProps {
 export function KpiCard({
   title,
   value,
+  valueTitle,
+  valueClassName,
   desc,
   icon,
   onSelect,
@@ -28,11 +34,12 @@ export function KpiCard({
         {icon && <div>{icon}</div>}
         <p className="text-xs font-medium text-muted-foreground">{title}</p>
       </div>{" "}
-      <div className="@container mt-2">
-        <p className="text-2xl tabular-nums font-semibold tracking-tight @[19rem]:text-4xl">
-          {value}
-        </p>
-      </div>
+      <p
+        title={valueTitle}
+        className={cn("mt-2 text-2xl tabular-nums font-semibold tracking-tight", valueClassName)}
+      >
+        {value}
+      </p>
       {desc && (
         <div className="mt-3 text-xs text-muted-foreground font-normal">
           {desc}
@@ -67,7 +74,9 @@ export function KpiRow({
       ? "lg:grid-cols-3"
       : columns === 4
         ? "lg:grid-cols-4"
-        : "lg:grid-cols-2";
+        : columns === 5
+          ? "lg:grid-cols-5"
+          : "lg:grid-cols-2";
 
   return (
     <div

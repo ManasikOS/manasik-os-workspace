@@ -16,7 +16,16 @@ import {
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { TONE_STAT_CARD, TONE_TEXT } from "@/lib/ui/tone";
-import { CalendarClock, Download, MoreVertical, Plus } from "lucide-react";
+import {
+  CalendarClock,
+  Download,
+  MoreVertical,
+  Plus,
+  Compass,
+  ListTodo,
+  MailQuestion,
+  UserSearch,
+} from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useCallback, useDeferredValue, useMemo, useState } from "react";
 
@@ -60,6 +69,7 @@ import ExtendAccessDialog from "./extend-access-dialog";
 import ChangeRoleDialog from "./change-role-dialog";
 import EditProfileSheet from "./edit-profile-sheet";
 import { UserCheck } from "reicon-react";
+import { UI_ICON } from "@/design-tokens";
 
 const TeamList = () => {
   const {
@@ -310,6 +320,7 @@ const TeamList = () => {
           }
         >
           <KpiCard
+            icon={<MailQuestion className={UI_ICON.mdMuted} />}
             title="Pending Invitations"
             value={String(kpis.pendingInvitations)}
           />
@@ -323,6 +334,7 @@ const TeamList = () => {
           }
         >
           <KpiCard
+            icon={<Compass className={UI_ICON.mdMuted} />}
             title="Seasonal Guides Active"
             value={String(kpis.seasonalGuidesActive)}
           />
@@ -332,6 +344,7 @@ const TeamList = () => {
           onClick={() => router.push("/operations?tab=tasks&owner=unassigned")}
         >
           <KpiCard
+            icon={<ListTodo className={UI_ICON.mdMuted} />}
             title="Unassigned Tasks"
             value={String(kpis.unassignedTasks)}
           />
@@ -347,6 +360,7 @@ const TeamList = () => {
           }
         >
           <KpiCard
+            icon={<UserSearch className={UI_ICON.mdMuted} />}
             title="Accounts Needing Review"
             value={String(kpis.accountsNeedingReview)}
             desc="No login in 60+ days"

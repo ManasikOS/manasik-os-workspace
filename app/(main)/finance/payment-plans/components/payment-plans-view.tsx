@@ -16,7 +16,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { CalendarClock, History } from "lucide-react";
+import {
+  CalendarClock,
+  History,
+  Banknote,
+  CalendarSync,
+  TriangleAlert,
+} from "lucide-react";
 
 import { EmptyState } from "@/app/(main)/departure-groups/components/status-badges";
 import {
@@ -39,6 +45,7 @@ import type {
 
 import CollectionRiskBadge from "./collection-risk-badge";
 import RescheduleMilestoneDialog from "./reschedule-milestone-dialog";
+import { UI_ICON } from "@/design-tokens";
 
 type FilterId = "ALL" | PaymentPlanStatus | "EXCEPTIONS";
 
@@ -159,15 +166,16 @@ export default function PaymentPlansView({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Overdue" value={String(overdueCount)} />
-        <KpiCard title="Due this week" value={String(dueThisWeekCount)} />
+        <KpiCard icon={<TriangleAlert className={UI_ICON.mdMuted} />} title="Overdue" value={String(overdueCount)} />
+        <KpiCard icon={<CalendarClock className={UI_ICON.mdMuted} />} title="Due this week" value={String(dueThisWeekCount)} />
         {can.viewReceivables && (
           <KpiCard
+            icon={<Banknote className={UI_ICON.mdMuted} />}
             title="Overdue amount"
             value={formatTotals(overdueAmount, formatExactCurrency)}
           />
         )}
-        <KpiCard title="Rescheduled" value={String(exceptionsCount)} />
+        <KpiCard icon={<CalendarSync className={UI_ICON.mdMuted} />} title="Rescheduled" value={String(exceptionsCount)} />
       </div>
 
       <DataTableSurface

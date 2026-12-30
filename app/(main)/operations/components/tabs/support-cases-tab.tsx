@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LifeBuoy, TriangleAlert } from "lucide-react";
+import {
+  LifeBuoy,
+  TriangleAlert,
+  CircleCheck,
+  Hourglass,
+  Inbox,
+  LoaderCircle,
+  OctagonAlert,
+} from "lucide-react";
 
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { DataTableSurface } from "@/components/data-table/data-table-surface";
@@ -42,6 +50,7 @@ import {
   type SupportCasePriorityFilter,
   type SupportCaseStatusFilter,
 } from "../../support-cases";
+import { UI_ICON } from "@/design-tokens";
 
 const CATEGORY_LABELS: Record<PilgrimSupportCategory, string> = {
   MOBILITY: "Mobility",
@@ -123,8 +132,9 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-        <KpiCard title="Open" value={String(summary.open)} />
+        <KpiCard icon={<Inbox className={UI_ICON.mdMuted} />} title="Open" value={String(summary.open)} />
         <KpiCard
+          icon={<OctagonAlert className={UI_ICON.mdMuted} />}
           title="Urgent, unresolved"
           value={String(summary.urgentUnresolved)}
           desc={
@@ -135,9 +145,10 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
             ) : undefined
           }
         />
-        <KpiCard title="In progress" value={String(summary.inProgress)} />
-        <KpiCard title="Resolved" value={String(summary.resolved)} />
+        <KpiCard icon={<LoaderCircle className={UI_ICON.mdMuted} />} title="In progress" value={String(summary.inProgress)} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Resolved" value={String(summary.resolved)} />
         <KpiCard
+          icon={<Hourglass className={UI_ICON.mdMuted} />}
           title="Overdue (SLA)"
           value={String(summary.overdue)}
           desc={

@@ -39,7 +39,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { Handshake, Plus } from "lucide-react";
+import { Handshake, Plus, Activity, Coins, UserCheck, Users } from "lucide-react";
 
 import {
   formatDate,
@@ -69,6 +69,7 @@ import {
   updateSalesAgentStatusAction,
   updateSubmissionStatusAction,
 } from "../actions";
+import { UI_ICON } from "@/design-tokens";
 
 const AGENT_STATUS_TONE: Record<SalesAgentStatus, Tone> = {
   ACTIVE: "success",
@@ -198,10 +199,11 @@ export default function AgentPortalView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Agents" value={String(agents.length)} />
-        <KpiCard title="Active" value={String(activeAgents)} />
-        <KpiCard title="Converted submissions" value={String(totalConverted)} />
+        <KpiCard icon={<Users className={UI_ICON.mdMuted} />} title="Agents" value={String(agents.length)} />
+        <KpiCard icon={<Activity className={UI_ICON.mdMuted} />} title="Active" value={String(activeAgents)} />
+        <KpiCard icon={<UserCheck className={UI_ICON.mdMuted} />} title="Converted submissions" value={String(totalConverted)} />
         <KpiCard
+          icon={<Coins className={UI_ICON.mdMuted} />}
           title="Pending commission"
           value={formatExactCurrency(totalPendingCommission)}
         />

@@ -25,6 +25,9 @@ import {
   type AgentToolReliability,
 } from "@/lib/agent/whatsapp/analytics";
 import { TONE_BADGE_BORDER, TONE_CLASS, type Tone } from "@/lib/ui/tone";
+import { KpiCard } from "@/components/data-table/kpi-card";
+import { Bot, CalendarClock, Coins, MessageSquare, Repeat, Timer, UserPlus } from "lucide-react";
+import { UI_ICON } from "@/design-tokens";
 
 const REPLIES_CHART_CONFIG = {
   replies: { label: "Replies", color: "var(--primary)" },
@@ -168,26 +171,6 @@ function toolFailureTone(tool: AgentToolReliability): Tone {
   return tool.failurePercent >= 25 ? "danger" : "warning";
 }
 
-function AiAgentPerformanceTile({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <Card className="p-4 gap-1">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="text-3xl font-semibold tabular-nums tracking-tight">
-        {value}
-      </p>
-      <p className="text-xs text-muted-foreground">{detail}</p>
-    </Card>
-  );
-}
-
 function AiAgentDailyBarChart({
   title,
   data,
@@ -303,25 +286,29 @@ export function AiAgentAnalyticsSummary({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <AiAgentPerformanceTile
-          label="Conversations"
+        <KpiCard
+          icon={<MessageSquare className={UI_ICON.mdMuted} />}
+          title="Conversations"
           value={String(summary.conversationCount)}
-          detail={`${summary.replyCount} ${summary.replyCount === 1 ? "reply" : "replies"} sent by the assistant`}
+          desc={`${summary.replyCount} ${summary.replyCount === 1 ? "reply" : "replies"} sent by the assistant`}
         />
-        <AiAgentPerformanceTile
-          label="Handled without a person"
+        <KpiCard
+          icon={<Bot className={UI_ICON.mdMuted} />}
+          title="Handled without a person"
           value={formatPercent(summary.handledWithoutPersonPercent)}
-          detail={`${summary.handledWithoutPersonCount} of ${summary.conversationCount} conversations. ${summary.passedToPersonCount} ${summary.passedToPersonCount === 1 ? "is" : "are"} with a person now`}
+          desc={`${summary.handledWithoutPersonCount} of ${summary.conversationCount} conversations. ${summary.passedToPersonCount} ${summary.passedToPersonCount === 1 ? "is" : "are"} with a person now`}
         />
-        <AiAgentPerformanceTile
-          label="Typical reply time"
+        <KpiCard
+          icon={<Timer className={UI_ICON.mdMuted} />}
+          title="Typical reply time"
           value={formatDuration(summary.typicalLatencyMs)}
-          detail={`Slowest 1 in 20 replies took ${formatDuration(summary.slowestTwentiethLatencyMs)}`}
+          desc={`Slowest 1 in 20 replies took ${formatDuration(summary.slowestTwentiethLatencyMs)}`}
         />
-        <AiAgentPerformanceTile
-          label="Assistant cost"
+        <KpiCard
+          icon={<Coins className={UI_ICON.mdMuted} />}
+          title="Assistant cost"
           value={formatUsd(summary.costUsd)}
-          detail="AI usage only. WhatsApp fees are on the Billing screen; Messenger and Instagram messages are free"
+          desc="AI usage only. WhatsApp fees are on the Billing screen; Messenger and Instagram messages are free"
         />
       </div>
 
@@ -342,24 +329,27 @@ export function AiAgentAnalyticsSummary({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <AiAgentPerformanceTile
-          label="Prompt reuse"
+        <KpiCard
+          icon={<Repeat className={UI_ICON.mdMuted} />}
+          title="Prompt reuse"
           value={formatPercent(summary.cacheReusePercent)}
-          detail="Higher is cheaper and faster. Near 0% means something is changing the assistant's instructions on every reply"
+          desc="Higher is cheaper and faster. Near 0% means something is changing the assistant's instructions on every reply"
         />
-        <AiAgentPerformanceTile
-          label="Enquiries saved as leads"
+        <KpiCard
+          icon={<UserPlus className={UI_ICON.mdMuted} />}
+          title="Enquiries saved as leads"
           value={String(summary.leadsCaptured)}
-          detail={
+          desc={
             scope
               ? `New leads from ${scope} in this period`
               : "New leads from WhatsApp, Messenger and Instagram in this period"
           }
         />
-        <AiAgentPerformanceTile
-          label="Bookings held for customers"
+        <KpiCard
+          icon={<CalendarClock className={UI_ICON.mdMuted} />}
+          title="Bookings held for customers"
           value={String(summary.bookingsHeld)}
-          detail="Seats the assistant held after the customer confirmed"
+          desc="Seats the assistant held after the customer confirmed"
         />
       </div>
 

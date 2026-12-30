@@ -5,11 +5,12 @@ import Link from "next/link";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { DetailSection } from "@/components/shared/detail-field";
 import { Button } from "@/components/ui/button";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_STACK, UI_TEXT, UI_ICON } from "@/design-tokens";
 import { TONE_TEXT } from "@/lib/ui/tone";
 
 import type { DepartureGroupBooking } from "@/app/(main)/departure-groups/types";
 import { formatDate, formatExactCurrency } from "@/app/(main)/departure-groups/utils";
+import { CalendarClock, CircleCheck, Wallet } from "lucide-react";
 
 export default function BookingPaymentsTab({
   booking,
@@ -21,8 +22,9 @@ export default function BookingPaymentsTab({
   return (
     <div className={UI_STACK.page}>
       <KpiRow columns={3}>
-        <KpiCard title="Paid" value={formatExactCurrency(booking.amountPaid, currency)} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Paid" value={formatExactCurrency(booking.amountPaid, currency)} />
         <KpiCard
+          icon={<Wallet className={UI_ICON.mdMuted} />}
           title="Outstanding"
           value={formatExactCurrency(booking.outstandingBalance, currency)}
           desc={
@@ -34,6 +36,7 @@ export default function BookingPaymentsTab({
           }
         />
         <KpiCard
+          icon={<CalendarClock className={UI_ICON.mdMuted} />}
           title="Next due"
           value={booking.nextDueAt ? formatDate(booking.nextDueAt) : "Not set"}
         />

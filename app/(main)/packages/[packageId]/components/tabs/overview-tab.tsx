@@ -2,7 +2,7 @@
 
 import React from "react";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CalendarDays, Tag, UsersRound } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import type { PackageUsageSummary } from "@/lib/data/packages/packages-repository";
@@ -29,6 +29,7 @@ export default function OverviewTab({
     <div className={UI_STACK.page}>
       <KpiRow columns={3}>
         <KpiCard
+          icon={<Tag className={UI_ICON.mdMuted} />}
           title="Price from"
           value={price || "—"}
           desc={
@@ -39,12 +40,14 @@ export default function OverviewTab({
           onSelect={() => onNavigate("groups")}
         />
         <KpiCard
+          icon={<UsersRound className={UI_ICON.mdMuted} />}
           title="Departure groups"
           value={`${usage.liveGroupCount} live`}
           desc={`${usage.groupCount} total`}
           onSelect={() => onNavigate("groups")}
         />
         <KpiCard
+          icon={<CalendarDays className={UI_ICON.mdMuted} />}
           title="Duration"
           value={`${pkg.days}D / ${pkg.nights}N`}
           desc={pkg.duration}

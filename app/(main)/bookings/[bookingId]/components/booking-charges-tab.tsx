@@ -4,11 +4,12 @@ import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { DetailSection, Row, RowList } from "@/components/shared/detail-field";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_STACK, UI_TEXT, UI_ICON } from "@/design-tokens";
 
 import { describeCharge, type ChargeDescriptionContext } from "@/app/(main)/departure-groups/billing-description";
 import type { DepartureGroupManifestRow, PilgrimCharge } from "@/app/(main)/departure-groups/types";
 import { formatExactCurrency } from "@/app/(main)/departure-groups/utils";
+import { Clock, DollarSign, SlidersHorizontal } from "lucide-react";
 
 function orderedCharges(charges: PilgrimCharge[]): PilgrimCharge[] {
   return charges
@@ -54,9 +55,10 @@ export default function BookingChargesTab({
   return (
     <div className={UI_STACK.page}>
       <KpiRow columns={3}>
-        <KpiCard title="Base fare" value={formatExactCurrency(baseFareTotal, currency)} />
-        <KpiCard title="Customisations" value={formatExactCurrency(customisationsTotal, currency)} />
+        <KpiCard icon={<DollarSign className={UI_ICON.mdMuted} />} title="Base fare" value={formatExactCurrency(baseFareTotal, currency)} />
+        <KpiCard icon={<SlidersHorizontal className={UI_ICON.mdMuted} />} title="Customisations" value={formatExactCurrency(customisationsTotal, currency)} />
         <KpiCard
+          icon={<Clock className={UI_ICON.mdMuted} />}
           title="Pending approval"
           value={formatExactCurrency(pendingTotal, currency)}
           desc={

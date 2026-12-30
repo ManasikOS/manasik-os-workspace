@@ -2,13 +2,15 @@ import { notFound } from "next/navigation";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToneBadge } from "@/components/ui/tone-badge";
-import { Card } from "@/components/ui/card";
 import SectionHeading from "@/components/shared/section-heading";
 import type { Tone } from "@/lib/ui/tone";
 
 import { loadAgencyDetail, loadAgencyPlanAssignment } from "../actions";
 import { AgencyStatusActions } from "./agency-status-actions";
 import { AgencyPlanAssignmentCard } from "./agency-plan-card";
+import { KpiCard } from "@/components/data-table/kpi-card";
+import { UsersRound } from "lucide-react";
+import { UI_ICON } from "@/design-tokens";
 
 const STATUS_TONE: Record<string, Tone> = {
   ACTIVE: "success",
@@ -44,10 +46,7 @@ export default async function AgencyDetailPage({
         </span>
       </div>
 
-      <Card className="gap-3 p-5">
-        <p className="text-sm font-medium text-foreground">Active departure groups</p>
-        <p className="text-2xl font-semibold">{agency.activeGroupCount}</p>
-      </Card>
+      <KpiCard icon={<UsersRound className={UI_ICON.mdMuted} />} title="Active departure groups" value={String(agency.activeGroupCount)} />
       {planAssignment && <AgencyPlanAssignmentCard agencyId={agency.id} assignment={planAssignment} />}
 
       <div className="flex flex-col gap-3">

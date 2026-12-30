@@ -7,7 +7,7 @@ import {
   Row,
   RowList,
 } from "@/components/shared/detail-field";
-import { UI_DIALOG, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_ROW, UI_STACK, UI_TEXT, UI_ICON } from "@/design-tokens";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +32,7 @@ import {
   sendPaymentReminderAction,
 } from "../../../actions";
 import { formatExactLKR } from "../../../utils";
+import { CircleCheck, DollarSign, Wallet } from "lucide-react";
 
 export default function PaymentsTab({
   profile,
@@ -96,11 +97,13 @@ export default function PaymentsTab({
     <div className={UI_STACK.page}>
       <KpiRow columns={3}>
         <KpiCard
+          icon={<DollarSign className={UI_ICON.mdMuted} />}
           title="Total Booking Value"
           value={formatExactLKR(journey.total_booking_value)}
         />
-        <KpiCard title="Paid" value={formatExactLKR(journey.amount_paid)} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Paid" value={formatExactLKR(journey.amount_paid)} />
         <KpiCard
+          icon={<Wallet className={UI_ICON.mdMuted} />}
           title="Outstanding"
           value={formatExactLKR(journey.outstanding_balance)}
           desc={

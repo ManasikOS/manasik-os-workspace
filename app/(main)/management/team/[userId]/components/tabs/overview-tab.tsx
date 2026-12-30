@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, MessageCircle } from "lucide-react";
+import { Mail, MessageCircle, CircleCheck, Gauge, ListTodo, TriangleAlert, Users } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React from "react";
 
@@ -11,6 +11,8 @@ import { ProgressBar } from "@/components/ui/tone-badge";
 import type { TeamTabId } from "@/lib/access/team-access";
 import type { TeamMemberProfile } from "@/lib/data/team/team";
 import { RESPONSIBILITY_LABELS, WORKLOAD_BAND_LABELS, formatLastActive, workloadBand, workloadTone } from "../../../utils";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
+import { UI_ICON } from "@/design-tokens";
 import type { TeamCapabilities } from "../../../types";
 
 interface OverviewTabProps {
@@ -46,29 +48,34 @@ const OverviewTab = ({ profile, nowIso, onNavigate }: OverviewTabProps) => {
 
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">Work summary</h3>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <Card className="gap-1">
-            <span className="text-xs text-muted-foreground">Assigned Departure Groups</span>
-            <span className="text-2xl font-semibold text-foreground">{member.assignedGroupCount}</span>
-          </Card>
-          <Card className="gap-1">
-            <span className="text-xs text-muted-foreground">Open Tasks</span>
-            <span className="text-2xl font-semibold text-foreground">{member.openTaskCount}</span>
-          </Card>
-          <Card className="gap-1">
-            <span className="text-xs text-muted-foreground">Overdue Tasks</span>
-            <span className="text-2xl font-semibold text-foreground">{member.overdueTaskCount}</span>
-          </Card>
-          <Card className="gap-1">
-            <span className="text-xs text-muted-foreground">Completed, Due This Week</span>
-            <span className="text-2xl font-semibold text-foreground">{completedThisWeekCount}</span>
-          </Card>
-          <Card className="gap-1">
-            <span className="text-xs text-muted-foreground">Current Workload</span>
-            <span className="text-2xl font-semibold text-foreground">{WORKLOAD_BAND_LABELS[band]}</span>
-            <ProgressBar percent={Math.min((member.openTaskCount / 13) * 100, 100)} tone={workloadTone(band)} />
-          </Card>
-        </div>
+        <KpiRow columns={5}>
+          <KpiCard
+            icon={<Users className={UI_ICON.mdMuted} />}
+            title="Assigned Departure Groups"
+            value={String(member.assignedGroupCount)}
+          />
+          <KpiCard
+            icon={<ListTodo className={UI_ICON.mdMuted} />}
+            title="Open Tasks"
+            value={String(member.openTaskCount)}
+          />
+          <KpiCard
+            icon={<TriangleAlert className={UI_ICON.mdMuted} />}
+            title="Overdue Tasks"
+            value={String(member.overdueTaskCount)}
+          />
+          <KpiCard
+            icon={<CircleCheck className={UI_ICON.mdMuted} />}
+            title="Completed, Due This Week"
+            value={String(completedThisWeekCount)}
+          />
+          <KpiCard
+            icon={<Gauge className={UI_ICON.mdMuted} />}
+            title="Current Workload"
+            value={WORKLOAD_BAND_LABELS[band]}
+            desc={<ProgressBar percent={Math.min((member.openTaskCount / 13) * 100, 100)} tone={workloadTone(band)} />}
+          />
+        </KpiRow>
       </div>
 
       <div>
