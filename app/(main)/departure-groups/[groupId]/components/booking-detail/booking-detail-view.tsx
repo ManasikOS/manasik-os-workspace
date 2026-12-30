@@ -477,7 +477,7 @@ export default function BookingDetailView({
 
       <div className="shrink-0 overflow-x-auto border-b border-border/40 px-4 no-scrollbar sm:px-6">
         <Tabs value={tab} onValueChange={(v) => setTab(v as BookingTabId)}>
-          <TabsList className="min-w-max">
+          <TabsList>
             {tabs.map((id) => (
               <TabsTrigger key={id} value={id}>
                 {TAB_LABELS[id]}

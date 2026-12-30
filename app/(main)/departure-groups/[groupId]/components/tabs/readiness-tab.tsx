@@ -266,7 +266,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
             >
               <TabsList
                 aria-label="Filter readiness requirements"
-                className="h-auto shadow-sm! w-max flex-nowrap justify-start"
+                className="shadow-sm!"
               >
                 {STATUS_FILTERS.map((status) => (
                   <TabsTrigger key={status} value={status}>

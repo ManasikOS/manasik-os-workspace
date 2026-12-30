@@ -688,7 +688,7 @@ const DepartureGroupDetailView = ({
             value={tab}
             onValueChange={(next) => goToTab(next as DepartureGroupTabId)}
           >
-            <TabsList className="h-auto w-full flex-nowrap justify-start overflow-x-auto no-scrollbar">
+            <TabsList className="w-full">
               {tabs.map((entry) => (
                 <TabsTrigger key={entry.id} value={entry.id}>
                   {entry.label}

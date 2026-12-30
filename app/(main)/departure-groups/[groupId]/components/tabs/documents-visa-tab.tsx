@@ -527,7 +527,7 @@ const DocumentsVisaTab = ({
             >
               <TabsList
                 aria-label="Filter document and visa requirements"
-                className="h-auto shadow-sm! w-max flex-nowrap justify-start"
+                className="shadow-sm!"
               >
                 {SUBTABS.map((entry) => (
                   <TabsTrigger key={entry} value={entry}>

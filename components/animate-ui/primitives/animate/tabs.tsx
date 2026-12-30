@@ -165,7 +165,10 @@ type TabsTriggerProps = WithAsChild<
 function handleTabKeys(event: React.KeyboardEvent<HTMLElement>) {
   const list = event.currentTarget.closest('[role="tablist"]');
   if (!list) return;
-  const tabs = Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]:not(:disabled)'));
+  // Tabs tucked into the "More" menu are hidden and can't take focus.
+  const tabs = Array.from(
+    list.querySelectorAll<HTMLElement>('[role="tab"]:not(:disabled)'),
+  ).filter((tab) => getComputedStyle(tab).visibility !== "hidden");
   const current = tabs.indexOf(event.currentTarget);
   const next = {
     ArrowRight: (current + 1) % tabs.length,
