@@ -1,6 +1,6 @@
 begin;
 
--- Migration 20270226090000. Fixtures: one agency; ADMIN `a`, OPERATIONS `o` and `p`; one live package, one archived package.
+-- Migration 20270228090000. Fixtures: one agency; ADMIN `a`, OPERATIONS `o` and `p`; one live package, one archived package.
 -- One transaction, rolled back. Expect zero rows from finish() when every assertion passes.
 
 create extension if not exists pgtap with schema extensions;

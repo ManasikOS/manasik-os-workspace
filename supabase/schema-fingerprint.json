@@ -1,6 +1,6 @@
 {
   "description": "Fingerprint of the public schema of a database built from supabase/migrations (go-live gate G15). Regenerate with scripts/local/write-schema-fingerprint.sh after adding a migration.",
-  "lastMigration": "20270226090000_packages_database_flaws",
+  "lastMigration": "20270228090000_packages_database_flaws",
   "migrationCount": 268,
   "objects": {
     "constraint:agencies": "fa5a6a1b32",

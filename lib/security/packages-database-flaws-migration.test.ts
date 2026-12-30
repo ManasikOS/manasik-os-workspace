@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Shape guards for migration 20270226090000. The behavioural proof lives in supabase/tests/database/packages_database_flaws.test.sql and needs a database.
+ * Shape guards for migration 20270228090000. The behavioural proof lives in supabase/tests/database/packages_database_flaws.test.sql and needs a database.
  */
-const sql = readFileSync(join(process.cwd(), "supabase/migrations/20270226090000_packages_database_flaws.sql"), "utf8")
+const sql = readFileSync(join(process.cwd(), "supabase/migrations/20270228090000_packages_database_flaws.sql"), "utf8")
   .replace(/\r\n/g, "\n")
   .replace(/^\s*--.*$/gm, "");
 
