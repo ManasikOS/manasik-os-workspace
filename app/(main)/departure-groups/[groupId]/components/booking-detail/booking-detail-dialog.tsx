@@ -70,7 +70,7 @@ export default function BookingDetailDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="h-[90vh] max-h-[90vh] gap-0 overflow-hidden p-0 sm:h-[85vh] sm:max-w-4xl!">
+      <DialogContent className="h-[90vh] max-h-[90vh] gap-0 overflow-hidden [--dialog-pad:0px] sm:h-[85vh] sm:max-w-4xl!">
         {current && capabilities ? (
           <DepartureCapabilitiesProvider value={capabilities}>
             <BookingDetailView

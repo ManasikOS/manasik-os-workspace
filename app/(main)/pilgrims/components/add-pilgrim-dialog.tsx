@@ -76,9 +76,8 @@ export default function AddPilgrimDialog({
         <DialogHeader className="gap-2">
           <DialogTitle>Add Pilgrim</DialogTitle>
           <DialogDescription>
-            Creates a standalone traveller record for walk-ins, data migration,
-            or corrections. A pilgrim linked to a booking is created
-            automatically from Departure Groups.
+            Standalone record for walk-ins or migrations. Booking-linked
+            pilgrims are created automatically.
           </DialogDescription>
         </DialogHeader>
 
@@ -127,7 +126,11 @@ export default function AddPilgrimDialog({
               placeholder="Colombo"
             />
           </InputGroup>
-          {error && <p role="alert" className={UI_TEXT.error}>{error}</p>}
+          {error && (
+            <p role="alert" className={UI_TEXT.error}>
+              {error}
+            </p>
+          )}
         </div>
 
         <DialogFooter>

@@ -17,7 +17,7 @@ import { toast } from "@/components/ui/toast";
 import { ToneBadge } from "@/components/ui/tone-badge";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { cn } from "@/lib/utils";
-import { UI_DIALOG, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 import { promoteWaitlistAction } from "../../actions";
 import type { DepartureGroupBooking } from "../../types";
@@ -155,7 +155,7 @@ export default function WaitlistPromotionDialog({
           {error && <p role="alert" className={UI_TEXT.error}>{error}</p>}
         </div>
 
-        <DialogFooter className={UI_ROW.actions}>
+        <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>

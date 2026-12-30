@@ -247,7 +247,7 @@ const CustomiseTravellerDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="flex! h-[90vh] max-h-[90vh] flex-col! gap-0 overflow-hidden! p-0! sm:h-[85vh] sm:max-w-5xl!">
+      <DialogContent className="flex! h-[90vh] max-h-[90vh] flex-col! gap-0 overflow-hidden! [--dialog-pad:0px] sm:h-[85vh] sm:max-w-5xl!">
         <DialogHeader className="shrink-0 px-4 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-6">
           <DialogTitle className="pr-8">
             Customize Traveller

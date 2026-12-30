@@ -1390,7 +1390,7 @@ export default function RequestDeviationForm({
       </div>
 
       {/* ── Footer — always visible ──────────────────────────────── */}
-      <DialogFooter className="flex justify-end gap-2 pt-3 border-t border-border/40">
+      <DialogFooter>
             <Button variant="ghost" size="sm" onClick={handleClose}>
               Cancel
             </Button>

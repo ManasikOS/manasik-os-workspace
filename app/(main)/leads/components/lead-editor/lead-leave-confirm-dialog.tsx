@@ -36,7 +36,7 @@ export default function LeadLeaveConfirmDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <DialogFooter className="gap-2 border-t pt-3 border-border/40">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline_without_border"

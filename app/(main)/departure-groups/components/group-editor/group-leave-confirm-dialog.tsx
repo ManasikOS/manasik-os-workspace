@@ -40,7 +40,7 @@ export function GroupLeaveConfirmDialog({
             entered on this page is lost.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-2 border-t border-border/40 pt-3">
+        <DialogFooter>
           <Button type="button" variant="outline_without_border" onClick={onKeepEditing}>
             Keep editing
           </Button>

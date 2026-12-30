@@ -252,7 +252,7 @@ function LogContactForm({
           )}
         </div>
 
-        <DialogFooter className="gap-2 border-t pt-3 border-border/40">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose} className="text-xs font-semibold">
             Cancel
           </Button>

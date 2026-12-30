@@ -46,7 +46,7 @@ export const deviationGrid3Cls =
 
 /**
  * The actionable footer every deviation form ends with. `DialogFooter` bleeds
- * into a standalone dialog's `px-6 py-6` padding, so embedded copies neutralise
+ * into a standalone dialog's padding (--dialog-pad), so embedded copies neutralise
  * those negative margins and draw their own separator instead.
  */
 export function DeviationFormFooter({

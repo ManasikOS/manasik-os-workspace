@@ -485,7 +485,7 @@ const ChangeRoomPreferenceDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-3xl p-0">
+      <DialogContent className="sm:max-w-3xl [--dialog-pad:0px]">
         <DialogHeader className="px-5 pt-5">
           <DialogTitle>Change Room Preference</DialogTitle>
           <DialogDescription>

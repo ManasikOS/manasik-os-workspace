@@ -232,7 +232,7 @@ const ImportLeadsDialog = ({
           )}
         </div>
 
-        <DialogFooter className="gap-2 border-t pt-3 border-border/40">
+        <DialogFooter>
           <Button variant="outline" onClick={close} className="text-xs font-semibold">
             Cancel
           </Button>
