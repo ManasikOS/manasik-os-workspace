@@ -1,13 +1,17 @@
 "use client";
 
+import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EmptyState, ProgressBar } from "@/components/ui/tone-badge";
-import { UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import { ProgressBar } from "@/components/ui/tone-badge";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { readinessStatusTone, supplierStatusTone } from "@/lib/data/operations/operations";
 import { percentTone, type Tone } from "@/lib/ui/tone";
 
@@ -32,12 +36,6 @@ function sentenceCase(status: string): string {
   return status.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 }
 
-const COLUMNS = ["Group", "Readiness", "Flights", "Hotels", "Visa due", "Overdue pay", "Guide"];
-
-// Tighter than the shared table padding so all eight columns fit beside the right rail.
-const CELL = "px-1.5 py-2.5";
-const HEAD = "h-9 px-1.5 text-xs font-medium text-muted-foreground";
-
 /** One service shows its status; several hotels collapse into confirmed / total. */
 function ServiceCell({ lines }: { lines: OperationsServiceLine[] }) {
   if (lines.length === 0) return <span className={UI_TEXT.meta}>—</span>;
@@ -60,104 +58,120 @@ function CountCell({ count, noun }: { count: number; noun: string }) {
   );
 }
 
+const COLUMNS: ColumnDef<OperationsGroupSummary>[] = [
+  {
+    id: "group",
+    header: header("Group"),
+    cell: ({ row: { original: g } }) => (
+      <div>
+        <p className={UI_TEXT.bodyStrong}>{g.groupName}</p>
+        <p className={`${UI_TEXT.caption} tabular-nums`}>
+          {daysRemainingLabel(g.daysUntilDeparture)} · {g.pilgrimCount}/{g.capacity} ·{" "}
+          {GROUP_STATUS_LABELS[g.groupStatus] ?? g.groupStatus}
+        </p>
+      </div>
+    ),
+  },
+  {
+    id: "readiness",
+    header: header("Readiness"),
+    cell: ({ row: { original: g } }) => (
+      <div className={`${UI_STACK.field} w-32`}>
+        <div className={`${UI_ROW.between} gap-2`}>
+          <StatusDot
+            tone={readinessStatusTone(g.readinessStatus)}
+            label={STATUS_LABELS[g.readinessStatus] ?? g.readinessStatus}
+          />
+          <span className={UI_TEXT.number}>{g.readinessScore}%</span>
+        </div>
+        <ProgressBar percent={g.readinessScore} tone={percentTone(g.readinessScore)} className="h-0.5" />
+      </div>
+    ),
+  },
+  {
+    id: "flights",
+    header: header("Flights"),
+    cell: ({ row }) => <ServiceCell lines={row.original.serviceLines.filter((line) => line.tab === "flights")} />,
+  },
+  {
+    id: "hotels",
+    header: header("Hotels"),
+    cell: ({ row }) => <ServiceCell lines={row.original.serviceLines.filter((line) => line.tab === "hotels")} />,
+  },
+  {
+    id: "visa",
+    header: header("Visa due"),
+    cell: ({ row }) => <CountCell count={row.original.visaPendingCount} noun="pending" />,
+  },
+  {
+    id: "payments",
+    header: header("Overdue pay"),
+    cell: ({ row }) =>
+      row.original.paymentsOverdueCount === null ? (
+        <span className={UI_TEXT.meta}>—</span>
+      ) : (
+        <CountCell count={row.original.paymentsOverdueCount} noun="overdue" />
+      ),
+  },
+  {
+    id: "guide",
+    header: header("Guide"),
+    cell: ({ row }) => (
+      <StatusDot
+        tone={row.original.primaryGuideName ? "success" : "danger"}
+        label={row.original.primaryGuideName ? "Yes" : "None"}
+      />
+    ),
+  },
+  {
+    id: "actions",
+    header: header(""),
+    cell: ({ row }) => (
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Open ${row.original.groupName}`}
+        render={<Link href={`/departure-groups/${row.original.id}`} />}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <ArrowRight className={UI_ICON.sm} />
+      </Button>
+    ),
+  },
+];
+
 interface UpcomingGroupsBoardProps {
   groups: OperationsGroupSummary[];
-  limit?: number;
-  onSeeAll?: () => void;
+  onSeeAll: () => void;
 }
 
 /** One row per group, sorted by departure date: the Overview tab's mission control board. */
-const UpcomingGroupsBoard = ({ groups, limit, onSeeAll }: UpcomingGroupsBoardProps) => {
-  const shown = limit ? groups.slice(0, limit) : groups;
-
-  if (groups.length === 0) {
-    return (
-      <EmptyState
-        title="No active groups"
-        description="Nothing is currently in Planning, Preparing or Ready to Depart."
-      />
-    );
-  }
+const UpcomingGroupsBoard = ({ groups, onSeeAll }: UpcomingGroupsBoardProps) => {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const rows = groups.filter((g) => g.groupName.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <Card className="gap-2">
-      <Table>
-        <TableHeader>
-          <TableRow className={UI_TABLE.headerRow}>
-            {COLUMNS.map((column) => (
-              <TableHead key={column} className={HEAD}>
-                {column}
-              </TableHead>
-            ))}
-            <TableHead className={HEAD}>
-              <span className="sr-only">Open</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody className={UI_TABLE.body}>
-          {shown.map((g) => (
-            <TableRow key={g.id} className="border-border/20">
-              <TableCell className={`${CELL} min-w-36 whitespace-normal`}>
-                <p className={UI_TEXT.bodyStrong}>{g.groupName}</p>
-                <p className={`${UI_TEXT.caption} tabular-nums`}>
-                  {daysRemainingLabel(g.daysUntilDeparture)} · {g.pilgrimCount}/{g.capacity} ·{" "}
-                  {GROUP_STATUS_LABELS[g.groupStatus] ?? g.groupStatus}
-                </p>
-              </TableCell>
-              <TableCell className={CELL}>
-                <div className={`${UI_STACK.field} w-28`}>
-                  <div className={`${UI_ROW.default} justify-between`}>
-                    <StatusDot
-                      tone={readinessStatusTone(g.readinessStatus)}
-                      label={STATUS_LABELS[g.readinessStatus] ?? g.readinessStatus}
-                    />
-                    <span className={UI_TEXT.number}>{g.readinessScore}%</span>
-                  </div>
-                  <ProgressBar percent={g.readinessScore} tone={percentTone(g.readinessScore)} className="h-0.5" />
-                </div>
-              </TableCell>
-              <TableCell className={CELL}>
-                <ServiceCell lines={g.serviceLines.filter((line) => line.tab === "flights")} />
-              </TableCell>
-              <TableCell className={CELL}>
-                <ServiceCell lines={g.serviceLines.filter((line) => line.tab === "hotels")} />
-              </TableCell>
-              <TableCell className={CELL}>
-                <CountCell count={g.visaPendingCount} noun="pending" />
-              </TableCell>
-              <TableCell className={CELL}>
-                {g.paymentsOverdueCount === null ? (
-                  <span className={UI_TEXT.meta}>—</span>
-                ) : (
-                  <CountCell count={g.paymentsOverdueCount} noun="overdue" />
-                )}
-              </TableCell>
-              <TableCell className={CELL}>
-                <StatusDot
-                  tone={g.primaryGuideName ? "success" : "danger"}
-                  label={g.primaryGuideName ? "Yes" : "None"}
-                />
-              </TableCell>
-              <TableCell className={`${CELL} text-right`}>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Open ${g.groupName}`}
-                  render={<Link href={`/departure-groups/${g.id}`} />}
-                >
-                  <ArrowRight className={UI_ICON.sm} />
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      {onSeeAll && limit && groups.length > limit && (
-        <Button variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={onSeeAll}>
-          Show all {groups.length} groups →
-        </Button>
-      )}
-    </Card>
+    <DataTable
+      columns={COLUMNS}
+      data={rows}
+      search={search}
+      onSearchChange={setSearch}
+      searchPlaceholder="Search group…"
+      resetPageToken={search}
+      emptyMessage={search ? undefined : "No active groups."}
+      onRowClick={(g) => router.push(`/departure-groups/${g.id}`)}
+      heading={
+        <SectionHeading
+          title="Upcoming Groups"
+          act={
+            <Button variant="ghost" size="sm" onClick={onSeeAll}>
+              View all →
+            </Button>
+          }
+        />
+      }
+    />
   );
 };
 

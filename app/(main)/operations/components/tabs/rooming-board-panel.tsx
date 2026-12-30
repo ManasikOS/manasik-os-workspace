@@ -4,19 +4,12 @@ import { useMemo, useState } from "react";
 import { BedDouble, BedSingle, Hotel, Percent } from "lucide-react";
 
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import SearchInput from "@/components/ui/search-input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
+import { Button } from "@/components/ui/button";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { EmptyState } from "@/app/(main)/departure-groups/components/status-badges";
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 import type {
   AccommodationCity,
@@ -30,8 +23,9 @@ import {
   filterRoomingClusters,
   summariseRoomingBoard,
   type RoomingBoardMode,
+  type RoomingClusterWithGroupCount,
 } from "../../rooming-board";
-import { UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import StatusDot from "../status-dot";
 
 const CITY_LABELS: Record<AccommodationCity, string> = {
@@ -62,6 +56,55 @@ const MODE_LABELS: Record<RoomingBoardMode, string> = {
   ALL: "All",
 };
 
+type RoomRow = CrossGroupRoomRow & { stay: RoomingClusterWithGroupCount };
+
+const COLUMNS: ColumnDef<RoomRow>[] = [
+  {
+    id: "hotel",
+    header: header("Hotel"),
+    cell: ({ row }) => {
+      const { stay } = row.original;
+      return (
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>{stay.hotelName}</span>
+          <span className={UI_TEXT.caption}>
+            {CITY_LABELS[stay.city]} · {formatDate(stay.checkInDate)} – {formatDate(stay.checkOutDate)}
+            {stay.groupCount > 1 && ` · ${stay.groupCount} groups`}
+          </span>
+        </div>
+      );
+    },
+  },
+  {
+    id: "group",
+    header: header("Group"),
+    cell: ({ row }) => (
+      <span className={UI_TEXT.body}>
+        {row.original.groupName} <span className="text-muted-foreground">· {row.original.groupCode}</span>
+      </span>
+    ),
+  },
+  { id: "room", header: header("Room"), cell: ({ row }) => <span className={UI_TEXT.figure}>{row.original.roomNumber ?? "—"}</span> },
+  { id: "type", header: header("Type"), cell: ({ row }) => <span className={UI_TEXT.body}>{row.original.roomType}</span> },
+  {
+    id: "occupancy",
+    header: header("Occupancy"),
+    cell: ({ row }) => (
+      <span className={UI_TEXT.figure}>
+        {row.original.assignedPilgrimCount} / {row.original.occupancyCapacity}
+      </span>
+    ),
+  },
+  {
+    id: "status",
+    header: header("Status"),
+    cell: ({ row }) => (
+      <StatusDot tone={ROOM_STATUS_TONE[row.original.status]} label={ROOM_STATUS_LABELS[row.original.status]} />
+    ),
+  },
+  { id: "notes", header: header("Notes"), cell: ({ row }) => <span className={UI_TEXT.meta}>{row.original.notes ?? "—"}</span> },
+];
+
 /**
  * Every room across every group's hotel stay, clustered by hotel and dates so
  * partially filled rooms in different groups can be spotted and consolidated.
@@ -78,8 +121,12 @@ export default function RoomingBoardPanel({
   const [mode, setMode] = useState<RoomingBoardMode>("PARTIAL");
 
   const clusters = useMemo(() => clusterRoomsByHotelStay(rooms), [rooms]);
-  const visibleClusters = useMemo(
-    () => filterRoomingClusters(clusters, { search, mode }),
+  // Rows stay grouped by hotel stay, so rooms that could be consolidated sit together.
+  const rows = useMemo(
+    () =>
+      filterRoomingClusters(clusters, { search, mode }).flatMap((cluster) =>
+        cluster.rooms.map((room) => ({ ...room, stay: cluster })),
+      ),
     [clusters, search, mode],
   );
   const summary = useMemo(() => summariseRoomingBoard(rooms), [rooms]);
@@ -93,116 +140,32 @@ export default function RoomingBoardPanel({
         <KpiCard icon={<Hotel className={UI_ICON.mdMuted} />} title="Hotel clusters" value={String(summary.clusters)} />
       </div>
 
-      <div className={UI_ROW.actions}>
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Search hotel…"
-        />
-        <div className="flex flex-wrap gap-1.5">
-          {(["PARTIAL", "MULTI_GROUP", "ALL"] as const).map((key) => (
-            <Badge
-              key={key}
-              variant={mode === key ? "default" : "secondary"}
-              className="cursor-pointer"
-              onClick={() => setMode(key)}
-            >
-              {MODE_LABELS[key]}
-            </Badge>
-          ))}
-        </div>
-      </div>
-
-      {visibleClusters.length === 0 ? (
-        <EmptyState
-          icon={<BedDouble className="size-8" />}
-          title="Nothing to show"
-          description="Try a different filter or search."
-        />
-      ) : (
-        <div className={UI_STACK.card}>
-          {visibleClusters.map((cluster) => (
-            <Card
-              key={cluster.key}
-              className="p-0 overflow-x-auto no-scrollbar"
-            >
-              <div className={`${UI_ROW.between} px-4 py-3 border-b border-border/20`}>
-                <div>
-                  <p className={UI_TEXT.bodyStrong}>
-                    {cluster.hotelName}
-                  </p>
-                  <p className={UI_TEXT.caption}>
-                    {CITY_LABELS[cluster.city]} ·{" "}
-                    {formatDate(cluster.checkInDate)} –{" "}
-                    {formatDate(cluster.checkOutDate)}
-                    {cluster.groupCount > 1 &&
-                      ` · ${cluster.groupCount} groups`}
-                  </p>
-                </div>
-              </div>
-              <Table>
-                <TableHeader>
-                  <TableRow className={UI_TABLE.headerRow}>
-                    {[
-                      "Group",
-                      "Room",
-                      "Type",
-                      "Occupancy",
-                      "Status",
-                      "Notes",
-                    ].map((label) => (
-                      <TableHead
-                        key={label}
-                        className={UI_TABLE.headCompact}
-                      >
-                        {label}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody className={UI_TABLE.body}>
-                  {cluster.rooms.map((room) => (
-                    <TableRow
-                      key={room.id}
-                      className="hover:bg-muted/40 cursor-pointer"
-                      onClick={() =>
-                        router.push(
-                          `/departure-groups/${room.departureGroupId}?tab=hotels`,
-                        )
-                      }
-                    >
-                      <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>
-                        {room.groupName}{" "}
-                        <span className="text-muted-foreground">
-                          · {room.groupCode}
-                        </span>
-                      </TableCell>
-                      <TableCell className={`${UI_TABLE.cell} ${UI_TEXT.number}`}>
-                        {room.roomNumber ?? "—"}
-                      </TableCell>
-                      <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>
-                        {room.roomType}
-                      </TableCell>
-                      <TableCell className={`${UI_TABLE.cell} ${UI_TEXT.number}`}>
-                        {room.assignedPilgrimCount} / {room.occupancyCapacity}
-                      </TableCell>
-                      <TableCell className={UI_TABLE.cell}>
-                        <StatusDot
-                          tone={ROOM_STATUS_TONE[room.status]}
-                          label={ROOM_STATUS_LABELS[room.status]}
-                        />
-                      </TableCell>
-                      <TableCell className={`${UI_TABLE.cell} ${UI_TEXT.meta}`}>
-                        {room.notes ?? "—"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
-          ))}
-        </div>
-      )}
+      <DataTable
+        heading={<SectionHeading title="Rooming Board" />}
+        columns={COLUMNS}
+        data={rows}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search hotel…"
+        resetPageToken={`${mode}-${search}`}
+        emptyMessage="Nothing to show. Try a different filter or search."
+        onRowClick={(room) => router.push(`/departure-groups/${room.departureGroupId}?tab=hotels`)}
+        toolbar={
+          <div className={UI_ROW.actions}>
+            {(["PARTIAL", "MULTI_GROUP", "ALL"] as const).map((key) => (
+              <Button
+                key={key}
+                variant={mode === key ? "secondary" : "ghost"}
+                size="sm"
+                aria-pressed={mode === key}
+                onClick={() => setMode(key)}
+              >
+                {MODE_LABELS[key]}
+              </Button>
+            ))}
+          </div>
+        }
+      />
     </div>
   );
 }

@@ -117,23 +117,7 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
 
         <OperationsBlockerCards onOpenTab={onNavigate} />
 
-        <div>
-          <div className={`${UI_ROW.between} mb-3`}>
-            <SectionHeading title="Upcoming Groups" />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onNavigate("readiness")}
-            >
-              View all →
-            </Button>
-          </div>
-          <UpcomingGroupsBoard
-            groups={snapshot.groups}
-            limit={6}
-            onSeeAll={() => onNavigate("readiness")}
-          />
-        </div>
+        <UpcomingGroupsBoard groups={snapshot.groups} onSeeAll={() => onNavigate("readiness")} />
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           {can.viewSupplierBoard && (

@@ -1,15 +1,19 @@
 "use client";
 
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import React, { useMemo } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import Link from "next/link";
+import React, { useMemo, useState } from "react";
 
-import { Card } from "@/components/ui/card";
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { EmptyState } from "@/components/ui/tone-badge";
-import { UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
-
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import {
   buildReadinessMatrixRows,
   readinessStatusTone,
+  type ReadinessMatrixRow,
 } from "@/lib/data/operations/operations";
 import { percentTone, TONE_TEXT } from "@/lib/ui/tone";
 
@@ -25,112 +29,83 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 /**
- * The cross-group readiness matrix — separate from the detailed Readiness
- * tab inside each individual group. Every percentage is clickable into the
- * exact unresolved queue that owns it; no cell renders a number without the
- * primary blocker sentence beside the row.
+ * The cross-group readiness matrix, separate from the detailed Readiness tab inside each
+ * group. Every percentage opens the queue that owns it, and each row names its main blocker.
  */
 const GroupReadinessTab = () => {
   const router = useRouter();
   const { snapshot } = useOperations();
+  const [search, setSearch] = useState("");
 
-  const rows = useMemo(
-    () => buildReadinessMatrixRows(snapshot.groups),
-    [snapshot.groups],
+  const rows = useMemo(() => buildReadinessMatrixRows(snapshot.groups), [snapshot.groups]);
+  const filtered = useMemo(
+    () => rows.filter((row) => row.groupName.toLowerCase().includes(search.trim().toLowerCase())),
+    [rows, search],
   );
 
   if (rows.length === 0) {
     return <EmptyState title="No active groups" />;
   }
 
+  const columns: ColumnDef<ReadinessMatrixRow>[] = [
+    {
+      id: "group",
+      header: header("Group"),
+      cell: ({ row }) => (
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>{row.original.groupName}</span>
+          <span className={UI_TEXT.caption}>{daysRemainingLabel(row.original.daysUntilDeparture)}</span>
+        </div>
+      ),
+    },
+    ...rows[0].cells.map((column, index): ColumnDef<ReadinessMatrixRow> => ({
+      id: column.category,
+      header: header(column.label),
+      cell: ({ row }) => {
+        const cell = row.original.cells[index];
+        if (cell.percent === null) return <span className={UI_TEXT.meta}>—</span>;
+        return (
+          <Link
+            href={cell.href}
+            onClick={(event) => event.stopPropagation()}
+            className={`text-sm font-medium tabular-nums hover:underline ${TONE_TEXT[percentTone(cell.percent)]}`}
+          >
+            {cell.percent}%
+          </Link>
+        );
+      },
+    })),
+    {
+      id: "overall",
+      header: header("Overall"),
+      cell: ({ row }) => <span className={`${UI_TEXT.figure} font-semibold`}>{row.original.overall}%</span>,
+    },
+    {
+      id: "status",
+      header: header("Status / Blocker"),
+      cell: ({ row }) => (
+        <div className={`${UI_STACK.xs} max-w-64 whitespace-normal`}>
+          <StatusDot
+            tone={readinessStatusTone(row.original.status)}
+            label={STATUS_LABELS[row.original.status] ?? row.original.status}
+          />
+          <span className={UI_TEXT.caption}>{row.original.primaryBlocker}</span>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <Card className="overflow-hidden p-0">
-      <div
-        className="overflow-auto no-scrollbar w-full"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-      >
-        <table className="w-full text-left border-collapse">
-          <thead className="sticky top-0 z-10 bg-card">
-            <tr>
-              <th className={`${UI_TABLE.head} text-left`}>
-                Group
-              </th>
-              {rows[0]?.cells.map((c) => (
-                <th
-                  key={c.category}
-                  className={`${UI_TABLE.head} text-center`}
-                >
-                  {c.label}
-                </th>
-              ))}
-              <th className={`${UI_TABLE.head} text-center`}>
-                Overall
-              </th>
-              <th className={UI_TABLE.head}>
-                Status / Blocker
-              </th>
-            </tr>
-          </thead>
-          <tbody className={UI_TABLE.body}>
-            {rows.map((row) => (
-              <tr key={row.groupId} className="hover:bg-muted/40">
-                <td className={`${UI_TABLE.cell} align-middle whitespace-nowrap`}>
-                  <button
-                    className="text-left"
-                    onClick={() =>
-                      router.push(`/departure-groups/${row.groupId}`)
-                    }
-                  >
-                    <p className={`${UI_TEXT.bodyStrong} hover:underline`}>
-                      {row.groupName}
-                    </p>
-                    <p className={UI_TEXT.caption}>
-                      {daysRemainingLabel(row.daysUntilDeparture)}
-                    </p>
-                  </button>
-                </td>
-                {row.cells.map((cell) => (
-                  <td
-                    key={cell.category}
-                    className={`${UI_TABLE.cell} align-middle text-center`}
-                  >
-                    {cell.percent === null ? (
-                      <span className={UI_TEXT.meta}>—</span>
-                    ) : (
-                      <button
-                        className="text-sm tabular-nums font-medium hover:underline"
-                        onClick={() => router.push(cell.href)}
-                      >
-                        <span className={TONE_TEXT[percentTone(cell.percent)]}>
-                          {cell.percent}%
-                        </span>
-                      </button>
-                    )}
-                  </td>
-                ))}
-                <td className={`${UI_TABLE.cell} align-middle text-center`}>
-                  <span className={`${UI_TEXT.emphasis} tabular-nums`}>
-                    {row.overall}%
-                  </span>
-                </td>
-                <td className={`${UI_TABLE.cell} align-middle`}>
-                  <div className={UI_STACK.xs}>
-                    <StatusDot
-                      tone={readinessStatusTone(row.status)}
-                      label={STATUS_LABELS[row.status] ?? row.status}
-                      className="w-fit"
-                    />
-                    <span className={`${UI_TEXT.caption} max-w-64`}>
-                      {row.primaryBlocker}
-                    </span>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+    <DataTable
+      heading={<SectionHeading title="Group Readiness" />}
+      columns={columns}
+      data={filtered}
+      search={search}
+      onSearchChange={setSearch}
+      searchPlaceholder="Search group…"
+      resetPageToken={search}
+      onRowClick={(row) => router.push(`/departure-groups/${row.groupId}`)}
+    />
   );
 };
 

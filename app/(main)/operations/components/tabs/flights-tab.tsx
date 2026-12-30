@@ -7,6 +7,7 @@ import React, { useDeferredValue, useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 
 import { isSupplierConfirmed } from "@/lib/data/operations/operations-status";
@@ -227,6 +228,7 @@ const FlightsTab = () => {
         onChange={setViewLabel}
       />
       <DataTable
+        heading={<SectionHeading title="Flights & Tickets" />}
         columns={columns}
         data={sorted}
         search={search}

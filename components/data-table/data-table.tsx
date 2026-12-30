@@ -102,6 +102,13 @@ interface DataTableProps<TData> {
   rowsAreButtons?: boolean;
   /** `aria-label` for a row, used only when `rowsAreButtons` is set. */
   rowAriaLabel?: (row: TData) => string;
+  /** For a list paged on the server: `data` is then the current page only. */
+  serverPagination?: {
+    pageIndex: number;
+    pageSize: number;
+    totalRows: number;
+    onPageChange: (pageIndex: number) => void;
+  };
 }
 
 /**
@@ -129,8 +136,12 @@ export function DataTable<TData>({
   bulkBar,
   rowsAreButtons = false,
   rowAriaLabel,
+  serverPagination,
 }: DataTableProps<TData>) {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
+  const pageState = serverPagination
+    ? { pageIndex: serverPagination.pageIndex, pageSize: serverPagination.pageSize }
+    : pagination;
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -152,8 +163,15 @@ export function DataTable<TData>({
   const table = useReactTable({
     data,
     columns,
-    state: { pagination, rowSelection },
-    onPaginationChange: setPagination,
+    state: { pagination: pageState, rowSelection },
+    onPaginationChange: serverPagination
+      ? (updater) =>
+          serverPagination.onPageChange(
+            (typeof updater === "function" ? updater(pageState) : updater).pageIndex,
+          )
+      : setPagination,
+    manualPagination: !!serverPagination,
+    rowCount: serverPagination?.totalRows,
     onRowSelectionChange: enableRowSelection ? setRowSelection : undefined,
     enableRowSelection,
     getCoreRowModel: getCoreRowModel(),
@@ -255,13 +273,13 @@ export function DataTable<TData>({
     ));
   }
 
-  const totalRows = data.length;
+  const totalRows = serverPagination?.totalRows ?? data.length;
   const { pageIndex, pageSize } = table.getState().pagination;
 
   // Clamp: a page index left over from a longer list would otherwise render an
   // empty table with a "51–60 of 12" footer.
   const lastPageIndex = Math.max(0, Math.ceil(totalRows / pageSize) - 1);
-  if (pageIndex > lastPageIndex) {
+  if (!serverPagination && pageIndex > lastPageIndex) {
     setPagination((previous) => ({ ...previous, pageIndex: lastPageIndex }));
   }
 
@@ -576,6 +594,7 @@ export function DataTable<TData>({
             </span>
           )}
 
+          {!serverPagination && (
           <DropdownMenu>
             <DropdownMenuTrigger
               className="mr-2"
@@ -603,6 +622,7 @@ export function DataTable<TData>({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
 
           <div className="flex items-center justify-between sm:justify-end gap-3 text-sm">
             <span className="font-medium text-foreground min-w-17.5 text-right tabular-nums">

@@ -17,6 +17,7 @@ import {
 } from "@/components/animate-ui/components/animate/tabs";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { toast } from "@/components/ui/toast";
 
 import { supplierStatusTone } from "@/lib/data/operations/operations";
@@ -250,6 +251,7 @@ const AccommodationRoomingTab = ({
         )
       ) : (
         <DataTable
+          heading={<SectionHeading title="Stay Risk Queue" />}
           columns={columns}
           data={sorted}
           search={search}

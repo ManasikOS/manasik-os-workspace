@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  LifeBuoy,
   TriangleAlert,
   CircleCheck,
   Hourglass,
@@ -12,11 +11,13 @@ import {
 } from "lucide-react";
 
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import { DataTableSurface } from "@/components/data-table/data-table-surface";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { FilterMenu } from "@/components/data-table/filter-menu";
 import { KpiCard } from "@/components/data-table/kpi-card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/animate-ui/components/animate/tabs";
-import { EmptyState } from "@/components/ui/tone-badge";
 import {
   Select,
   SelectContent,
@@ -24,14 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import { escalateSupportRequestAction, updateSupportRequestStatusAction } from "@/app/(main)/pilgrims/actions";
@@ -51,7 +44,7 @@ import {
   type SupportCasePriorityFilter,
   type SupportCaseStatusFilter,
 } from "../../support-cases";
-import { UI_ICON, UI_ROW, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import StatusDot from "../status-dot";
 
 const CATEGORY_LABELS: Record<PilgrimSupportCategory, string> = {
@@ -148,6 +141,101 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
     router.refresh();
   };
 
+  const columns: ColumnDef<CrossPilgrimSupportRow>[] = [
+    {
+      id: "case",
+      header: header("Case"),
+      cell: ({ row: { original: r } }) => (
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.body}>{r.title}</span>
+          {r.raisedByPortal && <span className={UI_TEXT.caption}>Raised via pilgrim portal</span>}
+          {r.escalatedToRole && (
+            <span className={`text-[11px] ${TONE_TEXT.warning}`}>Escalated to {r.escalatedToRole}</span>
+          )}
+          {r.supplierName && <span className={UI_TEXT.caption}>Supplier: {r.supplierName}</span>}
+        </div>
+      ),
+    },
+    { id: "pilgrim", header: header("Pilgrim"), cell: ({ row }) => <span className={UI_TEXT.body}>{row.original.pilgrimName}</span> },
+    {
+      id: "group",
+      header: header("Group"),
+      cell: ({ row: { original: r } }) => (
+        <span className="text-xs text-foreground">
+          {r.groupName ? (
+            <>
+              {r.groupName} <span className="text-muted-foreground">· {r.groupCode}</span>
+            </>
+          ) : (
+            "—"
+          )}
+        </span>
+      ),
+    },
+    { id: "category", header: header("Category"), cell: ({ row }) => <span className="text-xs text-foreground">{CATEGORY_LABELS[row.original.category]}</span> },
+    {
+      id: "priority",
+      header: header("Priority"),
+      cell: ({ row }) => <StatusDot tone={PRIORITY_TONE[row.original.priority]} label={PRIORITY_LABELS[row.original.priority]} />,
+    },
+    {
+      id: "owner",
+      header: header("Owner"),
+      cell: ({ row }) => (
+        <span className="text-xs text-foreground">
+          {titleCase(row.original.escalatedToRole ?? row.original.assignedRole)} team
+        </span>
+      ),
+    },
+    {
+      id: "sla",
+      header: header("SLA"),
+      cell: ({ row: { original: r } }) =>
+        r.slaDueAt ? (
+          <span className={`text-xs ${isSupportCaseOverdue(r, now) ? "text-destructive" : "text-foreground"}`}>
+            {formatDateTime(r.slaDueAt)}
+          </span>
+        ) : (
+          <span className={UI_TEXT.meta}>—</span>
+        ),
+    },
+    {
+      id: "status",
+      header: header("Status"),
+      cell: ({ row }) => <StatusDot tone={STATUS_TONE[row.original.status]} label={STATUS_LABELS[row.original.status]} />,
+    },
+    ...(canManage
+      ? [
+          {
+            id: "actions",
+            header: header(""),
+            cell: ({ row: { original: r } }) => (
+              <div className={UI_ROW.tight} onClick={(e) => e.stopPropagation()}>
+                {isSupportCaseOverdue(r, now) && !r.escalatedAt && (
+                  <Button variant="ghost" size="sm" onClick={() => escalate(r)}>
+                    Escalate
+                  </Button>
+                )}
+                {r.status !== "RESOLVED" && r.status !== "CANCELLED" && (
+                  <Select value={r.status} onValueChange={(value) => changeStatus(r, value as PilgrimSupportStatus)}>
+                    <SelectTrigger className="h-8 w-36 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="OPEN">Open</SelectItem>
+                      <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
+                      <SelectItem value="RESOLVED">Resolved</SelectItem>
+                      <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+            ),
+          } satisfies ColumnDef<CrossPilgrimSupportRow>,
+        ]
+      : []),
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
@@ -190,11 +278,16 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
         </TabsList>
       </Tabs>
 
-      <DataTableSurface
+      <DataTable
+        heading={<SectionHeading title="Support Cases" />}
+        columns={columns}
+        data={filtered}
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search title, pilgrim, or group…"
-        rowCount={filtered.length}
+        resetPageToken={`${status}-${priority}-${search}`}
+        emptyMessage="No cases found. Try a different search or filter."
+        onRowClick={(row) => router.push(`/pilgrims/${row.pilgrimId}?tab=support`)}
         toolbar={
           <FilterMenu
             groups={[{
@@ -207,105 +300,7 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
             onClear={() => setPriority("ALL")}
           />
         }
-      >
-        {filtered.length === 0 ? (
-          <EmptyState
-            icon={<LifeBuoy className="size-8" />}
-            title="No cases found"
-            description="Try a different search or filter."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow className={UI_TABLE.headerRow}>
-                {["Case", "Pilgrim", "Group", "Category", "Priority", "Owner", "SLA", "Status", ...(canManage ? [""] : [])].map(
-                  (label) => (
-                    <TableHead key={label} className={UI_TABLE.headCompact}>
-                      {label}
-                    </TableHead>
-                  ),
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody className={UI_TABLE.body}>
-              {filtered.map((r) => (
-                <TableRow
-                  key={r.id}
-                  className="hover:bg-muted/40 cursor-pointer"
-                  onClick={() => router.push(`/pilgrims/${r.pilgrimId}?tab=support`)}
-                >
-                  <TableCell className={UI_TABLE.cell}>
-                    <p className={UI_TEXT.body}>{r.title}</p>
-                    {r.raisedByPortal && (
-                      <p className={UI_TEXT.caption}>Raised via pilgrim portal</p>
-                    )}
-                    {r.escalatedToRole && (
-                      <p className={`text-[11px] ${TONE_TEXT.warning}`}>Escalated to {r.escalatedToRole}</p>
-                    )}
-                    {r.supplierName && (
-                      <p className={UI_TEXT.caption}>Supplier: {r.supplierName}</p>
-                    )}
-                  </TableCell>
-                  <TableCell className={`${UI_TABLE.cell} ${UI_TEXT.body}`}>{r.pilgrimName}</TableCell>
-                  <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>
-                    {r.groupName ? (
-                      <>
-                        {r.groupName} <span className="text-muted-foreground">· {r.groupCode}</span>
-                      </>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>{CATEGORY_LABELS[r.category]}</TableCell>
-                  <TableCell className={UI_TABLE.cell}>
-                    <StatusDot tone={PRIORITY_TONE[r.priority]} label={PRIORITY_LABELS[r.priority]} />
-                  </TableCell>
-                  <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>
-                    {titleCase(r.escalatedToRole ?? r.assignedRole)} team
-                  </TableCell>
-                  <TableCell className={`${UI_TABLE.cell} text-xs`}>
-                    {r.slaDueAt ? (
-                      <span className={isSupportCaseOverdue(r, now) ? "text-destructive" : "text-foreground"}>
-                        {formatDateTime(r.slaDueAt)}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className={UI_TABLE.cell}>
-                    <StatusDot tone={STATUS_TONE[r.status]} label={STATUS_LABELS[r.status]} />
-                  </TableCell>
-                  {canManage && (
-                    <TableCell className={UI_TABLE.cell} onClick={(e) => e.stopPropagation()}>
-                      {isSupportCaseOverdue(r, now) && !r.escalatedAt && (
-                        <Button variant="ghost" size="sm" onClick={() => escalate(r)}>
-                          Escalate
-                        </Button>
-                      )}
-                      {r.status !== "RESOLVED" && r.status !== "CANCELLED" && (
-                        <Select
-                          value={r.status}
-                          onValueChange={(value) => changeStatus(r, value as PilgrimSupportStatus)}
-                        >
-                          <SelectTrigger className="h-8 w-36 text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="OPEN">Open</SelectItem>
-                            <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                            <SelectItem value="RESOLVED">Resolved</SelectItem>
-                            <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </DataTableSurface>
+      />
     </div>
   );
 }

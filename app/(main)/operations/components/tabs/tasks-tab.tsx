@@ -26,7 +26,8 @@ import {
   type TaskSort,
 } from "../../utils";
 import { buildTaskColumns } from "../../operations-table/task-columns";
-import { OperationsDataTable } from "../../operations-table/operations-data-table";
+import { DataTable } from "@/components/data-table/data-table";
+import SectionHeading from "@/components/shared/section-heading";
 import CreateTaskDialog from "../create-task-dialog";
 import ReassignTaskDialog from "../reassign-task-dialog";
 import TaskBulkActionsBar from "../task-bulk-actions-bar";
@@ -112,11 +113,6 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
     <div className={UI_STACK.card}>
       <div className={`${UI_ROW.between} flex-wrap gap-3`}>
         <SavedViewBar views={["All", ...TASK_SAVED_VIEWS.filter((v) => v !== "All")] as TaskSavedView[]} active={savedView} onChange={setSavedView} />
-        {can.createTask && (
-          <Button variant="secondary" size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus /> Create Task
-          </Button>
-        )}
       </div>
 
       <div className={UI_ROW.actions}>
@@ -154,7 +150,19 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
         </div>
       )}
 
-      <OperationsDataTable
+      <DataTable
+        heading={
+          <SectionHeading
+            title="Operational Tasks"
+            act={
+              can.createTask && (
+                <Button variant="secondary" size="sm" onClick={() => setCreateOpen(true)}>
+                  <Plus /> Create Task
+                </Button>
+              )
+            }
+          />
+        }
         columns={columns}
         data={sorted}
         getRowId={(row) => row.id}
@@ -165,6 +173,7 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
         resetPageToken={`${savedView}-${search}-${JSON.stringify(filters)}`}
         sort={{ field: sort.field, direction: sort.direction }}
         sortFieldByColumnId={{ group: "group", due: "dueAt", priority: "priority" }}
+        enableRowSelection={can.bulkUpdateTasks}
         bulkBar={
           can.bulkUpdateTasks || can.reassignTask
             ? (selected, clear) => <TaskBulkActionsBar selected={selected} clear={clear} can={can} />

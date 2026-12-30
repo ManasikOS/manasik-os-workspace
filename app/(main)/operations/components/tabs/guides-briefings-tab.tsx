@@ -1,12 +1,15 @@
 "use client";
 
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import type { ColumnDef } from "@tanstack/react-table";
 import React, { useState } from "react";
 
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { EmptyState, PersonChip } from "@/components/ui/tone-badge";
-
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { readinessStatusTone } from "@/lib/data/operations/operations";
 
 import { useOperations } from "../../operations-store";
@@ -14,7 +17,6 @@ import type { OperationsGuideBoardRow } from "../../types";
 import { daysRemainingLabel } from "../../utils";
 import AssignGuideDialog from "../assign-guide-dialog";
 import StatusDot from "../status-dot";
-import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const READINESS_LABELS: Record<string, string> = {
   READY: "Ready",
@@ -24,68 +26,100 @@ const READINESS_LABELS: Record<string, string> = {
 };
 
 /**
- * The people and day-of-travel execution layer. Run sheet generation,
- * manifest printing and emergency-contact export already exist per group on
- * `guide-operations-tab.tsx` — this board surfaces the cross-group gaps
- * (unassigned guide, missing WhatsApp group, missing emergency contact) and
- * hands off to that existing tooling rather than duplicating it.
+ * The people and day-of-travel execution layer. Run sheets, manifests and emergency-contact
+ * export already exist per group, so this board only surfaces the cross-group gaps
+ * (unassigned guide, missing WhatsApp group or emergency contact) and hands off to them.
  */
 const GuidesBriefingsTab = () => {
   const router = useRouter();
   const { snapshot, can, guideOptions } = useOperations();
   const [assignTarget, setAssignTarget] = useState<OperationsGuideBoardRow | null>(null);
+  const [search, setSearch] = useState("");
 
   if (snapshot.guideBoard.length === 0) {
     return <EmptyState title="No active groups" />;
   }
 
+  const query = search.trim().toLowerCase();
+  const rows = snapshot.guideBoard.filter((g) =>
+    [g.groupName, g.primaryGuideName, g.backupGuideName].some((value) => value?.toLowerCase().includes(query)),
+  );
+
+  const columns: ColumnDef<OperationsGuideBoardRow>[] = [
+    {
+      id: "group",
+      header: header("Group"),
+      cell: ({ row }) => (
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>{row.original.groupName}</span>
+          <span className={UI_TEXT.caption}>
+            {daysRemainingLabel(row.original.daysUntilDeparture)} · {row.original.pilgrimCount} pilgrims
+          </span>
+        </div>
+      ),
+    },
+    { id: "primary", header: header("Primary Guide"), cell: ({ row }) => <PersonChip name={row.original.primaryGuideName} /> },
+    { id: "backup", header: header("Backup Guide"), cell: ({ row }) => <PersonChip name={row.original.backupGuideName} /> },
+    {
+      id: "whatsapp",
+      header: header("WhatsApp Group"),
+      cell: ({ row }) => (
+        <StatusDot
+          tone={row.original.hasWhatsappGroup ? "success" : "warning"}
+          label={row.original.hasWhatsappGroup ? "Created" : "Missing"}
+        />
+      ),
+    },
+    {
+      id: "emergency",
+      header: header("Emergency Contact"),
+      cell: ({ row }) => (
+        <StatusDot
+          tone={row.original.hasEmergencyContact ? "success" : "danger"}
+          label={row.original.hasEmergencyContact ? "Available" : "Missing"}
+        />
+      ),
+    },
+    {
+      id: "readiness",
+      header: header("Readiness"),
+      cell: ({ row }) => (
+        <StatusDot
+          tone={readinessStatusTone(row.original.readinessStatus)}
+          label={READINESS_LABELS[row.original.readinessStatus] ?? row.original.readinessStatus}
+        />
+      ),
+    },
+    {
+      id: "actions",
+      header: header(""),
+      cell: ({ row }) => (
+        <div className={UI_ROW.tight} onClick={(event) => event.stopPropagation()}>
+          {can.assignGuide && (
+            <Button variant="ghost" size="sm" onClick={() => setAssignTarget(row.original)}>
+              Assign Guide
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/departure-groups/${row.original.groupId}?tab=guide`)}>
+            Open
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className={UI_STACK.card}>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {snapshot.guideBoard.map((g) => (
-          <Card key={g.groupId} className="gap-3">
-            <div>
-              <p className={UI_TEXT.emphasis}>{g.groupName}</p>
-              <p className={UI_TEXT.meta}>
-                {daysRemainingLabel(g.daysUntilDeparture)} · {g.pilgrimCount} pilgrims
-              </p>
-            </div>
-
-            <div className={UI_STACK.field}>
-              <div className={`${UI_ROW.between} text-xs`}>
-                <span className="text-muted-foreground">Primary Guide</span>
-                <PersonChip name={g.primaryGuideName} />
-              </div>
-              <div className={`${UI_ROW.between} text-xs`}>
-                <span className="text-muted-foreground">Backup Guide</span>
-                <PersonChip name={g.backupGuideName} />
-              </div>
-              <div className={`${UI_ROW.between} text-xs`}>
-                <span className="text-muted-foreground">WhatsApp Group</span>
-                <StatusDot tone={g.hasWhatsappGroup ? "success" : "warning"} label={g.hasWhatsappGroup ? "Created" : "Missing"} />
-              </div>
-              <div className={`${UI_ROW.between} text-xs`}>
-                <span className="text-muted-foreground">Emergency Contact</span>
-                <StatusDot tone={g.hasEmergencyContact ? "success" : "danger"} label={g.hasEmergencyContact ? "Available" : "Missing"} />
-              </div>
-            </div>
-
-            <div className={`${UI_ROW.between} pt-1`}>
-              <StatusDot tone={readinessStatusTone(g.readinessStatus)} label={READINESS_LABELS[g.readinessStatus] ?? g.readinessStatus} />
-              <div className={UI_ROW.tight}>
-                {can.assignGuide && (
-                  <Button variant="outline_without_border" size="sm" onClick={() => setAssignTarget(g)}>
-                    Assign Guide
-                  </Button>
-                )}
-                <Button variant="ghost" size="sm" onClick={() => router.push(`/departure-groups/${g.groupId}?tab=guide`)}>
-                  Open
-                </Button>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
+    <>
+      <DataTable
+        heading={<SectionHeading title="Guides & Briefings" />}
+        columns={columns}
+        data={rows}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search group or guide…"
+        resetPageToken={search}
+        onRowClick={(g) => router.push(`/departure-groups/${g.groupId}?tab=guide`)}
+      />
 
       <AssignGuideDialog
         group={assignTarget}
@@ -93,7 +127,7 @@ const GuidesBriefingsTab = () => {
         open={assignTarget !== null}
         onClose={() => setAssignTarget(null)}
       />
-    </div>
+    </>
   );
 };
 

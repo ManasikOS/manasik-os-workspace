@@ -22,7 +22,8 @@ import {
 } from "../../types";
 import { SUPPLIER_STATUS_LABELS, matchesSupplierFilters, matchesSupplierSearch, sortSupplierRows } from "../../utils";
 import { buildSupplierColumns } from "../../operations-table/supplier-columns";
-import { OperationsDataTable } from "../../operations-table/operations-data-table";
+import { DataTable } from "@/components/data-table/data-table";
+import SectionHeading from "@/components/shared/section-heading";
 import RecordSupplierDetailsDialog from "../record-supplier-details-dialog";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
@@ -133,7 +134,8 @@ const SupplierConfirmationsTab = () => {
         )}
       </div>
 
-      <OperationsDataTable
+      <DataTable
+        heading={<SectionHeading title="Supplier Confirmations" />}
         columns={columns}
         data={sorted}
         getRowId={(row) => row.id}
