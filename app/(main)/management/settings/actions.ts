@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
+import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -186,17 +187,18 @@ export async function updateOperationalDefaultsAction(input: unknown): Promise<S
  * The database refuses anyone but an administrator whose permissions do not withhold `managePackageApprovalPolicy`, and logs every change.
  */
 export async function updatePackageApprovalPolicyAction(input: unknown): Promise<SettingsActionResult> {
-  const { role } = await currentActor();
-  const can = capabilitiesForSettings(role);
+  await requireUser();
+  const { role, roleId, agencyId } = await getCurrentStaffRole();
+  const supabase = await db();
+  // A custom role's saved overrides count here too, as they do in the database.
+  const can = await loadDynamicCapabilities(supabase, roleId, "settings", capabilitiesForSettings(role));
   if (!can.managePackageApprovalPolicy) return { ok: false, error: "Your role cannot change the package approval policy." };
 
   const parsed = packageApprovalPolicySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Choose on or off for each kind of change." };
 
-  const { agencyId } = await getCurrentStaffRole();
   if (!agencyId) return { ok: false, error: "Your session has no active agency." };
 
-  const supabase = await db();
   const { data, error } = await supabase
     .from("agency_settings")
     .update({

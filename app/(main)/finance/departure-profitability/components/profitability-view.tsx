@@ -1,14 +1,11 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { ALL_FILTER_VALUE } from "@/components/data-table/filter-select";
 import { useMemo, useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
 import { DataTableSurface } from "@/components/data-table/data-table-surface";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@/components/animate-ui/components/animate/tabs";
 import {
   Table,
   TableBody,
@@ -110,13 +107,11 @@ export default function ProfitabilityView({
           desc={
             hasNegativeCurrencyMargin ? (
               <span className={`flex items-center gap-1 ${TONE_TEXT.danger}`}>
-                <TrendingDown className="size-3" /> Negative in the combined
-                displayed currency buckets
+                <TrendingDown className="size-3" /> Negative in at least one currency
               </span>
             ) : (
               <span className={`flex items-center gap-1 ${TONE_TEXT.success}`}>
-                <TrendingUp className="size-3" /> Positive in the combined
-                displayed currency buckets
+                <TrendingUp className="size-3" /> No currency is negative
               </span>
             )
           }
@@ -135,23 +130,24 @@ export default function ProfitabilityView({
         />
       </div>
 
-      <Tabs
-        value={filter}
-        onValueChange={(value) => setFilter(value as Filter)}
-      >
-        <TabsList>
-          {(Object.keys(FILTER_LABELS) as Filter[]).map((key) => (
-            <TabsTrigger key={key} value={key}>
-              {FILTER_LABELS[key]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
       <DataTableSurface
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search departure group…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              {
+                key: "view",
+                label: "View",
+                value: filter === "ALL" ? ALL_FILTER_VALUE : filter,
+                options: (Object.keys(FILTER_LABELS) as Filter[]).filter((id) => id !== "ALL").map((id) => ({ value: id, label: FILTER_LABELS[id] })),
+              },
+            ]}
+            onChange={(_, value) => setFilter(value === ALL_FILTER_VALUE ? "ALL" : (value as Filter))}
+            onClear={() => setFilter("ALL")}
+          />
+        }
         rowCount={filtered.length}
       >
         {filtered.length === 0 ? (

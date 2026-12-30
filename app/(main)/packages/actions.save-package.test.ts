@@ -158,6 +158,19 @@ describe("savePackageAction: a package that is on sale", () => {
     expect(rpcCalls).toHaveLength(0);
   });
 
+  it("refuses a second fault that reads the same as one already there", async () => {
+    const milestone = { id: "m1", label: "Deposit", amountType: "Fixed Amount" as const, amount: "" as const, dueRule: "On Booking" as const, refundable: true };
+    currentRow = { ...rowFor("Open for Sale"), payment_milestones: [milestone] };
+    const result = await savePackageAction({
+      packageId: PACKAGE_ID,
+      form: { ...BASE_FORM, paymentMilestones: [milestone, { ...milestone, id: "m2" }] },
+      expectedUpdatedAt: UPDATED_AT,
+      reason: "x",
+    });
+    expect(result).toMatchObject({ ok: false, step: 2 });
+    expect(rpcCalls).toHaveLength(0);
+  });
+
   it("reports a change applied at once when approval is switched off", async () => {
     rpcResult = { data: { status: "APPLIED", request_id: "x", applied_columns: ["default_capacity"], pending_columns: [] }, error: null };
     const result = await savePackageAction({ packageId: PACKAGE_ID, form: { ...BASE_FORM, defaultCapacity: 55, defaultGroupCapacity: 55, maxPilgrims: 55 }, expectedUpdatedAt: UPDATED_AT, reason: "Bigger coach" });

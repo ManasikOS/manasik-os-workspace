@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 
 import { runWithLoadingToast, toast } from "@/components/ui/toast";
-import { useProgressRouter } from "@/hooks/use-progress-router";
 
 import {
   getPackageApprovalPolicyAction,
@@ -14,6 +13,7 @@ import {
 import type { PackageFormData } from "../../create-package/types";
 import type { PackageApprovalPolicy } from "../package-change-review-sheet";
 import { decidePackageSaveRoute } from "./decide-package-save-route";
+import { stepOfField, type PackageServerIssue } from "./use-package-editor-stepper";
 
 interface UsePackageEditorSaveParams {
   initialPackageId: string | null;
@@ -24,11 +24,13 @@ interface UsePackageEditorSaveParams {
   /** Called with the form that was just saved, so the editor knows what the database now holds. */
   onSaved: (form: PackageFormData) => void;
   /** Opens a step by its 1-based number, used to show the person which step a server error belongs to. */
-  onOpenStepNumber: (step: number) => void;
+  onOpenStepNumber: (step: number, issue?: PackageServerIssue) => void;
   /** Called once the editor should actually close. */
   onClose: () => void;
   /** Called after a draft was saved and the person stays on the form. `isFirstSave` is true when it just created the package. */
   onDraftSaved: (input: { packageId: string; isFirstSave: boolean }) => void;
+  /** A save was refused because of something on step 1. */
+  onStepOneRejected: () => void;
   /** Called after the package was published. */
   onPublished: (packageId: string) => void;
 }
@@ -48,17 +50,31 @@ export function usePackageEditorSave({
   onOpenStepNumber,
   onClose,
   onDraftSaved,
+  onStepOneRejected,
   onPublished,
 }: UsePackageEditorSaveParams) {
-  const router = useProgressRouter();
   const [isWorking, startWorking] = useTransition();
   const [packageId, setPackageId] = useState<string | null>(initialPackageId);
   const [updatedAt, setUpdatedAt] = useState<string | null>(initialUpdatedAt);
 
   const [reviewOpen, setReviewOpen] = useState(false);
+  // The review sheet's code is only fetched once it is first needed.
+  const [reviewUsed, setReviewUsed] = useState(false);
+  // Where "save and leave" was heading when the save had to go through the review first.
+  const afterReviewRef = useRef<(() => void) | null>(null);
   const [approvalPolicy, setApprovalPolicy] = useState<PackageApprovalPolicy | null>(null);
   // Another change for this package turned out to be waiting for approval when we tried to save.
   const [pendingConflict, setPendingConflict] = useState(false);
+
+  /** Takes the person to whatever the server refused. */
+  const showRefusal = useCallback(
+    (result: { error: string; step?: number; field?: string }) => {
+      const step = result.step ?? (result.field ? stepOfField(result.field) : undefined);
+      if (step === 1) onStepOneRejected();
+      if (step) onOpenStepNumber(step, result.field ? { field: result.field, message: result.error } : undefined);
+    },
+    [onOpenStepNumber, onStepOneRejected],
+  );
 
   /** Sends the form to the server. Resolves with the result, or undefined if the request itself failed. */
   const persist = useCallback(
@@ -84,7 +100,7 @@ export function usePackageEditorSave({
       if (!result) return undefined;
       if (!result.ok) {
         if (result.code === "PENDING_EXISTS") setPendingConflict(true);
-        if (result.step) onOpenStepNumber(result.step);
+        showRefusal(result);
         return result;
       }
 
@@ -93,7 +109,7 @@ export function usePackageEditorSave({
       if (result.kind === "SAVED" || result.kind === "APPLIED") onSaved(formData);
       return result;
     },
-    [packageId, formData, updatedAt, isLive, onSaved, onOpenStepNumber],
+    [packageId, formData, updatedAt, isLive, onSaved, showRefusal],
   );
 
   const finishAfterLiveSave = (result: SavePackageResult & { ok: true }) => {
@@ -113,8 +129,8 @@ export function usePackageEditorSave({
     } else {
       toast.add({ title: "Changes saved" });
     }
-    onClose();
-    router.refresh();
+    (afterReviewRef.current ?? onClose)();
+    afterReviewRef.current = null;
   };
 
   const saveDraft = () => {
@@ -128,17 +144,22 @@ export function usePackageEditorSave({
     });
   };
 
-  const openChangeReview = () => {
+  const openChangeReview = (continueTo: (() => void) | null = null) => {
+    afterReviewRef.current = continueTo;
+    setReviewUsed(true);
     setPendingConflict(false);
     setReviewOpen(true);
-    void getPackageApprovalPolicyAction().then((policy) => {
-      if (policy.ok) {
-        setApprovalPolicy({
-          moneyAndContract: policy.moneyAndContract,
-          bookingsAndOperations: policy.bookingsAndOperations,
-        });
-      }
-    });
+    void getPackageApprovalPolicyAction()
+      .then((policy) => {
+        if (policy.ok) {
+          setApprovalPolicy({
+            moneyAndContract: policy.moneyAndContract,
+            bookingsAndOperations: policy.bookingsAndOperations,
+          });
+        }
+      })
+      // Left unknown, the sheet assumes approval is needed.
+      .catch((error) => console.error("Could not load the approval policy", error));
   };
 
   /** The Save button: a draft save, a reviewed save, or a direct save, as `decidePackageSaveRoute` says. */
@@ -176,7 +197,7 @@ export function usePackageEditorSave({
       );
       if (!result) return;
       if (!result.ok) {
-        if (result.step) onOpenStepNumber(result.step);
+        showRefusal(result);
         return;
       }
       toast.add({
@@ -192,17 +213,16 @@ export function usePackageEditorSave({
    * `continueTo` runs after a successful save; it defaults to closing the editor.
    */
   const saveAndLeave = (closePrompt: () => void, continueTo: () => void = onClose) => {
+    if (decidePackageSaveRoute({ isLive, sensitiveChangeCount }) === "review-first") {
+      closePrompt();
+      openChangeReview(continueTo);
+      return;
+    }
     startWorking(async () => {
-      if (decidePackageSaveRoute({ isLive, sensitiveChangeCount }) === "review-first") {
-        closePrompt();
-        save();
-        return;
-      }
       const result = await persist();
       if (result?.ok) {
         closePrompt();
         continueTo();
-        router.refresh();
       }
     });
   };
@@ -214,6 +234,7 @@ export function usePackageEditorSave({
     publish,
     saveAndLeave,
     review: {
+      used: reviewUsed,
       open: reviewOpen,
       policy: approvalPolicy,
       pendingConflict,

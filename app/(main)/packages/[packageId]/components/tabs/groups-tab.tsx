@@ -17,7 +17,7 @@ import {
   SALES_STATUS_LABELS,
   groupStatusTone,
   salesTone,
-  formatShortDate,
+  formatDate,
   formatCurrency,
 } from "@/app/(main)/departure-groups/utils";
 import type {
@@ -136,7 +136,7 @@ export default function GroupsTab({
                   </div>
                   <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-1">
                     <CalendarDays className="size-3" />{" "}
-                    {formatShortDate(g.departureDate)}
+                    {formatDate(g.departureDate)}
                   </p>
                 </div>
 
@@ -165,7 +165,7 @@ export default function GroupsTab({
                 {g.expectedRevenue !== null && (
                   <div className="w-28 text-right">
                     <p className="text-xs tabular-nums text-foreground">
-                      {formatCurrency(g.expectedRevenue)}
+                      {formatCurrency(g.expectedRevenue, g.currency ?? undefined)}
                     </p>
                     <p className="text-[10px] text-muted-foreground">revenue</p>
                   </div>

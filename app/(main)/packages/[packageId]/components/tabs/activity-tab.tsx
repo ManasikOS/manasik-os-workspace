@@ -9,6 +9,7 @@ import { ArchiveRestore, Archive, Pencil, PauseCircle, PlayCircle, Send } from "
 import React from "react";
 
 import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
+import { formatDate } from "@/app/(main)/departure-groups/utils";
 
 import PackageChangeHistoryList from "../../../components/package-change-history-list";
 import { PackageStatusBadge } from "../../../components/package-status-badges";
@@ -36,7 +37,7 @@ function relativeTimestamp(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.round(hours / 24);
   if (days < 30) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString();
+  return formatDate(iso);
 }
 
 /**
@@ -70,7 +71,8 @@ const ActivityTab = ({ activity, changeHistory }: ActivityTabProps) => {
 
               <div className="flex-1 pb-5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] text-muted-foreground">
+                  {/* Relative to "now", so the server and browser text can differ by a minute. */}
+                  <span className="text-[11px] text-muted-foreground" suppressHydrationWarning>
                     {relativeTimestamp(entry.createdAt)}
                   </span>
                   {entry.beforeStatus && (

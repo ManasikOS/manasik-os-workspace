@@ -29,6 +29,7 @@ import type { PackageCapabilities } from "@/lib/access/packages-access";
 import { PACKAGE_TIER_LABELS } from "@/lib/access/package-field-tiers";
 import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import { PACKAGE_COLUMN_LABELS } from "@/lib/packages/change-diff";
+import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import type { PackageContentColumn } from "@/lib/access/package-field-tiers";
 
 import {
@@ -50,13 +51,6 @@ interface PackageChangeRequestsPanelProps {
   currentUserId: string | null;
   /** Show the package name above each request (for a list that spans packages). */
   showPackageName?: boolean;
-}
-
-function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
 }
 
 function daysLeft(iso: string): number {
@@ -90,7 +84,10 @@ export default function PackageChangeRequestsPanel({
           shouldDismissSilently: (response) => response.ok,
         },
       );
-      if (!result?.ok) return;
+      if (!result?.ok) {
+        if (result?.code === "STALE") router.refresh();
+        return;
+      }
       toast.add(
         result.status === "EXPIRED"
           ? {
@@ -102,7 +99,6 @@ export default function PackageChangeRequestsPanel({
               description: "It now applies to the package.",
             },
       );
-      router.refresh();
     });
 
   const reject = () => {
@@ -124,10 +120,11 @@ export default function PackageChangeRequestsPanel({
             response.ok ? undefined : response.error,
         },
       );
-      if (!result?.ok) return;
+      if (!result?.ok) {
+        if (result?.code === "STALE") router.refresh();
+        return;
+      }
       setRejecting(null);
-      setRejectNote("");
-      router.refresh();
     });
   };
 
@@ -143,7 +140,7 @@ export default function PackageChangeRequestsPanel({
             response.ok ? undefined : response.error,
         },
       );
-      if (result?.ok) router.refresh();
+      if (result && !result.ok && result.code === "STALE") router.refresh();
     });
 
   return (
@@ -182,8 +179,9 @@ export default function PackageChangeRequestsPanel({
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Requested by {request.requestedByName} on{" "}
-                  {formatWhen(request.createdAt)} ·{" "}
-                  <span className="inline-flex items-center gap-1">
+                  {formatDateTime(request.createdAt)} ·{" "}
+                  {/* Counts from "now", so server and browser may differ by a day at the boundary. */}
+                  <span className="inline-flex items-center gap-1" suppressHydrationWarning>
                     <Clock className="size-3" aria-hidden />{" "}
                     {daysLeft(request.expiresAt)} day
                     {daysLeft(request.expiresAt) === 1 ? "" : "s"} left
@@ -240,7 +238,11 @@ export default function PackageChangeRequestsPanel({
                     variant="outline_without_border"
                     size="sm"
                     disabled={isPending}
-                    onClick={() => setRejecting(request)}
+                    onClick={() => {
+                      // A note typed for one request must never carry to another.
+                      setRejectNote("");
+                      setRejecting(request);
+                    }}
                   >
                     Reject
                   </Button>

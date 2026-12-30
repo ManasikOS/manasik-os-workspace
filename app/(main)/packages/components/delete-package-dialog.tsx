@@ -30,9 +30,9 @@ import type { PackageLifecycleTarget } from "../use-package-lifecycle";
  * anything else, and refuses while departure groups, lead quotes or agent submissions refer to the package.
  */
 interface DeletePackageDialogProps {
-  pkg: PackageLifecycleTarget | null;
+  pkg: PackageLifecycleTarget;
   onClose: () => void;
-  onDeleted: (pkg: PackageLifecycleTarget) => void;
+  onDeleted: () => void;
 }
 
 type ImpactState =
@@ -45,25 +45,26 @@ export default function DeletePackageDialog({ pkg, onClose, onDeleted }: DeleteP
   const [confirmCode, setConfirmCode] = useState("");
   const [reason, setReason] = useState("");
   const [isPending, startTransition] = useTransition();
-  const packageId = pkg?.id ?? null;
+  const packageId = pkg.id;
 
   useEffect(() => {
-    if (!packageId) return;
     let cancelled = false;
-    getPackageDeleteImpactAction(packageId).then((result) => {
-      if (cancelled) return;
-      setState(
-        result.ok
-          ? { phase: "ready", impact: result.impact, code: result.code, updatedAt: result.updatedAt }
-          : { phase: "error", message: result.error },
-      );
-    });
+    getPackageDeleteImpactAction(packageId)
+      .then((result) => {
+        if (cancelled) return;
+        setState(
+          result.ok
+            ? { phase: "ready", impact: result.impact, code: result.code, updatedAt: result.updatedAt }
+            : { phase: "error", message: result.error },
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setState({ phase: "error", message: "Could not check what deleting this package would affect. Close this and try again." });
+      });
     return () => {
       cancelled = true;
     };
   }, [packageId]);
-
-  if (!pkg) return null;
 
   const blocker = state.phase === "ready" ? deleteBlocker(state.impact) : null;
   const effects = state.phase === "ready" ? deleteSideEffects(state.impact) : [];
@@ -84,7 +85,7 @@ export default function DeletePackageDialog({ pkg, onClose, onDeleted }: DeleteP
           getFailureMessage: (response) => (response.ok ? undefined : response.error),
         },
       );
-      if (result?.ok) onDeleted(pkg);
+      if (result?.ok) onDeleted();
     });
   };
 

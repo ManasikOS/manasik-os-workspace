@@ -9,15 +9,17 @@ import { canRoleViewPackage, capabilitiesForPackages } from "@/lib/access/packag
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { createClient } from "@/lib/supabase/server";
+import { PACKAGE_WIZARD_STEP_TITLES } from "@/lib/types/packages";
+import { PACKAGE_LIMITS } from "@/lib/validations/packages";
 
 import { changesToContent, computePackageChanges } from "@/lib/packages/change-diff";
 import type { PackageDeleteImpact } from "@/lib/packages/delete-impact";
 
 import { formDataToDraftRow, rowToFormData } from "./create-package/mappers";
-import { loadPackageEditSnapshot, type PackageEditSnapshot } from "./package-edit-snapshot";
 import { describePackageWriteFailure } from "./package-write-errors";
 import { crossFieldIssues, isStepValid, publishProblems } from "./create-package/schemas";
 import { packageFormSchema, toPackageFormData } from "./create-package/server-schema";
+import type { PackageFormData } from "./create-package/types";
 
 /**
  * Mutations for package templates.
@@ -35,11 +37,11 @@ export type SavePackageResult =
   | { ok: true; kind: "APPLIED"; packageId: string; savedAt: string; appliedColumns: string[] }
   /** Display-only changes were saved; the rest waits for an administrator's approval. */
   | { ok: true; kind: "PENDING"; packageId: string; savedAt: string; requestId: string; appliedColumns: string[]; pendingColumns: string[] }
-  | { ok: false; error: string; step?: number; code?: "STALE" | "PENDING_EXISTS" };
+  | { ok: false; error: string; step?: number; field?: string; code?: "STALE" | "PENDING_EXISTS" };
 
 export type PublishResult =
   | { ok: true; packageId: string }
-  | { ok: false; error: string; step?: number; code?: "STALE" };
+  | { ok: false; error: string; step?: number; field?: string; code?: "STALE" };
 
 export type PackageActionResult =
   | { ok: true; packageId: string }
@@ -122,17 +124,41 @@ const publishInput = z.object({
   packageId: idSchema.nullable().optional(),
   form: packageFormSchema,
   /** The `updated_at` the client last saw — see the compare-and-swap write below. */
-  expectedUpdatedAt: z.string().optional(),
+  expectedUpdatedAt: z.string().max(64).optional(),
 });
 
-const STEP_TITLES = [
-  "Commercial Identity",
-  "Sales Offer & Pricing",
-  "Journey Template",
-  "Service Standards",
-  "Traveller Requirements",
-  "Group Creation Defaults",
-];
+/** Says which field made the payload unreadable, so the person can fix it instead of guessing. */
+function unreadablePayload(error: z.ZodError): { ok: false; error: string; field?: string } {
+  const issue = error.issues[0];
+  const field = issue?.path.filter((part) => part !== "form").join(".");
+  if (!issue || !field) return { ok: false, error: "That package data could not be read." };
+  return { ok: false, field, error: `That package data could not be read. ${field}: ${issue.message}` };
+}
+
+/** The first thing stopping `form` from being on sale: an incomplete step, then the rules that compare two steps (finding B6). */
+function publishBlocker(form: PackageFormData): { step?: number; reason: string } | null {
+  for (let step = 1; step <= 6; step++) {
+    if (!isStepValid(step, form)) {
+      return { step, reason: `step ${step} (${PACKAGE_WIZARD_STEP_TITLES[step - 1]}) is incomplete.` };
+    }
+  }
+  const crossIssue = crossFieldIssues(form)[0];
+  return crossIssue ? { reason: crossIssue } : null;
+}
+
+/** Every mutation refreshes the list and the package's own page; without an id (a change request) every package page. */
+function revalidatePackage(packageId?: string) {
+  revalidatePath("/packages");
+  if (packageId) revalidatePath(`/packages/${packageId}`);
+  else revalidatePath("/packages/[packageId]", "page");
+}
+
+/** For changes to what is on sale: the Departure Groups template picker and the Leads quoting catalogue read it too (finding F3). */
+function revalidatePackageAndCatalogue(packageId?: string) {
+  revalidatePackage(packageId);
+  revalidatePath("/departure-groups");
+  revalidatePath("/leads");
+}
 
 /**
  * `can` merges a custom role's saved overrides (Management → Roles &
@@ -149,7 +175,7 @@ async function requirePackageCapability<K extends string>(
   check: (can: ReturnType<typeof capabilitiesForPackages>) => boolean,
 ) {
   const user = await requireUser();
-  const { role, roleId } = await getCurrentStaffRole();
+  const { role, roleId, agencyId } = await getCurrentStaffRole();
   const supabase = createClient(await cookies());
   const can = await loadDynamicCapabilities(
     supabase,
@@ -160,7 +186,7 @@ async function requirePackageCapability<K extends string>(
   if (!check(can)) {
     return { ok: false as const, error: "You do not have permission to do that." };
   }
-  return { ok: true as const, user, role, can };
+  return { ok: true as const, user, role, agencyId, can };
 }
 
 /**
@@ -185,7 +211,7 @@ async function requirePackageRow(
 ): Promise<
   | {
       ok: true;
-      row: { id: string; status: string; owner_id: string | null; updated_at: string };
+      row: { id: string; status: string; owner_id: string | null; updated_at: string; internal_code: string | null };
     }
   | { ok: false; error: string }
 > {
@@ -198,7 +224,7 @@ async function requirePackageRow(
   // client's own last-seen value — see `publishPackageAction`).
   const { data: row, error } = await supabase
     .from("packages")
-    .select("id, status, owner_id, updated_at")
+    .select("id, status, owner_id, updated_at, internal_code")
     .eq("id", packageId)
     .maybeSingle();
 
@@ -227,9 +253,7 @@ export async function savePackageAction(input: unknown): Promise<SavePackageResu
   if (!gate.ok) return { ok: false, error: gate.error };
 
   const parsed = savePackageInput.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "That package data could not be read." };
-  }
+  if (!parsed.success) return unreadablePayload(parsed.error);
 
   const form = toPackageFormData(parsed.data.form);
   const supabase = createClient(await cookies());
@@ -248,7 +272,7 @@ export async function savePackageAction(input: unknown): Promise<SavePackageResu
     if (error) {
       return { ok: false, ...describePackageWriteFailure(error, { internalCode: form.internalCode }) };
     }
-    revalidatePath("/packages");
+    revalidatePackage(data.id);
     return { ok: true, kind: "SAVED", packageId: data.id, savedAt: data.updated_at };
   }
 
@@ -296,15 +320,23 @@ export async function savePackageAction(input: unknown): Promise<SavePackageResu
     if (!data) {
       return { ok: false, code: "STALE", error: "This package changed elsewhere. Reload and try again." };
     }
-    revalidatePath("/packages");
-    revalidatePath(`/packages/${data.id}`);
+    revalidatePackage(data.id);
     return { ok: true, kind: "SAVED", packageId: data.id, savedAt: data.updated_at };
   }
 
   // On sale, so the publish rules still apply. Only problems this edit introduces are refused: a package published before a rule existed must stay
   // editable, or nobody could correct it one part at a time.
-  const existingProblems = new Set(publishProblems(savedForm).map((problem) => problem.message));
-  const newProblem = publishProblems(form).find((problem) => !existingProblems.has(problem.message));
+  // Problems are counted per step and message: a second milestone with the same fault as an old one is still a new problem.
+  const tolerated = new Map<string, number>();
+  const problemKey = (problem: { step?: number; message: string }) => `${problem.step ?? ""}:${problem.message}`;
+  for (const problem of publishProblems(savedForm)) {
+    tolerated.set(problemKey(problem), (tolerated.get(problemKey(problem)) ?? 0) + 1);
+  }
+  const newProblem = publishProblems(form).find((problem) => {
+    const left = tolerated.get(problemKey(problem)) ?? 0;
+    tolerated.set(problemKey(problem), left - 1);
+    return left <= 0;
+  });
   if (newProblem) {
     return { ok: false, step: newProblem.step, error: `This package is on sale, so it must stay complete. ${newProblem.message}` };
   }
@@ -338,10 +370,7 @@ export async function savePackageAction(input: unknown): Promise<SavePackageResu
   const { data: fresh } = await supabase.from("packages").select("updated_at").eq("id", current.id).maybeSingle();
   const savedAt = fresh?.updated_at ?? current.updated_at;
 
-  revalidatePath("/packages");
-  revalidatePath(`/packages/${current.id}`);
-  revalidatePath("/departure-groups");
-  revalidatePath("/leads");
+  revalidatePackageAndCatalogue(current.id);
 
   const appliedColumns = outcome?.applied_columns ?? [];
   const pendingColumns = outcome?.pending_columns ?? [];
@@ -366,30 +395,16 @@ export async function publishPackageAction(
   if (!gate.ok) return { ok: false, error: gate.error };
 
   const parsed = publishInput.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "That package data could not be read." };
-  }
+  if (!parsed.success) return unreadablePayload(parsed.error);
 
   const form = toPackageFormData(parsed.data.form);
 
-  for (let step = 1; step <= 6; step++) {
-    if (!isStepValid(step, form)) {
-      return {
-        ok: false,
-        step,
-        error: `Step ${step} (${STEP_TITLES[step - 1]}) is incomplete.`,
-      };
-    }
+  const blocker = publishBlocker(form);
+  if (blocker) {
+    return { ok: false, step: blocker.step, error: blocker.step ? `S${blocker.reason.slice(1)}` : blocker.reason };
   }
-
-  // Rules that compare fields across two different steps (finding B6) —
-  // every individual step can report itself complete while still
-  // disagreeing with another step's fields (e.g. Makkah + Madinah nights
-  // exceeding the package's total nights), so this runs once every step has
-  // already passed on its own.
-  const crossIssues = crossFieldIssues(form);
-  if (crossIssues.length > 0) {
-    return { ok: false, error: crossIssues[0] };
+  if (parsed.data.packageId && !parsed.data.expectedUpdatedAt) {
+    return { ok: false, code: "STALE", error: "This package changed elsewhere. Reload and try again." };
   }
 
   const supabase = createClient(await cookies());
@@ -432,15 +447,7 @@ export async function publishPackageAction(
     return { ok: false, error: "This package could not be published. Please try again." };
   }
 
-  revalidatePath("/packages");
-  revalidatePath(`/packages/${publishedId}`);
-  // Both the Departure Groups create flow's template picker and the Leads
-  // module's quoting catalogue (`loadLeadPackages()`) only offer Open for
-  // Sale packages — without this, a package published here keeps showing
-  // as unavailable there until something else happens to revalidate those
-  // routes. See docs/modules/packages-production-readiness-plan.md, finding F3.
-  revalidatePath("/departure-groups");
-  revalidatePath("/leads");
+  revalidatePackageAndCatalogue(publishedId);
   return { ok: true, packageId: publishedId };
 }
 
@@ -460,24 +467,14 @@ export async function publishExistingPackageAction(
     .select("*")
     .eq("id", parsedId.data)
     .maybeSingle();
-  if (readError || !row) return { ok: false, error: "That package no longer exists." };
+  if (readError) return { ok: false, error: describePackageWriteFailure(readError).error };
+  if (!row) return { ok: false, error: "That package no longer exists." };
   if (!canRoleViewPackage(row.status, gate.role, row.owner_id, gate.user.id)) {
     return { ok: false, error: "You do not have permission to do that." };
   }
 
-  const form = rowToFormData(row);
-  for (let step = 1; step <= 6; step++) {
-    if (!isStepValid(step, form)) {
-      return {
-        ok: false,
-        error: `Cannot publish — step ${step} (${STEP_TITLES[step - 1]}) is incomplete.`,
-      };
-    }
-  }
-  const crossIssues = crossFieldIssues(form);
-  if (crossIssues.length > 0) {
-    return { ok: false, error: `Cannot publish — ${crossIssues[0]}` };
-  }
+  const blocker = publishBlocker(rowToFormData(row));
+  if (blocker) return { ok: false, error: `Cannot publish — ${blocker.reason}` };
   const publishExistingRefusal = await packageRateLimitRefusal(supabase, "publish");
   if (publishExistingRefusal) return { ok: false, error: publishExistingRefusal };
 
@@ -492,42 +489,12 @@ export async function publishExistingPackageAction(
 
   // The version is recorded inside publish_package, in the same transaction.
 
-  revalidatePath("/packages");
-  revalidatePath(`/packages/${parsedId.data}`);
-  revalidatePath("/departure-groups");
-  revalidatePath("/leads");
+  revalidatePackageAndCatalogue(parsedId.data);
   return { ok: true, packageId: parsedId.data };
 }
 
-export type GetPackageForEditResult =
-  | ({ ok: true } & PackageEditSnapshot)
-  | { ok: false; error: string };
-
-/**
- * Loads an existing package as wizard form data, for the edit dialog opened
- * straight from the list — the list only holds the narrow `PackageListItem`
- * projection, not the ~120 wizard columns, so this fetches the full row on
- * demand instead. The read itself lives in `loadPackageEditSnapshot`, shared
- * with the edit page.
- */
-export async function getPackageForEditAction(
-  packageId: string,
-): Promise<GetPackageForEditResult> {
-  const gate = await requirePackageCapability("editPackage", (can) => can.editPackage);
-  if (!gate.ok) return gate;
-
-  const result = await loadPackageEditSnapshot(packageId, {
-    role: gate.role,
-    userId: gate.user.id,
-    canEditSensitiveTerms: gate.can.editSensitiveTerms,
-  });
-  if (!result.ok) return result;
-
-  return { ok: true, ...result.snapshot };
-}
-
 const checkCodeInput = z.object({
-  code: z.string().trim().min(1).max(64),
+  code: z.string().trim().min(1).max(PACKAGE_LIMITS.code),
   /** The package being edited, so its own saved code is not reported as taken. */
   packageId: idSchema.nullable().optional(),
 });
@@ -555,33 +522,38 @@ export async function checkPackageCodeAction(input: unknown): Promise<PackageCod
   if (!parsed.success) return { ok: false, error: "Enter a package code first." };
 
   const { code, packageId } = parsed.data;
-  const likeEscaped = code.replace(/[\\%_]/g, (character) => `\\${character}`);
+  const escapeLike = (value: string) => value.replace(/[\\%_]/g, (character) => `\\${character}`);
 
   // Row-level security already scopes this to the caller's agency.
   const supabase = createClient(await cookies());
   const lookupRefusal = await packageRateLimitRefusal(supabase, "code_lookup");
   if (lookupRefusal) return { ok: false, error: lookupRefusal };
-  const { data, error } = await supabase
+  const takenBy = (rows: { id: string; internal_code: string }[] | null) =>
+    new Set((rows ?? []).filter((row) => row.id !== packageId).map((row) => row.internal_code.trim().toLowerCase()));
+
+  // The exact code first: a prefix search alone can fill its page with longer codes and miss the one asked about.
+  const exact = await supabase.from("packages").select("id, internal_code").ilike("internal_code", escapeLike(code)).limit(10);
+  if (exact.error) return { ok: false, error: describePackageWriteFailure(exact.error).error };
+  if (!takenBy(exact.data).has(code.toLowerCase())) return { ok: true, available: true };
+
+  // Leave room for the suffix, so a suggestion is never longer than a code may be.
+  const base = code.slice(0, PACKAGE_LIMITS.code - 4);
+  const suffixed = await supabase
     .from("packages")
     .select("id, internal_code")
-    .ilike("internal_code", `${likeEscaped}%`)
-    .limit(200);
-  if (error) return { ok: false, error: describePackageWriteFailure(error).error };
+    .ilike("internal_code", `${escapeLike(base)}-%`)
+    .order("internal_code", { ascending: false })
+    .limit(1000);
+  if (suffixed.error) return { ok: false, error: describePackageWriteFailure(suffixed.error).error };
 
-  const taken = new Set(
-    (data ?? [])
-      .filter((row) => row.id !== packageId)
-      .map((row) => row.internal_code.trim().toLowerCase()),
-  );
-  if (!taken.has(code.toLowerCase())) return { ok: true, available: true };
-
+  const taken = takenBy(suffixed.data);
   for (let suffix = 2; suffix <= 200; suffix++) {
-    const candidate = `${code}-${suffix}`;
+    const candidate = `${base}-${suffix}`;
     if (!taken.has(candidate.toLowerCase())) {
       return { ok: true, available: false, suggestion: candidate };
     }
   }
-  return { ok: true, available: false, suggestion: `${code}-${Date.now().toString(36).toUpperCase()}` };
+  return { ok: true, available: false, suggestion: `${code.slice(0, PACKAGE_LIMITS.code - 10)}-${Date.now().toString(36).toUpperCase()}` };
 }
 
 export type NextPackageCodeResult =
@@ -608,7 +580,9 @@ export async function getNextPackageCodeAction(): Promise<NextPackageCodeResult>
     .from("packages")
     .select("internal_code")
     .ilike("internal_code", `${prefix}%`)
-    .limit(5000);
+    // Highest first: the server returns at most 1000 rows (`max_rows`), and only the top of the sequence matters.
+    .order("internal_code", { ascending: false })
+    .limit(1000);
   if (error) return { ok: false, error: describePackageWriteFailure(error).error };
 
   const taken = new Set((data ?? []).map((row) => row.internal_code.trim().toLowerCase()));
@@ -647,10 +621,7 @@ export async function unpublishPackageAction(
   });
   if (error) return { ok: false, ...mapLifecycleRpcError(error) };
 
-  revalidatePath("/packages");
-  revalidatePath(`/packages/${parsedId.data}`);
-  revalidatePath("/departure-groups");
-  revalidatePath("/leads");
+  revalidatePackageAndCatalogue(parsedId.data);
   return { ok: true, packageId: parsedId.data };
 }
 
@@ -678,24 +649,14 @@ export async function reopenPackageAction(
     .select("*")
     .eq("id", parsedId.data)
     .maybeSingle();
-  if (readError || !row) return { ok: false, error: "That package no longer exists." };
+  if (readError) return { ok: false, error: describePackageWriteFailure(readError).error };
+  if (!row) return { ok: false, error: "That package no longer exists." };
   if (!canRoleViewPackage(row.status, gate.role, row.owner_id, gate.user.id)) {
     return { ok: false, error: "You do not have permission to do that." };
   }
 
-  const form = rowToFormData(row);
-  for (let step = 1; step <= 6; step++) {
-    if (!isStepValid(step, form)) {
-      return {
-        ok: false,
-        error: `Cannot reopen — step ${step} (${STEP_TITLES[step - 1]}) is incomplete.`,
-      };
-    }
-  }
-  const crossIssues = crossFieldIssues(form);
-  if (crossIssues.length > 0) {
-    return { ok: false, error: `Cannot reopen — ${crossIssues[0]}` };
-  }
+  const blocker = publishBlocker(rowToFormData(row));
+  if (blocker) return { ok: false, error: `Cannot reopen — ${blocker.reason}` };
 
   const { error } = await supabase.rpc("reopen_package", {
     p_package_id: parsedId.data,
@@ -703,10 +664,7 @@ export async function reopenPackageAction(
   });
   if (error) return { ok: false, ...mapLifecycleRpcError(error) };
 
-  revalidatePath("/packages");
-  revalidatePath(`/packages/${parsedId.data}`);
-  revalidatePath("/departure-groups");
-  revalidatePath("/leads");
+  revalidatePackageAndCatalogue(parsedId.data);
   return { ok: true, packageId: parsedId.data };
 }
 
@@ -735,7 +693,7 @@ export async function setPackageFeaturedAction(
   if (error) return { ok: false, error: describePackageWriteFailure(error).error };
   if (!data) return { ok: false, error: "That package no longer exists." };
 
-  revalidatePath("/packages");
+  revalidatePackage(data.id);
   return { ok: true, packageId: data.id };
 }
 
@@ -775,11 +733,12 @@ export async function archivePackageAction(
   const access = await requirePackageRow(parsedId.data, gate, supabase);
   if (!access.ok) return { ok: false, error: access.error };
 
-  const { data: usage } = await supabase
+  const { data: usage, error: usageError } = await supabase
     .from("package_usage")
     .select("live_group_count")
     .eq("package_id", parsedId.data)
     .maybeSingle();
+  if (usageError) return { ok: false, error: describePackageWriteFailure(usageError).error };
   const liveGroupCount = usage?.live_group_count ?? 0;
 
   if (liveGroupCount > 0 && !options?.force) {
@@ -815,9 +774,7 @@ export async function archivePackageAction(
   });
   if (error) return { ok: false, ...mapLifecycleRpcError(error) };
 
-  revalidatePath("/packages");
-  revalidatePath("/departure-groups");
-  revalidatePath("/leads");
+  revalidatePackageAndCatalogue(parsedId.data);
   return { ok: true, packageId: parsedId.data };
 }
 
@@ -850,13 +807,23 @@ export async function restorePackageAction(
   });
   if (error) return { ok: false, ...mapLifecycleRpcError(error) };
 
-  revalidatePath("/packages");
-  revalidatePath("/departure-groups");
-  revalidatePath("/leads");
+  revalidatePackageAndCatalogue(parsedId.data);
   return { ok: true, packageId: parsedId.data };
 }
 
-/** Clones every column except identity/bookkeeping ones; the copy always lands as a Draft. */
+/** Columns a copy must not inherit: identity, bookkeeping, lifecycle history and generated columns. */
+const NOT_COPIED: ReadonlySet<string> = new Set([
+  "id", "owner_id", "created_at", "updated_at", "published_at", "itinerary_days", "payment_milestones_count", "transport_requirements_count",
+  "inclusions_count", "exclusions_count", "included_services_count", "document_requirements_count", "group_readiness_checklist_count",
+  "archived_at", "duplicated_from", "previous_status", "published_version_id",
+]);
+
+/** `value` cut to at most `max` characters, without leaving half of an emoji or a trailing space behind. */
+function clip(value: string, max: number): string {
+  return value.length <= max ? value : value.slice(0, max).replace(/[\uD800-\uDBFF]$/, "").trimEnd();
+}
+
+/** Clones every column except those in `NOT_COPIED`; the copy always lands as a Draft. */
 export async function duplicatePackageAction(
   packageId: string,
 ): Promise<PackageActionResult> {
@@ -884,55 +851,18 @@ export async function duplicatePackageAction(
   const duplicateRefusal = await packageRateLimitRefusal(supabase, "duplicate");
   if (duplicateRefusal) return { ok: false, error: duplicateRefusal };
 
-  const {
-    id,
-    owner_id,
-    created_at,
-    updated_at,
-    published_at,
-    itinerary_days,
-    payment_milestones_count,
-    transport_requirements_count,
-    inclusions_count,
-    exclusions_count,
-    included_services_count,
-    document_requirements_count,
-    group_readiness_checklist_count,
-    archived_at,
-    duplicated_from,
-    previous_status,
-    published_version_id,
-    ...copyable
-  } = source as Record<string, unknown>;
-  void id;
-  void owner_id;
-  void created_at;
-  void updated_at;
-  void published_at;
-  void itinerary_days;
-  void payment_milestones_count;
-  void transport_requirements_count;
-  void inclusions_count;
-  void exclusions_count;
-  void included_services_count;
-  void document_requirements_count;
-  void group_readiness_checklist_count;
-  void archived_at;
-  void duplicated_from;
-  void previous_status;
-  void published_version_id;
+  const copyable: Record<string, unknown> = Object.fromEntries(
+    Object.entries(source as Record<string, unknown>).filter(([column]) => !NOT_COPIED.has(column)),
+  );
 
-  // `internal_code` is now unique per agency
-  // (packages_internal_code_agency_unique, see
-  // supabase/migrations/20261006090000_packages_lifecycle_phase1.sql) — a
-  // second duplicate of the same package would previously collide with the
-  // first duplicate's identical "…-COPY" code (finding B4). `-COPY`, then
-  // `-COPY-2`, `-COPY-3`, ... is tried until one is free.
-  const baseCode = `${copyable.internal_code as string}-COPY`;
-  const baseTitle = `${copyable.title as string} (Copy)`;
+  // `internal_code` is unique per agency (packages_internal_code_agency_unique), so `-COPY`, then `-COPY-2`, `-COPY-3`, ... is tried until one is
+  // free (finding B4). Title and code are shortened first, or the copy would be longer than a save accepts.
+  const sourceCode = String(copyable.internal_code ?? "");
+  const baseTitle = `${clip(String(copyable.title ?? ""), PACKAGE_LIMITS.title - " (Copy)".length)} (Copy)`;
 
   for (let attempt = 1; attempt <= 25; attempt++) {
-    const internalCode = attempt === 1 ? baseCode : `${baseCode}-${attempt}`;
+    const suffix = attempt === 1 ? "-COPY" : `-COPY-${attempt}`;
+    const internalCode = `${clip(sourceCode, PACKAGE_LIMITS.code - suffix.length)}${suffix}`;
     const { data, error } = await supabase
       .from("packages")
       .insert({
@@ -948,7 +878,7 @@ export async function duplicatePackageAction(
       .single();
 
     if (!error) {
-      revalidatePath("/packages");
+      revalidatePackage(data.id);
       return { ok: true, packageId: data.id };
     }
 
@@ -983,16 +913,15 @@ export async function getPackageDeleteImpactAction(packageId: string): Promise<P
   const { data, error } = await supabase.rpc("package_delete_impact", { p_package_id: parsedId.data });
   if (error) return { ok: false, ...mapLifecycleRpcError(error) };
 
-  const { data: row } = await supabase.from("packages").select("internal_code").eq("id", parsedId.data).maybeSingle();
-  const code = (row?.internal_code ?? "").trim() || parsedId.data.slice(0, 8);
+  const code = (access.row.internal_code ?? "").trim() || parsedId.data.slice(0, 8);
 
   return { ok: true, impact: data as PackageDeleteImpact, code, updatedAt: access.row.updated_at };
 }
 
 const deletePackageInput = z.object({
   packageId: idSchema,
-  /** The `updated_at` the person saw when they opened the editor. */
-  expectedUpdatedAt: z.string().max(64).optional(),
+  /** The `updated_at` the person saw when the delete dialog opened. Required: a delete must not remove a version nobody has seen. */
+  expectedUpdatedAt: z.string().min(1).max(64),
   /** The package code, typed by the person. */
   confirmCode: z.string().trim().min(1).max(64),
   reason: z.string().trim().min(1).max(500),
@@ -1009,6 +938,9 @@ export async function deletePackageAction(input: unknown): Promise<{ ok: true } 
 
   const parsed = deletePackageInput.safeParse(input);
   if (!parsed.success) {
+    if (parsed.error.issues.every((issue) => issue.path[0] === "expectedUpdatedAt")) {
+      return { ok: false, code: "STALE", error: "This package changed elsewhere. Reload and try again." };
+    }
     return { ok: false, error: "Type the package code and say why you are deleting it." };
   }
 
@@ -1018,15 +950,13 @@ export async function deletePackageAction(input: unknown): Promise<{ ok: true } 
 
   const { error } = await supabase.rpc("delete_package", {
     p_package_id: parsed.data.packageId,
-    p_expected_updated_at: parsed.data.expectedUpdatedAt ?? null,
+    p_expected_updated_at: parsed.data.expectedUpdatedAt,
     p_confirm_code: parsed.data.confirmCode,
     p_reason: parsed.data.reason,
   });
   if (error) return { ok: false, ...mapLifecycleRpcError(error) };
 
-  revalidatePath("/packages");
-  revalidatePath("/departure-groups");
-  revalidatePath("/leads");
+  revalidatePackageAndCatalogue(parsed.data.packageId);
   return { ok: true };
 }
 
@@ -1089,9 +1019,7 @@ export async function decidePackageChangeAction(input: unknown): Promise<Package
   });
   if (error) return { ok: false, ...mapLifecycleRpcError(error) };
 
-  revalidatePath("/packages");
-  revalidatePath("/departure-groups");
-  revalidatePath("/leads");
+  revalidatePackageAndCatalogue();
   const status = (data as { status?: string } | null)?.status;
   if (status === "APPROVED" || status === "REJECTED" || status === "EXPIRED") return { ok: true, status };
   return { ok: false, error: "The decision could not be recorded. Please try again." };
@@ -1117,7 +1045,7 @@ export async function withdrawPackageChangeAction(input: unknown): Promise<Packa
   });
   if (error) return { ok: false, ...mapLifecycleRpcError(error) };
 
-  revalidatePath("/packages");
+  revalidatePackage();
   return { ok: true, status: "WITHDRAWN" };
 }
 
@@ -1130,7 +1058,7 @@ export async function getPackageApprovalPolicyAction(): Promise<PackageApprovalP
   const gate = await requirePackageCapability("viewPackageApprovalPolicy", (can) => can.viewModule);
   if (!gate.ok) return { ok: false, error: gate.error };
 
-  const { agencyId } = await getCurrentStaffRole();
+  const { agencyId } = gate;
   if (!agencyId) return { ok: true, moneyAndContract: true, bookingsAndOperations: true };
 
   const supabase = createClient(await cookies());

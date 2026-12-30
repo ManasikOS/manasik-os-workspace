@@ -1,7 +1,8 @@
 "use client";
 
 import { DataTable, type DataTableSort } from "@/components/data-table/data-table";
-import { SavedViewBar } from "@/components/data-table/saved-view-bar";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { ALL_FILTER_VALUE } from "@/components/data-table/filter-select";
 import { toast } from "@/components/ui/toast";
 import React, { useDeferredValue, useMemo, useState } from "react";
 
@@ -97,14 +98,26 @@ export default function PaymentsTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SavedViewBar views={PAYMENT_LEDGER_SAVED_VIEWS} active={view} onChange={setView} />
-
       <DataTable
         columns={columns}
         data={rows}
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search payment ID, booking, customer, reference..."
+        toolbar={
+          <FilterMenu
+            groups={[
+              {
+                key: "view",
+                label: "View",
+                value: view === "All" ? ALL_FILTER_VALUE : view,
+                options: PAYMENT_LEDGER_SAVED_VIEWS.filter((v) => v !== "All").map((v) => ({ value: v, label: v })),
+              },
+            ]}
+            onChange={(_, value) => setView(value === ALL_FILTER_VALUE ? "All" : (value as PaymentLedgerSavedView))}
+            onClear={() => setView("All")}
+          />
+        }
         emptyMessage="No payments match this view."
         resetPageToken={`${view}-${deferredSearch}`}
         sort={sort}

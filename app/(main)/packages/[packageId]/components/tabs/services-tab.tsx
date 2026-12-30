@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Bus, CheckCircle2, Hotel, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,6 @@ export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
     <div className="flex flex-col gap-5">
       <DetailSection
         title="Makkah Accommodation"
-        icon={<Hotel className="size-4 text-primary" />}
       >
         <FieldGrid>
           <Field label="Standard" value={pkg.makkah_accommodation_standard} />
@@ -39,7 +38,6 @@ export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
 
       <DetailSection
         title="Madinah Accommodation"
-        icon={<Hotel className="size-4 text-primary" />}
       >
         <FieldGrid>
           <Field label="Standard" value={pkg.madinah_accommodation_standard} />
@@ -63,7 +61,6 @@ export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
 
       <DetailSection
         title="Transport"
-        icon={<Bus className="size-4 text-primary" />}
       >
         <Field label="Transport Type" value={pkg.transport_type} />
         {pkg.transport_requirements.length === 0 ? (
@@ -89,7 +86,6 @@ export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <DetailSection
           title="Inclusions"
-          icon={<CheckCircle2 className={cn("size-4", TONE_TEXT.success)} />}
         >
           {pkg.inclusions.length === 0 ? (
             <TabEmpty title="No inclusions listed" />
@@ -114,7 +110,6 @@ export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
         </DetailSection>
         <DetailSection
           title="Exclusions"
-          icon={<XCircle className="size-4 text-destructive" />}
         >
           {pkg.exclusions.length === 0 ? (
             <TabEmpty title="No exclusions listed" />

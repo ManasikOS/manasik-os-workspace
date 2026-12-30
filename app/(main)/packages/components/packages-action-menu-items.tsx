@@ -1,35 +1,20 @@
 "use client";
 
 import React from "react";
-import {
-  Archive,
-  ArchiveRestore,
-  Ban,
-  Copy,
-  Eye,
-  GitCompare,
-  Lock,
-  Pencil,
-  Plus,
-  PlusCircle,
-  Send,
-  Star,
-  Trash2,
-} from "lucide-react";
-import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
-import { PackageRowActions } from "./packages-table/packages-columns";
-import { PackageListItem } from "@/lib/types/packages";
-import { PackageCapabilities } from "@/lib/access/packages-access";
+import { Archive, ArchiveRestore, Copy, Eye, Pencil, PlusCircle, Send, Star, Trash2 } from "lucide-react";
+
+import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import type { PackageCapabilities } from "@/lib/access/packages-access";
+
+import type { PackageLifecycleTarget } from "../use-package-lifecycle";
 
 /**
  * Slot components that let the same menu body render inside either a
- * `DropdownMenuContent` or a `ContextMenuContent`.  Each consumer passes
- * the correct wrapper implementations for its menu system.
+ * `DropdownMenuContent` or a `ContextMenuContent`.
  *
  * The types are intentionally wide (`React.ElementType`) because the real
- * components (MenuItem, ContextMenuItem, etc.) accept many more
- * props than what we use here and strict `ComponentType<{...}>` would
- * refuse the assignment.
+ * components accept many more props than what we use here.
  */
 export interface MenuSlots {
   /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -38,76 +23,101 @@ export interface MenuSlots {
   /* eslint-enable @typescript-eslint/no-explicit-any */
 }
 
-interface PackagesActionMenuItemsProps {
-  packages: PackageListItem;
+export const CONTEXT_MENU_SLOTS: MenuSlots = { MenuItem: ContextMenuItem, MenuSeparator: ContextMenuSeparator };
+export const DROPDOWN_MENU_SLOTS: MenuSlots = { MenuItem: DropdownMenuItem, MenuSeparator: DropdownMenuSeparator };
+
+type Handler<T> = (pkg: T) => void;
+
+interface PackagesActionMenuItemsProps<T> {
+  pkg: T;
   can: PackageCapabilities;
-  actions: PackageRowActions;
+  actions: {
+    onOpen?: Handler<T>;
+    onEdit: Handler<T>;
+    onCreateGroup?: Handler<T>;
+    onDuplicate: Handler<T>;
+    onPublish: Handler<T>;
+    onUnpublish: Handler<T>;
+    onReopen: Handler<T>;
+    onToggleFeatured: Handler<T>;
+    onArchive: Handler<T>;
+    onRestore: Handler<T>;
+    onDelete: Handler<T>;
+  };
   slots: MenuSlots;
+  /** The detail page has its own Create Departure Group button and is already "open". */
+  detail?: boolean;
 }
 
-export function PackagesActionMenuItems({
-  packages,
+export function PackagesActionMenuItems<T extends PackageLifecycleTarget>({
+  pkg,
   can,
   actions,
   slots,
-}: PackagesActionMenuItemsProps) {
+  detail = false,
+}: PackagesActionMenuItemsProps<T>) {
   const { MenuItem, MenuSeparator } = slots;
+  const deletable = pkg.archived || pkg.status === "Draft";
+
+  const featureItem = can.toggleFeatured && (
+    <MenuItem onClick={() => actions.onToggleFeatured(pkg)}>
+      <Star /> {pkg.featured ? "Unfeature" : "Feature"}
+    </MenuItem>
+  );
 
   return (
     <>
-      {/* Plain div — DropdownMenuLabel is already a <div>, and
-          ContextMenuLabel requires a Group parent we can't provide. */}
-      <div className="px-1.5 py-1 text-xs font-medium text-muted-foreground">
-        {packages.code}
-      </div>
-      <MenuItem onClick={() => actions.onOpen(packages)}>
-        <Eye /> Open Package
-      </MenuItem>
+      {!detail && (
+        <>
+          {/* Plain div — ContextMenuLabel requires a Group parent we can't provide. */}
+          <div className="px-1.5 py-1 text-xs font-medium text-muted-foreground">{pkg.code}</div>
+          <MenuItem onClick={() => actions.onOpen?.(pkg)}>
+            <Eye /> Open Package
+          </MenuItem>
+        </>
+      )}
       {can.editPackage && (
-        <MenuItem onClick={() => actions.onEdit(packages)}>
-          <Pencil /> Edit Details
+        <MenuItem onClick={() => actions.onEdit(pkg)}>
+          <Pencil className={detail ? "size-3.5" : undefined} /> {detail ? "Edit" : "Edit Details"}
         </MenuItem>
       )}
       {can.duplicatePackage && (
-        <MenuItem onClick={() => actions.onDuplicate(packages)}>
+        <MenuItem onClick={() => actions.onDuplicate(pkg)}>
           <Copy /> Duplicate
         </MenuItem>
       )}
-      {can.createGroupFromPackage && packages.status === "Open for Sale" && (
-        <MenuItem onClick={() => actions.onCreateGroup(packages)}>
+      {!detail && can.createGroupFromPackage && pkg.status === "Open for Sale" && (
+        <MenuItem onClick={() => actions.onCreateGroup?.(pkg)}>
           <PlusCircle /> Create Departure Group
         </MenuItem>
       )}
-      <MenuSeparator />
-      {can.publishPackage && packages.status === "Draft" && (
-        <MenuItem onClick={() => actions.onPublish(packages)}>
+      {detail && featureItem}
+      {(!detail || can.publishPackage) && <MenuSeparator />}
+      {can.publishPackage && pkg.status === "Draft" && (
+        <MenuItem onClick={() => actions.onPublish(pkg)}>
           <Send /> Publish
         </MenuItem>
       )}
-      {can.publishPackage && packages.status === "Open for Sale" && (
-        <MenuItem onClick={() => actions.onUnpublish(packages)}>
+      {can.publishPackage && pkg.status === "Open for Sale" && (
+        <MenuItem onClick={() => actions.onUnpublish(pkg)}>
           <Send /> Unpublish
         </MenuItem>
       )}
-      {can.publishPackage && packages.status === "Sales Closed" && (
-        <MenuItem onClick={() => actions.onReopen(packages)}>
+      {can.publishPackage && pkg.status === "Sales Closed" && (
+        <MenuItem onClick={() => actions.onReopen(pkg)}>
           <Send /> Reopen for Sale
         </MenuItem>
       )}
-      {can.toggleFeatured && (
-        <MenuItem onClick={() => actions.onToggleFeatured(packages)}>
-          <Star /> {packages.featured ? "Unfeature" : "Feature"}
-        </MenuItem>
-      )}
+      {!detail && featureItem}
       {can.archiveOrRestorePackage && (
         <>
           <MenuSeparator />
-          {packages.archived ? (
-            <MenuItem onClick={() => actions.onRestore(packages)}>
+          {pkg.archived ? (
+            <MenuItem onClick={() => actions.onRestore(pkg)}>
               <ArchiveRestore /> Restore
             </MenuItem>
           ) : (
-            <MenuItem onClick={() => actions.onArchive(packages)}>
+            <MenuItem onClick={() => actions.onArchive(pkg)}>
               <Archive /> Archive
             </MenuItem>
           )}
@@ -116,13 +126,13 @@ export function PackagesActionMenuItems({
       {can.deletePackage && (
         <MenuItem
           variant="destructive"
-          disabled={packages.groupCount > 0 || !(packages.archived || packages.status === "Draft")}
-          onClick={() => actions.onDelete(packages)}
+          disabled={pkg.groupCount > 0 || !deletable}
+          onClick={() => actions.onDelete(pkg)}
         >
           <Trash2 />
-          {packages.groupCount > 0
-            ? `Delete (used by ${packages.groupCount})`
-            : packages.archived || packages.status === "Draft"
+          {pkg.groupCount > 0
+            ? `Delete (used by ${pkg.groupCount})`
+            : deletable
               ? "Delete Package"
               : "Delete (archive it first)"}
         </MenuItem>
