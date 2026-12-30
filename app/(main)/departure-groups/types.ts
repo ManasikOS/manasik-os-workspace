@@ -603,6 +603,10 @@ export interface DepartureGroupBlocker {
   id: string;
   severity: BlockerSeverity;
   message: string;
+  /** Shorter queue heading, where `message` alone doesn't tell rows apart. */
+  title?: string;
+  /** Team responsible, where the tab doesn't already say. */
+  domain?: string;
   actionLabel: string;
   tab: DepartureGroupTabId;
   recordIds: string[];

@@ -8,9 +8,9 @@ import { Card } from "@/components/ui/card";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
-  AlertTriangle,
   ArrowRight,
   CalendarClock,
+  ChevronDown,
   CircleCheck,
   UserRound,
 } from "lucide-react";
@@ -29,6 +29,7 @@ import {
   SupplierStatusBadge,
 } from "../../../components/status-badges";
 import type {
+  DepartureGroupBlocker,
   DepartureGroupOverview,
   DepartureGroupManifestRow,
   DepartureGroupPackageSnapshot,
@@ -44,11 +45,12 @@ import {
   formatCurrency,
   formatDate,
   formatDateTime,
+  formatShortDate,
   percentTone,
   readinessTone,
   relativeTimestamp,
 } from "../../../utils";
-import { TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
+import { TONE_BAR, TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 
 import { ActorChip } from "@/components/ui/copilot-mark";
 const ProposalDecisionDialog = dynamic(
@@ -171,6 +173,121 @@ function CategoryCircleProgress({
   );
 }
 
+/** Short team tag for an issue that doesn't name its own. */
+const TAB_DOMAIN: Partial<Record<DepartureGroupTabId, string>> = {
+  documents: "VISA",
+  payments: "FINANCE",
+};
+
+/** One queue issue: two lines, with the detail behind a disclosure. */
+function ActionQueueRow({
+  blocker,
+  href,
+  travellerNames,
+}: {
+  blocker: DepartureGroupBlocker;
+  href: string;
+  travellerNames: Map<string, string>;
+}) {
+  const danger =
+    blocker.urgency === "OVERDUE" ||
+    (blocker.severity === "CRITICAL" && blocker.urgency !== "EARLY_WARNING");
+  const { deadline } = blocker;
+  const domain = blocker.domain ?? TAB_DOMAIN[blocker.tab] ?? "OPERATIONS";
+  const travellers = deadline?.travellerIds?.length ?? 0;
+  const names =
+    deadline?.travellerIds?.flatMap((id) => {
+      const name = travellerNames.get(id);
+      return name ? [{ id, name }] : [];
+    }) ?? [];
+  // With nobody assigned, `owner` falls back to the responsible role.
+  const owner =
+    blocker.owner && blocker.owner !== blocker.domain
+      ? blocker.owner
+      : "Unassigned";
+  const meta = [
+    blockerUrgencyLabel(blocker),
+    blocker.dueAt && formatShortDate(blocker.dueAt),
+    travellers > 0 &&
+      travellers + (travellers === 1 ? " traveller" : " travellers"),
+    owner,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const summary = (
+    <>
+      <span className="flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "size-1.5 shrink-0 rounded-full",
+            TONE_BAR[danger ? "danger" : "warning"],
+          )}
+        />
+        <span className="min-w-0 text-sm font-medium text-foreground sm:truncate">
+          {blocker.title ?? blocker.message}
+        </span>
+        <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          {domain === "OPERATIONS" ? "OPS" : domain}
+        </span>
+        {deadline && (
+          <ChevronDown
+            aria-hidden="true"
+            className="size-3.5 shrink-0 text-muted-foreground transition-transform group-open/detail:rotate-180"
+          />
+        )}
+      </span>
+      <span className="mt-0.5 block pl-3.5 text-xs text-muted-foreground">
+        {meta}
+      </span>
+    </>
+  );
+
+  return (
+    <div className="group/row -mx-2 flex items-start justify-between gap-3 rounded-sm px-2 py-2 hover:bg-muted/50">
+      {deadline ? (
+        <details className="group/detail min-w-0 flex-1">
+          <summary className="cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+            {summary}
+          </summary>
+          <div className="mt-2 space-y-1 pl-3.5 text-xs text-muted-foreground">
+            <p className="text-sm text-foreground">{deadline.nextStep}</p>
+            {blocker.dueAt && (
+              <p>
+                {deadline.source} ·{" "}
+                <time dateTime={blocker.dueAt}>
+                  {formatDateTime(blocker.dueAt)}
+                </time>
+              </p>
+            )}
+            <p>{deadline.affectedLabel}</p>
+            {names.length > 0 && (
+              <ul className="no-scrollbar max-h-36 space-y-1 overflow-y-auto">
+                {names.map(({ id, name }) => (
+                  <li key={id}>{name}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+      ) : (
+        <div className="min-w-0 flex-1">{summary}</div>
+      )}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="shrink-0  -transparent text-muted-foreground group-hover/row:shadow-xs group-hover/row:bg-card group-hover/row:text-foreground"
+        aria-label={blocker.actionLabel}
+        render={<Link href={href} />}
+      >
+        <span className="hidden sm:inline">{blocker.actionLabel}</span>
+        <ArrowRight className="size-3.5" />
+      </Button>
+    </div>
+  );
+}
+
 /**
  * Answers four questions before anything else: is this group safe to depart,
  * what is blocked, what needs action today, and who owns it. Every red or amber
@@ -252,129 +369,61 @@ const OverviewTab = ({
             {watchedLine}
           </div>
         ) : (
-          <ol className="divide-y divide-border">
-            {visibleActions.map((blocker) => {
-              const tone =
-                blocker.urgency === "OVERDUE" ||
-                (blocker.severity === "CRITICAL" &&
-                  blocker.urgency !== "EARLY_WARNING")
-                  ? "danger"
-                  : "warning";
-              const deadline = blocker.deadline;
-              const names =
-                deadline?.travellerIds?.flatMap((id) => {
-                  const name = travellerNames.get(id);
-                  return name ? [{ id, name }] : [];
-                }) ?? [];
-              return (
-                <li
-                  key={blocker.id}
-                  className="space-y-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <AlertTriangle
-                        className={cn(
-                          "mt-0.5 size-4 shrink-0",
-                          TONE_TEXT[tone],
-                        )}
-                      />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">
-                          {blocker.message}
-                        </p>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                          <span className={cn("font-medium", TONE_TEXT[tone])}>
-                            {blockerUrgencyLabel(blocker)}
-                          </span>
-                          {blocker.dueAt && (
-                            <span>
-                              {deadline && deadline.source + " · "}
-                              <time dateTime={blocker.dueAt}>
-                                {formatDateTime(blocker.dueAt)}
-                              </time>
-                            </span>
-                          )}
-                          <span>{blocker.owner ?? "Unassigned"}</span>
-                        </p>
-                        {deadline && (
-                          <>
-                            <p className="mt-2 text-sm text-foreground">
-                              {deadline.nextStep}
-                            </p>
-                            {names.length > 0 ? (
-                              <details className="mt-1 text-xs text-muted-foreground">
-                                <summary className="cursor-pointer underline-offset-2 hover:underline">
-                                  {deadline.affectedLabel}
-                                </summary>
-                                <ul className="mt-1 max-h-36 space-y-1 no-scrollbar overflow-y-auto pl-4">
-                                  {names.map(({ id, name }) => (
-                                    <li key={id}>{name}</li>
-                                  ))}
-                                </ul>
-                              </details>
-                            ) : (
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {deadline.affectedLabel}
-                              </p>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      render={
-                        <Link href={departureBlockerHref(group.id, blocker)} />
-                      }
-                    >
-                      {blocker.actionLabel} <ArrowRight className="size-3.5" />
-                    </Button>
-                  </div>
-                  {queueProposals.get(blocker.id)?.map((entry) => (
-                    <QueueProposalCard
-                      key={entry.proposal.id}
-                      groupId={group.id}
-                      entry={entry}
-                      onReview={(intent) => setReview({ entry, intent })}
-                    />
-                  ))}
-                </li>
-              );
-            })}
+          <ol className="divide-y divide-border/40">
+            {visibleActions.map((blocker) => (
+              <li key={blocker.id} className="space-y-2 py-1 first:pt-0">
+                <ActionQueueRow
+                  blocker={blocker}
+                  href={departureBlockerHref(group.id, blocker)}
+                  travellerNames={travellerNames}
+                />
+                {queueProposals.get(blocker.id)?.map((entry) => (
+                  <QueueProposalCard
+                    key={entry.proposal.id}
+                    groupId={group.id}
+                    entry={entry}
+                    onReview={(intent) => setReview({ entry, intent })}
+                  />
+                ))}
+              </li>
+            ))}
           </ol>
         )}
 
-        {blockers.length > 5 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            onClick={() => setShowAllActions((open) => !open)}
-          >
-            {showAllActions
-              ? "Show top 5"
-              : "Show all " + blockers.length + " issues"}
-          </Button>
-        )}
-        {hasAgentProposals && (
-          <Link
-            href="?tab=agent"
-            className="self-start text-xs text-muted-foreground underline underline-offset-2"
-          >
-            All Copilot proposals
-          </Link>
-        )}
-        {agentState && (
-          <p className="text-xs text-muted-foreground">
-            {agentState.lastRunAt
-              ? "Copilot reviewed " + relativeTimestamp(agentState.lastRunAt)
-              : "Copilot review pending"}
-            {agentState.nextRunAt &&
-              " · Next check " + relativeTimestamp(agentState.nextRunAt)}
-          </p>
-        )}
+        <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4">
+            {blockers.length > 5 && (
+              <Button
+                variant="ghost"
+                size="xs"
+                className="-ml-2 text-muted-foreground"
+                aria-expanded={showAllActions}
+                onClick={() => setShowAllActions((open) => !open)}
+              >
+                {showAllActions
+                  ? "Show top 5"
+                  : "Show all " + blockers.length + " issues"}
+                <ChevronDown
+                  className={cn("size-3.5", showAllActions && "rotate-180")}
+                />
+              </Button>
+            )}
+            {hasAgentProposals && (
+              <Link href="?tab=agent" className="hover:underline">
+                All Copilot proposals
+              </Link>
+            )}
+          </div>
+          {agentState && (
+            <p>
+              {agentState.lastRunAt
+                ? "Copilot reviewed " + relativeTimestamp(agentState.lastRunAt)
+                : "Copilot review pending"}
+              {agentState.nextRunAt &&
+                " · Next check " + relativeTimestamp(agentState.nextRunAt)}
+            </p>
+          )}
+        </div>
       </Card>
 
       {/* KPI row */}
