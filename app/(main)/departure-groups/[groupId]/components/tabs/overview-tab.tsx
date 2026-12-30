@@ -317,6 +317,11 @@ const OverviewTab = ({
   } | null>(null);
   const visibleActions = showAllActions ? blockers : blockers.slice(0, 5);
   const travellerNames = new Map(manifest.map((row) => [row.id, row.fullName]));
+  // The same issues the queue marks critical, so the two never disagree.
+  // `readiness.blockerCount` only covers stuck checklist items.
+  const criticalCount = blockers.filter(
+    (blocker) => blocker.severity === "CRITICAL",
+  ).length;
 
   // What's actually on track, named specifically — not a generic "all
   // clear." Falls back to the generic line only when there's nothing to
@@ -446,8 +451,8 @@ const OverviewTab = ({
                 className="text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => onNavigate("readiness")}
               >
-                {readiness.blockerCount} blocker
-                {readiness.blockerCount === 1 ? "" : "s"} ·{" "}
+                {criticalCount} blocker
+                {criticalCount === 1 ? "" : "s"} ·{" "}
                 {readiness.dueTodayCount} due today
               </button>
             </div>

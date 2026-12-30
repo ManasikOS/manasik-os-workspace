@@ -443,13 +443,13 @@ function SettingsProfileLink({
       <Avatar className="size-9 shrink-0">
         <AvatarFallback>{initials}</AvatarFallback>
       </Avatar>
-      <div className="flex justify-between items-center w-full">
-        <div>
-          <span className="line-clamp-1 text-[14px] font-medium">
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-1">
+        <div className="min-w-0">
+          <span className="block truncate text-[14px] font-medium">
             {displayName}
           </span>
           {email && (
-            <span className="text-muted-foreground line-clamp-1 text-xs">
+            <span className="block truncate text-xs text-muted-foreground">
               {email}
             </span>
           )}
