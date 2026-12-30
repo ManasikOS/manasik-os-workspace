@@ -29,7 +29,7 @@ function Tabs({ className, ...props }: TabsProps) {
 
 type TabsListProps = TabsListPrimitiveProps;
 
-function TabsList({ className, ...props }: TabsListProps) {
+function TabsList({ className, mdShadow, ...props }: TabsListProps) {
   return (
     <TabsHighlightPrimitive className="absolute z-0  inset-0  rounded-[4px] bg-background dark:border-input dark:bg-input/30 shadow-sm">
       <TabsListPrimitive
@@ -38,6 +38,7 @@ function TabsList({ className, ...props }: TabsListProps) {
           "transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ",
           "shadow-[0_1px_3px_rgba(0,0,0,0.01),0_10px_10px_rgba(0,0,0,0.02),0_20px_40px_rgba(0,0,0,0.02)]",
           "dark:shadow-[0_1px_2px_rgba(0,0,0,0.2),0_8px_16px_rgba(0,0,0,0.4)]",
+          mdShadow && "shadow-xs dark:shadow-lg",
           className,
         )}
         {...props}

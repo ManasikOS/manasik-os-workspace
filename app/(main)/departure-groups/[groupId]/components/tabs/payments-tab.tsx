@@ -58,6 +58,7 @@ const SelectBookingDialog = dynamic(() => import("../select-booking-dialog"));
 const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
 
 interface PaymentsTabProps {
+  recordIds?: string[];
   payments: DepartureGroupPaymentSummary | null;
   /** The ledger is booking-level: money is owed by a booking, not a pilgrim. */
   bookings: DepartureGroupBooking[];
@@ -113,6 +114,7 @@ function DepartureGroupPaymentMetric({
  * actions and the reminders all key off the booking.
  */
 const PaymentsTab = ({
+  recordIds,
   payments,
   bookings,
   manifest,
@@ -129,6 +131,8 @@ const PaymentsTab = ({
   /** Which action the booking picker is currently choosing a booking for. */
   const [picking, setPicking] = useState<"PAYMENT" | "REMINDER" | null>(null);
 
+  const affectedIds = recordIds ? new Set(recordIds) : null;
+  const visibleBookings = affectedIds ? bookings.filter((booking) => affectedIds.has(booking.id)) : bookings;
   const currency = pricing.currency || payments?.currency || "LKR";
 
   /** Cancelled bookings are history, not something to collect against. */
@@ -165,8 +169,11 @@ const PaymentsTab = ({
 
   /** Bookings a payment or a chase can actually be aimed at. */
   const owingBookings = useMemo(
-    () => liveBookings.filter((booking) => booking.outstandingBalance > 0),
-    [liveBookings],
+    () => {
+      const affected = recordIds ? new Set(recordIds) : null;
+      return liveBookings.filter((booking) => booking.outstandingBalance > 0 && (!affected || affected.has(booking.id)));
+    },
+    [liveBookings, recordIds],
   );
 
   if (!payments || !can.viewFinance) {
@@ -359,7 +366,7 @@ const PaymentsTab = ({
           }
         />
 
-        {bookings.length === 0 ? (
+        {visibleBookings.length === 0 ? (
           <EmptyState title="No bookings to collect against yet" />
         ) : (
           <div className="overflow-x-auto no-scrollbar">
@@ -387,7 +394,7 @@ const PaymentsTab = ({
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-border/20">
-                {bookings.map((booking) => {
+                {visibleBookings.map((booking) => {
                   const overdue =
                     booking.bookingStatus !== "CANCELLED" &&
                     overdueBookingIds.has(booking.id);

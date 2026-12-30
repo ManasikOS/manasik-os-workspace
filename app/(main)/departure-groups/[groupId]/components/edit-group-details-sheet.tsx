@@ -8,7 +8,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
@@ -95,6 +94,7 @@ const EditGroupDetailsSheet = ({
   const [departureDate, setDepartureDate] = useState(group.departureDate);
   const [returnDate, setReturnDate] = useState(group.returnDate);
   const [capacity, setCapacity] = useState(String(group.capacity));
+  const [minimumSizeDecisionDate, setMinimumSizeDecisionDate] = useState(group.minimumSizeDecisionDate ?? "");
   const [minimumGroupSize, setMinimumGroupSize] = useState(
     String(group.minimumGroupSize),
   );
@@ -165,6 +165,7 @@ const EditGroupDetailsSheet = ({
     setReturnDate(group.returnDate);
     setCapacity(String(group.capacity));
     setMinimumGroupSize(String(group.minimumGroupSize));
+    setMinimumSizeDecisionDate(group.minimumSizeDecisionDate ?? "");
     setSalesStatus(group.salesStatus);
     setOperationsOwnerName(group.operationsOwnerName ?? "");
     setPrimaryGuideName(group.primaryGuideName ?? "");
@@ -217,6 +218,11 @@ const EditGroupDetailsSheet = ({
       return;
     }
 
+    if (minimumSizeDecisionDate && minimumSizeDecisionDate >= departureDate) {
+      setError("Decision date must be before the departure date.");
+      return;
+    }
+
     const parsedQuad = quadPrice.trim() === "" ? null : Number(quadPrice);
     const parsedTriple = triplePrice.trim() === "" ? null : Number(triplePrice);
     const parsedDouble = doublePrice.trim() === "" ? null : Number(doublePrice);
@@ -266,6 +272,9 @@ const EditGroupDetailsSheet = ({
         // action never has to reject an edit the operator could not make.
         ...(can.overrideCapacityAndPrice ? { capacity: parsedCapacity } : {}),
         minimumGroupSize: parsedMinimum,
+        ...(minimumSizeDecisionDate !== (group.minimumSizeDecisionDate ?? "")
+          ? { minimumSizeDecisionDate: minimumSizeDecisionDate || null }
+          : {}),
         salesStatus,
         operationsOwnerName: operationsOwnerName.trim() || null,
         primaryGuideName: primaryGuideName.trim() || null,
@@ -447,6 +456,18 @@ const EditGroupDetailsSheet = ({
               />
             </InputGroup>
           </div>
+
+          <InputGroup>
+            <InputGroupAddon align="block-start">
+              <InputGroupText>Minimum-size decision date</InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput
+              type="date"
+              aria-label="Minimum-size decision date"
+              value={minimumSizeDecisionDate}
+              onChange={(event) => setMinimumSizeDecisionDate(event.target.value)}
+            />
+          </InputGroup>
 
           <p className="text-[11px] text-muted-foreground">
             {can.overrideCapacityAndPrice

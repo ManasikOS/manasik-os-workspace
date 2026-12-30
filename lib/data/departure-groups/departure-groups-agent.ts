@@ -12,6 +12,8 @@
 
 import "server-only";
 
+import type { DepartureGroupCapabilities, StaffRole } from "@/lib/access/departure-groups-access";
+import { resolveCapability } from "@/lib/agent/kernel/proposals/capabilities";
 import { colomboDayKey } from "@/lib/date";
 import { daysBetween } from "@/lib/data/departure-groups/departure-groups-copy";
 import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
@@ -60,6 +62,7 @@ export interface GroupAgentProposal {
   risk: ProposalRisk;
   status: ProposalStatus;
   requiredCapability: string;
+  decisionAccess?: { approve: boolean; dismiss: boolean; needsHighRiskApprover: boolean };
   humanDiff: ProposalDiffLine[];
   evidence: ProposalEvidenceRef[];
   draftBody: string | null;
@@ -102,15 +105,21 @@ function toProposal(row: Record<string, unknown>): GroupAgentProposal {
 }
 
 const PROPOSAL_COLUMNS =
-  "id, kind, title, rationale, risk, status, required_capability, human_diff, evidence, draft_body, payload, created_at, expires_at, decided_by_name, decided_at, decision_note, execution_error";
+  "id, kind, module, subject_id, title, rationale, risk, status, required_capability, human_diff, evidence, draft_body, payload, created_at, expires_at, decided_by_name, decided_at, decision_note, execution_error";
 
 /** Everything the group detail's Agent tab needs, in one hydration. */
 export async function getGroupAgentPanel(
   groupId: string,
   agencyId: string,
   client: Db,
+  viewer: {
+    role: StaffRole;
+    roleId: string | null;
+    capabilities: DepartureGroupCapabilities;
+    bookingIds: string[];
+  },
 ): Promise<GroupAgentPanel> {
-  const [{ data: stateRow }, { data: aiSettingsRow }, { data: runRows }, { data: openRows }, { data: decidedRows }] =
+  const [{ data: stateRow }, { data: aiSettingsRow }, { data: runRows }, { data: openRows }, { data: decidedRows }, { data: bookingRows }] =
     await Promise.all([
       client
         .from("departure_group_agent_state")
@@ -119,7 +128,7 @@ export async function getGroupAgentPanel(
         .maybeSingle(),
       client
         .from("ai_settings")
-        .select("departure_ops_mode")
+        .select("departure_ops_mode, departure_ops_high_risk_roles")
         .eq("agency_id", agencyId)
         .maybeSingle(),
       client
@@ -131,6 +140,7 @@ export async function getGroupAgentPanel(
       client
         .from("agent_proposals")
         .select(PROPOSAL_COLUMNS)
+        .eq("agency_id", agencyId)
         .eq("departure_group_id", groupId)
         .in("status", ["PROPOSED", "APPROVED"])
         .order("risk", { ascending: false })
@@ -138,10 +148,21 @@ export async function getGroupAgentPanel(
       client
         .from("agent_proposals")
         .select(PROPOSAL_COLUMNS)
+        .eq("agency_id", agencyId)
         .eq("departure_group_id", groupId)
         .in("status", ["EXECUTED", "REJECTED", "SUPERSEDED", "EXPIRED", "FAILED"])
         .order("decided_at", { ascending: false, nullsFirst: false })
         .limit(5),
+      viewer.bookingIds.length > 0
+        ? client
+            .from("agent_proposals")
+            .select(PROPOSAL_COLUMNS)
+            .eq("agency_id", agencyId)
+            .eq("subject_type", "BOOKING")
+            .eq("payload->>departureGroupId", groupId)
+            .not("agent_run_id", "is", null)
+            .in("status", ["PROPOSED", "APPROVED"])
+        : Promise.resolve({ data: [] }),
     ]);
 
   const stateData = stateRow as {
@@ -152,8 +173,11 @@ export async function getGroupAgentPanel(
     suppressed_until: string | null;
     suppressed_reason: string | null;
   } | null;
-  const agencyMode =
-    (aiSettingsRow as { departure_ops_mode: DepartureOpsAgencyMode } | null)?.departure_ops_mode ?? "SHADOW";
+  const settings = aiSettingsRow as {
+    departure_ops_mode: DepartureOpsAgencyMode;
+    departure_ops_high_risk_roles: string[] | null;
+  } | null;
+  const agencyMode = settings?.departure_ops_mode ?? "SHADOW";
 
   const state: GroupAgentState | null = stateData
     ? {
@@ -191,11 +215,56 @@ export async function getGroupAgentPanel(
     };
   }
 
+  const bookingIds = new Set(viewer.bookingIds);
+  // Native booking proposals have no departure_group_id. Check their original
+  // group in the query and their current membership against this group's bookings.
+  const groupBookings = (bookingRows ?? []).filter((row) => {
+    const payload = row.payload as Record<string, unknown> | null;
+    return bookingIds.has(row.subject_id as string) && payload?.bookingId === row.subject_id;
+  });
+  const canSeeDocuments = viewer.capabilities.manageDocumentsAndVisa || viewer.capabilities.viewSensitiveTravellerData;
+  const canRead = (row: Record<string, unknown>) => {
+    if (row.module === "finance" || row.kind === "GROUP_UPDATE_PRICING") return viewer.capabilities.viewFinance;
+    if (row.kind === "DOCUMENT_REWORK_REQUEST_DRAFTED" || row.kind === "BOOKING_DOCUMENT_CHASE") {
+      return canSeeDocuments;
+    }
+    if (row.kind === "BOOKING_SEND_REMINDER") {
+      return (row.payload as Record<string, unknown> | null)?.kind === "PAYMENT"
+        ? viewer.capabilities.viewFinance
+        : canSeeDocuments;
+    }
+    return true;
+  };
+  const highRiskRoles = settings?.departure_ops_high_risk_roles ?? ["ADMIN", "CEO"];
+  const permissions = new Map<string, Promise<boolean>>();
+  const now = Date.now();
+  const proposals = await Promise.all([...(openRows ?? []), ...groupBookings].filter(canRead).map(async (row) => {
+    const proposal = toProposal(row);
+    const proposalModule = String(row.module);
+    const key = proposalModule + ":" + proposal.requiredCapability;
+    let capability = permissions.get(key);
+    if (!capability) {
+      capability = resolveCapability(viewer.role, viewer.roleId, proposalModule, proposal.requiredCapability, client);
+      permissions.set(key, capability);
+    }
+    const canDecide = await capability;
+    const actionable = proposal.status === "PROPOSED";
+    const needsHighRiskApprover = proposal.risk === "HIGH" && !highRiskRoles.includes(viewer.role);
+    return {
+      ...proposal,
+      decisionAccess: {
+        approve: actionable && Date.parse(proposal.expiresAt) > now && canDecide && !needsHighRiskApprover,
+        dismiss: actionable && canDecide,
+        needsHighRiskApprover,
+      },
+    };
+  }));
+  const riskOrder = { HIGH: 0, MEDIUM: 1, LOW: 2 };
   return {
     state,
     latestRun,
-    openProposals: (openRows ?? []).map(toProposal),
-    recentDecisions: (decidedRows ?? []).map(toProposal),
+    openProposals: proposals.sort((a, b) => riskOrder[a.risk] - riskOrder[b.risk] || b.createdAt.localeCompare(a.createdAt)),
+    recentDecisions: (decidedRows ?? []).filter(canRead).map(toProposal),
   };
 }
 

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { Archive, Download, Import, MoreVertical, Plus } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import React, { useMemo, useState } from "react";
 
 import {
@@ -133,8 +134,11 @@ const DepartureGroupsList = ({
   const router = useRouter();
   const can = useDepartureCapabilities(role);
 
-  const [savedView, setSavedView] =
-    useState<DepartureGroupSavedView>("All Groups");
+  const searchParams = useSearchParams();
+  const [standardView, setStandardView] = useState<DepartureGroupSavedView>("All Groups");
+  const savedView = searchParams.get("view") === "needs-attention"
+    ? "Needs attention"
+    : standardView;
   const [importOpen, setImportOpen] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [pending, setPending] = useState<PendingGroupAction | null>(null);
@@ -159,7 +163,7 @@ const DepartureGroupsList = ({
   const list = useFilteredRows<DepartureGroupListItem, Filters, GroupSort>({
     rows: scopedGroups,
     emptyFilters: EMPTY_FILTERS,
-    initialSort: DEFAULT_GROUP_SORT,
+    initialSort: savedView === "Needs attention" ? { field: "attention", direction: "asc" } : DEFAULT_GROUP_SORT,
     searchFields: (g) => [
       g.groupName,
       g.groupCode,
@@ -412,7 +416,20 @@ const DepartureGroupsList = ({
         <SavedViewBar
           views={DEPARTURE_GROUP_SAVED_VIEWS}
           active={savedView}
-          onChange={setSavedView}
+          onChange={(view) => {
+            if (view === savedView) return;
+            const params = new URLSearchParams(searchParams.toString());
+            if (view === "Needs attention") {
+              params.set("view", "needs-attention");
+              setSort({ field: "attention", direction: "asc" });
+            } else {
+              params.delete("view");
+              setStandardView(view);
+              if (sort.field === "attention") setSort(DEFAULT_GROUP_SORT);
+            }
+            const query = params.toString();
+            window.history.replaceState(null, "", window.location.pathname + (query ? "?" + query : ""));
+          }}
         />
 
         <div

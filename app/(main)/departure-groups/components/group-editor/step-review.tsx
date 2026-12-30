@@ -85,6 +85,9 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
         />
         <Item label="Capacity" value={details.capacity} />
         <Item label="Minimum group size" value={details.minimumGroupSize} />
+        {details.minimumSizeDecisionDate && (
+          <Item label="Minimum-size decision date" value={details.minimumSizeDecisionDate} />
+        )}
         <Item label="Sales status" value={SALES_STATUS_LABELS[details.salesStatus]} />
         <Item label="Operations owner" value={details.operationsOwnerName} />
         <Item label="Primary guide" value={details.primaryGuideName} />

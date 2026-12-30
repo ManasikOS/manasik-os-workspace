@@ -285,6 +285,7 @@ export async function createDepartureGroupAction(
       returnDate: data.returnDate,
       capacity: data.capacity,
       minimumGroupSize: data.minimumGroupSize,
+      minimumSizeDecisionDate: data.minimumSizeDecisionDate,
       salesStatus: data.salesStatus,
       branch: data.branch,
       operationsOwnerName: data.operationsOwnerName,

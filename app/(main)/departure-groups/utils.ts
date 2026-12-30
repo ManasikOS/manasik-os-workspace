@@ -8,6 +8,7 @@
  * a matching text label, and the badge components render both.
  */
 
+import { compareBlockerUrgency } from "./attention";
 import type {
   BookingStatus,
   DepartureGroupListItem,
@@ -603,6 +604,7 @@ export type GroupSortField =
   | "groupName"
   | "readinessScore"
   | "readinessRisk"
+  | "attention"
   | "availableSeats"
   | "occupancyRate"
   | "salesStatus"
@@ -636,6 +638,13 @@ export const GROUP_SORT_OPTIONS: {
   ascLabel: string;
   descLabel: string;
 }[] = [
+  {
+    field: "attention",
+    label: "Blocker urgency",
+    defaultDirection: "asc",
+    ascLabel: "Most urgent first",
+    descLabel: "Least urgent first",
+  },
   {
     field: "departureDate",
     label: "Departure date",
@@ -742,6 +751,8 @@ function sortKey(
       return group.readinessScore;
     case "readinessRisk":
       return READINESS_RISK_ORDER[group.readinessStatus];
+    case "attention":
+      return 0;
     case "availableSeats":
       return group.availableSeats;
     case "occupancyRate":
@@ -782,8 +793,17 @@ export function compareGroups(
 ): number {
   const modifier = sort.direction === "asc" ? 1 : -1;
 
-  const primary = compare(sortKey(a, sort.field), sortKey(b, sort.field));
-  if (primary !== 0) return primary * modifier;
+  if (sort.field === "attention") {
+    if (a.primaryAction && b.primaryAction) {
+      const byUrgency = compareBlockerUrgency(a.primaryAction, b.primaryAction);
+      if (byUrgency !== 0) return byUrgency * modifier;
+    } else if (a.primaryAction || b.primaryAction) {
+      return a.primaryAction ? -1 : 1;
+    }
+  } else {
+    const primary = compare(sortKey(a, sort.field), sortKey(b, sort.field));
+    if (primary !== 0) return primary * modifier;
+  }
 
   if (sort.field !== "departureDate") {
     const byDate = a.departureDate.localeCompare(b.departureDate);
@@ -846,6 +866,12 @@ export function applySavedView(
         (g) =>
           g.salesStatus === "SELLING" ||
           g.salesStatus === "LIMITED_AVAILABILITY",
+      );
+    case "Needs attention":
+      return groups.filter((group) =>
+        !group.archived &&
+        ["PLANNING", "PREPARING", "READY_TO_DEPART"].includes(group.groupStatus) &&
+        group.primaryAction !== undefined,
       );
     case "Preparing":
       return groups.filter((g) => g.groupStatus === "PREPARING");

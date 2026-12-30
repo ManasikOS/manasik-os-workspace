@@ -39,6 +39,7 @@ interface AssignRoomDialogProps {
   accommodations: DepartureGroupAccommodation[];
   manifest: DepartureGroupManifestRow[];
   departureGroupId: string;
+  initialPilgrimId?: string | null;
   role: StaffRole;
   open: boolean;
   onClose: () => void;
@@ -70,6 +71,7 @@ const AssignRoomDialog = ({
   accommodations,
   manifest,
   departureGroupId,
+  initialPilgrimId,
   role,
   open,
   onClose,
@@ -110,15 +112,15 @@ const AssignRoomDialog = ({
       })),
   );
 
-  const [pilgrimId, setPilgrimId] = useState(unassigned[0]?.id ?? "");
-  const [roomId, setRoomId] = useState(roomOptions[0]?.id ?? "");
+  const [pilgrimId, setPilgrimId] = useState(initialPilgrimId ?? unassigned[0]?.id ?? "");
+  const [roomId, setRoomId] = useState("");
 
   // "Assigned this session" is exactly that. The dialog stays mounted between
   // opens, so without this it would still be listing work done an hour ago.
   useResetOnOpen(open, "", () => {
     setJustAssigned([]);
     setError(null);
-    setPilgrimId("");
+    setPilgrimId(initialPilgrimId ?? "");
     setRoomId("");
   });
 
@@ -131,7 +133,12 @@ const AssignRoomDialog = ({
     assignable[0] ??
     null;
   const selectedRoom =
-    roomOptions.find((room) => room.id === roomId) ?? roomOptions[0] ?? null;
+    roomOptions.find((room) => room.id === roomId) ??
+    (initialPilgrimId && selectedPilgrim?.id === initialPilgrimId
+      ? roomOptions.find((room) => !selectedPilgrim.roomAssignments.some(
+          (assignment) => assignment.accommodationId === room.accommodationId,
+        )) ?? null
+      : roomOptions[0] ?? null);
   // Only a room the pilgrim already holds in the SAME accommodation counts
   // as "the room being replaced" — a room they hold in a different city is a
   // separate, simultaneous assignment and is left untouched either way.

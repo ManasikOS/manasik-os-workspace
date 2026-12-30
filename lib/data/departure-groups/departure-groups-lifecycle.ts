@@ -68,6 +68,7 @@ export interface UpdateGroupDetailsInput {
   returnDate?: string;
   capacity?: number;
   minimumGroupSize?: number;
+  minimumSizeDecisionDate?: string | null;
   salesStatus?: GroupSalesStatus;
   branch?: string;
   operationsOwnerName?: string | null;
@@ -140,6 +141,13 @@ export function updateGroupDetailsInStore(
       ok: false,
       error: "Return date cannot be before the departure date.",
     };
+  }
+
+  const decisionDate = input.minimumSizeDecisionDate === undefined
+    ? group.minimum_size_decision_date
+    : input.minimumSizeDecisionDate;
+  if (decisionDate && decisionDate >= departureDate) {
+    return { ok: false, error: "Decision date must be before the departure date. Change or clear it before saving." };
   }
 
   if (input.capacity !== undefined) {
@@ -254,6 +262,9 @@ export function updateGroupDetailsInStore(
   if (input.capacity !== undefined) set("capacity", input.capacity, "capacity");
   if (input.minimumGroupSize !== undefined) {
     set("minimum_group_size", input.minimumGroupSize, "minimum group size");
+  }
+  if (input.minimumSizeDecisionDate !== undefined) {
+    set("minimum_size_decision_date", input.minimumSizeDecisionDate, "minimum-size decision date");
   }
   if (input.waitlistEnabled !== undefined) {
     set("waitlist_enabled", input.waitlistEnabled, "waitlist");

@@ -37,10 +37,12 @@ import {
 } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import React, { useCallback, useState, useTransition } from "react";
 
 import { cn } from "@/lib/utils";
-import { TONE_TEXT } from "@/lib/ui/tone";
+import { TONE_STAT_CARD, TONE_TEXT } from "@/lib/ui/tone";
 import ConfirmActionDialog, {
   type PendingGroupAction,
 } from "../../components/confirm-action-dialog";
@@ -56,7 +58,9 @@ import {
   type DepartureGroupTabId,
   type MoveTargetGroupOption,
 } from "../../types";
-import { departureCountdown, formatDate } from "../../utils";
+import { departureCountdown, formatDate, formatDateTime } from "../../utils";
+import { findDepartureBlocker } from "../../attention";
+import { proposalsByBlocker } from "../../queue-proposals";
 import {
   archiveDepartureGroupAction,
   setGroupLifecycleAction,
@@ -65,6 +69,7 @@ import { createDepartureGroupBrochureAction } from "../brochure-actions";
 import OverviewTab from "./tabs/overview-tab";
 import MountWhenOpened from "../../components/mount-when-opened";
 import type { GroupAgentPanel } from "@/lib/data/departure-groups/departure-groups-agent";
+import { Card } from "@/components/ui/card";
 
 // Only one tab is ever mounted, so each one (with its dialogs and drawers) is downloaded when first
 // opened. Overview stays in the page's own bundle: it is where the page lands.
@@ -179,7 +184,19 @@ const DepartureGroupDetailView = ({
     }
   }, [group.id]);
 
-  const [tab, setTab] = useState<DepartureGroupTabId>(initialTab);
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab") as DepartureGroupTabId | null;
+  const tab =
+    requestedTab && visibleTabs.includes(requestedTab)
+      ? requestedTab
+      : initialTab;
+  const blockerId = searchParams.get("blocker");
+  const focusedBlocker = findDepartureBlocker(
+    detail.overview.blockers,
+    tab,
+    blockerId,
+  );
+  const recordIds = focusedBlocker?.recordIds;
   const [pending, setPending] = useState<PendingGroupAction | null>(null);
   const [addBookingOpen, setAddBookingOpen] = useState(
     initialAddBooking && can.addBookings,
@@ -187,23 +204,16 @@ const DepartureGroupDetailView = ({
   const [editOpen, setEditOpen] = useState(initialEdit && can.editGroupDetails);
   const [compareOpen, setCompareOpen] = useState(initialCompare);
 
-  /**
-   * A blocker or category bar can ask for a specific slice of its destination
-   * tab — "the visa queue", "the overdue balances" — not just the tab itself.
-   * The active filter is handed to the tab, which clears it once consumed.
-   */
-  const [tabFilter, setTabFilter] = useState<string | null>(null);
-
   const openAddBooking = () => setAddBookingOpen(true);
 
-  /** Every blocker, bar and supplier line routes through here. */
-  const goToTab = useCallback((next: DepartureGroupTabId, filter?: string) => {
-    setTab(next);
-    setTabFilter(filter ?? null);
-    if (typeof window !== "undefined") {
+  const goToTab = useCallback(
+    (next: DepartureGroupTabId) => {
+      if (!visibleTabs.includes(next)) return;
+      window.history.pushState(null, "", "?tab=" + next);
       window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, []);
+    },
+    [visibleTabs],
+  );
 
   /**
    * Persists a group-level decision. Archive has its own action; the rest go
@@ -276,12 +286,16 @@ const DepartureGroupDetailView = ({
         return (
           <OverviewTab
             overview={detail.overview}
+            queueProposals={proposalsByBlocker(detail, agentPanel.openProposals)}
+            hasAgentProposals={agentPanel.openProposals.length > 0}
             snapshot={detail.snapshot}
             pricing={detail.pricing}
             costing={detail.costing}
             bookingCount={detail.bookings.length}
+            manifest={detail.manifest}
             role={role}
             onNavigate={goToTab}
+            onEditDecision={can.editGroupDetails ? () => setEditOpen(true) : undefined}
             agentState={
               agentPanel.state
                 ? {
@@ -295,6 +309,7 @@ const DepartureGroupDetailView = ({
       case "pilgrims":
         return (
           <PilgrimsBookingsTab
+            deviationIds={recordIds}
             manifest={detail.manifest}
             bookings={detail.bookings}
             group={group}
@@ -312,6 +327,8 @@ const DepartureGroupDetailView = ({
       case "flights":
         return (
           <FlightsTab
+            recordIds={recordIds}
+            ticketingPilgrimIds={focusedBlocker?.deadline?.travellerIds}
             groupId={group.id}
             groupDepartureDate={group.departureDate}
             groupReturnDate={group.returnDate}
@@ -323,6 +340,14 @@ const DepartureGroupDetailView = ({
       case "hotels":
         return (
           <HotelsRoomsTab
+            accommodationIds={
+              focusedBlocker?.id.startsWith("hotel-") ? recordIds : undefined
+            }
+            roomingPilgrimIds={
+              focusedBlocker?.id === "rooming-incomplete"
+                ? recordIds
+                : undefined
+            }
             groupId={group.id}
             groupCode={group.groupCode}
             accommodations={detail.accommodations}
@@ -333,6 +358,7 @@ const DepartureGroupDetailView = ({
       case "transport":
         return (
           <TransportTab
+            recordIds={recordIds}
             groupId={group.id}
             transports={detail.transports}
             manifest={detail.manifest}
@@ -342,6 +368,7 @@ const DepartureGroupDetailView = ({
       case "payments":
         return (
           <PaymentsTab
+            recordIds={recordIds}
             payments={detail.payments}
             bookings={detail.bookings}
             manifest={detail.manifest}
@@ -360,12 +387,13 @@ const DepartureGroupDetailView = ({
             activity={detail.activity}
             snapshot={detail.snapshot}
             role={role}
-            initialFilter={tabFilter}
+            recordIds={recordIds}
           />
         );
       case "readiness":
         return (
           <ReadinessTab
+            recordIds={recordIds}
             items={detail.readinessItems}
             summary={detail.overview.readiness}
             role={role}
@@ -374,6 +402,11 @@ const DepartureGroupDetailView = ({
       case "guide":
         return (
           <GuideOperationsTab
+            onEditAssignment={
+              focusedBlocker && can.editGroupDetails
+                ? () => setEditOpen(true)
+                : undefined
+            }
             group={group}
             tasks={detail.tasks}
             flights={detail.flights}
@@ -653,12 +686,7 @@ const DepartureGroupDetailView = ({
         <div>
           <Tabs
             value={tab}
-            onValueChange={(next) => {
-              setTab(next as DepartureGroupTabId);
-              // A manual tab click is not a drill-down, so any pending filter
-              // from a blocker is dropped rather than silently reapplied.
-              setTabFilter(null);
-            }}
+            onValueChange={(next) => goToTab(next as DepartureGroupTabId)}
           >
             <TabsList className="h-auto w-full flex-nowrap justify-start overflow-x-auto no-scrollbar">
               {tabs.map((entry) => (
@@ -671,7 +699,60 @@ const DepartureGroupDetailView = ({
 
           {/* Only the active tab is mounted — ten operational tabs is too much
             work to render eagerly. */}
-          <div className="mt-6 min-h-100">{renderTab()}</div>
+          <div className="mt-6 min-h-100 space-y-4">
+            {blockerId && (
+              <Card
+                variant="md-shadow"
+                aria-label="Action queue selection"
+                className={cn(
+                  "flex lg:flex-row items-center justify-between gap-3 rounded-md border px-4 py-3",
+                  TONE_STAT_CARD.info,
+                )}
+              >
+                <div>
+                  <p className="text-xs text-muted-foreground">Action queue</p>
+                  <p className="text-sm font-medium">
+                    {focusedBlocker?.message ??
+                      "This issue is no longer in the action queue."}
+                  </p>
+                  {focusedBlocker?.deadline && focusedBlocker.dueAt && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {focusedBlocker.deadline.source} ·{" "}
+                      <time dateTime={focusedBlocker.dueAt}>
+                        {formatDateTime(focusedBlocker.dueAt)}
+                      </time>
+                    </p>
+                  )}
+                  {focusedBlocker?.deadline && (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {focusedBlocker.deadline.nextStep}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    render={<Link href="?tab=overview" />}
+                  >
+                    Back to action queue
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={<Link href={"?tab=" + tab} />}
+                  >
+                    Show all records
+                  </Button>
+                </div>
+              </Card>
+            )}
+            {(!blockerId || focusedBlocker) && (
+              <div key={tab + ":" + (focusedBlocker?.id ?? "")}>
+                {renderTab()}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </>

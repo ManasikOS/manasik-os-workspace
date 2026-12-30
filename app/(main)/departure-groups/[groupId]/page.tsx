@@ -36,7 +36,7 @@ export default async function DepartureGroupPage({
     params,
     searchParams,
   ]);
-  const { role, staffId, agencyId } = await getCurrentStaffRole();
+  const { role, roleId, staffId, agencyId } = await getCurrentStaffRole();
 
   const can = await getCurrentDepartureCapabilities();
   // A role without module access must not be able to reach it by URL.
@@ -58,7 +58,12 @@ export default async function DepartureGroupPage({
     can.editGroupDetails ? listMoveTargetGroups(groupId) : [],
     can.editGroupDetails ? listGroupBranches() : [],
     agencyId
-      ? getGroupAgentPanel(groupId, agencyId, supabase)
+      ? getGroupAgentPanel(groupId, agencyId, supabase, {
+          role,
+          roleId,
+          capabilities: can,
+          bookingIds: detail.bookings.map((booking) => booking.id),
+        })
       : Promise.resolve({ state: null, latestRun: null, openProposals: [], recentDecisions: [] }),
   ]);
 

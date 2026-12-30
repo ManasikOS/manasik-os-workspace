@@ -533,6 +533,7 @@ export interface DepartureGroupRow {
 
   capacity: number;
   minimum_group_size: number;
+  minimum_size_decision_date?: string | null;
   booked_seats: number;
   held_seats: number;
   /** Generated column: capacity - booked_seats - held_seats, floored at 0. */
@@ -936,6 +937,7 @@ export interface DepartureGroupPilgrimRow {
   documents_required: number;
   document_completion_percent: number;
   visa_status: PilgrimVisaStatus;
+  visa_batch_id?: string | null;
   visa_submitted_at: string | null;
   visa_reviewed_at: string | null;
   visa_rejected_at: string | null;

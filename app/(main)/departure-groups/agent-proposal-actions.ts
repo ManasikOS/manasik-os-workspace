@@ -72,36 +72,55 @@ async function resolveDecisionActor(): Promise<
   };
 }
 
-/**
- * A guide may only decide proposals on their own groups, and Marketing only on
- * groups on sale. The proposal's executor writes with an explicit actor, which
- * `mutate()` does not scope, so the rule has to hold here.
- */
-async function isOutsideRoleScope(
+/** Resolve the current departure, including proposals whose subject is a booking. */
+async function resolveProposalGroup(
   { actor, client }: NonNullable<Awaited<ReturnType<typeof resolveDecisionActor>>>,
   proposalId: string,
-): Promise<boolean> {
+): Promise<{ ok: true; groupId: string | null } | { ok: false; error: string }> {
   const { role, agencyId } = actor;
-  if (role !== "GUIDE" && role !== "MARKETING") return false;
-
-  const { data: proposal } = await client
+  const { data: proposal, error } = await client
     .from("agent_proposals")
-    .select("departure_group_id")
+    .select("departure_group_id, subject_type, subject_id, payload")
     .eq("id", proposalId)
     .eq("agency_id", agencyId)
     .maybeSingle();
-  // Proposals about something other than a departure are scoped by their own module.
-  if (!proposal?.departure_group_id) return false;
+  if (error || !proposal) return { ok: false, error: "That proposal is no longer available." };
 
-  const { data: group } = await client
-    .from("departure_groups")
-    .select("id, sales_status")
-    .eq("id", proposal.departure_group_id)
-    .maybeSingle();
-  if (!group) return true;
+  let groupId = proposal.departure_group_id as string | null;
+  if (proposal.subject_type === "BOOKING") {
+    const { data: booking } = await client
+      .from("departure_group_bookings")
+      .select("departure_group_id")
+      .eq("id", proposal.subject_id)
+      .maybeSingle();
+    const proposedGroup = proposal.payload?.departureGroupId;
+    if (typeof proposedGroup === "string" &&
+        (!booking || booking.departure_group_id !== proposedGroup || proposal.payload?.bookingId !== proposal.subject_id)) {
+      return { ok: false, error: "This proposal no longer matches the booking's departure group." };
+    }
+    groupId = booking?.departure_group_id ?? groupId;
+  }
 
-  const assignedGroupIds = role === "GUIDE" ? await loadAssignedGroupIds(client, actor.actor.id as string) : [];
-  return !canRoleActOnGroup(group, role, assignedGroupIds);
+  if (groupId && (role === "GUIDE" || role === "MARKETING")) {
+    const { data: group } = await client
+      .from("departure_groups")
+      .select("id, sales_status")
+      .eq("id", groupId)
+      .eq("agency_id", agencyId)
+      .maybeSingle();
+    const assigned = role === "GUIDE" && actor.actor.id ? await loadAssignedGroupIds(client, actor.actor.id) : [];
+    if (!group || !canRoleActOnGroup(group, role, assigned)) {
+      return { ok: false, error: "You do not have access to that departure group." };
+    }
+  }
+  return { ok: true, groupId };
+}
+
+function revalidateProposal(groupId: string | null) {
+  if (groupId) revalidatePath("/departure-groups/" + groupId);
+  revalidatePath("/departure-groups");
+  revalidatePath("/operations");
+  revalidatePath("/operations/approvals");
 }
 
 export async function approveAgentProposalAction(
@@ -115,18 +134,16 @@ export async function approveAgentProposalAction(
 
   const resolved = await resolveDecisionActor();
   if (!resolved) return { ok: false, error: "No active agency for your account." };
-  if (await isOutsideRoleScope(resolved, parsed.data.proposalId)) {
-    return { ok: false, error: "You do not have access to that departure group." };
-  }
+  const scope = await resolveProposalGroup(resolved, parsed.data.proposalId);
+  if (!scope.ok) return scope;
 
   const outcome = await approveProposal(parsed.data.proposalId, resolved.actor, resolved.client, {
     editedPayload: parsed.data.editedPayload,
   });
 
+  // Expiration, supersession and failed execution also update the proposal.
+  revalidateProposal(scope.groupId);
   if (!outcome.ok) return { ok: false, error: outcome.error };
-
-  revalidatePath("/departure-groups");
-  revalidatePath("/operations");
   return { ok: true };
 }
 
@@ -141,9 +158,8 @@ export async function rejectAgentProposalAction(
 
   const resolved = await resolveDecisionActor();
   if (!resolved) return { ok: false, error: "No active agency for your account." };
-  if (await isOutsideRoleScope(resolved, parsed.data.proposalId)) {
-    return { ok: false, error: "You do not have access to that departure group." };
-  }
+  const scope = await resolveProposalGroup(resolved, parsed.data.proposalId);
+  if (!scope.ok) return scope;
 
   const outcome = await rejectProposal(
     parsed.data.proposalId,
@@ -151,10 +167,8 @@ export async function rejectAgentProposalAction(
     resolved.client,
     parsed.data.decisionNote,
   );
+  revalidateProposal(scope.groupId);
   if (!outcome.ok) return { ok: false, error: outcome.error };
-
-  revalidatePath("/departure-groups");
-  revalidatePath("/operations");
   return { ok: true };
 }
 

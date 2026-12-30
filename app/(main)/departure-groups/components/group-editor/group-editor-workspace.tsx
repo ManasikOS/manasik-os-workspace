@@ -35,6 +35,7 @@ const DETAILS_FIELD_KEYS = new Set([
   "returnDate",
   "capacity",
   "minimumGroupSize",
+  "minimumSizeDecisionDate",
   "salesStatus",
   "branch",
   "operationsOwnerName",

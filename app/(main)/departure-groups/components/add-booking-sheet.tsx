@@ -49,7 +49,10 @@ import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
 import SectionHeading from "@/components/shared/section-heading";
-import { CURRENCY_LABELS, CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
+import {
+  CURRENCY_LABELS,
+  CURRENT_CURRENCY,
+} from "@/lib/data/suppliers/suppliers-copy";
 
 interface AddBookingSheetProps {
   open: boolean;
@@ -716,7 +719,10 @@ const AddBookingSheet = ({
           {/* <Separator /> */}
 
           {/* Live summary */}
-          <Card className="min-h-fit gap-5 bg-transparent mt-4 flex flex-col">
+          <Card
+            variant="md-shadow"
+            className="min-h-fit gap-5 bg-transparent mt-4 flex flex-col"
+          >
             <SummaryRow
               label="Booking reference"
               value={generatedReference}

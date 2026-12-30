@@ -47,6 +47,7 @@ const TransportReferenceDialog = dynamic(
 );
 
 interface TransportTabProps {
+  recordIds?: string[];
   groupId: string;
   transports: DepartureGroupTransport[];
   manifest: DepartureGroupManifestRow[];
@@ -86,6 +87,7 @@ function Detail({
  * pickup time, not a policy statement.
  */
 const TransportTab = ({
+  recordIds,
   groupId,
   transports,
   manifest,
@@ -105,6 +107,7 @@ const TransportTab = ({
   const [confirmationTransport, setConfirmationTransport] =
     useState<DepartureGroupTransport | null>(null);
 
+  const visibleRoutes = recordIds ? transports.filter((route) => recordIds.includes(route.id)) : transports;
   const confirmed = transports.filter(
     (transport) =>
       transport.status === "CONFIRMED" || transport.status === "COMPLETED",
@@ -187,7 +190,7 @@ const TransportTab = ({
         </p>
       </Card>
 
-      {transports.length === 0 ? (
+      {visibleRoutes.length === 0 ? (
         <Card>
           <EmptyState
             icon={<Bus className="size-6" />}
@@ -197,7 +200,7 @@ const TransportTab = ({
         </Card>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
-          {transports.map((transport) => (
+          {visibleRoutes.map((transport) => (
             <Card key={transport.id} className="gap-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">

@@ -133,6 +133,7 @@ function TabsHighlight({
 
 type TabsListProps = React.ComponentProps<"div"> & {
   children: React.ReactNode;
+  mdShadow?: boolean;
 };
 
 function TabsList(props: TabsListProps) {

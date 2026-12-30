@@ -64,6 +64,7 @@ import MountWhenOpened from "../../../components/mount-when-opened";
 const ReadinessItemDrawer = dynamic(() => import("../readiness-item-drawer"));
 
 interface ReadinessTabProps {
+  recordIds?: string[];
   items: DepartureGroupReadinessItem[];
   summary: DepartureGroupReadinessSummary;
   role: StaffRole;
@@ -106,7 +107,7 @@ const STATUS_FILTERS: (ReadinessItemStatus | "ALL")[] = [
  * is weighted, not a raw item count — a blocked hotel confirmation cannot be
  * offset by finished communication tasks.
  */
-const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
+const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) => {
   const can = useDepartureCapabilities(role);
   const [statusFilter, setStatusFilter] = useState<ReadinessItemStatus | "ALL">(
     "ALL",
@@ -118,11 +119,14 @@ const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const rows = useMemo(
-    () =>
-      statusFilter === "ALL"
-        ? items
-        : items.filter((item) => item.status === statusFilter),
-    [items, statusFilter],
+    () => {
+      if (recordIds) {
+        const affected = new Set(recordIds);
+        return items.filter((item) => affected.has(item.id));
+      }
+      return statusFilter === "ALL" ? items : items.filter((item) => item.status === statusFilter);
+    },
+    [items, recordIds, statusFilter],
   );
 
   /**
@@ -252,27 +256,29 @@ const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
           }
         />
 
-        <div className="max-w-full px-1 py-1 overflow-x-auto no-scrollbar">
-          <Tabs
-            value={statusFilter}
-            onValueChange={(next) =>
-              setStatusFilter(next as ReadinessItemStatus | "ALL")
-            }
-          >
-            <TabsList
-              aria-label="Filter readiness requirements"
-              className="h-auto shadow-sm! w-max flex-nowrap justify-start"
+        {!recordIds && (
+          <div className="max-w-full px-1 py-1 overflow-x-auto no-scrollbar">
+            <Tabs
+              value={statusFilter}
+              onValueChange={(next) =>
+                setStatusFilter(next as ReadinessItemStatus | "ALL")
+              }
             >
-              {STATUS_FILTERS.map((status) => (
-                <TabsTrigger key={status} value={status}>
-                  {status === "ALL"
-                    ? "All"
-                    : READINESS_ITEM_STATUS_LABELS[status]}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
+              <TabsList
+                aria-label="Filter readiness requirements"
+                className="h-auto shadow-sm! w-max flex-nowrap justify-start"
+              >
+                {STATUS_FILTERS.map((status) => (
+                  <TabsTrigger key={status} value={status}>
+                    {status === "ALL"
+                      ? "All"
+                      : READINESS_ITEM_STATUS_LABELS[status]}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+        )}
 
         {rows.length === 0 ? (
           <EmptyState

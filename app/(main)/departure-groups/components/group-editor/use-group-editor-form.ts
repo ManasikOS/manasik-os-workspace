@@ -140,10 +140,11 @@ export function useGroupEditorForm({
       : null;
 
   const templateAllowed = Boolean(selected) && (selected?.isOpenForSale || role === "ADMIN");
+  const invalidDecisionDate = Boolean(details.minimumSizeDecisionDate && details.minimumSizeDecisionDate >= departureIso);
   // Index 0 = step 1. The review step has no fields of its own.
   const stepValidity = [
     templateAllowed,
-    Boolean(details.groupName.trim()) && Boolean(details.capacity),
+    Boolean(details.groupName.trim()) && Boolean(details.capacity) && !invalidDecisionDate,
     !quadPriceMissing && !depositExceedsPrice,
   ];
 
@@ -158,7 +159,7 @@ export function useGroupEditorForm({
       ? "Enter a group name."
       : !details.capacity
         ? "Enter the group's capacity."
-        : undefined,
+        : invalidDecisionDate ? "Decision date must be before the departure date." : undefined,
     quadPriceMissing
       ? "Enter a Quad occupancy price. A departure group cannot be created without its own price."
       : depositExceedsPrice
@@ -188,6 +189,7 @@ export function useGroupEditorForm({
       returnDate: toIsoDate(details.returnDate),
       capacity: Number(details.capacity),
       minimumGroupSize: Number(details.minimumGroupSize || 0),
+      minimumSizeDecisionDate: details.minimumSizeDecisionDate || null,
       salesStatus: details.salesStatus as GroupSalesStatus,
       branch: details.branch,
       operationsOwnerName: details.operationsOwnerName,

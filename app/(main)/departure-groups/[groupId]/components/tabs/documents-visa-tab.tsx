@@ -83,7 +83,7 @@ interface DocumentsVisaTabProps {
   snapshot: DepartureGroupPackageSnapshot;
   role: StaffRole;
   /** Slice to open on, when arrived at from an Overview blocker. */
-  initialFilter?: string | null;
+  recordIds?: string[];
 }
 
 const SUBTABS = [
@@ -109,13 +109,6 @@ const UNRESOLVED_VISA: PilgrimVisaStatus[] = [
  * manifest, sliced. Every change here feeds the pilgrim's status, the group
  * readiness score and the Overview blockers.
  */
-/** Blocker filters the Overview can send here, mapped to the slice they mean. */
-const FILTER_SUBTABS: Record<string, Subtab> = {
-  "visa-queue": "Visa Queue",
-  "missing-documents": "Missing Documents",
-  rejected: "Rejected / Issues",
-};
-
 const DocumentsVisaTab = ({
   manifest,
   bookings,
@@ -123,14 +116,12 @@ const DocumentsVisaTab = ({
   activity,
   snapshot,
   role,
-  initialFilter,
+  recordIds,
 }: DocumentsVisaTabProps) => {
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
   const [reviewingId, setReviewingId] = useState<string | null>(null);
-  const [subtab, setSubtab] = useState<Subtab>(
-    (initialFilter && FILTER_SUBTABS[initialFilter]) || "All Requirements",
-  );
+  const [subtab, setSubtab] = useState<Subtab>("All Requirements");
   // The per-document work happens in the drawer now: a traveller's checklist
   // is eight distinct decisions with eight distinct owners, not one button.
   const [openPilgrimId, setOpenPilgrimId] = useState<string | null>(null);
@@ -145,6 +136,10 @@ const DocumentsVisaTab = ({
   );
 
   const rows = useMemo(() => {
+    if (recordIds) {
+      const affected = new Set(recordIds);
+      return manifest.filter((row) => affected.has(row.id));
+    }
     switch (subtab) {
       case "Missing Documents":
         return manifest.filter(
@@ -168,7 +163,7 @@ const DocumentsVisaTab = ({
       default:
         return manifest;
     }
-  }, [manifest, subtab]);
+  }, [manifest, subtab, recordIds]);
 
   const bookingsById = useMemo(
     () => new Map(bookings.map((booking) => [booking.id, booking])),
@@ -187,7 +182,7 @@ const DocumentsVisaTab = ({
   const bookingsNeedingReminder = useMemo(() => {
     const seen = new Set<string>();
     const list: { booking: DepartureGroupBooking; outstanding: number }[] = [];
-    for (const row of manifest) {
+    for (const row of recordIds ? rows : manifest) {
       if (row.documentsCompleted >= row.documentsRequired) continue;
       if (seen.has(row.bookingId)) continue;
       seen.add(row.bookingId);
@@ -201,7 +196,7 @@ const DocumentsVisaTab = ({
       });
     }
     return list;
-  }, [manifest, bookingsById, travellersByBooking]);
+  }, [recordIds, rows, manifest, bookingsById, travellersByBooking]);
 
   const reminderBooking = reminderBookingId
     ? (bookingsById.get(reminderBookingId) ?? null)
@@ -211,7 +206,9 @@ const DocumentsVisaTab = ({
     if (bookingsNeedingReminder.length === 0) {
       toast.add({
         title: "Nothing to remind",
-        description: "Every booking on this group has complete documents.",
+        description: recordIds
+          ? "The affected bookings have no outstanding documents."
+          : "Every booking on this group has complete documents.",
       });
       return;
     }
@@ -351,7 +348,7 @@ const DocumentsVisaTab = ({
     <div className="flex flex-col gap-5">
       <MountWhenOpened open={submittedDialogOpen}>
         <MarkApplicationsSubmittedDialog
-          manifest={manifest}
+          manifest={recordIds ? rows : manifest}
           departureGroupId={group.id}
           open={submittedDialogOpen}
           onClose={() => setSubmittedDialogOpen(false)}
@@ -359,7 +356,7 @@ const DocumentsVisaTab = ({
       </MountWhenOpened>
       <MountWhenOpened open={uploadVisaOpen}>
         <UploadVisaDialog
-          manifest={manifest}
+          manifest={recordIds ? rows : manifest}
           departureGroupId={group.id}
           open={uploadVisaOpen}
           onClose={() => setUploadVisaOpen(false)}
@@ -521,24 +518,26 @@ const DocumentsVisaTab = ({
           </div>
         </div>
 
-        <div className="max-w-full py-1 px-1 overflow-x-auto no-scrollbar">
-          <Tabs
-            value={subtab}
-            className=""
-            onValueChange={(next) => setSubtab(next as Subtab)}
-          >
-            <TabsList
-              aria-label="Filter document and visa requirements"
-              className="h-auto shadow-sm! w-max flex-nowrap justify-start"
+        {!recordIds && (
+          <div className="max-w-full py-1 px-1 overflow-x-auto no-scrollbar">
+            <Tabs
+              value={subtab}
+              className=""
+              onValueChange={(next) => setSubtab(next as Subtab)}
             >
-              {SUBTABS.map((entry) => (
-                <TabsTrigger key={entry} value={entry}>
-                  {entry}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
+              <TabsList
+                aria-label="Filter document and visa requirements"
+                className="h-auto shadow-sm! w-max flex-nowrap justify-start"
+              >
+                {SUBTABS.map((entry) => (
+                  <TabsTrigger key={entry} value={entry}>
+                    {entry}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+        )}
 
         {rows.length === 0 ? (
           <EmptyState

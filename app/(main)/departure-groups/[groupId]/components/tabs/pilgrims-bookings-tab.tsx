@@ -92,6 +92,7 @@ const RecordPaymentDialog = dynamic(() => import("../record-payment-dialog"));
 const SendReminderDialog = dynamic(() => import("../send-reminder-dialog"));
 
 interface PilgrimsBookingsTabProps {
+  deviationIds?: string[];
   manifest: DepartureGroupManifestRow[];
   bookings: DepartureGroupBooking[];
   group: DepartureGroupListItem;
@@ -107,6 +108,7 @@ interface PilgrimsBookingsTabProps {
 }
 
 const PilgrimsBookingsTab = ({
+  deviationIds,
   manifest,
   bookings,
   group,
@@ -167,10 +169,19 @@ const PilgrimsBookingsTab = ({
   const travellersOf = (id: string | null) =>
     id ? (travellersByBooking.get(id) ?? []) : [];
 
+  const affectedDeviations = useMemo(() => deviationIds ? new Set(deviationIds) : null, [deviationIds]);
+  const visibleTravellers = useMemo(
+    () => affectedDeviations
+      ? manifest.filter((pilgrim) => pilgrim.deviations.some((deviation) => affectedDeviations.has(deviation.id)))
+      : manifest,
+    [affectedDeviations, manifest],
+  );
+  const selectedTraveller = manifest.find((pilgrim) => pilgrim.id === reviewCustomisationsId);
+
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return needle
-      ? manifest.filter((pilgrim) =>
+      ? visibleTravellers.filter((pilgrim) =>
           [
             pilgrim.fullName,
             pilgrim.bookingReference,
@@ -181,12 +192,14 @@ const PilgrimsBookingsTab = ({
             .toLowerCase()
             .includes(needle),
         )
-      : manifest;
-  }, [manifest, search]);
+      : visibleTravellers;
+  }, [visibleTravellers, search]);
   const bookingRows = useMemo(() => {
     const needle = bookingSearch.trim().toLowerCase();
+    const bookingIds = affectedDeviations && new Set(visibleTravellers.map((pilgrim) => pilgrim.bookingId));
+    const visible = bookingIds ? bookings.filter((booking) => bookingIds.has(booking.id)) : bookings;
     return needle
-      ? bookings.filter((booking) =>
+      ? visible.filter((booking) =>
           [
             booking.bookingReference,
             booking.primaryContactName,
@@ -196,8 +209,8 @@ const PilgrimsBookingsTab = ({
             .toLowerCase()
             .includes(needle),
         )
-      : bookings;
-  }, [bookingSearch, bookings]);
+      : visible;
+  }, [affectedDeviations, bookingSearch, bookings, visibleTravellers]);
   const confirmedBookings = bookings.filter(
     (booking) => booking.bookingStatus === "CONFIRMED",
   ).length;
@@ -433,8 +446,14 @@ const PilgrimsBookingsTab = ({
   const pilgrimColumns = buildDeparturePilgrimColumns({
     showPricing: can.viewPilgrimPricing,
     renderActions: pilgrimActions,
-    renderCustomisations: (pilgrim) =>
-      can.manageTravellerCustomisations || can.approveDiscounts ? (
+    renderCustomisations: (pilgrim) => {
+      const affected = affectedDeviations
+        ? pilgrim.deviations.filter((deviation) => affectedDeviations.has(deviation.id))
+        : null;
+      const label = affected
+        ? affected.map((deviation) => deviation.summary).join(" · ")
+        : <DepartureCustomisationCountBadge pilgrim={pilgrim} />;
+      return can.manageTravellerCustomisations || can.approveDiscounts ? (
         <button
           type="button"
           className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -444,11 +463,10 @@ const PilgrimsBookingsTab = ({
           }}
           aria-label={`Review customisations for ${pilgrim.fullName}`}
         >
-          <DepartureCustomisationCountBadge pilgrim={pilgrim} />
+          {label}
         </button>
-      ) : (
-        <DepartureCustomisationCountBadge pilgrim={pilgrim} />
-      ),
+      ) : label;
+    },
   });
   const bookingColumns = buildDepartureBookingColumns({
     showFinance: can.viewFinance,
@@ -610,11 +628,12 @@ const PilgrimsBookingsTab = ({
       {(can.manageTravellerCustomisations || can.approveDiscounts) && (
         <MountWhenOpened open={reviewCustomisationsId !== null}>
           <PilgrimCustomisationDrawer
-            row={
-              manifest.find(
-                (pilgrim) => pilgrim.id === reviewCustomisationsId,
-              ) ?? null
-            }
+            row={selectedTraveller ? {
+              ...selectedTraveller,
+              deviations: affectedDeviations
+                ? selectedTraveller.deviations.filter((deviation) => affectedDeviations.has(deviation.id))
+                : selectedTraveller.deviations,
+            } : null}
             departureGroupId={group.id}
             open={reviewCustomisationsId !== null}
             onClose={() => setReviewCustomisationsId(null)}

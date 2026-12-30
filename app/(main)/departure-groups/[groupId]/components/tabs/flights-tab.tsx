@@ -68,6 +68,8 @@ const MarkTicketsIssuedDialog = dynamic(
 );
 
 interface FlightsTabProps {
+  recordIds?: string[];
+  ticketingPilgrimIds?: string[];
   groupId: string;
   /** ISO date (YYYY-MM-DD) — the trip's start day. */
   groupDepartureDate: string;
@@ -336,6 +338,8 @@ function exportFlightManifest(
 }
 
 const FlightsTab = ({
+  recordIds,
+  ticketingPilgrimIds,
   groupId,
   groupDepartureDate,
   groupReturnDate,
@@ -344,7 +348,8 @@ const FlightsTab = ({
   role,
 }: FlightsTabProps) => {
   const can = useDepartureCapabilities(role);
-  const outbound = flights.find((flight) => flight.direction === "OUTBOUND");
+  const visibleFlights = recordIds ? flights.filter((flight) => recordIds.includes(flight.id)) : flights;
+  const summaryFlight = recordIds ? visibleFlights[0] : flights.find((flight) => flight.direction === "OUTBOUND");
   // Memoised so the search below only recomputes when the manifest or the search changes.
   const ticketed = useMemo(
     () => manifest.filter((row) => row.flightStatus === "TICKETED"),
@@ -381,7 +386,8 @@ const FlightsTab = ({
   const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
   const [ticketSearch, setTicketSearch] = useState("");
   const ticketingRows = useMemo(() => {
-    const ordered = [...exceptions, ...ticketed];
+    const affected = ticketingPilgrimIds ? new Set(ticketingPilgrimIds) : null;
+    const ordered = [...exceptions, ...ticketed].filter((row) => !affected || affected.has(row.id));
     const needle = ticketSearch.trim().toLowerCase();
     if (!needle) return ordered;
     return ordered.filter((pilgrim) =>
@@ -396,7 +402,7 @@ const FlightsTab = ({
         .toLowerCase()
         .includes(needle),
     );
-  }, [exceptions, ticketSearch, ticketed]);
+  }, [exceptions, ticketSearch, ticketed, ticketingPilgrimIds]);
   const ticketingColumns = buildFlightTicketingColumns({
     departureGroupId: groupId,
     canManage: can.manageFlights,
@@ -433,7 +439,7 @@ const FlightsTab = ({
       </MountWhenOpened>
       <MountWhenOpened open={ticketingOpen}>
         <FlightTicketingDialog
-          flights={flights}
+          flights={visibleFlights}
           departureGroupId={groupId}
           open={ticketingOpen}
           onClose={() => setTicketingOpen(false)}
@@ -441,7 +447,7 @@ const FlightsTab = ({
       </MountWhenOpened>
       <MountWhenOpened open={markIssuedOpen}>
         <MarkTicketsIssuedDialog
-          flights={flights}
+          flights={visibleFlights}
           manifest={manifest}
           departureGroupId={groupId}
           open={markIssuedOpen}
@@ -462,7 +468,7 @@ const FlightsTab = ({
           title="Flight status"
           act={
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-              {can.manageFlights && (
+              {!recordIds && can.manageFlights && (
                 <Button
                   variant="secondary"
                   disabled={availableDirections.length === 0}
@@ -500,7 +506,7 @@ const FlightsTab = ({
                     )}
                     {can.exportReports && (
                       <DropdownMenuItem
-                        onClick={() => exportFlightManifest(flights, manifest)}
+                        onClick={() => exportFlightManifest(visibleFlights, manifest)}
                       >
                         <Download /> Export Flight Manifest
                       </DropdownMenuItem>
@@ -512,15 +518,15 @@ const FlightsTab = ({
           }
         />
 
-        {outbound ? (
+        {summaryFlight ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
             <FlightDetailField
               label="Flight status"
-              value={<FlightStatusBadge value={outbound.status} />}
+              value={<FlightStatusBadge value={summaryFlight.status} />}
             />
             <FlightDetailField
               label="Seats held"
-              value={outbound.seatsHeld}
+              value={summaryFlight.seatsHeld}
               mono
             />
             <div className="flex flex-col gap-1">
@@ -539,15 +545,15 @@ const FlightsTab = ({
             />
             <FlightDetailField
               label="Ticketing deadline"
-              value={formatDate(outbound.ticketingDeadline)}
+              value={formatDate(summaryFlight.ticketingDeadline)}
             />
             <FlightDetailField
               label="Supplier / agent"
-              value={outbound.supplierName ?? "—"}
+              value={summaryFlight.supplierName ?? "—"}
             />
             <FlightDetailField
               label="PNR"
-              value={outbound.pnr ?? "Not issued"}
+              value={summaryFlight.pnr ?? "Not issued"}
               mono
             />
           </div>
@@ -559,7 +565,7 @@ const FlightsTab = ({
         )}
       </Card>
 
-      {flights.map((flight) => (
+      {visibleFlights.map((flight) => (
         <FlightCard
           key={flight.id}
           flight={flight}

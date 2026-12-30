@@ -15,6 +15,7 @@ import {
   COPY_LABELS,
   SALES_STATUSES,
   SEAT_HOLD_CHOICES,
+  toIsoDate,
 } from "./group-editor-model";
 import type { GroupEditorForm } from "./use-group-editor-form";
 import { Card } from "@/components/ui/card";
@@ -165,6 +166,23 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
                 setDetail("minimumGroupSize", event.target.value)
               }
               className="tabular-nums"
+            />
+          </Field>
+
+          <Field
+            label="Minimum-size decision date"
+            error={fieldError(
+              "minimumSizeDecisionDate",
+              Boolean(details.minimumSizeDecisionDate && details.minimumSizeDecisionDate >= toIsoDate(details.departureDate)),
+              "Decision date must be before the departure date.",
+            )}
+            hint="Optional date for deciding if enough travellers have confirmed."
+          >
+            <InputGroupInput
+              type="date"
+              aria-label="Minimum-size decision date"
+              value={details.minimumSizeDecisionDate}
+              onChange={(event) => setDetail("minimumSizeDecisionDate", event.target.value)}
             />
           </Field>
 

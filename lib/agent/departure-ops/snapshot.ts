@@ -198,7 +198,7 @@ export interface OpsSnapshot {
     categories: DepartureGroupReadinessSummary["categories"];
     items: OpsSnapshotReadinessItem[];
   };
-  blockers: DepartureGroupBlocker[];
+  blockers: Pick<DepartureGroupBlocker, "id" | "severity" | "message" | "actionLabel" | "tab" | "filter">[];
   suppliers: {
     flights: OpsSnapshotFlight[];
     accommodations: OpsSnapshotAccommodation[];
@@ -341,7 +341,10 @@ export function buildOpsSnapshotFromStore(
   const allPilgrims = data.pilgrims.filter(
     (p) => p.departure_group_id === groupId,
   );
-  const blockers = buildBlockers(group, data, readinessRows, allPilgrims);
+  const blockers = buildBlockers(group, data, readinessRows, allPilgrims)
+    .map(({ id, severity, message, actionLabel, tab, filter }) => ({
+      id, severity, message, actionLabel, tab, filter,
+    }));
 
   const now = colomboDayKey();
   const daysUntilDeparture = daysBetween(now, group.departure_date);

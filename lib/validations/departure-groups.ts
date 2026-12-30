@@ -201,6 +201,7 @@ export const createDepartureGroupSchema = z
       }),
     departureDate: isoDate,
     returnDate: isoDate,
+    minimumSizeDecisionDate: z.iso.date().nullable().optional(),
     capacity: z
       .number({ error: "Capacity is required." })
       .int({ error: "Capacity must be a whole number." })
@@ -233,6 +234,10 @@ export const createDepartureGroupSchema = z
   .refine((v) => v.returnDate >= v.departureDate, {
     error: "Return date cannot be before the departure date.",
     path: ["returnDate"],
+  })
+  .refine((v) => !v.minimumSizeDecisionDate || v.minimumSizeDecisionDate < v.departureDate, {
+    error: "Decision date must be before the departure date.",
+    path: ["minimumSizeDecisionDate"],
   })
   .refine((v) => v.capacity >= v.minimumGroupSize, {
     error: "Capacity cannot be below the minimum group size.",
@@ -1150,6 +1155,7 @@ export const updateGroupDetailsSchema = z
       .optional(),
     departureDate: isoDate.optional(),
     returnDate: isoDate.optional(),
+    minimumSizeDecisionDate: z.iso.date().nullable().optional(),
     capacity: z
       .number()
       .int({ error: "Capacity must be a whole number." })
