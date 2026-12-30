@@ -1250,7 +1250,10 @@ function toTask(row: DepartureGroupTaskRow): DepartureGroupTask {
     ownerName: row.owner_name,
     dueAt: row.due_at,
     dueLabel:
-      days < 0
+      // A finished task is not late, however long ago it was due.
+      status === "COMPLETE"
+        ? "Completed"
+        : days < 0
         ? `${plural(Math.abs(days), "day")} overdue`
         : days === 0
           ? "Due today"

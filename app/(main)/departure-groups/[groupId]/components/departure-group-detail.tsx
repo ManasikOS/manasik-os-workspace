@@ -404,7 +404,7 @@ const DepartureGroupDetailView = ({
         return (
           <GuideOperationsTab
             onEditAssignment={
-              focusedBlocker && can.editGroupDetails
+              can.editGroupDetails
                 ? () => setEditOpen(true)
                 : undefined
             }
