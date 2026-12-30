@@ -32,6 +32,8 @@ jobs:
           latest=$(git ls-tree -r --name-only "$BASE" supabase/migrations | grep '\.sql$' | sed 's|.*/||; s|_.*||' | sort | tail -1)
           for file in $(git diff --name-only --diff-filter=A "$BASE...HEAD" -- 'supabase/migrations/*.sql'); do
             version=$(basename "$file" | sed 's|_.*||')
+            # Already applied to staging from pull request #24 before 20270228090000 reached main. Only these two may land late.
+            case "$version" in 20270226090000|20270227090000) continue ;; esac
             if [[ ! "$version" > "$latest" ]]; then
               echo "::error::$file is not newer than $latest, the latest migration on the base branch. Rename it."
               exit 1
