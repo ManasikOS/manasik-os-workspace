@@ -43,6 +43,7 @@ import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { toggleRowDetails } from "../../../components/toggle-row-details";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const loadAddEditTransportDialog = () =>
   import("../add-edit-transport-dialog");
@@ -80,8 +81,8 @@ function Detail({
   mono?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+    <div className={UI_STACK.xxs}>
+      <span className={UI_TEXT.caption}>{label}</span>
       <span className={`text-sm text-foreground ${mono ? "tabular-nums" : ""}`}>
         {value}
       </span>
@@ -137,10 +138,10 @@ function RouteRow({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-sm font-medium text-foreground">
+          <h3 className={UI_TEXT.bodyStrong}>
             {transport.routeLabel}
           </h3>
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             {transport.origin} → {transport.destination}
           </p>
         </div>
@@ -190,8 +191,8 @@ function RouteRow({
       </div>
 
       <details className="group/route mt-1">
-        <summary className="cursor-pointer list-none rounded-sm text-xs text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-          <span className="flex items-center gap-1">
+        <summary className={`${UI_TEXT.meta} cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden`}>
+          <span className={UI_ROW.tight}>
             {vehicle} · {transport.supplierName ?? "Supplier TBD"} ·{" "}
             {transport.driverName ?? "Driver TBD"}
             <ChevronDown
@@ -265,7 +266,7 @@ function RouteRow({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-primary hover:underline"
                 >
-                  <FileText className="size-3.5" /> View confirmation
+                  <FileText className={UI_ICON.sm} /> View confirmation
                 </a>
               ) : (
                 "Not uploaded"
@@ -339,7 +340,7 @@ const TransportTab = ({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <MountWhenOpened open={transportDialog !== null}>
         <AddEditTransportDialog
           transport={
@@ -386,7 +387,7 @@ const TransportTab = ({
             )
           }
         />
-        <p className="text-xs text-muted-foreground">
+        <p className={UI_TEXT.meta}>
           <strong className="tabular-nums text-foreground">{confirmed}</strong>{" "}
           of {transports.length} routes confirmed. Routes are copied from the
           Package Template and belong to this group once created.
@@ -447,7 +448,7 @@ const TransportTab = ({
             <SectionHeading
               title="Transport deviations"
               act={
-                <span className="text-xs text-muted-foreground">
+                <span className={UI_TEXT.meta}>
                   {transportDevs.length} deviation
                   {transportDevs.length === 1 ? "" : "s"}
                 </span>
@@ -460,8 +461,8 @@ const TransportTab = ({
                   className="flex items-start justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground">{pilgrimName}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className={UI_TEXT.body}>{pilgrimName}</p>
+                    <p className={UI_TEXT.caption}>
                       {deviation.deviationType.replace(/_/g, " ")} —{" "}
                       {deviation.summary}
                     </p>

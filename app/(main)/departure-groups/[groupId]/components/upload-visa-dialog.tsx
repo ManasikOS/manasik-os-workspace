@@ -32,6 +32,7 @@ import React, { useRef, useState, useTransition } from "react";
 import { analysePilgrimVisaAction, uploadVisaAction } from "../../actions";
 import { createPilgrimFileUploadUrl } from "../../document-storage";
 import type { DepartureGroupManifestRow } from "../../types";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface UploadVisaDialogProps {
   manifest: DepartureGroupManifestRow[];
@@ -164,7 +165,7 @@ const UploadVisaDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Upload Visa</DialogTitle>
           <DialogDescription>
@@ -173,13 +174,13 @@ const UploadVisaDialog = ({
         </DialogHeader>
 
         {eligible.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             No pilgrim currently has a submitted application awaiting a visa.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+          <div className={UI_STACK.card}>
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Pilgrim
               </span>
               <DropdownMenu>
@@ -218,8 +219,8 @@ const UploadVisaDialog = ({
               />
             </InputGroup>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Visa file (optional)
               </span>
               <input
@@ -236,10 +237,10 @@ const UploadVisaDialog = ({
                 className="justify-start"
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Paperclip className="size-3.5" />
+                <Paperclip className={UI_ICON.sm} />
                 {file ? file.name : "Attach a copy of the visa"}
               </Button>
-              <span className="text-[11px] text-muted-foreground">
+              <span className={UI_TEXT.caption}>
                 Attaching a copy runs it through an AI review that checks the
                 name, passport number and expiry against this pilgrim&apos;s
                 record — assistive only, it never verifies the visa itself.
@@ -248,8 +249,8 @@ const UploadVisaDialog = ({
 
             {/* Checked against the group's return date: a visa that expires
                 mid-journey is refused here rather than at the airport. */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Visa expiry (optional)
               </span>
               <Input
@@ -259,8 +260,8 @@ const UploadVisaDialog = ({
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Issue note (optional)
               </span>
               <Textarea
@@ -273,8 +274,8 @@ const UploadVisaDialog = ({
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}

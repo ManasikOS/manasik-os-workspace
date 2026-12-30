@@ -40,6 +40,7 @@ import { TONE_CLASS } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import { proposalApprovalEffect, proposalDraftMessage } from "../../queue-proposals";
 import type { QueueProposalDecision } from "./queue-proposal-card";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ProposalDecisionDialogProps {
   proposal: GroupAgentProposal | null;
@@ -107,7 +108,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
     <Dialog open={open} onOpenChange={(next) => !next && !isPending && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className={UI_ROW.default}>
             {intent === "approve" ? "Approve proposal" : intent === "dismiss" ? "Dismiss proposal" : proposal.title}
           </DialogTitle>
           <DialogDescription>
@@ -115,20 +116,20 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={UI_ROW.actions}>
           <ToneBadge tone={riskTone(proposal.risk)} label={`${proposal.risk} risk`} />
           <ToneBadge tone={proposalStatusTone(proposal.status)} label={proposal.status.replace(/_/g, " ")} />
         </div>
 
-        <div className="flex flex-col gap-4 py-1">
-          <p className="text-sm text-foreground">{proposal.rationale}</p>
+        <div className={`${UI_STACK.card} py-1`}>
+          <p className={UI_TEXT.body}>{proposal.rationale}</p>
           <div>
-            <p className="mb-1 text-xs font-medium text-muted-foreground">On approval</p>
+            <p className={`${UI_TEXT.labelMuted} mb-1`}>On approval</p>
             <p className="text-sm">{proposalApprovalEffect(proposal)}</p>
           </div>
           {affectedRecords && affectedRecords.length > 0 && (
             <div>
-              <p className="mb-1 text-xs font-medium text-muted-foreground">Affected records</p>
+              <p className={`${UI_TEXT.labelMuted} mb-1`}>Affected records</p>
               <ul className="max-h-36 overflow-y-auto text-sm">
                 {affectedRecords.map((record, index) => <li key={index}>{record}</li>)}
               </ul>
@@ -138,7 +139,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
           {proposal.humanDiff.length > 0 && (
             <div className="rounded-md border p-3">
               <p className="text-[11px] font-medium text-muted-foreground mb-2">What changes</p>
-              <div className="flex flex-col gap-1.5">
+              <div className={UI_STACK.field}>
                 {proposal.humanDiff.map((line, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm">
                     <span className="text-muted-foreground min-w-24">{line.field}</span>
@@ -171,7 +172,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
 
           {actionable && (!canApprove || !canDismiss) && (
             <div className={cn("flex items-start gap-2 rounded-md p-2.5 text-xs", TONE_CLASS.warning)}>
-              <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
+              <AlertTriangle className={UI_ICON.lead} />
               <span>{proposal.decisionAccess?.needsHighRiskApprover
                 ? "Approval requires an agency high-risk approver."
                 : "This proposal may require another approver or may have expired."}</span>
@@ -180,7 +181,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
 
           {showDismiss && (
             <div>
-              <label htmlFor="proposal-dismiss-reason" className="mb-1 block text-xs font-medium text-muted-foreground">
+              <label htmlFor="proposal-dismiss-reason" className={`${UI_TEXT.labelMuted} mb-1 block`}>
                 Dismissal reason {proposal.risk !== "LOW" && <span className="text-destructive">(required)</span>}
               </label>
               <Textarea
@@ -194,7 +195,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
             </div>
           )}
 
-          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+          {error && <p role="alert" className={UI_TEXT.error}>{error}</p>}
         </div>
 
         <DialogFooter>

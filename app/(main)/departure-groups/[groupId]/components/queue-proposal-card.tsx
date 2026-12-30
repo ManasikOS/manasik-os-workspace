@@ -10,6 +10,7 @@ import { departureBlockerHref } from "../../attention";
 import { riskTone } from "../../components/agent-tone";
 import { proposalApprovalEffect, type QueueProposal } from "../../queue-proposals";
 import { formatDateTime } from "../../utils";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
 
 export type QueueProposalDecision = "approve" | "dismiss";
 
@@ -28,18 +29,18 @@ export default function QueueProposalCard({
 
   return (
     <section aria-label={"Copilot proposal · " + proposal.title} className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={UI_ROW.actions}>
         <Sparkles aria-hidden="true" className="size-3.5 text-primary" />
-        <span className="text-xs font-medium text-muted-foreground">Copilot proposal</span>
+        <span className={UI_TEXT.labelMuted}>Copilot proposal</span>
         <ToneBadge tone={riskTone(proposal.risk)} label={proposal.risk + " risk"} />
         {processing && <ToneBadge tone="info" label="Approval in progress" />}
       </div>
       <div>
-        <p className="text-sm font-medium text-foreground">{proposal.title}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{proposalApprovalEffect(proposal)}</p>
+        <p className={UI_TEXT.bodyStrong}>{proposal.title}</p>
+        <p className={`${UI_TEXT.bodyMuted} mt-1`}>{proposalApprovalEffect(proposal)}</p>
       </div>
       {affectedRecords.length > 0 && (
-        <div className="text-xs text-muted-foreground">
+        <div className={UI_TEXT.meta}>
           <span className="font-medium text-foreground">Affected records</span>
           {affectedRecords.length <= 3 ? (
             <p className="mt-1">{affectedRecords.join(" · ")}</p>
@@ -53,7 +54,7 @@ export default function QueueProposalCard({
           )}
         </div>
       )}
-      <details className="text-xs text-muted-foreground">
+      <details className={UI_TEXT.meta}>
         <summary className="cursor-pointer font-medium text-foreground">Evidence and proposed changes</summary>
         <p className="mt-2">{proposal.rationale}</p>
         {evidence.length > 0 && (
@@ -76,7 +77,7 @@ export default function QueueProposalCard({
         )}
       </details>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
+        <span className={UI_TEXT.meta}>
           {access?.needsHighRiskApprover && !processing
             ? "Approval requires an agency high-risk approver"
             : <>Expires <time dateTime={proposal.expiresAt}>{formatDateTime(proposal.expiresAt)}</time></>}

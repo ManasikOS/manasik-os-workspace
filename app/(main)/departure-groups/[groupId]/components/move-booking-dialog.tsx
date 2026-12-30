@@ -46,6 +46,7 @@ import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import SearchInput from "@/components/ui/search-input";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface MoveBookingDialogProps {
   booking: DepartureGroupBooking | null;
@@ -274,11 +275,11 @@ const MoveBookingDialog = ({
         </DialogHeader>
 
         {booking && (
-          <div className="flex flex-col gap-4 h-full overflow-y-auto custom-scroll mt-3">
+          <div className={`${UI_STACK.card} h-full overflow-y-auto custom-scroll mt-3`}>
             {step === 1 && (
               <>
                 {targets.length === 0 ? (
-                  <p className="text-sm text-muted-foreground ">
+                  <p className={UI_TEXT.bodyMuted}>
                     There is no other group open for travel to move this booking
                     into.
                   </p>
@@ -294,9 +295,9 @@ const MoveBookingDialog = ({
                       />
                     </div>
 
-                    <div className="flex  pb-13 flex-col gap-2 overflow-y-auto custom-scroll">
+                    <div className={`${UI_STACK.sm} pb-13 overflow-y-auto custom-scroll`}>
                       {rows.length === 0 && (
-                        <p className="text-xs text-muted-foreground">
+                        <p className={UI_TEXT.meta}>
                           No group matches that search.
                         </p>
                       )}
@@ -327,17 +328,17 @@ const MoveBookingDialog = ({
                             )}
                           >
                             <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-sm font-medium text-foreground truncate">
+                              <div className={UI_ROW.actions}>
+                                <p className={`${UI_TEXT.bodyStrong} truncate`}>
                                   {option.groupName}
                                 </p>
-                                <span className="text-[10px] text-muted-foreground tabular-nums">
+                                <span className={`${UI_TEXT.micro} tabular-nums`}>
                                   {option.groupCode}
                                 </span>
                                 <SalesStatusBadge value={option.salesStatus} />
                               </div>
                               <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-2">
-                                <CalendarDays className="size-3" />
+                                <CalendarDays className={UI_ICON.xs} />
                                 {formatDate(option.departureDate)} –{" "}
                                 {formatDate(option.returnDate)} ·{" "}
                                 {option.packageName}
@@ -370,7 +371,7 @@ const MoveBookingDialog = ({
             )}
 
             {step === 2 && target && (
-              <div className="flex flex-col gap-4 px-1">
+              <div className={`${UI_STACK.card} px-1`}>
                 <Card className="flex-row shadow-xs rounded-sm py-4 flex items-center gap-2 text-xs">
                   <span className="tabular-nums text-muted-foreground">
                     {booking.bookingReference}
@@ -419,15 +420,15 @@ const MoveBookingDialog = ({
                 </ul>
 
                 {can.viewFinance && (
-                  <Card className="flex flex-col gap-3 shadow-xs rounded-sm   py-5">
+                  <Card className={`${UI_STACK.md} shadow-xs rounded-sm py-5`}>
                     {!rateAvailable ? (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className={UI_TEXT.caption}>
                         {target.groupName} has no snapshot rate for{" "}
                         {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}{" "}
                         occupancy — the booking keeps its current rate.
                       </p>
                     ) : !canReprice ? (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className={UI_TEXT.caption}>
                         {target.groupName} prices{" "}
                         {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]} at{" "}
                         {formatExactCurrency(rate, currency)} per person. Your
@@ -445,10 +446,10 @@ const MoveBookingDialog = ({
                           className="mt-0.5"
                         />
                         <span>
-                          <span className="text-sm text-foreground">
+                          <span className={UI_TEXT.body}>
                             Reprice at {target.groupName}&apos;s rate
                           </span>
-                          <span className="block text-[11px] text-muted-foreground">
+                          <span className={`${UI_TEXT.caption} block`}>
                             {formatExactCurrency(rate, currency)} per person for{" "}
                             {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}{" "}
                             occupancy.
@@ -458,7 +459,7 @@ const MoveBookingDialog = ({
                     )}
 
                     {willReprice && (
-                      <div className="flex flex-col gap-1.5">
+                      <div className={UI_STACK.field}>
                         <InputGroup>
                           <InputGroupAddon align={"block-start"}>
                             <InputGroupText>
@@ -483,7 +484,7 @@ const MoveBookingDialog = ({
                     )}
 
                     <div className="flex flex-col gap-1 text-xs mt-3">
-                      <div className="flex items-center justify-between gap-4">
+                      <div className={UI_ROW.split}>
                         <span className="text-muted-foreground">
                           Total booking value
                         </span>
@@ -497,7 +498,7 @@ const MoveBookingDialog = ({
                           )}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-4">
+                      <div className={UI_ROW.split}>
                         <span className="text-muted-foreground">
                           Amount paid
                         </span>
@@ -505,7 +506,7 @@ const MoveBookingDialog = ({
                           {formatExactCurrency(booking.amountPaid, currency)}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-4">
+                      <div className={UI_ROW.split}>
                         <span className="text-muted-foreground">
                           Outstanding balance
                         </span>
@@ -542,10 +543,10 @@ const MoveBookingDialog = ({
                     className="mt-0.5"
                   />
                   <span>
-                    <span className="text-sm text-foreground">
+                    <span className={UI_TEXT.body}>
                       Reissue the booking reference as {target.groupCode}-BK…
                     </span>
-                    <span className="block text-[11px] text-muted-foreground">
+                    <span className={`${UI_TEXT.caption} block`}>
                       Leave this off to keep {booking.bookingReference}, which
                       the pilgrim&apos;s existing paperwork already quotes.
                     </span>
@@ -570,7 +571,7 @@ const MoveBookingDialog = ({
 
             {error && (
               <div className="flex items-start gap-2 rounded-sm bg-destructive/10 mx-5  py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}
@@ -587,12 +588,12 @@ const MoveBookingDialog = ({
                   setError(null);
                 }}
               >
-                <ArrowLeft className="size-4" />
+                <ArrowLeft className={UI_ICON.md} />
                 Back
               </Button>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className={UI_ROW.default}>
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
@@ -627,7 +628,7 @@ function StepChip({
 }) {
   return (
     <div
-      className={cn("flex items-center gap-2", done && "cursor-pointer")}
+      className={cn(UI_ROW.default, done && "cursor-pointer")}
       onClick={done ? onClick : undefined}
     >
       <span
@@ -640,7 +641,7 @@ function StepChip({
               : "bg-muted text-muted-foreground",
         )}
       >
-        {done ? <Check className="size-3" /> : index}
+        {done ? <Check className={UI_ICON.xs} /> : index}
       </span>
       <span
         className={cn(

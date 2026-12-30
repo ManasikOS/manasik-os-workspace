@@ -37,6 +37,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ChangeRoomPreferenceDialogProps {
   booking: DepartureGroupBooking | null;
@@ -241,8 +242,8 @@ const ChangeRoomPreferenceDialog = ({
 
   const body = (
     <>
-      <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto custom-scroll">
-        <p className="text-xs text-muted-foreground">
+      <div className={`${UI_STACK.card} flex-1 min-h-0 overflow-y-auto custom-scroll`}>
+        <p className={UI_TEXT.meta}>
           Occupancy is set on the booking, so this applies to everyone on it —
           not just the pilgrim you opened this from. Currently{" "}
           <strong className="text-foreground">
@@ -251,7 +252,7 @@ const ChangeRoomPreferenceDialog = ({
           .
         </p>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className={UI_GRID.form}>
           {tiers.map((tier) => {
             const tierPrice = priceByTier[tier];
             const isCurrent = tier === booking?.roomOccupancyPreference;
@@ -271,14 +272,14 @@ const ChangeRoomPreferenceDialog = ({
                 <div className="min-w-0">
                   <p
                     className={cn(
-                      "text-sm font-medium text-foreground",
+                      UI_TEXT.bodyStrong,
                       isSelected && "text-primary",
                     )}
                   >
                     {ROOM_TYPE_LABELS[tier]}
                   </p>
                   {can.viewFinance && (
-                    <p className="text-[11px] text-muted-foreground tabular-nums">
+                    <p className={`${UI_TEXT.caption} tabular-nums`}>
                       {tierPrice !== null && tierPrice !== undefined
                         ? `${formatExactCurrency(tierPrice, currency)} / person`
                         : "No price set"}
@@ -286,7 +287,7 @@ const ChangeRoomPreferenceDialog = ({
                   )}
                 </div>
                 {isCurrent && (
-                  <span className="text-[10px] text-muted-foreground shrink-0">
+                  <span className={`${UI_TEXT.micro} shrink-0`}>
                     Current
                   </span>
                 )}
@@ -296,7 +297,7 @@ const ChangeRoomPreferenceDialog = ({
         </div>
 
         {can.viewFinance && (
-          <Card className="flex flex-col gap-3 border border-border/50 shadow-sm min-h-fit px-5 py-5">
+          <Card className={`${UI_STACK.md} border border-border/50 shadow-sm min-h-fit px-5 py-5`}>
             {can.overrideCapacityAndPrice ? (
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <Checkbox
@@ -308,25 +309,25 @@ const ChangeRoomPreferenceDialog = ({
                   className="mt-0.5"
                 />
                 <span>
-                  <span className="text-sm text-foreground">
+                  <span className={UI_TEXT.body}>
                     Reprice this booking at the new rate
                   </span>
-                  <span className="block text-[11px] text-muted-foreground">
+                  <span className={`${UI_TEXT.caption} block`}>
                     Updates the total, the outstanding balance and every
                     traveller&apos;s payment status.
                   </span>
                 </span>
               </label>
             ) : (
-              <p className="text-[11px] text-muted-foreground">
+              <p className={UI_TEXT.caption}>
                 Your role cannot change the package price — the booking keeps
                 its current rate and finance can reprice it.
               </p>
             )}
 
             {willReprice && (
-              <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-foreground"></span>
+              <div className={UI_STACK.field}>
+                <span className={UI_TEXT.label}></span>
                 <InputGroup>
                   <InputGroupAddon align={"block-start"}>
                     <InputGroupText> Package price / person</InputGroupText>
@@ -347,7 +348,7 @@ const ChangeRoomPreferenceDialog = ({
             )}
 
             <div className="flex flex-col gap-1 text-xs">
-              <div className="flex items-center justify-between gap-4">
+              <div className={UI_ROW.split}>
                 <span className="text-muted-foreground">
                   Total booking value
                 </span>
@@ -361,13 +362,13 @@ const ChangeRoomPreferenceDialog = ({
                   )}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-4">
+              <div className={UI_ROW.split}>
                 <span className="text-muted-foreground">Amount paid</span>
                 <span className={`tabular-nums ${TONE_TEXT.success}`}>
                   {formatExactCurrency(booking?.amountPaid ?? 0, currency)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-4">
+              <div className={UI_ROW.split}>
                 <span className="text-muted-foreground">
                   Outstanding balance
                 </span>
@@ -393,7 +394,7 @@ const ChangeRoomPreferenceDialog = ({
         )}
 
         {assigned.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-md border border-border/50 px-3 py-3">
+          <div className={`${UI_STACK.sm} rounded-md border border-border/50 px-3 py-3`}>
             <p className="flex items-center gap-2 text-xs text-foreground">
               <BedDouble className="size-3.5 text-muted-foreground shrink-0" />
               {assigned.length} of {booking?.travellerCount} traveller
@@ -410,23 +411,23 @@ const ChangeRoomPreferenceDialog = ({
                   className="mt-0.5"
                 />
                 <span>
-                  <span className="text-sm text-foreground">
+                  <span className={UI_TEXT.body}>
                     Release {releasableCount} room assignment
                     {releasableCount === 1 ? "" : "s"}
                   </span>
-                  <span className="block text-[11px] text-muted-foreground">
+                  <span className={`${UI_TEXT.caption} block`}>
                     Rooms booked for the old occupancy no longer fit. Rebuild
                     rooming in Hotels &amp; Rooms afterwards.
                   </span>
                 </span>
               </label>
             ) : (
-              <p className="text-[11px] text-muted-foreground">
+              <p className={UI_TEXT.caption}>
                 Every assignment is locked, so rooming is left untouched.
               </p>
             )}
             {lockedCount > 0 && releasableCount > 0 && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className={UI_TEXT.caption}>
                 {lockedCount} locked assignment
                 {lockedCount === 1 ? " is" : "s are"} kept regardless.
               </p>
@@ -448,7 +449,7 @@ const ChangeRoomPreferenceDialog = ({
 
         {error && (
           <Card className="flex flex-row items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <TriangleAlert className={UI_ICON.lead} />
             <span>{error}</span>
           </Card>
         )}

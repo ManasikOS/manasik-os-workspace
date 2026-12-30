@@ -36,6 +36,7 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Card } from "@/components/ui/card";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK } from "@/design-tokens";
 
 interface AddChargeDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -148,7 +149,7 @@ const AddChargeDialog = ({
 
   const body = (
     <>
-      <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto custom-scroll">
+      <div className={`${UI_STACK.card} flex-1 min-h-0 overflow-y-auto custom-scroll`}>
         {addons.length > 0 && (
           <SelectMenu
             value={addonId}
@@ -226,8 +227,8 @@ const AddChargeDialog = ({
         </InputGroup>
 
         {error && (
-          <Card className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+          <Card className={UI_FEEDBACK.errorBanner}>
+            <TriangleAlert className={UI_ICON.lead} />
             <span>{error}</span>
           </Card>
         )}
@@ -265,7 +266,7 @@ const AddChargeDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!" showCloseButton={false}>
+      <DialogContent className={UI_DIALOG.md} showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>Add Charge</DialogTitle>
           <DialogDescription>{row?.fullName}</DialogDescription>

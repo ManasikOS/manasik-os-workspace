@@ -30,6 +30,7 @@ import {
   useDeviationCommonFields,
   useDeviationSubmit,
 } from "./common";
+import { UI_DIALOG, UI_TEXT } from "@/design-tokens";
 
 interface ServiceAddonDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -124,7 +125,7 @@ const ServiceAddonDialog = ({
             </SelectContent>
           </Select>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             No add-ons configured. Type a description below.
           </p>
         )}
@@ -165,7 +166,7 @@ const ServiceAddonDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Service Add-on</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

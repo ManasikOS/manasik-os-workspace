@@ -6,6 +6,7 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
 
 import type { PackageTemplateOption } from "../../types";
 import { GroupEditorWorkspace } from "./group-editor-workspace";
+import { UI_STACK } from "@/design-tokens";
 
 interface GroupEditorScreenProps {
   templates: PackageTemplateOption[];
@@ -29,7 +30,7 @@ export default function GroupEditorScreen({
   const router = useProgressRouter();
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-4 pb-6">
+    <div className={`${UI_STACK.card} mx-auto w-full pb-6`}>
       <PageHeader
         title="Create departure group"
         subTitle="Create a live group from a package template. Defaults are copied and can be adjusted."

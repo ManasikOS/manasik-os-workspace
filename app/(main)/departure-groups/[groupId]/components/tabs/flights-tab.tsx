@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const loadAddEditFlightDialog = () =>
   import("../add-edit-flight-dialog");
@@ -78,8 +79,8 @@ function SummaryStat({
 }) {
   return (
     <div className="flex items-baseline gap-1.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-sm font-medium tabular-nums text-foreground">
+      <dt className={UI_TEXT.meta}>{label}</dt>
+      <dd className={`${UI_TEXT.bodyStrong} tabular-nums`}>
         {children}
       </dd>
     </div>
@@ -215,7 +216,7 @@ const FlightsTab = ({
   });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <MountWhenOpened open={flightDialog !== null}>
         <AddEditFlightDialog
           flight={flightDialog?.mode === "edit" ? flightDialog.flight : null}
@@ -404,8 +405,8 @@ const FlightsTab = ({
               act={
                 <div className="flex w-full flex-wrap items-center gap-3 text-xs text-muted-foreground sm:w-auto sm:justify-end">
                   {excludedCount > 0 && (
-                    <span className="flex items-center gap-1">
-                      <UserMinus className="size-3.5" />
+                    <span className={UI_ROW.tight}>
+                      <UserMinus className={UI_ICON.sm} />
                       {excludedCount} traveller
                       {excludedCount === 1 ? "" : "s"} off group flight
                     </span>
@@ -421,11 +422,11 @@ const FlightsTab = ({
               {flightDevs.map(({ pilgrimName, deviation }) => (
                 <div
                   key={deviation.id}
-                  className="flex flex-col items-start justify-between gap-2 py-2.5 sm:flex-row sm:gap-3"
+                  className={`${UI_STACK.sm} items-start justify-between py-2.5 sm:flex-row sm:gap-3`}
                 >
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground">{pilgrimName}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className={UI_TEXT.body}>{pilgrimName}</p>
+                    <p className={UI_TEXT.caption}>
                       {deviation.deviationType.replace(/_/g, " ")} —{" "}
                       {deviation.summary}
                     </p>
@@ -468,7 +469,7 @@ const FlightsTab = ({
                     <Upload /> Upload Tickets
                   </Button>
                 )}
-                <span className="text-xs text-muted-foreground">
+                <span className={UI_TEXT.meta}>
                   {exceptions.length === 0
                     ? "No exceptions"
                     : `${exceptions.length} needing attention`}

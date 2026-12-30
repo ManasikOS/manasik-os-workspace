@@ -60,6 +60,7 @@ import {
 } from "../../../utils";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 const loadReadinessItemDrawer = () =>
   import("../readiness-item-drawer");
@@ -164,7 +165,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <MountWhenOpened open={selected !== null}>
         <ReadinessItemDrawer
           item={selected}
@@ -179,13 +180,13 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
         <SectionHeading
           title="Departure readiness"
           act={
-            <span className="text-xs text-muted-foreground">
+            <span className={UI_TEXT.meta}>
               Weighted by category criticality
             </span>
           }
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1.5">
+          <div className={UI_STACK.field}>
             <span className="text-4xl font-bold tabular-nums text-foreground">
               {summary.score}%
             </span>
@@ -198,8 +199,8 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
               }
             />
           </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">Blockers</span>
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.meta}>Blockers</span>
             <span
               className={cn(
                 "text-2xl font-bold tabular-nums",
@@ -211,14 +212,14 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
               {summary.blockerCount}
             </span>
           </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">Due today</span>
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.meta}>Due today</span>
             <span className="text-2xl font-bold tabular-nums text-foreground">
               {summary.dueTodayCount}
             </span>
           </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.meta}>
               Due in next 7 days
             </span>
             <span className="text-2xl font-bold tabular-nums text-foreground">
@@ -230,7 +231,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
         {summary.categories.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 pt-2">
             {summary.categories.map((category) => (
-              <div key={category.category} className="flex flex-col gap-1">
+              <div key={category.category} className={UI_STACK.xs}>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-foreground">{category.label}</span>
                   <span className="tabular-nums font-semibold text-foreground">
@@ -251,7 +252,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
         <SectionHeading
           title="Readiness checklist"
           act={
-            <span className="text-xs text-muted-foreground">
+            <span className={UI_TEXT.meta}>
               {items.length} requirement{items.length === 1 ? "" : "s"} copied
               from the package snapshot
             </span>
@@ -299,7 +300,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
           <div className="overflow-x-auto no-scrollbar">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-none!">
+                <TableRow className={UI_TABLE.headerRow}>
                   {[
                     "Requirement",
                     "Category",
@@ -311,66 +312,66 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
                   ].map((label) => (
                     <TableHead
                       key={label}
-                      className="h-10 px-3 text-xs font-medium text-muted-foreground"
+                      className={UI_TABLE.head}
                     >
                       {label}
                     </TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-border/20">
+              <TableBody className={UI_TABLE.body}>
                 {rows.map((item) => (
                   <TableRow
                     key={item.id}
                     className="hover:bg-muted/50 cursor-pointer"
                     onClick={() => setSelected(item)}
                   >
-                    <TableCell className="px-3 py-3">
-                      <p className="text-sm text-foreground">{item.label}</p>
+                    <TableCell className={UI_TABLE.cell}>
+                      <p className={UI_TEXT.body}>{item.label}</p>
                       {!item.required && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className={UI_TEXT.caption}>
                           Optional
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       <Badge
                         variant="outline"
-                        className="text-[10px] text-muted-foreground"
+                        className={UI_TEXT.micro}
                       >
                         {CATEGORY_LABELS[item.category]}
                       </Badge>
                     </TableCell>
-                    <TableCell className="px-3 py-3">
-                      <div className="flex flex-col gap-1">
+                    <TableCell className={UI_TABLE.cell}>
+                      <div className={UI_STACK.xs}>
                         <PersonChip name={item.assignedToName} />
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className={UI_TEXT.caption}>
                           {ROLE_LABELS[item.responsibleRole]}
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       <span className="text-xs text-foreground">
                         {item.dueLabel}
                       </span>
                       {item.dueAt && (
-                        <span className="block text-[11px] text-muted-foreground">
+                        <span className={`${UI_TEXT.caption} block`}>
                           {formatDate(item.dueAt)}
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="px-3 py-3">
-                      <div className="flex flex-col gap-1">
+                    <TableCell className={UI_TABLE.cell}>
+                      <div className={UI_STACK.xs}>
                         <ReadinessItemStatusBadge value={item.status} />
                         {item.autoSourceHint && (
                           <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
-                            <Lock className="size-3" /> Tracked from{" "}
+                            <Lock className={UI_ICON.xs} /> Tracked from{" "}
                             {item.autoSourceHint}
                           </span>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       {item.evidenceUrl ? (
                         <a
                           href={item.evidenceUrl}
@@ -379,13 +380,13 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
                           onClick={(event) => event.stopPropagation()}
                           className="text-xs text-primary hover:underline inline-flex items-center gap-1"
                         >
-                          <FileText className="size-3.5" /> View
+                          <FileText className={UI_ICON.sm} /> View
                         </a>
                       ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className={UI_TEXT.meta}>—</span>
                       )}
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           onClick={(event) => event.stopPropagation()}

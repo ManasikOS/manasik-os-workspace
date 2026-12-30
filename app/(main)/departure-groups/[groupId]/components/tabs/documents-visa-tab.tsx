@@ -64,6 +64,7 @@ import { formatDate } from "../../../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 const loadMarkApplicationsSubmittedDialog = () =>
   import("../mark-applications-submitted-dialog");
@@ -354,7 +355,7 @@ const DocumentsVisaTab = ({
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <MountWhenOpened open={submittedDialogOpen}>
         <MarkApplicationsSubmittedDialog
           manifest={recordIds ? rows : manifest}
@@ -407,7 +408,7 @@ const DocumentsVisaTab = ({
         open={reminderPickerOpen}
         onOpenChange={(open) => setReminderPickerOpen(open)}
       >
-        <DialogContent className="max-w-md!">
+        <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>Select a booking to remind</DialogTitle>
             <DialogDescription>
@@ -416,7 +417,7 @@ const DocumentsVisaTab = ({
               outstanding documents.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex max-h-80 flex-col gap-1 overflow-y-auto custom-scroll">
+          <div className={`${UI_STACK.xs} max-h-80 overflow-y-auto custom-scroll`}>
             {bookingsNeedingReminder.map(({ booking, outstanding }) => (
               <button
                 key={booking.id}
@@ -428,14 +429,14 @@ const DocumentsVisaTab = ({
                 }}
               >
                 <div className="min-w-0">
-                  <p className="text-sm text-foreground truncate">
+                  <p className={`${UI_TEXT.body} truncate`}>
                     {booking.bookingReference} · {booking.primaryContactName}
                   </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
+                  <p className={`${UI_TEXT.caption} truncate`}>
                     {booking.primaryContactPhone}
                   </p>
                 </div>
-                <span className="text-xs tabular-nums text-muted-foreground shrink-0">
+                <span className={`${UI_TEXT.numberMuted} shrink-0`}>
                   {outstanding} outstanding
                 </span>
               </button>
@@ -448,7 +449,7 @@ const DocumentsVisaTab = ({
         <SectionHeading
           title="Documents & Visa"
           act={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={UI_ROW.actions}>
               {can.sendGroupCommunications && (
                 <Button
                   variant={
@@ -490,11 +491,11 @@ const DocumentsVisaTab = ({
         />
 
         <div className="grid gap-4 sm:grid-cols-3 mt-2">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>
               Documents complete
             </span>
-            <span className="text-sm tabular-nums text-foreground">
+            <span className={UI_TEXT.figure}>
               {documentsComplete} / {manifest.length} pilgrims
             </span>
             <ProgressBar
@@ -508,9 +509,9 @@ const DocumentsVisaTab = ({
               )}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">Visas issued</span>
-            <span className="text-sm tabular-nums text-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>Visas issued</span>
+            <span className={UI_TEXT.figure}>
               {visasApproved} / {manifest.length}
             </span>
             <ProgressBar
@@ -524,11 +525,11 @@ const DocumentsVisaTab = ({
               )}
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>
               Snapshot requirements
             </span>
-            <span className="text-sm tabular-nums text-foreground">
+            <span className={UI_TEXT.figure}>
               {manifest.length === 0
                 ? "No pilgrims yet"
                 : mixedRequirements
@@ -537,7 +538,7 @@ const DocumentsVisaTab = ({
                       documentsPerPilgrim === 1 ? "" : "s"
                     } per pilgrim`}
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className={UI_TEXT.caption}>
               Frozen from {snapshot.packageName || "the package template"}
             </span>
           </div>
@@ -575,7 +576,7 @@ const DocumentsVisaTab = ({
           <div className="overflow-x-auto no-scrollbar">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-none!">
+                <TableRow className={UI_TABLE.headerRow}>
                   {[
                     "Pilgrim",
                     "Passport",
@@ -589,7 +590,7 @@ const DocumentsVisaTab = ({
                     <TableHead
                       key={label}
                       className={cn(
-                        "h-10 px-3 text-xs font-medium text-muted-foreground",
+                        UI_TABLE.head,
                         label === "Actions" && "text-right",
                       )}
                     >
@@ -598,22 +599,22 @@ const DocumentsVisaTab = ({
                   ))}
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-border/20">
+              <TableBody className={UI_TABLE.body}>
                 {rows.map((row) => (
                   <TableRow
                     key={row.id}
                     onClick={() => setOpenPilgrimId(row.id)}
                     className="hover:bg-muted/50"
                   >
-                    <TableCell className="px-3 py-2.5 text-sm text-foreground">
+                    <TableCell className={`${UI_TEXT.body} px-3 py-2.5`}>
                       {row.fullName}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs tabular-nums text-muted-foreground">
+                    <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2.5`}>
                       {row.passportNumber ?? "Restricted"}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
-                      <div className="flex flex-col gap-1 min-w-24">
-                        <span className="text-xs tabular-nums text-foreground">
+                    <TableCell className={UI_TABLE.cellCompact}>
+                      <div className={`${UI_STACK.xs} min-w-24`}>
+                        <span className={UI_TEXT.number}>
                           {row.documentsCompleted} / {row.documentsRequired}
                         </span>
                         <ProgressBar
@@ -627,13 +628,13 @@ const DocumentsVisaTab = ({
                         />
                       </div>
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
+                    <TableCell className={UI_TABLE.cellCompact}>
                       <VisaStatusBadge value={row.visaStatus} />
                     </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">
+                    <TableCell className={`${UI_TEXT.meta} px-3 py-2.5`}>
                       {formatDate(row.visaSubmittedAt)}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs tabular-nums text-muted-foreground">
+                    <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2.5`}>
                       {row.visaId ?? "—"}
                     </TableCell>
                     <TableCell
@@ -645,7 +646,7 @@ const DocumentsVisaTab = ({
                       {row.visaIssueNote ?? "—"}
                     </TableCell>
                     <TableCell
-                      className="px-3 py-2.5"
+                      className={UI_TABLE.cellCompact}
                       onClick={(event) => event.stopPropagation()}
                     >
                       <div className="flex items-center justify-end gap-1">
@@ -667,7 +668,7 @@ const DocumentsVisaTab = ({
                                 .visaAiIssues!.map((i) => i.message)
                                 .join(" · ")}
                             >
-                              <AlertTriangle className="size-3" />{" "}
+                              <AlertTriangle className={UI_ICON.xs} />{" "}
                               {row.visaAiIssues!.length}
                             </Badge>
                           )}

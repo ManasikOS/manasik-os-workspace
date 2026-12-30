@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { BookingStatusBadge } from "../../../components/status-badges";
 import type { DepartureGroupBooking } from "../../../types";
 import { formatDate, formatLedgerAmount } from "../../../utils";
+import { UI_TEXT } from "@/design-tokens";
 
 /** Money columns line up on the right so their digits stack. */
 function amountColumn(
@@ -55,9 +56,9 @@ export function buildPaymentLedgerColumns({
       id: "booking",
       header: header("Booking"),
       cell: ({ row }) => (
-        <div className="text-sm text-foreground">
+        <div className={UI_TEXT.body}>
           {row.original.primaryContactName}
-          <span className="block text-[11px] text-muted-foreground tabular-nums">
+          <span className={`${UI_TEXT.caption} block tabular-nums`}>
             {row.original.bookingReference}
           </span>
         </div>
@@ -67,7 +68,7 @@ export function buildPaymentLedgerColumns({
       id: "travellers",
       header: header("Travellers"),
       cell: ({ row }) => (
-        <span className="text-xs tabular-nums text-foreground">
+        <span className={UI_TEXT.number}>
           {row.original.travellerCount}
         </span>
       ),

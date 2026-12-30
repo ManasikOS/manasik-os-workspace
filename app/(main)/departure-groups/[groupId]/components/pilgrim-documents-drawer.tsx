@@ -56,6 +56,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface PilgrimDocumentsDrawerProps {
   row: DepartureGroupManifestRow | null;
@@ -307,13 +308,13 @@ const PilgrimDocumentsDrawer = ({
           </DialogHeader>
 
           {row && (
-            <div className="flex flex-col gap-4 max-h-[70vh] overflow-y-auto custom-scroll pr-1">
+            <div className={`${UI_STACK.card} max-h-[70vh] overflow-y-auto custom-scroll pr-1`}>
               <ProgressBar percent={row.documentCompletionPercent} />
 
               {row.passportValidityIssue && (
                 <div className="flex items-start gap-2.5 rounded-md bg-destructive/10 p-3">
                   <AlertTriangle className="size-4 shrink-0 text-destructive mt-0.5" />
-                  <p className="text-xs text-destructive">
+                  <p className={UI_TEXT.error}>
                     {row.passportValidityIssue}
                   </p>
                 </div>
@@ -323,7 +324,7 @@ const PilgrimDocumentsDrawer = ({
                 against. Filling these in clears those requirements rather than
                 asking anyone to assert them. */}
               {can.viewSensitiveTravellerData && can.manageDocumentsAndVisa && (
-                <Card className="min-h-fit bg-transparent   flex flex-col gap-3">
+                <Card className={`${UI_STACK.md} min-h-fit bg-transparent`}>
                   <SectionHeading title=" Traveller record" />
                   <div className="grid gap-3 sm:grid-cols-3">
                     <DatePicker
@@ -372,7 +373,7 @@ const PilgrimDocumentsDrawer = ({
               )}
 
               {row.documents.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
+                <p className={UI_TEXT.meta}>
                   No document checklist was copied for this traveller&apos;s
                   group.
                 </p>
@@ -384,7 +385,7 @@ const PilgrimDocumentsDrawer = ({
                   if (documents.length === 0) return null;
 
                   return (
-                    <div key={stage} className="flex flex-col gap-2">
+                    <div key={stage} className={UI_STACK.sm}>
                       <SectionHeading title={DOCUMENT_STAGE_LABELS[stage]} />
                       {documents.map((document) => (
                         <DocumentRow
@@ -436,7 +437,7 @@ const PilgrimDocumentsDrawer = ({
           }
         }}
       >
-        <DialogContent className="max-w-md!">
+        <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>
               {waiving ? "Waive requirement" : "Reject document"}
@@ -458,7 +459,7 @@ const PilgrimDocumentsDrawer = ({
                 : "Scan is cropped; the full bio-page must be visible."
             }
           />
-          <div className="flex justify-end gap-2">
+          <div className={UI_ROW.footer}>
             <Button
               variant="ghost"
               size="sm"
@@ -520,8 +521,8 @@ function DocumentRow({
       )}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-foreground truncate">{document.name}</p>
-        <p className="text-[11px] text-muted-foreground">
+        <p className={`${UI_TEXT.body} truncate`}>{document.name}</p>
+        <p className={UI_TEXT.caption}>
           {document.category} · verified by{" "}
           {ROLE_LABELS[document.verifiedByRole as StaffRole] ??
             document.verifiedByRole}
@@ -530,12 +531,12 @@ function DocumentRow({
             : ""}
         </p>
         {document.status === "REJECTED" && document.rejectionReason && (
-          <p className="text-[11px] text-destructive mt-0.5">
+          <p className={`${UI_TEXT.errorCaption} mt-0.5`}>
             {document.rejectionReason}
           </p>
         )}
         {document.status === "NOT_APPLICABLE" && document.notes && (
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className={`${UI_TEXT.caption} mt-0.5`}>
             {document.notes}
           </p>
         )}
@@ -543,7 +544,7 @@ function DocumentRow({
 
       <DocumentStatusBadge value={document.status} />
 
-      <div className="flex items-center gap-1">
+      <div className={UI_ROW.tight}>
         {document.filePath && can.viewSensitiveTravellerData && (
           <Button variant="ghost" size="xs" title="Open file" onClick={onOpen}>
             <ExternalLink />
@@ -563,7 +564,7 @@ function DocumentRow({
               {busy ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <Upload className="size-3.5" />
+                <Upload className={UI_ICON.sm} />
               )}
               <input
                 type="file"

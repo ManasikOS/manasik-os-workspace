@@ -44,6 +44,7 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
 import SectionHeading from "@/components/shared/section-heading";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import { UI_FEEDBACK, UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface EditGroupDetailsSheetProps {
   group: DepartureGroupListItem;
@@ -348,7 +349,7 @@ const EditGroupDetailsSheet = ({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto custom-scroll px-4 py-4 flex flex-col gap-4">
+        <div className={`${UI_STACK.card} flex-1 overflow-y-auto custom-scroll px-4 py-4`}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
@@ -361,7 +362,7 @@ const EditGroupDetailsSheet = ({
             />
           </InputGroup>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>
@@ -377,7 +378,7 @@ const EditGroupDetailsSheet = ({
               />
             </InputGroup>
 
-            <div className="flex flex-col gap-1.5">
+            <div className={UI_STACK.field}>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
@@ -401,7 +402,7 @@ const EditGroupDetailsSheet = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <DatePicker
               label="Departure date"
               onChange={(e) => setDepartureDate(e)}
@@ -418,7 +419,7 @@ const EditGroupDetailsSheet = ({
             <div
               className={`flex items-start gap-2 rounded-sm px-3 py-2 text-[11px] ${TONE_CLASS.warning}`}
             >
-              <Info className="size-3.5 mt-0.5 shrink-0" />
+              <Info className={UI_ICON.lead} />
               <span>
                 Moving the departure date also moves every readiness item that
                 is due a set number of days before departure. Flights, hotels
@@ -427,7 +428,7 @@ const EditGroupDetailsSheet = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>Capacity</InputGroupText>
@@ -469,7 +470,7 @@ const EditGroupDetailsSheet = ({
             />
           </InputGroup>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className={UI_TEXT.caption}>
             {can.overrideCapacityAndPrice
               ? `${committedSeats} seat${committedSeats === 1 ? "" : "s"} already booked or held — capacity cannot go below that.`
               : "Your role cannot change the capacity."}
@@ -488,15 +489,15 @@ const EditGroupDetailsSheet = ({
                   ) : undefined
                 }
               />
-              <p className="text-[11px] text-muted-foreground -mt-2">
+              <p className={`${UI_TEXT.caption} -mt-2`}>
                 This departure&apos;s own price — independent of the package
                 template and of every other group created from it. Existing
                 bookings keep the price they were made at; this only changes
                 what new bookings are offered.
               </p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-muted-foreground">
+              <div className={UI_GRID.form}>
+                <div className={UI_STACK.field}>
+                  <label className={UI_TEXT.meta}>
                     Quad price
                   </label>
                   <ButtonGroup className="w-full items-center">
@@ -514,8 +515,8 @@ const EditGroupDetailsSheet = ({
                     />
                   </ButtonGroup>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-muted-foreground">
+                <div className={UI_STACK.field}>
+                  <label className={UI_TEXT.meta}>
                     Triple price
                   </label>
                   <ButtonGroup className="w-full items-center">
@@ -533,8 +534,8 @@ const EditGroupDetailsSheet = ({
                     />
                   </ButtonGroup>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-muted-foreground">
+                <div className={UI_STACK.field}>
+                  <label className={UI_TEXT.meta}>
                     Double price
                   </label>
                   <ButtonGroup className="w-full items-center">
@@ -552,8 +553,8 @@ const EditGroupDetailsSheet = ({
                     />
                   </ButtonGroup>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-muted-foreground">
+                <div className={UI_STACK.field}>
+                  <label className={UI_TEXT.meta}>
                     Single price
                   </label>
                   <ButtonGroup className="w-full items-center">
@@ -572,8 +573,8 @@ const EditGroupDetailsSheet = ({
                   </ButtonGroup>
                 </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-muted-foreground">
+              <div className={UI_STACK.field}>
+                <label className={UI_TEXT.meta}>
                   Advance deposit
                 </label>
                 <ButtonGroup className="w-full items-center">
@@ -592,7 +593,7 @@ const EditGroupDetailsSheet = ({
                 </ButtonGroup>
               </div>
               {pricing.quadPrice !== null && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className={UI_TEXT.caption}>
                   Current quad price:{" "}
                   {formatExactCurrency(pricing.quadPrice, pricing.currency)}
                 </p>
@@ -600,13 +601,13 @@ const EditGroupDetailsSheet = ({
 
               <Separator />
               <SectionHeading title="Departure costs" />
-              <p className="text-[11px] text-muted-foreground -mt-2">
+              <p className={`${UI_TEXT.caption} -mt-2`}>
                 Costs that do not shrink when the group is smaller — a coach, a
                 guide&apos;s fee, ground handling. This is on top of the
                 per-pilgrim cost estimate copied from the package template.
               </p>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-muted-foreground">
+              <div className={UI_STACK.field}>
+                <label className={UI_TEXT.meta}>
                   Fixed cost per departure
                 </label>
                 <ButtonGroup className="w-full items-center">
@@ -631,7 +632,7 @@ const EditGroupDetailsSheet = ({
                 </ButtonGroup>
               </div>
               {costing && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className={UI_TEXT.caption}>
                   Break-even:{" "}
                   {costing.breakEvenHeadcount === null
                     ? "not reachable at the current price"
@@ -646,8 +647,8 @@ const EditGroupDetailsSheet = ({
             </>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
+          <div className={UI_GRID.form}>
+            <div className={UI_STACK.field}>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
@@ -690,8 +691,8 @@ const EditGroupDetailsSheet = ({
 
           <div className="flex items-center justify-between gap-4 rounded-sm bg-muted/40 px-3 py-2.5">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-foreground">Waitlist</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className={UI_TEXT.label}>Waitlist</p>
+              <p className={UI_TEXT.caption}>
                 Accept bookings once every seat is sold.
               </p>
             </div>
@@ -703,9 +704,9 @@ const EditGroupDetailsSheet = ({
 
           <Separator />
 
-          <p className="text-xs font-medium text-foreground">Owners</p>
+          <p className={UI_TEXT.label}>Owners</p>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>Operations owner</InputGroupText>
@@ -777,12 +778,12 @@ const EditGroupDetailsSheet = ({
             <>
               <Separator />
               <SectionHeading title="Nusuk / visa batch" />
-              <p className="text-[11px] text-muted-foreground -mt-2">
+              <p className={`${UI_TEXT.caption} -mt-2`}>
                 The Masar Nusuk identifiers this departure is submitted under.
                 This is a group-level batch gate — it does not change any
                 individual pilgrim&apos;s visa status.
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className={UI_GRID.form}>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
                     <InputGroupText>Umrah company</InputGroupText>
@@ -839,7 +840,7 @@ const EditGroupDetailsSheet = ({
                     placeholder="—"
                   />
                 </InputGroup>
-                <div className="flex flex-col gap-1.5">
+                <div className={UI_STACK.field}>
                   <DropdownMenu>
                     <DropdownMenuTrigger>
                       <InputGroup>
@@ -870,15 +871,15 @@ const EditGroupDetailsSheet = ({
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}
         </div>
 
         <SheetFooter className="border-t border-border/40">
-          <div className="flex justify-end gap-2">
+          <div className={UI_ROW.footer}>
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>

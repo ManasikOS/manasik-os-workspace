@@ -122,6 +122,7 @@ import {
   setBookingPayerAction,
 } from "../../../actions";
 import type { TravellerRelationshipType } from "@/lib/data/departure-groups/departure-groups-bookings";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 type BookingTabId =
   | "overview"
@@ -174,9 +175,9 @@ function Fact({
   mono?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className={cn("text-sm text-foreground", mono && "tabular-nums")}>
+    <div className={UI_STACK.xxs}>
+      <span className={UI_TEXT.caption}>{label}</span>
+      <span className={cn(UI_TEXT.body, mono && "tabular-nums")}>
         {value}
       </span>
     </div>
@@ -390,18 +391,18 @@ export default function BookingDetailView({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <DialogHeader className="shrink-0 border-b border-border/40 px-4 py-4 pr-12 sm:px-6 sm:py-5 sm:pr-14">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className={`${UI_STACK.card} sm:flex-row sm:items-start sm:justify-between`}>
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
               {initialsOf(booking.primaryContactName)}
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={UI_ROW.actions}>
                 <DialogTitle>Booking {booking.bookingReference}</DialogTitle>
                 <BookingStatusBadge value={booking.bookingStatus} />
                 {isOverdue && (
                   <Badge variant="destructive" className="gap-1">
-                    <TriangleAlert className="size-3" /> Overdue
+                    <TriangleAlert className={UI_ICON.xs} /> Overdue
                   </Badge>
                 )}
               </div>
@@ -411,11 +412,11 @@ export default function BookingDetailView({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1 tabular-nums">
-                  <Phone className="size-3" />
+                  <Phone className={UI_ICON.xs} />
                   {booking.primaryContactPhone}
                 </span>
               </DialogDescription>
-              <p className="mt-1 truncate text-xs text-muted-foreground">
+              <p className={`${UI_TEXT.meta} mt-1 truncate`}>
                 {group.groupName} · {booking.travellerCount} traveller
                 {booking.travellerCount === 1 ? "" : "s"} ·{" "}
                 {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]} occupancy
@@ -489,7 +490,7 @@ export default function BookingDetailView({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
         {tab === "overview" && (
-        <div className="flex flex-col gap-4">
+        <div className={UI_STACK.card}>
           <div className="grid grid-cols-2 gap-4 rounded-md border border-border/40 p-4 sm:grid-cols-4">
             <Fact label="Travellers" value={booking.travellerCount} mono />
             <Fact
@@ -547,14 +548,14 @@ export default function BookingDetailView({
           )}
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Card className="flex flex-col gap-3 p-4">
-            <p className="text-sm font-medium text-foreground">
+            <Card className={`${UI_STACK.md} p-4`}>
+            <p className={UI_TEXT.bodyStrong}>
               Campaign attribution
             </p>
             {can.editGroupDetails ? (
               <>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">
+                <div className={UI_STACK.field}>
+                  <label className={UI_TEXT.labelMuted}>
                     Campaign
                   </label>
                   <Select
@@ -580,8 +581,8 @@ export default function BookingDetailView({
                   </Select>
                 </div>
                 {campaignId !== "NONE" && (
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-muted-foreground">
+                  <div className={UI_STACK.field}>
+                    <label className={UI_TEXT.labelMuted}>
                       Attribution
                     </label>
                     <Select
@@ -606,7 +607,7 @@ export default function BookingDetailView({
                 )}
               </>
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className={UI_TEXT.meta}>
                 {campaignOptions.find(
                   (c) => c.id === campaignAttribution.campaignId,
                 )?.name ?? "No campaign attributed"}
@@ -614,9 +615,9 @@ export default function BookingDetailView({
             )}
             </Card>
 
-            <Card className="flex flex-col gap-3 p-4">
-            <p className="text-sm font-medium text-foreground">Payer</p>
-            <p className="text-xs text-muted-foreground">
+            <Card className={`${UI_STACK.md} p-4`}>
+            <p className={UI_TEXT.bodyStrong}>Payer</p>
+            <p className={UI_TEXT.meta}>
               Who is actually settling this booking, if different from the
               on-the-ground contact above.
             </p>
@@ -664,11 +665,11 @@ export default function BookingDetailView({
       )}
 
       {tab === "travellers" && (
-        <div className="flex flex-col gap-4">
+        <div className={UI_STACK.card}>
           <Card className="p-0 overflow-x-auto no-scrollbar">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-none!">
+                <TableRow className={UI_TABLE.headerRow}>
                   {[
                     "Pilgrim",
                     "Passport",
@@ -679,14 +680,14 @@ export default function BookingDetailView({
                   ].map((label) => (
                     <TableHead
                       key={label}
-                      className="h-9 px-3 text-xs font-medium text-muted-foreground"
+                      className={UI_TABLE.headCompact}
                     >
                       {label}
                     </TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-border/20">
+              <TableBody className={UI_TABLE.body}>
                 {travellers.map((traveller) => (
                   <TableRow
                     key={traveller.id}
@@ -697,23 +698,23 @@ export default function BookingDetailView({
                       )
                     }
                   >
-                    <TableCell className="px-3 py-2.5 text-sm text-foreground">
+                    <TableCell className={`${UI_TEXT.body} px-3 py-2.5`}>
                       {traveller.fullName}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs tabular-nums text-muted-foreground">
+                    <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2.5`}>
                       {traveller.passportNumber ?? "—"}
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
+                    <TableCell className={UI_TABLE.cellCompact}>
                       <SeatStatusBadge value={traveller.seatStatus} />
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
+                    <TableCell className={UI_TABLE.cellCompact}>
                       <VisaStatusBadge value={traveller.visaStatus} />
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
+                    <TableCell className={UI_TABLE.cellCompact}>
                       <PaymentStatusBadge value={traveller.paymentStatus} />
                     </TableCell>
-                    <TableCell className="px-3 py-2.5">
-                      <div className="flex flex-col gap-1 min-w-20">
+                    <TableCell className={UI_TABLE.cellCompact}>
+                      <div className={`${UI_STACK.xs} min-w-20`}>
                         <span className="text-[11px] tabular-nums text-foreground">
                           {traveller.documentsCompleted} /{" "}
                           {traveller.documentsRequired}
@@ -729,13 +730,13 @@ export default function BookingDetailView({
             </Table>
           </Card>
 
-          <Card className="p-4 flex flex-col gap-3">
-            <div className="flex items-center justify-between">
+          <Card className={`${UI_STACK.md} p-4`}>
+            <div className={UI_ROW.between}>
               <div>
-                <p className="text-sm font-medium text-foreground">
+                <p className={UI_TEXT.bodyStrong}>
                   Traveller relationships
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className={UI_TEXT.meta}>
                   Mahram, spouse and family links between travellers on this
                   booking.
                 </p>
@@ -751,7 +752,7 @@ export default function BookingDetailView({
               )}
             </div>
             {travellerRelationships.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
+              <p className={UI_TEXT.meta}>
                 No relationships recorded yet.
               </p>
             ) : (
@@ -780,7 +781,7 @@ export default function BookingDetailView({
                         aria-label="Remove relationship"
                         onClick={() => removeRelationship(r.id)}
                       >
-                        <X className="size-3.5" />
+                        <X className={UI_ICON.sm} />
                       </Button>
                     )}
                   </div>
@@ -792,8 +793,8 @@ export default function BookingDetailView({
       )}
 
       {tab === "charges" && can.viewFinance && (
-        <div className="flex flex-col gap-4">
-          <Card className="p-3 shadow-xs min-h-fit flex flex-col gap-2">
+        <div className={UI_STACK.card}>
+          <Card className={`${UI_STACK.sm} p-3 shadow-xs min-h-fit`}>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground text-[15px]">
                 Base fare
@@ -828,7 +829,7 @@ export default function BookingDetailView({
 
           <div>
             <SectionHeading title="Charges by traveller" />
-            <div className="flex flex-col gap-3 mt-3">
+            <div className={`${UI_STACK.md} mt-3`}>
               {travellers.map((traveller) => {
                 const live = orderedCharges(traveller.charges);
                 if (live.length === 0) return null;
@@ -843,13 +844,13 @@ export default function BookingDetailView({
                 return (
                   <Card
                     key={traveller.id}
-                    className="p-3 shadow-xs flex flex-col gap-2"
+                    className={`${UI_STACK.sm} p-3 shadow-xs`}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-xs font-medium text-foreground">
+                      <span className={UI_TEXT.label}>
                         {traveller.fullName}
                       </span>
-                      <span className="text-xs tabular-nums text-muted-foreground">
+                      <span className={UI_TEXT.numberMuted}>
                         {formatExactCurrency(subtotal, currency)}
                       </span>
                     </div>
@@ -869,13 +870,13 @@ export default function BookingDetailView({
                             className="flex items-start justify-between gap-3 py-2"
                           >
                             <div className="min-w-0">
-                              <p className="text-sm text-foreground truncate">
+                              <p className={`${UI_TEXT.body} truncate`}>
                                 {title}
                               </p>
                               {details.map((line: string, i: number) => (
                                 <p
                                   key={i}
-                                  className="text-[11px] text-muted-foreground"
+                                  className={UI_TEXT.caption}
                                 >
                                   {line}
                                 </p>
@@ -908,12 +909,12 @@ export default function BookingDetailView({
                       })}
                     </div>
                     {voided.length > 0 && (
-                      <details className="text-[11px] text-muted-foreground">
+                      <details className={UI_TEXT.caption}>
                         <summary className="cursor-pointer">
                           {voided.length} voided line
                           {voided.length === 1 ? "" : "s"}
                         </summary>
-                        <div className="flex flex-col gap-1 mt-1">
+                        <div className={`${UI_STACK.xs} mt-1`}>
                           {voided.map((c) => (
                             <p key={c.id} className="line-through">
                               {c.label} —{" "}
@@ -936,8 +937,8 @@ export default function BookingDetailView({
       )}
 
       {tab === "payments" && can.viewFinance && (
-        <div className="flex flex-col gap-4">
-          <Card className="p-3 shadow-xs flex flex-col gap-2">
+        <div className={UI_STACK.card}>
+          <Card className={`${UI_STACK.sm} p-3 shadow-xs`}>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground text-[15px]">
                 Amount paid
@@ -972,7 +973,7 @@ export default function BookingDetailView({
               </div>
             )}
           </Card>
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             Full transaction history, invoices and refunds for this booking live
             in{" "}
             <a
@@ -990,28 +991,28 @@ export default function BookingDetailView({
         <Card className="p-0 overflow-x-auto no-scrollbar">
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent border-none!">
+              <TableRow className={UI_TABLE.headerRow}>
                 {["Pilgrim", "Documents", "Progress"].map((label) => (
                   <TableHead
                     key={label}
-                    className="h-9 px-3 text-xs font-medium text-muted-foreground"
+                    className={UI_TABLE.headCompact}
                   >
                     {label}
                   </TableHead>
                 ))}
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-border/20">
+            <TableBody className={UI_TABLE.body}>
               {travellers.map((traveller) => (
                 <TableRow key={traveller.id} className="hover:bg-muted/40">
-                  <TableCell className="px-3 py-2.5 text-sm text-foreground">
+                  <TableCell className={`${UI_TEXT.body} px-3 py-2.5`}>
                     {traveller.fullName}
                   </TableCell>
-                  <TableCell className="px-3 py-2.5 text-xs tabular-nums text-muted-foreground">
+                  <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2.5`}>
                     {traveller.documentsCompleted} /{" "}
                     {traveller.documentsRequired}
                   </TableCell>
-                  <TableCell className="px-3 py-2.5">
+                  <TableCell className={UI_TABLE.cellCompact}>
                     <ProgressBar
                       percent={traveller.documentCompletionPercent}
                     />
@@ -1026,15 +1027,15 @@ export default function BookingDetailView({
       {tab === "activity" && (
         <Card className="p-4">
           {bookingActivity.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               No activity recorded for this booking yet.
             </p>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className={UI_STACK.card}>
               {bookingActivity.map((entry) => (
                 <div key={entry.id} className="flex flex-col gap-0.5 text-sm">
                   <p className="text-foreground">{entry.message}</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className={UI_TEXT.caption}>
                     {entry.actorName} · {formatDateTime(entry.createdAt)}
                   </p>
                 </div>
@@ -1129,9 +1130,9 @@ export default function BookingDetailView({
                 Both travellers must already be on this booking.
               </DialogDescription>
             </DialogHeader>
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-muted-foreground">
+            <div className={UI_STACK.md}>
+              <div className={UI_STACK.field}>
+                <label className={UI_TEXT.labelMuted}>
                   Traveller
                 </label>
                 <Select
@@ -1150,8 +1151,8 @@ export default function BookingDetailView({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-muted-foreground">
+              <div className={UI_STACK.field}>
+                <label className={UI_TEXT.labelMuted}>
                   Relationship
                 </label>
                 <Select
@@ -1176,8 +1177,8 @@ export default function BookingDetailView({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-muted-foreground">
+              <div className={UI_STACK.field}>
+                <label className={UI_TEXT.labelMuted}>
                   of
                 </label>
                 <Select value={relTo} onValueChange={(v) => setRelTo(v ?? "")}>
@@ -1203,7 +1204,7 @@ export default function BookingDetailView({
                 Satisfies a mahram requirement
               </label>
               {relationshipError && (
-                <p className="text-xs text-destructive">{relationshipError}</p>
+                <p className={UI_TEXT.error}>{relationshipError}</p>
               )}
             </div>
             <DialogFooter>

@@ -19,6 +19,7 @@ import {
 } from "./group-editor-model";
 import type { GroupEditorForm } from "./use-group-editor-form";
 import { Card } from "@/components/ui/card";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepDetailsProps {
   form: GroupEditorForm;
@@ -39,8 +40,8 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
       : `${form.durationDays} days / ${Math.max(form.durationDays - 1, 0)} nights`;
 
   return (
-    <div className="flex flex-col gap-5">
-      <section className="flex flex-col gap-4">
+    <div className={UI_STACK.page}>
+      <section className={UI_STACK.card}>
         <div className="grid gap-4 @xl:grid-cols-2">
           <Field
             label="Group name"
@@ -109,7 +110,7 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
           />
 
           {durationLabel ? (
-            <p className="-mt-2 text-[11px] text-muted-foreground @xl:col-span-2">
+            <p className={`${UI_TEXT.caption} -mt-2 @xl:col-span-2`}>
               {durationLabel}
             </p>
           ) : null}
@@ -122,7 +123,7 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
                 TONE_CLASS.warning,
               )}
             >
-              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <TriangleAlert className={UI_ICON.lead} aria-hidden />
               <span>
                 These dates span {form.durationMismatch} day
                 {form.durationMismatch === 1 ? "" : "s"}, but {selected.name} is
@@ -242,7 +243,7 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
           >
             <div>
               <p className="text-sm font-medium">Waitlist enabled</p>
-              <p className="text-xs text-muted-foreground">
+              <p className={UI_TEXT.meta}>
                 Accept waitlist requests once the group is full.
               </p>
             </div>
@@ -257,12 +258,12 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 border-t border-border/50 pt-5">
+      <section className={`${UI_STACK.md} border-t border-border/50 pt-5`}>
         <div>
           <h3 className="text-base font-medium">
             Copy from {selected?.name ?? "the template"}
           </h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className={`${UI_TEXT.meta} mt-0.5`}>
             Copied values become this group&apos;s own. Later edits to the
             template will not change them.
           </p>

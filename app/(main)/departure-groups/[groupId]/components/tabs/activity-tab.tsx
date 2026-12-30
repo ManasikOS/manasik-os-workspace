@@ -35,6 +35,7 @@ import type {
 } from "../../../types";
 import { formatLedgerAmount, relativeTimestamp } from "../../../utils";
 import { TONE_CLASS } from "@/lib/ui/tone";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ActivityTabProps {
   departureGroupId: string;
@@ -212,7 +213,7 @@ const ActivityTab = ({
                 {/* Timeline rail */}
                 <div className="flex flex-col items-center">
                   <div className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
-                    <Icon className="size-4" aria-hidden="true" />
+                    <Icon className={UI_ICON.md} aria-hidden="true" />
                   </div>
                   {index < rows.length - 1 && (
                     <div className="my-1 w-px flex-1 bg-border" />
@@ -220,7 +221,7 @@ const ActivityTab = ({
                 </div>
 
                 <div className="min-w-0 flex-1 pb-5">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className={`${UI_TEXT.caption} flex flex-wrap items-center gap-x-2 gap-y-1`}>
                     <span className="font-medium" title={entry.actorName}>
                       {entry.isSystem ? "System" : shortActor(entry.actorName)}
                     </span>
@@ -248,7 +249,7 @@ const ActivityTab = ({
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-sm text-foreground">
+                  <p className={`${UI_TEXT.body} mt-1`}>
                     {entry.message}
                     {/* A payment's own message already states its amount. */}
                     {entry.actionType === "BOOKING_CREATED" &&
@@ -261,7 +262,7 @@ const ActivityTab = ({
                       )}
                   </p>
                   {changes.length > 0 && (
-                    <details className="mt-1 text-[11px] text-muted-foreground">
+                    <details className={`${UI_TEXT.caption} mt-1`}>
                       <summary className="w-fit cursor-pointer select-none hover:text-foreground">
                         Details
                       </summary>
@@ -280,7 +281,7 @@ const ActivityTab = ({
       )}
 
       {hasMore && (
-        <div className="flex flex-col items-center gap-2 pt-1">
+        <div className={`${UI_STACK.sm} items-center pt-1`}>
           <Button
             variant="outline"
             size="sm"
@@ -290,7 +291,7 @@ const ActivityTab = ({
             {isLoadingMore ? "Loading…" : "Load more"}
           </Button>
           {loadMoreError && (
-            <p className="text-[11px] text-destructive">{loadMoreError}</p>
+            <p className={UI_TEXT.errorCaption}>{loadMoreError}</p>
           )}
         </div>
       )}

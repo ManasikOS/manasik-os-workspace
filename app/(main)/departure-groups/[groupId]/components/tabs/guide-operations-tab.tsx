@@ -44,6 +44,7 @@ import type {
 import { formatDate, formatDateTime, formatTime } from "../../../utils";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 const loadCreateTaskDialog = () =>
   import("../create-task-dialog");
@@ -80,12 +81,12 @@ function Assignment({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-1.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+    <div className={`${UI_STACK.field} items-start`}>
+      <span className={UI_TEXT.caption}>{label}</span>
       {name ? (
         <PersonChip name={name} />
       ) : (
-        (action ?? <span className="text-sm text-muted-foreground">—</span>)
+        (action ?? <span className={UI_TEXT.bodyMuted}>—</span>)
       )}
     </div>
   );
@@ -98,7 +99,7 @@ const SLOT_CLASS =
 function AddSlot({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" className={SLOT_CLASS} onClick={onClick}>
-      <Plus className="size-3.5" /> {label}
+      <Plus className={UI_ICON.sm} /> {label}
     </button>
   );
 }
@@ -248,7 +249,7 @@ const GuideOperationsTab = ({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <MountWhenOpened open={createTaskOpen}>
         <CreateTaskDialog
           group={group}
@@ -260,12 +261,12 @@ const GuideOperationsTab = ({
 
       {/* Who and how: one card, split by a single rule. */}
       <Card className="grid gap-0 lg:grid-cols-2 lg:divide-x lg:divide-border">
-        <section className="flex flex-col gap-4 pb-6 lg:pr-6 lg:pb-0">
+        <section className={`${UI_STACK.card} pb-6 lg:pr-6 lg:pb-0`}>
           <SectionHeading
             title="Assignments"
             act={
               <div className="flex items-center gap-3">
-                <span className="text-xs tabular-nums text-muted-foreground">
+                <span className={UI_TEXT.numberMuted}>
                   {assigned}/6 assigned
                 </span>
                 {onEditAssignment && assigned > 0 && (
@@ -289,7 +290,7 @@ const GuideOperationsTab = ({
               action={
                 onEditAssignment && (
                   <Link href="/management/team" className={SLOT_CLASS}>
-                    <Plus className="size-3.5" /> Assign backup
+                    <Plus className={UI_ICON.sm} /> Assign backup
                   </Link>
                 )
               }
@@ -315,17 +316,17 @@ const GuideOperationsTab = ({
               action={addSlot("Appoint coordinator")}
             />
           </div>
-          <div className="flex flex-col items-start gap-1">
-            <span className="text-[11px] text-muted-foreground">
+          <div className={`${UI_STACK.xs} items-start`}>
+            <span className={UI_TEXT.caption}>
               Local emergency contact
             </span>
             {emergencyContact ? (
-              <span className="text-sm tabular-nums text-foreground">
+              <span className={UI_TEXT.figure}>
                 {emergencyContact}
               </span>
             ) : (
               (addSlot("Set emergency contact") ?? (
-                <span className="text-sm text-muted-foreground">—</span>
+                <span className={UI_TEXT.bodyMuted}>—</span>
               ))
             )}
           </div>
@@ -335,13 +336,13 @@ const GuideOperationsTab = ({
             that do exist rather than offering a send button that cannot send.
             Per-booking reminders, which are real and logged, live on the
             Pilgrims and Documents tabs. */}
-        <section className="flex flex-col gap-4 border-t border-border pt-6 lg:border-t-0 lg:pt-0 lg:pl-6">
+        <section className={`${UI_STACK.card} border-t border-border pt-6 lg:border-t-0 lg:pt-0 lg:pl-6`}>
           <SectionHeading title="Communication" />
           {hasChannels ? (
             <dl className="flex flex-col divide-y divide-border/60">
               {group.guideWhatsappLink && (
               <div className="flex items-center justify-between py-2.5">
-                <dt className="text-xs text-muted-foreground">Guide WhatsApp group</dt>
+                <dt className={UI_TEXT.meta}>Guide WhatsApp group</dt>
                 <dd>
                   <a
                   href={group.guideWhatsappLink}
@@ -356,7 +357,7 @@ const GuideOperationsTab = ({
               )}
               {group.pilgrimBroadcastLink && (
               <div className="flex items-center justify-between py-2.5">
-                <dt className="text-xs text-muted-foreground">Pilgrim broadcast list</dt>
+                <dt className={UI_TEXT.meta}>Pilgrim broadcast list</dt>
                 <dd>
                   <a
                   href={group.pilgrimBroadcastLink}
@@ -371,13 +372,13 @@ const GuideOperationsTab = ({
               )}
               {group.emergencyPhone && (
               <div className="flex items-center justify-between py-2.5">
-                <dt className="text-xs text-muted-foreground">Emergency phone</dt>
+                <dt className={UI_TEXT.meta}>Emergency phone</dt>
                 <dd>
                   <a
                     href={`tel:${group.emergencyPhone}`}
                     className="flex items-center gap-1.5 text-xs tabular-nums text-foreground hover:text-primary"
                   >
-                    <Phone className="size-3.5 text-muted-foreground" />
+                    <Phone className={UI_ICON.smMuted} />
                     {group.emergencyPhone}
                   </a>
                 </dd>
@@ -385,7 +386,7 @@ const GuideOperationsTab = ({
               )}
             </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               No group chat, broadcast list or emergency phone on this group.
             </p>
           )}
@@ -405,7 +406,7 @@ const GuideOperationsTab = ({
           }
         />
         {timeline.length > 0 ? (
-          <ol className="flex flex-col gap-4 sm:flex-row sm:gap-0">
+          <ol className={`${UI_STACK.card} sm:flex-row sm:gap-0`}>
             {timeline.map((step) => (
               <li
                 key={step.label}
@@ -418,8 +419,8 @@ const GuideOperationsTab = ({
                 <p className="text-2xl font-semibold tabular-nums text-foreground">
                   {formatTime(step.at)}
                 </p>
-                <p className="text-sm text-foreground">{step.label}</p>
-                <p className="text-[11px] tabular-nums text-muted-foreground">
+                <p className={UI_TEXT.body}>{step.label}</p>
+                <p className={`${UI_TEXT.caption} tabular-nums`}>
                   {formatDate(step.at)}
                   {step.note ? ` · ${step.note}` : ""}
                 </p>
@@ -427,12 +428,12 @@ const GuideOperationsTab = ({
             ))}
           </ol>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             No outbound flight scheduled yet.
           </p>
         )}
         {!assemblyAt && (
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             Meet at {meetingPoint}. Assembly time to be confirmed.
           </p>
         )}
@@ -478,13 +479,13 @@ const GuideOperationsTab = ({
           <div className="overflow-x-auto no-scrollbar">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-none!">
+                <TableRow className={UI_TABLE.headerRow}>
                   {["Task", "Owner", "Due", "Category", "Status", ""].map(
                     (label) => (
                       <TableHead
                         key={label}
                         className={cn(
-                          "h-10 px-3 text-xs font-medium text-muted-foreground",
+                          UI_TABLE.head,
                           // The action column stays put at the right edge.
                           !label && "sticky right-0 w-32 bg-card",
                         )}
@@ -495,31 +496,31 @@ const GuideOperationsTab = ({
                   )}
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-border/20">
+              <TableBody className={UI_TABLE.body}>
                 {tasks.map((task) => (
                   <TableRow key={task.id} className="hover:bg-muted/50">
-                    <TableCell className="px-3 py-3">
-                      <p className="text-sm text-foreground">{task.title}</p>
+                    <TableCell className={UI_TABLE.cell}>
+                      <p className={UI_TEXT.body}>{task.title}</p>
                       {task.description && (
                         <TaskNote text={task.description} />
                       )}
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       <PersonChip name={task.ownerName} />
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       <span className="text-xs text-foreground">
                         {task.dueLabel}
                       </span>
-                      <span className="block text-[11px] tabular-nums text-muted-foreground">
+                      <span className={`${UI_TEXT.caption} block tabular-nums`}>
                         {task.status === "COMPLETE" && "Was due "}
                         {formatDate(task.dueAt)}
                       </span>
                     </TableCell>
-                    <TableCell className="px-3 py-3 text-xs text-muted-foreground">
+                    <TableCell className={`${UI_TEXT.meta} px-3 py-3`}>
                       {TASK_CATEGORY_LABELS[task.category]}
                     </TableCell>
-                    <TableCell className="px-3 py-3">
+                    <TableCell className={UI_TABLE.cell}>
                       <TaskStatusBadge value={task.status} />
                     </TableCell>
                     <TableCell className="sticky right-0 bg-card px-3 py-3 text-right">
@@ -578,9 +579,9 @@ function TaskNote({ text }: { text: string }) {
 
 function RunSheetItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className="text-sm text-foreground">{value}</span>
+    <div className={UI_STACK.xxs}>
+      <span className={UI_TEXT.caption}>{label}</span>
+      <span className={UI_TEXT.body}>{value}</span>
     </div>
   );
 }

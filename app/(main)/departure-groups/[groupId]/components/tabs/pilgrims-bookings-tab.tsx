@@ -70,6 +70,7 @@ import {
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { type ReminderKind } from "../send-reminder-dialog";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const loadBookingDetailDialog = () =>
   import("../booking-detail/booking-detail-dialog");
@@ -508,7 +509,7 @@ const PilgrimsBookingsTab = ({
   });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <DataTable
         heading={
           <SectionHeading
@@ -618,7 +619,7 @@ const PilgrimsBookingsTab = ({
                     Promote from waitlist ({waitlisted.length})
                   </Button>
                 )}
-                <span className="text-xs text-muted-foreground">
+                <span className={UI_TEXT.meta}>
                   {bookings.length} booking{bookings.length === 1 ? "" : "s"}
                 </span>
               </div>

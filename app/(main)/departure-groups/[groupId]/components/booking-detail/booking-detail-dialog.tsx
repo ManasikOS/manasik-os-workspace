@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { loadBookingDetailAction, type BookingDetailPayload } from "./booking-detail-actions";
 import BookingDetailView from "./booking-detail-view";
+import { UI_STACK } from "@/design-tokens";
 
 interface BookingDetailDialogProps {
   /** The booking to show; `null` keeps the dialog closed. */
@@ -78,7 +79,7 @@ export default function BookingDetailDialog({
             />
           </DepartureCapabilitiesProvider>
         ) : errorMessage ? (
-          <div className="flex h-full flex-col justify-center gap-4 p-6">
+          <div className={`${UI_STACK.card} h-full justify-center p-6`}>
             <DialogHeader>
               <DialogTitle>Booking not available</DialogTitle>
               <DialogDescription>{errorMessage}</DialogDescription>
@@ -91,7 +92,7 @@ export default function BookingDetailDialog({
           </div>
         ) : (
           <div
-            className="flex h-full flex-col gap-4 p-6"
+            className={`${UI_STACK.card} h-full p-6`}
             aria-busy="true"
             aria-label="Loading booking"
           >

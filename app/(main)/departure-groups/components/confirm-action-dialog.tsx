@@ -19,6 +19,7 @@ import {
 import React, { useState } from "react";
 
 import type { DepartureGroupListItem } from "../types";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export type PendingGroupActionType =
   | "CLOSE_SALES"
@@ -191,10 +192,10 @@ const ConfirmActionDialogBody = ({
         )}
 
         {copy.requireCodeConfirmation && (
-          <div className="flex flex-col gap-1.5">
+          <div className={UI_STACK.field}>
             <label
               htmlFor="confirm-group-code"
-              className="text-xs font-medium text-foreground"
+              className={UI_TEXT.label}
             >
               Type{" "}
               <span className="tabular-nums">{pending.group.groupCode}</span> to

@@ -33,6 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UI_DIALOG } from "@/design-tokens";
 
 interface DocumentRequirementDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -147,7 +148,7 @@ const DocumentRequirementDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Document Requirement</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

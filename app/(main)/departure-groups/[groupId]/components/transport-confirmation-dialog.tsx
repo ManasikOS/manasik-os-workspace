@@ -23,6 +23,7 @@ import React, { useState, useTransition } from "react";
 
 import { setTransportConfirmationAction } from "../../actions";
 import type { DepartureGroupTransport } from "../../types";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface TransportConfirmationDialogProps {
   transport: DepartureGroupTransport | null;
@@ -81,13 +82,13 @@ const TransportConfirmationDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Upload Confirmation</DialogTitle>
           <DialogDescription>{transport?.routeLabel}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
+        <div className={UI_STACK.card}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
@@ -101,14 +102,14 @@ const TransportConfirmationDialog = ({
               autoFocus
             />
           </InputGroup>
-          <p className="text-[11px] text-muted-foreground">
+          <p className={UI_TEXT.caption}>
             Paste a link to the transport confirmation document (Drive, email
             attachment, or supplier portal).
           </p>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}

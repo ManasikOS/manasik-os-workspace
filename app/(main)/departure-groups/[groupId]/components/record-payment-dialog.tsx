@@ -36,6 +36,7 @@ import {
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 type PaymentMethod = "CASH" | "BANK_TRANSFER" | "CARD" | "CHEQUE" | "ONLINE";
 
@@ -169,12 +170,12 @@ const RecordPaymentDialog = ({
         </div>
 
         {outstanding <= 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             This booking is already paid in full — nothing to record.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
+          <div className={UI_STACK.card}>
+            <div className={UI_STACK.field}>
               <div className="flex gap-5 justify-between">
                 <InputGroup>
                   <InputGroupAddon align={"block-start"}>
@@ -226,7 +227,7 @@ const RecordPaymentDialog = ({
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
-              {/* <div className="flex items-center gap-2">
+              {/* <div className={UI_ROW.default}>
                 <Button
                   variant="ghost"
                   size="xs"
@@ -235,7 +236,7 @@ const RecordPaymentDialog = ({
                   Full balance
                 </Button>
                 {booking && booking.packagePricePerPerson > 0 && (
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className={UI_TEXT.caption}>
                     Paid so far:{" "}
                     {formatExactCurrency(booking.amountPaid, currency)} of{" "}
                     {formatExactCurrency(booking.totalBookingValue, currency)}
@@ -270,8 +271,8 @@ const RecordPaymentDialog = ({
             </Card>
 
             {error && (
-              <Card className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <Card className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </Card>
             )}

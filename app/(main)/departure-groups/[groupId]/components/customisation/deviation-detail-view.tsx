@@ -2,6 +2,7 @@
 
 import type { DeviationDetail, PilgrimDeviation } from "../../../types";
 import { ROOM_TYPE_LABELS, formatDate } from "../../../utils";
+import { UI_TEXT } from "@/design-tokens";
 
 interface DeviationDetailViewProps {
   deviation: PilgrimDeviation;
@@ -10,7 +11,7 @@ interface DeviationDetailViewProps {
 function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null;
   return (
-    <span className="text-[11px] text-muted-foreground">
+    <span className={UI_TEXT.caption}>
       <span className="text-muted-foreground/70">{label}:</span> {value}
     </span>
   );

@@ -29,6 +29,7 @@ import React, { useState, useTransition } from "react";
 
 import { recordFlightTicketingAction } from "../../actions";
 import type { DepartureGroupFlight } from "../../types";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface FlightTicketingDialogProps {
   flights: DepartureGroupFlight[];
@@ -115,7 +116,7 @@ const FlightTicketingDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Upload Ticket / PNR</DialogTitle>
           <DialogDescription>
@@ -124,13 +125,13 @@ const FlightTicketingDialog = ({
         </DialogHeader>
 
         {eligible.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             Add a flight before uploading a ticket or PNR.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+          <div className={UI_STACK.card}>
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Flight
               </span>
               <DropdownMenu>
@@ -184,8 +185,8 @@ const FlightTicketingDialog = ({
             </InputGroup>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}

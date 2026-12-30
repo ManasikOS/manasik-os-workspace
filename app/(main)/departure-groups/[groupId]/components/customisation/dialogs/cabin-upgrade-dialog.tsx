@@ -24,6 +24,7 @@ import {
 } from "./common";
 import { SelectMenu } from "@/app/(main)/departure-groups/components/add-booking-sheet";
 import { InputGroupInput } from "@/components/ui/input-group";
+import { UI_DIALOG } from "@/design-tokens";
 
 interface CabinUpgradeDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -149,7 +150,7 @@ const CabinUpgradeDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Cabin Upgrade</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

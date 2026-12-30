@@ -33,6 +33,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface CancelBookingDialogProps {
   booking: DepartureGroupBooking | null;
@@ -192,11 +193,11 @@ const CancelBookingDialog = ({
         </DialogHeader>
 
         {alreadyCancelled ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             This booking is already cancelled.
           </p>
         ) : (
-          <div className="flex flex-col gap-4 max-h-[70vh] overflow-y-auto custom-scroll">
+          <div className={`${UI_STACK.card} max-h-[70vh] overflow-y-auto custom-scroll`}>
             <ul className="flex flex-col gap-1 text-[11px] text-muted-foreground">
               {holdsSeats ? (
                 <li>
@@ -228,7 +229,7 @@ const CancelBookingDialog = ({
             {can.viewFinance && collected > 0 && (
               <Card
                 variant="md-shadow"
-                className="flex flex-col gap-2 rounded-md border border-border/50 px-3 py-3"
+                className={`${UI_STACK.sm} rounded-md border border-border/50 px-3 py-3`}
               >
                 <div className="flex items-center justify-between gap-4 text-sm">
                   <span className="text-muted-foreground">
@@ -241,7 +242,7 @@ const CancelBookingDialog = ({
 
                 {canRefund ? (
                   <>
-                    <div className="flex flex-col gap-1.5">
+                    <div className={UI_STACK.field}>
                       <InputGroup>
                         <InputGroupAddon align={"block-start"}>
                           <InputGroupText> Refund amount</InputGroupText>
@@ -259,7 +260,7 @@ const CancelBookingDialog = ({
                           className="tabular-nums"
                         />
                       </InputGroup>
-                      <div className="flex items-center gap-2">
+                      <div className={UI_ROW.default}>
                         <Button
                           variant="ghost"
                           size="xs"
@@ -276,14 +277,14 @@ const CancelBookingDialog = ({
                         </Button>
                       </div>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className={UI_TEXT.caption}>
                       {refundAmount > 0
                         ? `${formatExactCurrency(refundAmount, currency)} is marked refund-pending for finance to pay out; the payout itself is recorded in Payments.`
                         : "Nothing is marked for refund — the money collected stays with the agency as a cancellation charge."}
                     </p>
                   </>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className={UI_TEXT.caption}>
                     Your role cannot commit a refund. The booking is cancelled
                     with the money left as collected, for finance to resolve.
                   </p>
@@ -291,7 +292,7 @@ const CancelBookingDialog = ({
               </Card>
             )}
 
-            <div className="flex flex-col gap-1.5">
+            <div className={UI_STACK.field}>
               <InputGroup>
                 <InputGroupAddon align={"block-start"}>
                   <InputGroupText>
@@ -333,8 +334,8 @@ const CancelBookingDialog = ({
             </InputGroup>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}

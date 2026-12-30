@@ -93,6 +93,7 @@ import {
 } from "./groups-table/group-action-menu-items";
 import SectionHeading from "@/components/shared/section-heading";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_TEXT } from "@/design-tokens";
 
 const ALL = ALL_FILTER;
 
@@ -406,7 +407,7 @@ const DepartureGroupsList = ({
                   >
                     <Archive /> View Archived Groups
                     {archivedGroups.length > 0 && (
-                      <span className="ml-auto text-[10px] tabular-nums px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+                      <span className={`${UI_TEXT.micro} ml-auto tabular-nums px-1.5 py-0.5 rounded-sm bg-muted`}>
                         {archivedGroups.length}
                       </span>
                     )}
@@ -449,7 +450,7 @@ const DepartureGroupsList = ({
             heading={
               <div className="flex justify-between items-end">
                 <SectionHeading title={savedView} />
-                <span className="hidden text-xs text-muted-foreground min-w-fit sm:inline">
+                <span className={`${UI_TEXT.meta} hidden min-w-fit sm:inline`}>
                   Sorted by {sortLabel(sort).toLowerCase()}
                 </span>
               </div>

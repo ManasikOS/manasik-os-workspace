@@ -71,11 +71,12 @@ import MountWhenOpened from "../../components/mount-when-opened";
 import type { GroupAgentPanel } from "@/lib/data/departure-groups/departure-groups-agent";
 import { Card } from "@/components/ui/card";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 // Only one tab is ever mounted, so each one (with its dialogs and drawers) is downloaded when first
 // opened. Overview stays in the page's own bundle: it is where the page lands.
 const tabLoading = () => (
-  <p className="text-sm text-muted-foreground">Loading…</p>
+  <p className={UI_TEXT.bodyMuted}>Loading…</p>
 );
 const ActivityTab = dynamic(() => import("./tabs/activity-tab"), {
   loading: tabLoading,
@@ -647,16 +648,16 @@ const DepartureGroupDetailView = ({
 
           {/* Identity strip: status language plus the three live counts. */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={UI_ROW.actions}>
               <JourneyTypeBadge value={group.journeyType} />
               <SalesStatusBadge value={group.salesStatus} />
               <GroupStatusBadge value={group.groupStatus} />
               <ReadinessStatusBadge value={group.readinessStatus} />
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <CalendarDays className="size-3.5" />
+            <div className={`${UI_TEXT.bodyMuted} flex flex-wrap items-center gap-x-5 gap-y-1`}>
+              <span className={UI_ROW.icon}>
+                <CalendarDays className={UI_ICON.sm} />
                 {formatDate(group.departureDate)} –{" "}
                 {formatDate(group.returnDate)}
               </span>
@@ -670,8 +671,8 @@ const DepartureGroupDetailView = ({
               >
                 {departureCountdown(group.daysUntilDeparture)}
               </span>
-              <span className="flex items-center gap-1.5">
-                <Users className="size-3.5" />
+              <span className={UI_ROW.icon}>
+                <Users className={UI_ICON.sm} />
                 <strong className="tabular-nums text-foreground">
                   {group.bookedSeats}
                 </strong>{" "}
@@ -723,13 +724,13 @@ const DepartureGroupDetailView = ({
                 )}
               >
                 <div>
-                  <p className="text-xs text-muted-foreground">Action queue</p>
+                  <p className={UI_TEXT.meta}>Action queue</p>
                   <p className="text-sm font-medium">
                     {focusedBlocker?.message ??
                       "This issue is no longer in the action queue."}
                   </p>
                   {focusedBlocker?.deadline && focusedBlocker.dueAt && (
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className={`${UI_TEXT.meta} mt-1`}>
                       {focusedBlocker.deadline.source} ·{" "}
                       <time dateTime={focusedBlocker.dueAt}>
                         {formatDateTime(focusedBlocker.dueAt)}
@@ -737,7 +738,7 @@ const DepartureGroupDetailView = ({
                     </p>
                   )}
                   {focusedBlocker?.deadline && (
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className={`${UI_TEXT.bodyMuted} mt-1`}>
                       {focusedBlocker.deadline.nextStep}
                     </p>
                   )}

@@ -24,6 +24,7 @@ import {
   formatExactCurrency,
   initialsOf,
 } from "../../../utils";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const CITY_LABELS: Record<string, string> = {
   MAKKAH: "Makkah",
@@ -73,10 +74,10 @@ export function buildDeparturePilgrimColumns({
             {initialsOf(row.original.fullName)}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">
+            <p className={`${UI_TEXT.bodyStrong} truncate`}>
               {row.original.fullName}
             </p>
-            <p className="truncate text-[11px] text-muted-foreground">
+            <p className={`${UI_TEXT.caption} truncate`}>
               {row.original.passportNumber ?? row.original.phone ?? "—"}
             </p>
           </div>
@@ -87,11 +88,11 @@ export function buildDeparturePilgrimColumns({
       id: "booking",
       header: header("Booking / Family"),
       cell: ({ row }) => (
-        <div className="flex min-w-0 flex-col gap-1">
-          <Badge variant="outline" className="w-fit max-w-full rounded-sm text-xs text-muted-foreground">
+        <div className={`${UI_STACK.xs} min-w-0`}>
+          <Badge variant="outline" className={`${UI_TEXT.meta} w-fit max-w-full rounded-sm`}>
             <span className="truncate">{row.original.bookingReference}</span>
           </Badge>
-          <span className="truncate text-[11px] text-muted-foreground">
+          <span className={`${UI_TEXT.caption} truncate`}>
             {row.original.bookingLabel}
           </span>
         </div>
@@ -111,7 +112,7 @@ export function buildDeparturePilgrimColumns({
       id: "documents",
       header: header("Documents"),
       cell: ({ row }) => (
-        <div className="flex min-w-24 flex-col gap-1">
+        <div className={`${UI_STACK.xs} min-w-24`}>
           <span className="text-xs">
             {row.original.documentsCompleted} / {row.original.documentsRequired} complete
           </span>
@@ -181,7 +182,7 @@ export function buildDeparturePilgrimColumns({
         row.original.hasCustomisations ? (
           renderCustomisations(row.original)
         ) : (
-          <span className="text-[11px] text-muted-foreground">Standard</span>
+          <span className={UI_TEXT.caption}>Standard</span>
         ),
     },
     {
@@ -239,7 +240,7 @@ export function buildDepartureBookingColumns({
       cell: ({ row }) => (
         <div className="min-w-0">
           <p className="truncate">{row.original.primaryContactName}</p>
-          <p className="truncate text-[11px] tabular-nums text-muted-foreground">
+          <p className={`${UI_TEXT.caption} truncate tabular-nums`}>
             {row.original.primaryContactPhone}
           </p>
         </div>

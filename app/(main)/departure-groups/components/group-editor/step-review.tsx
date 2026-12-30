@@ -12,6 +12,7 @@ import { JOURNEY_TYPE_LABELS, SALES_STATUS_LABELS, formatExactCurrency } from ".
 import { COPY_LABELS, toNullableNumber } from "./group-editor-model";
 import { marginSummary } from "./step-pricing";
 import type { GroupEditorForm } from "./use-group-editor-form";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 function Section({
   title,
@@ -23,7 +24,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 border-b border-border/50 pb-5">
+    <section className={`${UI_STACK.md} border-b border-border/50 pb-5`}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-base font-medium">{title}</h3>
         <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
@@ -40,7 +41,7 @@ function Section({
 function Item({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
+      <dt className={UI_TEXT.caption}>{label}</dt>
       <dd className="truncate text-sm font-medium">{value || "—"}</dd>
     </div>
   );
@@ -63,7 +64,7 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
   const copied = COPY_LABELS.filter(({ key }) => form.copyOptions[key]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <Section title="Package template" onEdit={() => onEditStep(0)}>
         <Item label="Package" value={selected?.name} />
         <Item
@@ -104,7 +105,7 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
         <Item label="Early bird" value={money(pricing.earlyBirdPrice)} />
         <Item label="Advance deposit" value={money(pricing.advanceDeposit)} />
         <div className="min-w-0">
-          <dt className="text-[11px] text-muted-foreground">Margin</dt>
+          <dt className={UI_TEXT.caption}>Margin</dt>
           <dd>
             <Badge
               variant="outline"
@@ -116,15 +117,15 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
         </div>
       </Section>
 
-      <section className="flex flex-col gap-2">
+      <section className={UI_STACK.sm}>
         <h3 className="text-base font-medium">What the group is created with</h3>
-        <p className="text-xs text-muted-foreground">
+        <p className={UI_TEXT.meta}>
           {copied.length > 0
             ? `Copied from the template: ${copied.map(({ label }) => label.toLowerCase()).join(", ")}.`
             : "Nothing is copied from the template."}
         </p>
         {form.copyOptions.flights && flightRouting.flightsIncluded ? (
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             Two draft flights are seeded
             {flightRouting.departureOrigin
               ? ` from ${flightRouting.departureOrigin}`

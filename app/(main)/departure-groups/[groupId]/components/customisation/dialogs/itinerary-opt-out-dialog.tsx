@@ -23,6 +23,7 @@ import {
   useDeviationSubmit,
 } from "./common";
 import { InputGroupInput } from "@/components/ui/input-group";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ItineraryOptOutDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -81,7 +82,7 @@ const ItineraryOptOutDialog = ({
     <>
       <div className={deviationFieldsCls}>
         {itinerary.length > 0 ? (
-          <div className="flex flex-col gap-4 ">
+          <div className={UI_STACK.card}>
             {itinerary.map((item) => (
               <label key={item.id} className="flex items-center gap-2 text-sm">
                 <Checkbox
@@ -99,7 +100,7 @@ const ItineraryOptOutDialog = ({
             ))}
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             No itinerary items in the package snapshot.
           </p>
         )}

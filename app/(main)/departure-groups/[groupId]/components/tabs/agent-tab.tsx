@@ -31,6 +31,7 @@ import { proposalStatusTone, riskTone, severityTone } from "../../../components/
 import { formatDateTime, relativeTimestamp } from "../../../utils";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const loadProposalDecisionDialog = () =>
   import("../proposal-decision-dialog");
@@ -108,9 +109,9 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
         {/* Header strip */}
         <Card className="gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className={UI_ROW.default}>
               <Sparkles className="size-4 text-primary" />
-              <h3 className="text-sm font-semibold text-foreground">Manasik Copilot</h3>
+              <h3 className={UI_TEXT.emphasis}>Manasik Copilot</h3>
               {panel.state && (
                 <ToneBadge
                   tone={panel.state.effectiveMode === "ACTIVE" ? "success" : panel.state.effectiveMode === "OFF" ? "neutral" : "info"}
@@ -125,7 +126,7 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
               <DropdownMenuTrigger
                 render={
                   <Button variant="outline_without_border" size="sm" disabled={isPending}>
-                    <BellOff className="size-3.5" /> {isSuppressed ? "Muted" : "Mute Copilot"} <ChevronRight className="size-3.5" />
+                    <BellOff className={UI_ICON.sm} /> {isSuppressed ? "Muted" : "Mute Copilot"} <ChevronRight className={UI_ICON.sm} />
                   </Button>
                 }
               />
@@ -147,7 +148,7 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
           </div>
 
           {panel.state?.suppressedReason && isSuppressed && (
-            <p className="text-xs text-muted-foreground">
+            <p className={UI_TEXT.meta}>
               Muted until {formatDateTime(panel.state.suppressedUntil)} — {panel.state.suppressedReason}
             </p>
           )}
@@ -175,27 +176,27 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
         {/* Latest review */}
         {panel.latestRun && (
           <div>
-            <p className="text-sm font-semibold text-foreground mb-2">
+            <p className={`${UI_TEXT.emphasis} mb-2`}>
               Latest review — {relativeTimestamp(panel.latestRun.createdAt)}
             </p>
             {panel.latestRun.status === "NOOP" ? (
-              <p className="text-sm text-muted-foreground">Nothing had changed since the last review — no findings raised.</p>
+              <p className={UI_TEXT.bodyMuted}>Nothing had changed since the last review — no findings raised.</p>
             ) : panel.latestRun.status !== "OK" ? (
               <p className="text-sm text-destructive">
                 This run did not complete cleanly ({panel.latestRun.status}){panel.latestRun.error ? `: ${panel.latestRun.error}` : "."}
               </p>
             ) : panel.latestRun.findings.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No findings this run — nothing worth flagging.</p>
+              <p className={UI_TEXT.bodyMuted}>No findings this run — nothing worth flagging.</p>
             ) : (
-              <div className="flex flex-col gap-2">
+              <div className={UI_STACK.sm}>
                 {panel.latestRun.findings.map((f) => (
                   <Card key={f.id} className="gap-1.5 p-3">
-                    <div className="flex items-center gap-2">
+                    <div className={UI_ROW.default}>
                       <ToneBadge tone={severityTone(f.severity)} label={f.severity} />
-                      <span className="text-xs text-muted-foreground">{f.category}</span>
+                      <span className={UI_TEXT.meta}>{f.category}</span>
                     </div>
-                    <p className="text-sm font-medium text-foreground">{f.headline}</p>
-                    <p className="text-xs text-muted-foreground">{f.detail}</p>
+                    <p className={UI_TEXT.bodyStrong}>{f.headline}</p>
+                    <p className={UI_TEXT.meta}>{f.detail}</p>
                   </Card>
                 ))}
               </div>
@@ -205,27 +206,27 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
 
         {/* Pending approvals */}
         <div>
-          <p className="text-sm font-semibold text-foreground mb-2">
+          <p className={`${UI_TEXT.emphasis} mb-2`}>
             Pending approvals {panel.openProposals.length > 0 && `(${panel.openProposals.length})`}
           </p>
           {panel.openProposals.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing waiting on a decision.</p>
+            <p className={UI_TEXT.bodyMuted}>Nothing waiting on a decision.</p>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {panel.openProposals.map((p) => (
                 <Card key={p.id} className="gap-2 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className={UI_ROW.default}>
                       <ToneBadge tone={riskTone(p.risk)} label={`${p.risk} risk`} />
                       {p.status === "APPROVED" && <ToneBadge tone="info" label="Approving…" />}
                     </div>
-                    <span className="text-[11px] text-muted-foreground">Expires {relativeTimestamp(p.expiresAt)}</span>
+                    <span className={UI_TEXT.caption}>Expires {relativeTimestamp(p.expiresAt)}</span>
                   </div>
-                  <p className="text-sm font-medium text-foreground">{p.title}</p>
-                  <p className="text-xs text-muted-foreground line-clamp-2">{p.rationale}</p>
+                  <p className={UI_TEXT.bodyStrong}>{p.title}</p>
+                  <p className={`${UI_TEXT.meta} line-clamp-2`}>{p.rationale}</p>
                   <div>
                     <Button variant="outline_without_border" size="sm" onClick={() => setReviewing(p)}>
-                      <Sparkles className="size-3.5" /> Review
+                      <Sparkles className={UI_ICON.sm} /> Review
                     </Button>
                   </div>
                 </Card>
@@ -237,8 +238,8 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
         {/* Recent decisions */}
         {panel.recentDecisions.length > 0 && (
           <div>
-            <p className="text-sm font-semibold text-foreground mb-2">Recent decisions</p>
-            <div className="flex flex-col gap-1.5">
+            <p className={`${UI_TEXT.emphasis} mb-2`}>Recent decisions</p>
+            <div className={UI_STACK.field}>
               {panel.recentDecisions.map((p) => (
                 <div key={p.id} className="flex items-center justify-between gap-2 text-xs border-b py-1.5 last:border-0">
                   <span className="text-foreground truncate">{p.title}</span>

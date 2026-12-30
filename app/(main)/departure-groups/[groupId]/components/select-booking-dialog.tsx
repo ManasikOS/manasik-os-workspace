@@ -22,6 +22,7 @@ import { EmptyState } from "../../components/status-badges";
 import type { DepartureGroupBooking } from "../../types";
 import { formatDate, formatExactCurrency, initialsOf } from "../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { UI_DIALOG, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface SelectBookingDialogProps {
   title: string;
@@ -86,7 +87,7 @@ const SelectBookingDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-lg!">
+      <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -96,7 +97,7 @@ const SelectBookingDialog = ({
           <InputGroup className="shadow-xs">
             <InputGroupAddon>
               <InputGroupText>
-                <Search className="size-4 text-muted-foreground" />
+                <Search className={UI_ICON.mdMuted} />
               </InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
@@ -111,7 +112,7 @@ const SelectBookingDialog = ({
         {rows.length === 0 ? (
           <EmptyState title="No bookings match that search" />
         ) : (
-          <div className="flex max-h-96 flex-col gap-1 overflow-y-auto custom-scroll">
+          <div className={`${UI_STACK.xs} max-h-96 overflow-y-auto custom-scroll`}>
             {rows.map((booking) => (
               <button
                 key={booking.id}
@@ -124,10 +125,10 @@ const SelectBookingDialog = ({
                     {initialsOf(booking.primaryContactName)}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground truncate">
+                    <p className={`${UI_TEXT.body} truncate`}>
                       {booking.primaryContactName}
                     </p>
-                    <p className="text-[11px] text-muted-foreground tabular-nums truncate">
+                    <p className={`${UI_TEXT.caption} tabular-nums truncate`}>
                       {booking.bookingReference} · {booking.travellerCount}{" "}
                       traveller{booking.travellerCount === 1 ? "" : "s"}
                     </p>
@@ -149,7 +150,7 @@ const SelectBookingDialog = ({
                         currency,
                       )}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className={UI_TEXT.caption}>
                       {booking.outstandingBalance > 0
                         ? booking.nextDueAt
                           ? `Due ${formatDate(booking.nextDueAt)}`

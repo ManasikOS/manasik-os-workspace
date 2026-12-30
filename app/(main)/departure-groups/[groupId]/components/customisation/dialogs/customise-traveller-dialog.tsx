@@ -48,6 +48,7 @@ import PrivateTransferDialog from "./private-transfer-dialog";
 import RoommateRequestDialog from "./roommate-request-dialog";
 import SeatPreferenceDialog from "./seat-preference-dialog";
 import ServiceAddonDialog from "./service-addon-dialog";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 type CustomiseTab = DeviationType | "ROOM_PREFERENCE" | "ADD_CHARGE";
 
@@ -313,9 +314,9 @@ const CustomiseTravellerDialog = ({
               {selectedTab ? (
                 renderTabContent()
               ) : (
-                <div className="flex flex-col items-center justify-center flex-1 text-center gap-2 py-8">
+                <div className={`${UI_STACK.sm} items-center justify-center flex-1 text-center py-8`}>
                   <activeFamilyMeta.Icon className="size-10 text-muted-foreground/40" />
-                  <p className="text-sm text-muted-foreground">
+                  <p className={UI_TEXT.bodyMuted}>
                     Select a customisation type above to get started
                   </p>
                 </div>

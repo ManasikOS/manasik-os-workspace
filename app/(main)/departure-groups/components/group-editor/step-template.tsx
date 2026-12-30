@@ -17,6 +17,7 @@ import type { PackageTemplateOption } from "../../types";
 import { JOURNEY_TYPE_LABELS } from "../../utils";
 import { COPY_LABELS } from "./group-editor-model";
 import type { GroupEditorForm } from "./use-group-editor-form";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepTemplateProps {
   form: GroupEditorForm;
@@ -62,7 +63,7 @@ export default function StepTemplate({
 
   return (
     <div className="">
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className={`${UI_STACK.card} min-w-0`}>
         {templates.length > 0 ? (
           <SearchInput
             value={form.templateSearch}
@@ -75,7 +76,7 @@ export default function StepTemplate({
           <div className="flex items-center justify-between gap-4 rounded-md border border-border/50 bg-muted/30 px-4 py-2">
             <div>
               <p className="text-sm font-medium">Include drafts</p>
-              <p className="text-xs text-muted-foreground">
+              <p className={UI_TEXT.meta}>
                 Admin-only. A group started from a Draft template can never
                 itself be put on sale.
               </p>
@@ -89,8 +90,8 @@ export default function StepTemplate({
         ) : null}
 
         {templates.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <p className="text-sm text-muted-foreground">
+          <div className={`${UI_STACK.md} items-center py-10 text-center`}>
+            <p className={UI_TEXT.bodyMuted}>
               No packages yet. Create a package first, then start a departure
               group from it.
             </p>
@@ -99,11 +100,11 @@ export default function StepTemplate({
             </Button>
           </div>
         ) : filtered.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
+          <p className={`${UI_TEXT.bodyMuted} py-8 text-center`}>
             No package templates match that search.
           </p>
         ) : (
-          <ul role="list" className="flex flex-col gap-3">
+          <ul role="list" className={UI_STACK.md}>
             {filtered.map((template) => {
               const isSelected = template.id === selectedId;
               return (
@@ -127,19 +128,19 @@ export default function StepTemplate({
                       <span className="flex flex-wrap items-center gap-2 mt-2">
                         <Badge
                           variant="outline"
-                          className="text-xs tabular-nums text-muted-foreground"
+                          className={UI_TEXT.numberMuted}
                         >
                           {template.code}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">
+                        <span className={UI_TEXT.meta}>
                           {template.category} · {template.durationLabel}
                         </span>
                       </span>
-                      <span className="mt-4 block text-xs text-muted-foreground">
+                      <span className={`${UI_TEXT.meta} mt-4 block`}>
                         Default capacity: {template.defaultCapacity}
                       </span>
                     </span>
-                    <span className="flex shrink-0 flex-col items-end gap-2">
+                    <span className={`${UI_STACK.sm} shrink-0 items-end`}>
                       <Badge
                         className={cn(
                           "rounded-sm border-none px-2 py-1 text-xs font-normal",
@@ -151,7 +152,7 @@ export default function StepTemplate({
                         {template.status}
                       </Badge>
                       {!template.isOpenForSale ? (
-                        <span className="text-[10px] tabular-nums text-muted-foreground">
+                        <span className={`${UI_TEXT.micro} tabular-nums`}>
                           {template.completeness}% complete
                         </span>
                       ) : null}
@@ -170,7 +171,7 @@ export default function StepTemplate({
         )}
 
         {problem ? (
-          <p role="alert" className="text-xs text-destructive">
+          <p role="alert" className={UI_TEXT.error}>
             {problem}
           </p>
         ) : null}

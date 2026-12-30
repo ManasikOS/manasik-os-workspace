@@ -2,12 +2,13 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { GROUP_EDITOR_STEPS } from "./group-editor-steps";
+import { UI_STACK } from "@/design-tokens";
 
 /** Shown while the group editor page is being prepared. Matches the heading and the stepper card. */
 export default function GroupEditorLoading() {
   return (
-    <div className="mx-auto flex w-full flex-col gap-4 pb-6">
-      <div className="flex flex-col gap-2">
+    <div className={`${UI_STACK.card} mx-auto w-full pb-6`}>
+      <div className={UI_STACK.sm}>
         <Skeleton className="h-4 w-48" />
         <Skeleton className="h-8 w-64" />
       </div>
@@ -24,8 +25,8 @@ export default function GroupEditorLoading() {
               </div>
             ))}
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-4 p-5">
-            <div className="flex flex-col gap-1">
+          <div className={`${UI_STACK.card} min-w-0 flex-1 p-5`}>
+            <div className={UI_STACK.xs}>
               <Skeleton className="h-6 w-56" />
               <Skeleton className="h-4 w-80 max-w-full" />
             </div>

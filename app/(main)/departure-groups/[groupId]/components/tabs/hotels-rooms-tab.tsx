@@ -72,6 +72,7 @@ import { markAccommodationConfirmedAction } from "../../../actions";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { toggleRowDetails } from "../../../components/toggle-row-details";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 const loadAccommodationReferenceDialog = () =>
   import("../accommodation-reference-dialog");
@@ -124,8 +125,8 @@ function Detail({
   mono?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+    <div className={UI_STACK.xxs}>
+      <span className={UI_TEXT.caption}>{label}</span>
       <span className={`text-sm text-foreground ${mono ? "tabular-nums" : ""}`}>
         {value}
       </span>
@@ -196,13 +197,13 @@ function HotelRow({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h3 className="text-sm font-medium text-foreground">
+          <h3 className={UI_TEXT.bodyStrong}>
             {city} · {accommodation.hotelName || "Hotel TBD"}
           </h3>
           <SupplierStatusBadge value={accommodation.status} />
         </div>
         {canManage && (
-          <div className="flex items-center gap-1">
+          <div className={UI_ROW.tight}>
             {needsHotel ? (
               <Button variant="secondary" size="sm" onClick={onEdit}>
                 Configure
@@ -263,7 +264,7 @@ function HotelRow({
       </div>
 
       <details className="group/stay mt-1">
-        <summary className="cursor-pointer list-none rounded-sm text-xs text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+        <summary className={`${UI_TEXT.meta} cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden`}>
           <span className="flex items-center gap-1 tabular-nums">
             {stayLabel(accommodation)} · Rooms{" "}
             {accommodation.roomsAllocated}/{accommodation.roomsReserved}
@@ -316,7 +317,7 @@ function HotelRow({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-primary hover:underline"
                 >
-                  <FileText className="size-3.5" /> View voucher
+                  <FileText className={UI_ICON.sm} /> View voucher
                 </a>
               ) : (
                 "Not uploaded"
@@ -493,7 +494,7 @@ const HotelsRoomsTab = ({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <MountWhenOpened open={editAccommodation !== null}>
         <EditAccommodationSheet
           accommodation={editAccommodation}
@@ -591,7 +592,7 @@ const HotelsRoomsTab = ({
                   >
                     <div>
                       <p className="font-medium">{pilgrim.fullName}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className={UI_TEXT.meta}>
                         {missingStays.length > 0
                           ? missingStays
                               .map(
@@ -685,7 +686,7 @@ const HotelsRoomsTab = ({
         <SectionHeading
           title="Rooming allocation"
           act={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={UI_ROW.actions}>
               {can.manageRooming && (
                 <Button
                   variant="secondary"
@@ -718,8 +719,8 @@ const HotelsRoomsTab = ({
         />
 
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex flex-col gap-1 min-w-48">
-            <span className="text-xs text-muted-foreground">
+          <div className={`${UI_STACK.xs} min-w-48`}>
+            <span className={UI_TEXT.meta}>
               <strong className="tabular-nums text-foreground">
                 {assignedHere}
               </strong>{" "}
@@ -737,7 +738,7 @@ const HotelsRoomsTab = ({
               }
             />
           </div>
-          <span className="text-xs text-muted-foreground">
+          <span className={UI_TEXT.meta}>
             <strong className="tabular-nums text-foreground">
               {rooms.length}
             </strong>{" "}
@@ -772,7 +773,7 @@ const HotelsRoomsTab = ({
 
             {activeRooms.length === 0 ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-dashed border-border px-3 py-2">
-                <p className="text-xs text-muted-foreground">
+                <p className={UI_TEXT.meta}>
                   0 rooms generated for {activeCity}
                 </p>
                 {can.manageAccommodation && activeAccommodation && (
@@ -791,7 +792,7 @@ const HotelsRoomsTab = ({
               <div className="overflow-x-auto no-scrollbar">
                 <Table>
                   <TableHeader>
-                    <TableRow className="hover:bg-transparent border-none!">
+                    <TableRow className={UI_TABLE.headerRow}>
                       {[
                         "Room number",
                         "Room type",
@@ -802,26 +803,26 @@ const HotelsRoomsTab = ({
                       ].map((label) => (
                         <TableHead
                           key={label}
-                          className="h-10 px-3 text-xs font-medium text-muted-foreground"
+                          className={UI_TABLE.head}
                         >
                           {label}
                         </TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>
-                  <TableBody className="divide-y divide-border/20">
+                  <TableBody className={UI_TABLE.body}>
                     {activeRooms.map((room) => (
                       <TableRow key={room.id} className="hover:bg-muted/50">
-                        <TableCell className="px-3 py-2.5 text-sm tabular-nums text-foreground">
+                        <TableCell className={`${UI_TEXT.figure} px-3 py-2.5`}>
                           {room.roomNumber ?? "—"}
                         </TableCell>
                         <TableCell className="px-3 py-2.5 text-xs text-foreground">
                           {ROOM_TYPE_LABELS[room.roomType]}
                         </TableCell>
-                        <TableCell className="px-3 py-2.5 text-xs tabular-nums text-foreground">
+                        <TableCell className={`${UI_TEXT.number} px-3 py-2.5`}>
                           {room.occupancyCapacity}
                         </TableCell>
-                        <TableCell className="px-3 py-2.5 text-xs tabular-nums text-foreground">
+                        <TableCell className={`${UI_TEXT.number} px-3 py-2.5`}>
                           {room.assignedPilgrimCount} / {room.occupancyCapacity}
                           {room.status === "PARTIAL" && (
                             <span className="ml-2 text-muted-foreground font-sans">
@@ -837,7 +838,7 @@ const HotelsRoomsTab = ({
                             </span>
                           )}
                         </TableCell>
-                        <TableCell className="px-3 py-2.5">
+                        <TableCell className={UI_TABLE.cellCompact}>
                           <RoomStatusBadge value={room.status} />
                         </TableCell>
                         <TableCell className="px-3 py-2.5 text-right">
@@ -847,7 +848,7 @@ const HotelsRoomsTab = ({
                               size="xs"
                               onClick={() => setEditRoom(room)}
                             >
-                              <Pencil className="size-3.5" />
+                              <Pencil className={UI_ICON.sm} />
                             </Button>
                           )}
                         </TableCell>
@@ -894,7 +895,7 @@ const HotelsRoomsTab = ({
             <SectionHeading
               title="Accommodation deviations"
               act={
-                <span className="text-xs text-muted-foreground">
+                <span className={UI_TEXT.meta}>
                   {accomDevs.length} deviation
                   {accomDevs.length === 1 ? "" : "s"}
                 </span>
@@ -907,8 +908,8 @@ const HotelsRoomsTab = ({
                   className="flex items-start justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground">{pilgrimName}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className={UI_TEXT.body}>{pilgrimName}</p>
+                    <p className={UI_TEXT.caption}>
                       {deviation.deviationType.replace(/_/g, " ")} —{" "}
                       {deviation.summary}
                     </p>

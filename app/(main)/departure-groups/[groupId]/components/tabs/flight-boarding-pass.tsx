@@ -11,15 +11,16 @@ import { FlightStatusBadge } from "../../../components/status-badges";
 import type { DepartureGroupFlight } from "../../../types";
 import { formatDate, formatTime } from "../../../utils";
 import styles from "./flight-boarding-pass.module.css";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const LABEL_CLASS =
   "text-[10px] font-medium uppercase tracking-wider text-muted-foreground";
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
+    <div className={`${UI_STACK.xxs} min-w-0`}>
       <span className={LABEL_CLASS}>{label}</span>
-      <span className="truncate text-sm font-medium tabular-nums text-foreground">
+      <span className={`${UI_TEXT.bodyStrong} truncate tabular-nums`}>
         {value}
       </span>
     </div>
@@ -52,14 +53,14 @@ function Endpoint({
         {code || name || "—"}
       </span>
       {code && (
-        <span className="max-w-full truncate text-xs text-muted-foreground">
+        <span className={`${UI_TEXT.meta} max-w-full truncate`}>
           {name}
         </span>
       )}
       <span className="mt-2 text-lg font-semibold tabular-nums text-foreground">
         {formatTime(at)}
       </span>
-      <span className="text-xs tabular-nums text-muted-foreground">
+      <span className={UI_TEXT.numberMuted}>
         {formatDate(at)}
       </span>
     </div>
@@ -95,11 +96,11 @@ function UnconfiguredFlight({
   return (
     <Card className="items-center gap-3 border-dashed border-border py-8 text-center">
       <DirectionIcon aria-hidden="true" className="size-6 text-primary" />
-      <div className="flex flex-col gap-1">
+      <div className={UI_STACK.xs}>
         <h2 className="text-base font-semibold text-foreground">
           {name} not configured yet
         </h2>
-        <p className="text-xs text-muted-foreground">
+        <p className={UI_TEXT.meta}>
           Add the route and schedule to create its boarding pass.
         </p>
       </div>
@@ -170,12 +171,12 @@ export default function FlightBoardingPass({
               <h2 className="whitespace-nowrap text-base font-semibold text-foreground">
                 {outbound ? "Outbound Flight" : "Return Flight"}
               </h2>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className={`${UI_TEXT.meta} truncate`}>
                 {airline}
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={UI_ROW.actions}>
             <FlightStatusBadge value={flight.status} />
             <Button
               variant="ghost"
@@ -192,7 +193,7 @@ export default function FlightBoardingPass({
           </div>
         </header>
 
-        <div className="flex flex-col gap-5 px-6 py-5">
+        <div className={`${UI_STACK.page} px-6 py-5`}>
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(2.5rem,0.6fr)_minmax(0,1fr)] items-center gap-3 sm:gap-6">
             <Endpoint
               label="From"
@@ -200,7 +201,7 @@ export default function FlightBoardingPass({
               name={flight.originAirportName}
               at={flight.departureAt}
             />
-            <div className="flex flex-col items-center gap-1">
+            <div className={`${UI_STACK.xs} items-center`}>
               <div className="flex w-full items-center gap-2 text-muted-foreground">
                 <span className="size-1.5 shrink-0 rounded-full border border-current" />
                 <span className="flex-1 border-t border-dashed border-current/50" />
@@ -242,9 +243,9 @@ export default function FlightBoardingPass({
           )}
 
           {(legs.length > 0 || canManage) && (
-            <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+            <div className={`${UI_STACK.sm} border-t border-border/60 pt-3`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground">
+                <p className={UI_TEXT.meta}>
                   {legs.length > 0
                     ? "Transit legs"
                     : "Direct flight — no transit legs."}
@@ -262,18 +263,18 @@ export default function FlightBoardingPass({
               {legs.map((leg) => (
                 <div
                   key={leg.id}
-                  className="flex flex-col justify-between gap-1 rounded-sm bg-muted/50 px-3 py-2.5 sm:flex-row sm:items-center"
+                  className={`${UI_STACK.xs} justify-between rounded-sm bg-muted/50 px-3 py-2.5 sm:flex-row sm:items-center`}
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                     <span className={LABEL_CLASS}>Leg {leg.legOrder}</span>
-                    <span className="text-sm font-medium tabular-nums text-foreground">
+                    <span className={`${UI_TEXT.bodyStrong} tabular-nums`}>
                       {leg.originAirportCode} → {leg.destinationAirportCode}
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className={UI_TEXT.meta}>
                       {leg.airline} {leg.flightNumber}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] tabular-nums text-muted-foreground">
+                  <div className={`${UI_TEXT.caption} flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums`}>
                     <span>
                       {formatTime(leg.departureAt)} →{" "}
                       {formatTime(leg.arrivalAt)}
@@ -304,7 +305,7 @@ export default function FlightBoardingPass({
           aria-hidden="true"
           className="absolute inset-x-4 top-0 border-t-2 border-dashed border-border lg:inset-x-auto lg:inset-y-4 lg:left-0 lg:border-t-0 lg:border-l-2"
         />
-        <div className="flex flex-col gap-0.5">
+        <div className={UI_STACK.xxs}>
           <span className={LABEL_CLASS}>PNR</span>
           <span
             className={cn(

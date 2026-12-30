@@ -46,6 +46,7 @@ import { TONE_TEXT } from "@/lib/ui/tone";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { buildPaymentLedgerColumns } from "./payments-columns";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const loadRecordPaymentDialog = () =>
   import("../record-payment-dialog");
@@ -89,9 +90,9 @@ function DepartureGroupPaymentMetric({
   return (
     <Card className="gap-2 justify-between">
       <div>
-        <div className="flex items-center gap-1.5">
+        <div className={UI_ROW.icon}>
           {icon && <div>{icon}</div>}
-          <p className="text-xs font-medium text-muted-foreground">{title}</p>
+          <p className={UI_TEXT.labelMuted}>{title}</p>
         </div>
         <p
           title={exact}
@@ -104,7 +105,7 @@ function DepartureGroupPaymentMetric({
         </p>
       </div>
       {caption && (
-        <p className="mt-2 text-xs text-muted-foreground">{caption}</p>
+        <p className={`${UI_TEXT.meta} mt-2`}>{caption}</p>
       )}
     </Card>
   );
@@ -289,7 +290,7 @@ const PaymentsTab = ({
   });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DepartureGroupPaymentMetric
           title="Expected revenue"
@@ -298,7 +299,7 @@ const PaymentsTab = ({
           caption={`${liveBookings.length} live booking${
             liveBookings.length === 1 ? "" : "s"
           }`}
-          icon={<DollarSign className="size-4 text-muted-foreground" />}
+          icon={<DollarSign className={UI_ICON.mdMuted} />}
         />
         <DepartureGroupPaymentMetric
           title="Collected"
@@ -317,7 +318,7 @@ const PaymentsTab = ({
             </>
           }
           tone={TONE_TEXT.success}
-          icon={<Ticket className="size-4 text-muted-foreground" />}
+          icon={<Ticket className={UI_ICON.mdMuted} />}
         />
         <DepartureGroupPaymentMetric
           title="Outstanding"
@@ -334,7 +335,7 @@ const PaymentsTab = ({
               )}
             </>
           }
-          icon={<Wallet2 className="size-4 text-muted-foreground" />}
+          icon={<Wallet2 className={UI_ICON.mdMuted} />}
         />
         <DepartureGroupPaymentMetric
           title="Supplier payables"
@@ -353,7 +354,7 @@ const PaymentsTab = ({
               ? "Hotels and transport"
               : "Requires cost access"
           }
-          icon={<WalletCards className="size-4 text-muted-foreground" />}
+          icon={<WalletCards className={UI_ICON.mdMuted} />}
         />
       </div>
 
@@ -362,17 +363,17 @@ const PaymentsTab = ({
         <SectionHeading
           title="Payment readiness"
           act={
-            <span className="text-xs text-muted-foreground">
+            <span className={UI_TEXT.meta}>
               Finance owner: {group.financeOwnerName ?? "Unassigned"}
             </span>
           }
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>
               Deposit collected
             </span>
-            <span className="text-sm tabular-nums text-foreground">
+            <span className={UI_TEXT.figure}>
               {depositCollected} / {liveBookings.length} bookings
             </span>
             <ProgressBar
@@ -383,16 +384,16 @@ const PaymentsTab = ({
               }
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>
               Not yet paid in full
             </span>
-            <span className="text-sm tabular-nums text-foreground">
+            <span className={UI_TEXT.figure}>
               {owing}
             </span>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>
               Overdue balances
             </span>
             <span
@@ -404,11 +405,11 @@ const PaymentsTab = ({
               {overdueBookings}
             </span>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.meta}>
               Advance deposit
             </span>
-            <span className="text-sm tabular-nums text-foreground">
+            <span className={UI_TEXT.figure}>
               {pricing.advanceDeposit === null
                 ? "—"
                 : formatLedgerAmount(pricing.advanceDeposit, currency)}
@@ -422,7 +423,7 @@ const PaymentsTab = ({
           <SectionHeading
             title="Payment ledger"
             act={
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={UI_ROW.actions}>
                 {can.recordPayments && (
                   <Button
                     variant="secondary"

@@ -24,6 +24,7 @@ import React, { useRef, useState, useTransition } from "react";
 import { matchAndFileTicketAction } from "../../actions";
 import { createTicketStagingUploadUrl } from "../../document-storage";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface BulkUploadTicketsDialogProps {
   departureGroupId: string;
@@ -159,7 +160,7 @@ const BulkUploadTicketsDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !isPending && onClose()}>
-      <DialogContent className="max-w-lg!">
+      <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
           <DialogTitle>Upload Tickets</DialogTitle>
           <DialogDescription>
@@ -169,7 +170,7 @@ const BulkUploadTicketsDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3">
+        <div className={UI_STACK.md}>
           <input
             ref={inputRef}
             type="file"
@@ -188,22 +189,22 @@ const BulkUploadTicketsDialog = ({
             disabled={isPending}
             onClick={() => inputRef.current?.click()}
           >
-            <Upload className="size-3.5" /> Choose ticket files…
+            <Upload className={UI_ICON.sm} /> Choose ticket files…
           </Button>
 
           {files.length > 0 && (
-            <div className="flex flex-col gap-2 max-h-72 overflow-y-auto custom-scroll">
+            <div className={`${UI_STACK.sm} max-h-72 overflow-y-auto custom-scroll`}>
               {files.map((entry, index) => (
                 <div
                   key={index}
-                  className="flex flex-col gap-1 rounded-sm border border-border/50 px-3 py-2"
+                  className={`${UI_STACK.xs} rounded-sm border border-border/50 px-3 py-2`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-foreground truncate">
                       {entry.file.name}
                     </span>
                     {entry.status === "queued" && (
-                      <span className="text-[10px] text-muted-foreground shrink-0">
+                      <span className={`${UI_TEXT.micro} shrink-0`}>
                         Queued
                       </span>
                     )}
@@ -215,24 +216,24 @@ const BulkUploadTicketsDialog = ({
                     )}
                     {entry.status === "failed" && (
                       <span className="text-[10px] text-destructive flex items-center gap-1 shrink-0">
-                        <TriangleAlert className="size-3" /> Failed
+                        <TriangleAlert className={UI_ICON.xs} /> Failed
                       </span>
                     )}
                     {entry.status === "done" && entry.matched.length > 0 && (
                       <span className={`text-[10px] ${TONE_TEXT.success} flex items-center gap-1 shrink-0`}>
-                        <CheckCircle2 className="size-3" /> Filed
+                        <CheckCircle2 className={UI_ICON.xs} /> Filed
                       </span>
                     )}
                   </div>
 
                   {entry.status === "failed" && (
-                    <p className="text-[11px] text-destructive">{entry.error}</p>
+                    <p className={UI_TEXT.errorCaption}>{entry.error}</p>
                   )}
 
                   {entry.status === "done" && (
-                    <div className="flex flex-col gap-1">
+                    <div className={UI_STACK.xs}>
                       {entry.matched.map((m) => (
-                        <div key={m.fullName} className="flex items-center gap-1.5">
+                        <div key={m.fullName} className={UI_ROW.icon}>
                           <span className="text-[11px] text-foreground">
                             → {m.fullName}
                           </span>

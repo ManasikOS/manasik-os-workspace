@@ -53,6 +53,7 @@ import { TONE_BAR, TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 
 import { ActorChip } from "@/components/ui/copilot-mark";
 import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 const loadProposalDecisionDialog = () =>
   import("../proposal-decision-dialog");
 const ProposalDecisionDialog = lazyDialog(loadProposalDecisionDialog);
@@ -88,7 +89,7 @@ function DepartureGroupOverviewMetric({
   return (
     <Card className="justify-between gap-0">
       <div>
-        <p className="text-xs font-medium text-muted-foreground">{title}</p>
+        <p className={UI_TEXT.labelMuted}>{title}</p>
         <p
           className={cn(
             "mt-2 tabular-nums  text-4xl font-semibold tracking-tight",
@@ -99,7 +100,7 @@ function DepartureGroupOverviewMetric({
         </p>
       </div>
       {caption && (
-        <div className="mt-3 text-xs text-muted-foreground">{caption}</div>
+        <div className={`${UI_TEXT.meta} mt-3`}>{caption}</div>
       )}
     </Card>
   );
@@ -157,7 +158,7 @@ function CategoryCircleProgress({
         />
       </svg>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-foreground group-hover/circ:text-primary transition-colors truncate">
+        <p className={`${UI_TEXT.label} group-hover/circ:text-primary transition-colors truncate`}>
           {label}
         </p>
         <p
@@ -217,7 +218,7 @@ function ActionQueueRow({
 
   const summary = (
     <>
-      <span className="flex items-center gap-2">
+      <span className={UI_ROW.default}>
         <span
           aria-hidden="true"
           className={cn(
@@ -225,7 +226,7 @@ function ActionQueueRow({
             TONE_BAR[danger ? "danger" : "warning"],
           )}
         />
-        <span className="min-w-0 text-sm font-medium text-foreground sm:truncate">
+        <span className={`${UI_TEXT.bodyStrong} min-w-0 sm:truncate`}>
           {blocker.title ?? blocker.message}
         </span>
         <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
@@ -238,7 +239,7 @@ function ActionQueueRow({
           />
         )}
       </span>
-      <span className="mt-0.5 block pl-3.5 text-xs text-muted-foreground">
+      <span className={`${UI_TEXT.meta} mt-0.5 block pl-3.5`}>
         {meta}
       </span>
     </>
@@ -251,8 +252,8 @@ function ActionQueueRow({
           <summary className="cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
             {summary}
           </summary>
-          <div className="mt-2 space-y-1 pl-3.5 text-xs text-muted-foreground">
-            <p className="text-sm text-foreground">{deadline.nextStep}</p>
+          <div className={`${UI_TEXT.meta} mt-2 space-y-1 pl-3.5`}>
+            <p className={UI_TEXT.body}>{deadline.nextStep}</p>
             {blocker.dueAt && (
               <p>
                 {deadline.source} ·{" "}
@@ -282,7 +283,7 @@ function ActionQueueRow({
         render={<Link href={href} />}
       >
         <span className="hidden sm:inline">{blocker.actionLabel}</span>
-        <ArrowRight className="size-3.5" />
+        <ArrowRight className={UI_ICON.sm} />
       </Button>
     </div>
   );
@@ -342,7 +343,7 @@ const OverviewTab = ({
         <SectionHeading
           title="Action queue"
           act={
-            <span className="text-xs text-muted-foreground">
+            <span className={UI_TEXT.meta}>
               {blockers.length > 0
                 ? blockers.length +
                   (blockers.length === 1 ? " open issue" : " open issues") +
@@ -395,7 +396,7 @@ const OverviewTab = ({
           </ol>
         )}
 
-        <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <div className={`${UI_TEXT.meta} -mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
           <div className="flex flex-wrap items-center gap-x-4">
             {blockers.length > 5 && (
               <Button
@@ -437,7 +438,7 @@ const OverviewTab = ({
           title="Departure readiness"
           value={`${readiness.score}%`}
           caption={
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               <ProgressBar
                 percent={readiness.score}
                 tone={
@@ -582,16 +583,16 @@ const OverviewTab = ({
                 size="sm"
                 onClick={() => onNavigate("readiness")}
               >
-                Open checklist <ArrowRight className="size-3.5" />
+                Open checklist <ArrowRight className={UI_ICON.sm} />
               </Button>
             }
           />
           {readiness.categories.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               No readiness checklist has been copied to this group yet.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className={UI_GRID.form}>
               {readiness.categories.map((category) => (
                 <CategoryCircleProgress
                   key={category.category}
@@ -612,7 +613,7 @@ const OverviewTab = ({
           <SectionHeading
             title="Supplier summary"
             act={
-              <span className="text-xs text-muted-foreground">
+              <span className={UI_TEXT.meta}>
                 Flights, hotels and transport
               </span>
             }
@@ -625,13 +626,13 @@ const OverviewTab = ({
                 onClick={() => onNavigate(supplier.tab)}
                 className="flex items-center justify-between gap-3 py-2.5 text-left group/row"
               >
-                <span className="text-sm text-foreground group-hover/row:text-primary transition-colors truncate">
+                <span className={`${UI_TEXT.body} group-hover/row:text-primary transition-colors truncate`}>
                   {supplier.label}
                 </span>
                 {isSupplierStatus(supplier.status) ? (
                   <SupplierStatusBadge value={supplier.status} />
                 ) : (
-                  <span className="text-xs text-muted-foreground">
+                  <span className={UI_TEXT.meta}>
                     {FLIGHT_STATUS_LABELS[supplier.status]}
                   </span>
                 )}
@@ -652,12 +653,12 @@ const OverviewTab = ({
                 size="sm"
                 onClick={() => onNavigate("activity")}
               >
-                View all <ArrowRight className="size-3.5" />
+                View all <ArrowRight className={UI_ICON.sm} />
               </Button>
             }
           />
           {recentActivity.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               No significant activity recorded yet.
             </p>
           ) : (
@@ -665,11 +666,11 @@ const OverviewTab = ({
               {recentActivity.map((entry) => (
                 <div key={entry.id} className="flex items-start gap-3">
                   <div className="size-7 rounded-full bg-muted flex items-center justify-center shrink-0">
-                    <UserRound className="size-3.5 text-muted-foreground" />
+                    <UserRound className={UI_ICON.smMuted} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground">{entry.message}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                    <p className={UI_TEXT.body}>{entry.message}</p>
+                    <p className={`${UI_TEXT.caption} mt-0.5`}>
                       {relativeTimestamp(entry.createdAt)} ·{" "}
                       <ActorChip name={entry.actorName} inline />
                       {entry.isSystem && " · System"}
@@ -685,20 +686,20 @@ const OverviewTab = ({
         <Card className="gap-3">
           <SectionHeading
             title="Package snapshot"
-            act={<CalendarClock className="size-4 text-muted-foreground" />}
+            act={<CalendarClock className={UI_ICON.mdMuted} />}
           />
-          <p className="text-sm font-medium text-foreground">
+          <p className={UI_TEXT.bodyStrong}>
             {snapshot.packageName}
           </p>
-          <p className="text-xs text-muted-foreground tabular-nums">
+          <p className={UI_TEXT.numberMuted}>
             {snapshot.packageCode}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             Copied {formatDate(snapshot.copiedAt)}. Later edits to the Package
             Template do not change this group.
           </p>
           {can.viewFinance && pricing.quadPrice !== null && (
-            <p className="text-xs text-muted-foreground">
+            <p className={UI_TEXT.meta}>
               Quad from{" "}
               <span className="tabular-nums text-foreground">
                 {formatCurrency(pricing.quadPrice, pricing.currency)}
@@ -710,11 +711,11 @@ const OverviewTab = ({
               )}
             </p>
           )}
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             {snapshot.inclusions.length} inclusions ·{" "}
             {snapshot.itinerary.length} itinerary days
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             {departureCountdown(group.daysUntilDeparture)}
           </p>
         </Card>
