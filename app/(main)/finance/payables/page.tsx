@@ -1,8 +1,7 @@
-import { redirectToAuthorisedFinanceWorkspace } from "../legacy-finance-redirect";
+import FinanceSection from "../finance-section";
 
-/** Retired Finance route; retained for existing bookmarks and action links. */
 export const dynamic = "force-dynamic";
 
 export default async function FinancePayablesPage() {
-  await redirectToAuthorisedFinanceWorkspace({ view: "payables" });
+  return <FinanceSection path="/finance/payables" query={{ view: "payables" }} />;
 }

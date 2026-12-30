@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useMemo } from "react";
 
 import SectionHeading from "@/components/shared/section-heading";
@@ -7,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { computeFinanceKpis } from "@/lib/data/finance/finance";
 import type { FinanceTabId } from "@/lib/access/finance-access";
+
+import { buildReminderQueue } from "@/lib/finance/reminder-queue";
+import { financeWorkspaceHref } from "@/lib/finance/workspace-navigation";
 
 import { useFinance } from "../../finance-store";
 import FinanceCashRiskBriefing from "../../../components/finance-overview-view";
@@ -20,6 +24,10 @@ interface OverviewTabProps {
 
 export default function OverviewTab({ onNavigate, onOpenDepartureSafety }: OverviewTabProps) {
   const { snapshot, can } = useFinance();
+  const waitingReminders = useMemo(
+    () => buildReminderQueue(snapshot.paymentReminders, snapshot.paymentPlanMilestones).length,
+    [snapshot],
+  );
   const kpis = useMemo(() => computeFinanceKpis(snapshot.receivables, snapshot.payments, snapshot.supplierPayables, snapshot.refundsPendingByCurrency, snapshot.refundsPendingCount, snapshot.nowIso), [snapshot]);
 
   if (can.viewPaymentStatusOnly) {
@@ -31,6 +39,17 @@ export default function OverviewTab({ onNavigate, onOpenDepartureSafety }: Overv
   return (
     <div className="flex flex-col gap-5">
       <FinanceMetrics kpis={kpis} can={can} onOpen={onNavigate} />
+      {can.sendReminders && waitingReminders > 0 && (
+        <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <SectionHeading
+            title="Waiting for your approval"
+            description={`${waitingReminders} payment reminder${waitingReminders === 1 ? " is" : "s are"} drafted and not yet sent.`}
+          />
+          <Button variant="outline" nativeButton={false} render={<Link href={financeWorkspaceHref({ view: "receivables", subview: "reminders" })} />}>
+            Review reminders
+          </Button>
+        </Card>
+      )}
       {can.viewSupplierPayables && (
         <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <SectionHeading

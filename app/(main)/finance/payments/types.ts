@@ -1,3 +1,4 @@
+import type { PaymentReminderQueueRow } from "@/lib/data/finance/finance-repository";
 import type { FinanceTabId } from "@/lib/access/finance-access";
 import type { FinanceExceptionProjection } from "@/lib/finance/finance-exception-projection";
 import type { DepartureFinancialSafetyResult } from "@/lib/finance/departure-financial-safety";
@@ -27,7 +28,17 @@ export interface FinanceSnapshot {
   exceptions: FinanceExceptionProjection;
   refundsPendingCount: number;
   refundsPendingByCurrency: Record<string, number>;
+  /** Drafts awaiting approval; empty for roles that cannot send reminders. */
+  paymentReminders: PaymentReminderQueueRow[];
+  reminderTemplates: ReminderTemplate[];
   nowIso: string;
+}
+
+export interface ReminderTemplate {
+  id: string;
+  name: string;
+  language: string;
+  components: unknown;
 }
 
 export interface OwingBookingOption {

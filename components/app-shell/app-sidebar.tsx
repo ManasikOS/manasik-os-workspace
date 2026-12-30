@@ -35,6 +35,10 @@ import {
   Users,
   UsersRound,
   Wallet,
+  HandCoins,
+  ReceiptText,
+  Landmark,
+  TrendingUp,
   ChevronsUpDown,
   Loader2Icon,
   LogOut,
@@ -225,7 +229,36 @@ export function AppSidebar({
       title: "Finance Overview",
       icon: Wallet,
       url: "/finance",
-      visible: capabilitiesForFinance(role).viewModule,
+      visible: capabilitiesForFinance(role).viewModule && !capabilitiesForFinance(role).viewPaymentStatusOnly,
+      exact: true,
+      desc: "Manage",
+    },
+    {
+      title: "Collections",
+      icon: HandCoins,
+      url: "/finance/collections",
+      visible: capabilitiesForFinance(role).viewReceivables,
+      desc: "Manage",
+    },
+    {
+      title: "Payables",
+      icon: ReceiptText,
+      url: "/finance/payables",
+      visible: capabilitiesForFinance(role).viewSupplierPayables,
+      desc: "Manage",
+    },
+    {
+      title: "Banking",
+      icon: Landmark,
+      url: "/finance/banking",
+      visible: capabilitiesForFinance(role).viewReconciliation,
+      desc: "Manage",
+    },
+    {
+      title: "Departure Finance",
+      icon: TrendingUp,
+      url: "/finance/departures",
+      visible: capabilitiesForFinance(role).viewSupplierPayables,
       desc: "Manage",
     },
   ];
@@ -490,6 +523,8 @@ type NavItem = {
   desc: string;
   shortcut?: string;
   visible: boolean;
+  /** Active only on its own URL, for an entry whose sub-pages have entries of their own. */
+  exact?: boolean;
   /** When set, this item opens a dialog instead of navigating — `url` is still used for the active-state check, so keep it unique. */
   onClick?: () => void;
 };
@@ -508,7 +543,7 @@ function SidebarNavItemIcon({ icon: Icon }: { icon: LucideIcon }) {
 
 function NavItem({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   const pathname = usePathname();
-  const isActive = !item.onClick && (pathname === item.url || pathname.startsWith(`${item.url}/`));
+  const isActive = !item.onClick && (pathname === item.url || (!item.exact && pathname.startsWith(`${item.url}/`)));
   // useLinkStatus() only works nested under next/link's <Link> — a dialog-trigger item never navigates, so it gets a plain icon.
   const Icon = item.icon;
   const inner = (

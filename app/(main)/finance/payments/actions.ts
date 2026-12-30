@@ -100,8 +100,7 @@ async function db() {
 }
 
 function revalidateFinance(bookingId?: string | null, departureGroupId?: string | null) {
-  revalidatePath("/finance/payments");
-  revalidatePath("/finance/payment-plans");
+  revalidatePath("/finance", "layout");
   revalidatePath("/dashboard");
   if (departureGroupId) revalidatePath(`/departure-groups/${departureGroupId}`);
   if (bookingId) revalidatePath(`/pilgrims`);

@@ -15,6 +15,7 @@ export const FINANCE_RECEIVABLES_SUBVIEWS = [
   "payment-plans",
   "invoices",
   "adjustments",
+  "reminders",
 ] as const;
 
 export type FinanceWorkspaceView = (typeof FINANCE_WORKSPACE_VIEWS)[number];
@@ -80,6 +81,8 @@ export function financeReceivablesSubviewIsVisible(
       return can.viewInvoices;
     case "adjustments":
       return can.viewRefunds;
+    case "reminders":
+      return can.sendReminders;
   }
 }
 
@@ -153,9 +156,21 @@ export function resolveLegacyFinanceTabNavigation(
   return resolveFinanceWorkspaceNavigation(navigation, can);
 }
 
+/** The Finance pages. Each workspace view lives on exactly one of them. */
+export const FINANCE_PAGE_PATHS: Record<FinanceWorkspaceView, string> = {
+  overview: "/finance",
+  receivables: "/finance/collections",
+  payables: "/finance/payables",
+  reconciliation: "/finance/banking",
+  "departure-safety": "/finance/departures",
+  "departure-pnl": "/finance/departures",
+};
+
 export function financeWorkspaceHref(navigation: FinanceWorkspaceNavigation): string {
-  const params = new URLSearchParams({ view: navigation.view });
-  if (navigation.subview) params.set("subview", navigation.subview);
+  const params = new URLSearchParams();
+  if (navigation.view === "departure-pnl") params.set("view", navigation.view);
+  if (navigation.subview && navigation.subview !== "balances") params.set("subview", navigation.subview);
   if (navigation.subview === "payments" && navigation.evidenceId) params.set("evidenceId", navigation.evidenceId);
-  return `/finance?${params.toString()}`;
+  const query = params.toString();
+  return query ? `${FINANCE_PAGE_PATHS[navigation.view]}?${query}` : FINANCE_PAGE_PATHS[navigation.view];
 }

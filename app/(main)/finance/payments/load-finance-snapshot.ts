@@ -14,12 +14,14 @@ import {
   loadRefundableBookingOptions,
   loadRefundRequests,
   loadRefundsPendingSummary,
+  listPendingPaymentReminders,
 } from "@/lib/data/finance/finance-repository";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { buildFinanceExceptionProjection } from "@/lib/finance/finance-exception-projection";
 import { computeDepartureFinancialSafety } from "@/lib/finance/departure-financial-safety";
 
-import type { FinanceSnapshot, OwingBookingOption, RefundableBookingOption } from "./types";
+import type { FinanceSnapshot, OwingBookingOption, RefundableBookingOption, ReminderTemplate } from "./types";
 
 export interface LoadedFinanceSnapshot {
   role: StaffRole;
@@ -46,7 +48,6 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
   const { role, name, agencyId } = await getCurrentStaffRole();
   const can = capabilitiesForFinance(role);
   if (!can.viewModule) return null;
-  void agencyId;
 
   const supabase = createClient(await cookies());
   const [
@@ -60,6 +61,8 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
     refundRequests,
     owingBookings,
     refundableBookings,
+    paymentReminders,
+    reminderTemplates,
   ] =
     await Promise.all([
       can.viewReceivables ? loadFinanceReceivables(supabase, can) : Promise.resolve([]),
@@ -72,6 +75,8 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
       can.viewRefunds ? loadRefundRequests(supabase) : Promise.resolve([]),
       can.recordPayments ? loadOwingBookingOptions(supabase) : Promise.resolve([]),
       can.requestRefunds ? loadRefundableBookingOptions(supabase) : Promise.resolve([]),
+      can.sendReminders ? listPendingPaymentReminders(supabase) : Promise.resolve([]),
+      can.sendReminders && agencyId ? loadReminderTemplates(agencyId) : Promise.resolve([]),
     ]);
 
   const nowIso = new Date().toISOString();
@@ -104,6 +109,8 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
       departureFinancialSafety,
       refundRequests,
       exceptions,
+      paymentReminders,
+      reminderTemplates,
       refundsPendingCount: refunds.count,
       refundsPendingByCurrency: refunds.amountByCurrency,
       nowIso,
@@ -123,4 +130,20 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
       departureGroupId: b.departure_group_id,
     })),
   };
+}
+
+/**
+ * Read with the service client because Finance staff may send reminders but
+ * cannot read `whatsapp_templates` under row-level security. Names and wording
+ * only, one agency, and only after the `sendReminders` check above.
+ */
+async function loadReminderTemplates(agencyId: string): Promise<ReminderTemplate[]> {
+  const { data, error } = await createAdminClient()
+    .from("whatsapp_templates")
+    .select("id, name, language, components")
+    .eq("agency_id", agencyId)
+    .eq("status", "APPROVED")
+    .order("name");
+  if (error) throw new Error(`Failed to load WhatsApp templates: ${error.message}`);
+  return (data ?? []) as ReminderTemplate[];
 }

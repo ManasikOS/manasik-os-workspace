@@ -21,8 +21,8 @@ function allowListOf(sql: string): string[] {
 }
 
 describe("invoke_cron_route allow-list", () => {
-  it("is defined by the inbox-health migration (TASK-028 P1.3), which is the latest definition", () => {
-    expect(latestDefinitionFile).toBe("20261229090000_cron_inbox_health.sql");
+  it("is defined by the payment-reminders migration, which is the latest definition", () => {
+    expect(latestDefinitionFile).toBe("20270226090000_cron_payment_reminders.sql");
   });
 
   it("accepts every route that any migration has scheduled or ever allowed", () => {
@@ -51,11 +51,11 @@ describe("invoke_cron_route allow-list", () => {
     expect(original.filter((path) => !fixed.includes(path))).toEqual([]);
   });
 
-  it("only ever adds to the list: the latest allow-list contains the fix's list, plus finance-ops-sweep, reply-window-sweep and inbox-health", () => {
+  it("only ever adds to the list: the latest allow-list contains the fix's list, plus finance-ops-sweep, reply-window-sweep, inbox-health and payment-reminders", () => {
     const fixed = allowListOf(readMigration("20261223090000_invoke_cron_route_allow_list_fix.sql"));
     const latest = allowListOf(readMigration(latestDefinitionFile!));
     expect(fixed.filter((path) => !latest.includes(path))).toEqual([]);
-    expect(latest.filter((path) => !fixed.includes(path)).sort()).toEqual(["/api/cron/finance-ops-sweep", "/api/cron/inbox-health", "/api/cron/reply-window-sweep"]);
+    expect(latest.filter((path) => !fixed.includes(path)).sort()).toEqual(["/api/cron/finance-ops-sweep", "/api/cron/inbox-health", "/api/cron/payment-reminders", "/api/cron/reply-window-sweep"]);
   });
 
   it("never allows a route that does not exist in the app", () => {

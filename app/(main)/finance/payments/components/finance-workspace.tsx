@@ -1,25 +1,19 @@
 "use client";
 
+import Link from "next/link";
+
 import PageHeader from "@/components/shared/page-header";
 import { Tabs, TabsList, TabsTrigger } from "@/components/animate-ui/components/animate/tabs";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Download, MoreVertical, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useCallback, useMemo, useState } from "react";
 
 import type { FinanceTabId } from "@/lib/access/finance-access";
 import {
+  FINANCE_PAGE_PATHS,
   FINANCE_RECEIVABLES_SUBVIEWS,
-  FINANCE_WORKSPACE_VIEWS,
   financeReceivablesSubviewIsVisible,
-  financeWorkspaceViewIsVisible,
   financeWorkspaceHref,
   type FinanceReceivablesSubview,
   type FinanceWorkspaceNavigation,
@@ -34,6 +28,7 @@ import InvoicesTab from "./tabs/invoices-tab";
 import SupplierPayablesTab from "./tabs/supplier-payables-tab";
 import RefundsTab from "./tabs/refunds-tab";
 import ReconciliationTab from "./tabs/reconciliation-tab";
+import RemindersTab from "./tabs/reminders-tab";
 import RecordPaymentDialog from "./record-payment-dialog";
 import PaymentPlansView from "../../payment-plans/components/payment-plans-view";
 import ProfitabilityView from "../../departure-profitability/components/profitability-view";
@@ -41,14 +36,17 @@ import DepartureFinancialSafetyView from "./departure-financial-safety-view";
 import FinanceEvidenceIntake from "./finance-evidence-intake";
 import { canReviewFinanceEvidence } from "@/lib/finance/evidence-matching";
 
-const FINANCE_WORKSPACE_VIEW_LABELS: Record<FinanceWorkspaceView, string> = {
-  overview: "Overview",
-  receivables: "Receivables",
-  payables: "Payables",
-  reconciliation: "Reconciliation",
-  "departure-pnl": "Departure P&L",
-  "departure-safety": "Departure Safety",
+const PAGE_HEADINGS: Record<FinanceWorkspaceView, { title: string; subTitle: string }> = {
+  overview: { title: "Finance Overview", subTitle: "What needs attention today." },
+  receivables: { title: "Collections", subTitle: "Balances, payment plans, receipts, invoices, refunds and reminders." },
+  payables: { title: "Payables", subTitle: "Supplier commitments and payments due." },
+  reconciliation: { title: "Banking", subTitle: "Match bank statement lines and close the month." },
+  "departure-safety": { title: "Departure Finance", subTitle: "Which departures are at risk, and what each one earns." },
+  "departure-pnl": { title: "Departure Finance", subTitle: "Which departures are at risk, and what each one earns." },
 };
+
+const DEPARTURE_VIEWS = ["departure-safety", "departure-pnl"] as const;
+const DEPARTURE_VIEW_LABELS = { "departure-safety": "Safety", "departure-pnl": "Profit and loss" } as const;
 
 const FINANCE_RECEIVABLES_SUBVIEW_LABELS: Record<FinanceReceivablesSubview, string> = {
   balances: "Balances",
@@ -56,6 +54,7 @@ const FINANCE_RECEIVABLES_SUBVIEW_LABELS: Record<FinanceReceivablesSubview, stri
   "payment-plans": "Payment Plans",
   invoices: "Invoices",
   adjustments: "Adjustments",
+  reminders: "Reminders",
 };
 
 export default function FinanceWorkspace({
@@ -66,10 +65,6 @@ export default function FinanceWorkspace({
   const { snapshot, can, role } = useFinance();
   const router = useRouter();
 
-  const visibleViews = useMemo(
-    () => FINANCE_WORKSPACE_VIEWS.filter((view) => financeWorkspaceViewIsVisible(view, can)),
-    [can],
-  );
   const visibleReceivablesSubviews = useMemo(
     () => FINANCE_RECEIVABLES_SUBVIEWS.filter((subview) => financeReceivablesSubviewIsVisible(subview, can)),
     [can],
@@ -81,11 +76,17 @@ export default function FinanceWorkspace({
 
   const navigateToFinanceWorkspace = useCallback(
     (nextNavigation: FinanceWorkspaceNavigation) => {
+      const href = financeWorkspaceHref(nextNavigation);
+      // Another Finance page gets its own history entry; a tab on this page replaces it.
+      if (FINANCE_PAGE_PATHS[nextNavigation.view] !== FINANCE_PAGE_PATHS[navigation.view]) {
+        router.push(href);
+        return;
+      }
       setNavigation(nextNavigation);
-      router.replace(financeWorkspaceHref(nextNavigation), { scroll: false });
+      router.replace(href, { scroll: false });
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [router],
+    [router, navigation.view],
   );
 
   const navigateFromFinanceOverview = useCallback(
@@ -116,6 +117,8 @@ export default function FinanceWorkspace({
             return <InvoicesTab />;
           case "adjustments":
             return <RefundsTab />;
+          case "reminders":
+            return <RemindersTab />;
           case "payment-plans":
             return <PaymentPlansView milestones={snapshot.paymentPlanMilestones} can={can} nowIso={snapshot.nowIso} />;
         }
@@ -132,60 +135,35 @@ export default function FinanceWorkspace({
     }
   };
 
+  const heading = PAGE_HEADINGS[navigation.view];
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         breadcrumb={[
           { title: "Home", link: "/dashboard" },
           { title: "Finance", link: "/finance" },
-          { title: "Payments & Invoices", link: "/finance?view=receivables&subview=balances" },
+          ...(navigation.view === "overview" ? [] : [{ title: heading.title, link: FINANCE_PAGE_PATHS[navigation.view] }]),
         ]}
-        title="Payments & Invoices"
-        subTitle="Track customer collections, invoices, refunds, and supplier payables."
+        title={heading.title}
+        subTitle={heading.subTitle}
         action={
           <div className="flex items-center gap-2">
-            {can.recordPayments && (
+            {can.recordPayments && (navigation.view === "overview" || navigation.view === "receivables") && (
               <Button variant="secondary" onClick={() => setHeaderPaymentOpen(true)}>
                 <Plus /> Record Payment
               </Button>
             )}
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline_without_border"><MoreVertical /></Button>} />
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>More</DropdownMenuLabel>
-                {can.exportFinanceReport && (
-                  <DropdownMenuItem disabled>
-                    <Download /> Export Finance Report
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {navigation.view === "payables" && (role === "ADMIN" || role === "CEO") && (
+              <Button variant="outline" nativeButton={false} render={<Link href="/relationships/agent-portal?tab=commissions" />}>
+                Agent commissions
+              </Button>
+            )}
           </div>
         }
       />
 
       <div className="flex flex-col gap-5">
-        <Tabs
-          value={navigation.view}
-          onValueChange={(value) => {
-            const nextView = visibleViews.find((view) => view === value);
-            if (!nextView) return;
-            navigateToFinanceWorkspace(
-              nextView === "receivables"
-                ? { view: "receivables", subview: "balances" }
-                : { view: nextView },
-            );
-          }}
-        >
-          <TabsList className="flex-wrap h-auto">
-            {visibleViews.map((view) => (
-              <TabsTrigger key={view} value={view}>
-                {FINANCE_WORKSPACE_VIEW_LABELS[view]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
         {navigation.view === "receivables" && (
           <Tabs
             value={navigation.subview}
@@ -198,6 +176,24 @@ export default function FinanceWorkspace({
               {visibleReceivablesSubviews.map((subview) => (
                 <TabsTrigger key={subview} value={subview}>
                   {FINANCE_RECEIVABLES_SUBVIEW_LABELS[subview]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
+
+        {(navigation.view === "departure-safety" || navigation.view === "departure-pnl") && (
+          <Tabs
+            value={navigation.view}
+            onValueChange={(value) => {
+              const nextView = DEPARTURE_VIEWS.find((view) => view === value);
+              if (nextView) navigateToFinanceWorkspace({ view: nextView });
+            }}
+          >
+            <TabsList className="flex-wrap h-auto">
+              {DEPARTURE_VIEWS.map((view) => (
+                <TabsTrigger key={view} value={view}>
+                  {DEPARTURE_VIEW_LABELS[view]}
                 </TabsTrigger>
               ))}
             </TabsList>

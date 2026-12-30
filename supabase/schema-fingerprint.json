@@ -1,7 +1,7 @@
 {
   "description": "Fingerprint of the public schema of a database built from supabase/migrations (go-live gate G15). Regenerate with scripts/local/write-schema-fingerprint.sh after adding a migration.",
-  "lastMigration": "20270225090000_departure_minimum_size_decision_date",
-  "migrationCount": 267,
+  "lastMigration": "20270226090000_cron_payment_reminders",
+  "migrationCount": 268,
   "objects": {
     "constraint:agencies": "fa5a6a1b32",
     "constraint:agency_email_delivery_profiles": "7542d30dd8",
@@ -324,7 +324,7 @@
     "function:inbox_voice_transcripts_block_held_delete()": "17fe5f5426",
     "function:increment_agency_usage_counter(p_agency_id uuid, p_period_start date, p_metric text, p_amount numeric)": "9530c2695d",
     "function:ingest_inbound_message_atomic(p_agency_id uuid, p_conversation_id uuid, p_external_message_id text, p_content text, p_message_type text, p_metadata jsonb, p_agent_job_kind text, p_enrich_delay_seconds integer)": "504a9f9958",
-    "function:invoke_cron_route(p_path text)": "0e32112df6",
+    "function:invoke_cron_route(p_path text)": "cdbb33de3f",
     "function:is_platform_admin()": "7974c2670a",
     "function:keep_departure_group_seat_counters()": "05d0188298",
     "function:lead_history_is_append_only()": "2588af704a",

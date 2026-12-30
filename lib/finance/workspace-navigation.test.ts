@@ -136,27 +136,22 @@ describe("resolveFinanceWorkspaceNavigation", () => {
     });
   });
 
-  it("generates every canonical Finance workspace href", () => {
-    expect(financeWorkspaceHref({ view: "overview" })).toBe("/finance?view=overview");
-    expect(financeWorkspaceHref({ view: "receivables", subview: "balances" })).toBe(
-      "/finance?view=receivables&subview=balances",
-    );
-    expect(financeWorkspaceHref({ view: "receivables", subview: "payments" })).toBe(
-      "/finance?view=receivables&subview=payments",
-    );
-    expect(financeWorkspaceHref({ view: "receivables", subview: "payment-plans" })).toBe(
-      "/finance?view=receivables&subview=payment-plans",
-    );
-    expect(financeWorkspaceHref({ view: "receivables", subview: "invoices" })).toBe(
-      "/finance?view=receivables&subview=invoices",
-    );
-    expect(financeWorkspaceHref({ view: "receivables", subview: "adjustments" })).toBe(
-      "/finance?view=receivables&subview=adjustments",
-    );
-    expect(financeWorkspaceHref({ view: "payables" })).toBe("/finance?view=payables");
-    expect(financeWorkspaceHref({ view: "reconciliation" })).toBe("/finance?view=reconciliation");
-    expect(financeWorkspaceHref({ view: "departure-pnl" })).toBe("/finance?view=departure-pnl");
-    expect(financeWorkspaceHref({ view: "departure-safety" })).toBe("/finance?view=departure-safety");
+  it("gives every view its own Finance page", () => {
+    expect(financeWorkspaceHref({ view: "overview" })).toBe("/finance");
+    expect(financeWorkspaceHref({ view: "receivables", subview: "balances" })).toBe("/finance/collections");
+    for (const subview of ["payments", "payment-plans", "invoices", "adjustments", "reminders"] as const) {
+      expect(financeWorkspaceHref({ view: "receivables", subview })).toBe(`/finance/collections?subview=${subview}`);
+    }
+    expect(financeWorkspaceHref({ view: "payables" })).toBe("/finance/payables");
+    expect(financeWorkspaceHref({ view: "reconciliation" })).toBe("/finance/banking");
+    expect(financeWorkspaceHref({ view: "departure-safety" })).toBe("/finance/departures");
+    expect(financeWorkspaceHref({ view: "departure-pnl" })).toBe("/finance/departures?view=departure-pnl");
+  });
+
+  it("offers the reminder approvals only to roles that may send reminders", () => {
+    const query = { view: "receivables", subview: "reminders" };
+    expect(resolveFinanceWorkspaceNavigation(query, capabilitiesForFinance("FINANCE"))).toEqual(query);
+    expect(resolveFinanceWorkspaceNavigation(query, capabilitiesForFinance("CEO"))).toEqual({ view: "overview" });
   });
 });
 
@@ -196,7 +191,7 @@ describe("Finance evidence deep links", () => {
 
   it("round-trips an evidence id through the canonical href", () => {
     expect(financeWorkspaceHref({ view: "receivables", subview: "payments", evidenceId: EVIDENCE_ID })).toBe(
-      `/finance?view=receivables&subview=payments&evidenceId=${EVIDENCE_ID}`,
+      `/finance/collections?subview=payments&evidenceId=${EVIDENCE_ID}`,
     );
   });
 });
