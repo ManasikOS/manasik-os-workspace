@@ -13,6 +13,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import {
   Tabs,
@@ -21,13 +27,16 @@ import {
 } from "@/components/animate-ui/components/animate/tabs";
 import {
   AlertTriangle,
+  ArrowRight,
   BedDouble,
   Building2,
   CheckCircle2,
+  ChevronDown,
   Download,
   FileText,
   Hash,
   Loader2,
+  MoreHorizontal,
   Pencil,
   Plus,
   Sparkles,
@@ -55,8 +64,9 @@ import {
   ROOM_TYPE_LABELS,
   formatDate,
   formatExactCurrency,
+  formatShortDate,
 } from "../../../utils";
-import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import { markAccommodationConfirmedAction } from "../../../actions";
 import dynamic from "next/dynamic";
@@ -113,6 +123,190 @@ function Detail({
         {value}
       </span>
     </div>
+  );
+}
+
+/** "04–10 Mar · 6N"; the month is written once when both days share it. */
+function stayLabel(accommodation: DepartureGroupAccommodation): string {
+  const from = formatShortDate(accommodation.checkInDate);
+  const to = formatShortDate(accommodation.checkOutDate);
+  const [fromDay, ...fromRest] = from.split(" ");
+  const sameMonth =
+    fromRest.length > 0 && to.endsWith(" " + fromRest.join(" "));
+  const range = sameMonth ? `${fromDay}–${to}` : `${from} – ${to}`;
+  return `${range} · ${accommodation.nights}N`;
+}
+
+/** One property: name and actions, then its stay. The rest sits in a drawer. */
+function HotelRow({
+  accommodation,
+  canManage,
+  confirming,
+  onEdit,
+  onConfirm,
+  onVoucher,
+  onReference,
+  onGenerateRooms,
+}: {
+  accommodation: DepartureGroupAccommodation;
+  canManage: boolean;
+  confirming: boolean;
+  onEdit: () => void;
+  onConfirm: () => void;
+  onVoucher: () => void;
+  onReference: () => void;
+  onGenerateRooms: () => void;
+}) {
+  const city = CITY_LABELS[accommodation.city] ?? accommodation.city;
+  const confirmable =
+    accommodation.status !== "CONFIRMED" &&
+    accommodation.status !== "CANCELLED";
+  // Without a hotel there is nothing to confirm yet, so set it up first.
+  const needsHotel = !accommodation.hotelName;
+  const caption = [
+    accommodation.notes ?? accommodation.distanceDescription,
+    accommodation.mealPlan,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <li className="py-3 last:pb-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h3 className="text-sm font-medium text-foreground">
+            {city} · {accommodation.hotelName || "Hotel TBD"}
+          </h3>
+          <SupplierStatusBadge value={accommodation.status} />
+        </div>
+        {canManage && (
+          <div className="flex items-center gap-1">
+            {needsHotel ? (
+              <Button variant="secondary" size="sm" onClick={onEdit}>
+                Configure
+              </Button>
+            ) : (
+              confirmable && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={confirming}
+                  onClick={onConfirm}
+                >
+                  {confirming ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <CheckCircle2 />
+                  )}
+                  Confirm
+                </Button>
+              )
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`More actions for ${city} hotel`}
+                  >
+                    <MoreHorizontal />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="min-w-48">
+                {!needsHotel && (
+                  <DropdownMenuItem onClick={onEdit}>
+                    <Pencil /> Edit
+                  </DropdownMenuItem>
+                )}
+                {needsHotel && confirmable && (
+                  <DropdownMenuItem disabled={confirming} onClick={onConfirm}>
+                    <CheckCircle2 /> Mark confirmed
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={onVoucher}>
+                  <Upload /> Upload voucher
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onReference}>
+                  <Hash /> Booking reference
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onGenerateRooms}>
+                  <Plus /> Generate rooms
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
+      </div>
+
+      <details className="group/stay mt-1">
+        <summary className="cursor-pointer list-none rounded-sm text-xs text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-1 tabular-nums">
+            {stayLabel(accommodation)} · Rooms{" "}
+            {accommodation.roomsAllocated}/{accommodation.roomsReserved}
+            <ChevronDown
+              aria-hidden="true"
+              className="size-3.5 transition-transform group-open/stay:rotate-180"
+            />
+          </span>
+          {caption && <span className="block truncate">{caption}</span>}
+        </summary>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Detail
+            label="Supplier / broker"
+            value={accommodation.supplierName ?? "Not assigned"}
+          />
+          <Detail
+            label="Booking reference"
+            value={accommodation.bookingReference ?? "—"}
+            mono
+          />
+          <Detail
+            label="Check-in / out"
+            value={`${formatDate(accommodation.checkInDate)} – ${formatDate(
+              accommodation.checkOutDate,
+            )}`}
+          />
+          <Detail
+            label="Distance"
+            value={accommodation.distanceDescription ?? "—"}
+          />
+          {/* Supplier cost is nulled server-side for roles without access,
+              so this simply has nothing to render for them. */}
+          {accommodation.internalCost !== null && (
+            <Detail
+              label="Internal cost"
+              value={formatExactCurrency(accommodation.internalCost)}
+              mono
+            />
+          )}
+          <Detail
+            label="Voucher"
+            value={
+              accommodation.voucherUrl ? (
+                <a
+                  href={accommodation.voucherUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  <FileText className="size-3.5" /> View voucher
+                </a>
+              ) : (
+                "Not uploaded"
+              )
+            }
+          />
+          {/* The collapsed line cuts long notes off. */}
+          {accommodation.notes && (
+            <div className="col-span-full">
+              <Detail label="Notes" value={accommodation.notes} />
+            </div>
+          )}
+        </div>
+      </details>
+    </li>
   );
 }
 
@@ -237,6 +431,9 @@ const HotelsRoomsTab = ({
     accommodations[0] ??
     null;
   const activeRooms = activeAccommodation?.rooms ?? [];
+  const activeCity = activeAccommodation
+    ? (CITY_LABELS[activeAccommodation.city] ?? activeAccommodation.city)
+    : "";
   // Scoped to the active hotel, not the whole group — a pilgrim can hold a
   // room in Makkah and a separate one in Madinah at once, so a group-wide
   // count would double-count them and hide who still needs a room here.
@@ -420,156 +617,42 @@ const HotelsRoomsTab = ({
           />
         </Card>
       ) : (
-        visibleAccommodations.map((accommodation) => (
-          <Card key={accommodation.id} className="gap-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="size-9 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <Building2 className="size-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {CITY_LABELS[accommodation.city]} Accommodation
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {accommodation.hotelName || "Hotel not yet selected"}
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <SupplierStatusBadge value={accommodation.status} />
-                {can.manageAccommodation && (
-                  <>
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setEditAccommodation(accommodation);
-                      }}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => setVoucherAccommodation(accommodation)}
-                    >
-                      <Upload /> Voucher
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => setReferenceAccommodation(accommodation)}
-                    >
-                      <Hash /> Reference
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        setGenerateRoomsAccommodation(accommodation)
-                      }
-                    >
-                      <Plus /> Generate Rooms
-                    </Button>
-                    {accommodation.status !== "CONFIRMED" &&
-                      accommodation.status !== "CANCELLED" && (
-                        <Button
-                          variant="secondary"
-                          disabled={
-                            isConfirming && confirmingId === accommodation.id
-                          }
-                          onClick={() => markConfirmed(accommodation)}
-                        >
-                          {isConfirming && confirmingId === accommodation.id ? (
-                            <Loader2 className="animate-spin" />
-                          ) : (
-                            <CheckCircle2 />
-                          )}
-                          Mark Confirmed
-                        </Button>
-                      )}
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Detail
-                label="Supplier / broker"
-                value={accommodation.supplierName ?? "Not assigned"}
-              />
-              <Detail
-                label="Booking reference"
-                value={accommodation.bookingReference ?? "—"}
-                mono
-              />
-              <Detail
-                label="Check-in / out"
-                value={`${formatDate(accommodation.checkInDate)} – ${formatDate(
-                  accommodation.checkOutDate,
-                )}`}
-              />
-              <Detail label="Nights" value={accommodation.nights} mono />
-              <Detail
-                label="Rooms reserved"
-                value={accommodation.roomsReserved}
-                mono
-              />
-              <Detail
-                label="Rooms allocated"
-                value={`${accommodation.roomsAllocated} / ${accommodation.roomsReserved}`}
-                mono
-              />
-              <Detail label="Meal plan" value={accommodation.mealPlan ?? "—"} />
-              <Detail
-                label="Distance"
-                value={accommodation.distanceDescription ?? "—"}
-              />
-              {/* Supplier cost is nulled server-side for roles without access,
-                  so this simply has nothing to render for them. */}
-              {accommodation.internalCost !== null && (
-                <Detail
-                  label="Internal cost"
-                  value={formatExactCurrency(accommodation.internalCost)}
-                  mono
-                />
-              )}
-              <Detail
-                label="Voucher"
-                value={
-                  accommodation.voucherUrl ? (
-                    <a
-                      href={accommodation.voucherUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-primary hover:underline inline-flex items-center gap-1"
-                    >
-                      <FileText className="size-3.5" /> View voucher
-                    </a>
-                  ) : (
-                    "Not uploaded"
-                  )
+        <Card className="gap-2">
+          <SectionHeading
+            title="Hotels"
+            act={
+              can.manageAccommodation && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border border-dashed border-border shadow-none"
+                  onClick={() => setAddAccommodationOpen(true)}
+                >
+                  <Plus /> Add Hotel
+                </Button>
+              )
+            }
+          />
+          <ul className="divide-y divide-border/60">
+            {visibleAccommodations.map((accommodation) => (
+              <HotelRow
+                key={accommodation.id}
+                accommodation={accommodation}
+                canManage={can.manageAccommodation}
+                confirming={
+                  isConfirming && confirmingId === accommodation.id
+                }
+                onEdit={() => setEditAccommodation(accommodation)}
+                onConfirm={() => markConfirmed(accommodation)}
+                onVoucher={() => setVoucherAccommodation(accommodation)}
+                onReference={() => setReferenceAccommodation(accommodation)}
+                onGenerateRooms={() =>
+                  setGenerateRoomsAccommodation(accommodation)
                 }
               />
-            </div>
-
-            {accommodation.notes && (
-              <p
-                className={cn(
-                  "text-xs rounded-sm px-3 py-2",
-                  TONE_CLASS.warning,
-                )}
-              >
-                {accommodation.notes}
-              </p>
-            )}
-          </Card>
-        ))
-      )}
-      {can.manageAccommodation && (
-        <Button
-          variant="secondary"
-          onClick={() => setAddAccommodationOpen(true)}
-        >
-          <Plus /> Add Hotel
-        </Button>
+            ))}
+          </ul>
+        </Card>
       )}
 
       {/* Rooming allocation */}
@@ -650,7 +733,7 @@ const HotelsRoomsTab = ({
               value={activeAccommodation?.id ?? ""}
               onValueChange={(next) => setRoomsTabId(next)}
             >
-              <TabsList mdShadow className="flex-wrap h-auto">
+              <TabsList className="bg-muted/60 shadow-none dark:bg-muted/20 dark:shadow-none">
                 {accommodations.map((accommodation) => (
                   <TabsTrigger key={accommodation.id} value={accommodation.id}>
                     {CITY_LABELS[accommodation.city] ?? accommodation.city}
@@ -663,16 +746,22 @@ const HotelsRoomsTab = ({
             </Tabs>
 
             {activeRooms.length === 0 ? (
-              <EmptyState
-                icon={<BedDouble className="size-6" />}
-                title="No rooms created yet for this hotel"
-                description={`Use Generate Rooms on the ${
-                  activeAccommodation
-                    ? (CITY_LABELS[activeAccommodation.city] ??
-                      activeAccommodation.city)
-                    : ""
-                } accommodation block above to create its room inventory.`}
-              />
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-dashed border-border px-3 py-2">
+                <p className="text-xs text-muted-foreground">
+                  0 rooms generated for {activeCity}
+                </p>
+                {can.manageAccommodation && activeAccommodation && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setGenerateRoomsAccommodation(activeAccommodation)
+                    }
+                  >
+                    Generate {activeCity} rooms <ArrowRight />
+                  </Button>
+                )}
+              </div>
             ) : (
               <div className="overflow-x-auto no-scrollbar">
                 <Table>
