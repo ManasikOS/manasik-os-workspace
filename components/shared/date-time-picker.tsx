@@ -48,6 +48,7 @@ export function DateTimePicker({
   onChange,
   placeholder = "Pick date & time",
   disabled,
+  invalid,
 }: {
   label: string;
   required?: boolean;
@@ -55,6 +56,7 @@ export function DateTimePicker({
   onChange: (next: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  invalid?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const dateOnly = value ? new Date(value) : undefined;
@@ -98,6 +100,8 @@ export function DateTimePicker({
             <InputGroupInput
               readOnly
               disabled={disabled}
+              aria-label={label}
+              aria-invalid={invalid ? true : undefined}
               value={display}
               className={
                 value

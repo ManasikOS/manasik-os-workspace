@@ -71,7 +71,6 @@ export function LeadEditorWorkspace({
     hasDuplicate: duplicate !== null,
     isCheckingDuplicate: lookup.status === "checking",
     errors,
-    isDirty: form.isDirty,
     submitAttempted: form.submitAttempted,
   });
 
@@ -148,9 +147,10 @@ export function LeadEditorWorkspace({
   // field, focus it. Declared after the step-change effect so this wins.
   useEffect(() => {
     if (revealCount === 0) return;
-    const firstProblem = stepContentRef.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"], [role="alert"], .text-destructive',
-    );
+    const content = stepContentRef.current;
+    const firstProblem =
+      content?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      content?.querySelector<HTMLElement>('[role="alert"]');
     if (!firstProblem) return;
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",

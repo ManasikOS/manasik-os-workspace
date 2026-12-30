@@ -1,19 +1,13 @@
 "use client";
 
+import { Field, SelectMenu } from "@/components/shared/form-field";
+import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
-import React from "react";
+import { InputGroupInput } from "@/components/ui/input-group";
+import { TONE_BADGE_BORDER, TONE_CLASS } from "@/lib/ui/tone";
+import { cn } from "@/lib/utils";
+import { Minus, Plus } from "lucide-react";
 
 import type {
   LeadJourneyType,
@@ -21,10 +15,7 @@ import type {
   LeadRoomPreference,
 } from "../../types";
 import { formatCurrencyLKR, ROOM_PREFERENCE_LABELS } from "../../utils";
-import { TONE_BADGE_BORDER, TONE_CLASS } from "@/lib/ui/tone";
-import { cn } from "@/lib/utils";
-import { ButtonGroup } from "@/components/ui/button-group";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SegmentedControl } from "./segmented-control";
 
 interface LeadTravelInterestProps {
   packages: LeadPackageRow[];
@@ -135,6 +126,59 @@ const JOURNEY_CHOICES: { value: LeadJourneyType; label: string }[] = [
 
 const MAX_TRAVELLERS = 60;
 
+const NO_PACKAGE = "NONE";
+
+const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
+
+/** A whole number changed with minus and plus buttons. */
+function Counter({
+  label,
+  value,
+  unit,
+  min,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  /** Singular and plural, e.g. ["Adult", "Adults"]. */
+  unit: [string, string];
+  min: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <Field label={label}>
+      <ButtonGroup className="w-full">
+        <Button
+          type="button"
+          variant="outline_without_border"
+          className="h-auto self-stretch px-4"
+          aria-label={`Fewer: ${label}`}
+          disabled={value <= min}
+          onClick={() => onChange(Math.max(min, value - 1))}
+        >
+          <Minus />
+        </Button>
+        <InputGroupInput
+          readOnly
+          aria-label={label}
+          value={`${value} ${value === 1 ? unit[0] : unit[1]}`}
+          className="text-center tabular-nums"
+        />
+        <Button
+          type="button"
+          variant="outline_without_border"
+          className="h-auto self-stretch px-4"
+          aria-label={`More: ${label}`}
+          disabled={value >= MAX_TRAVELLERS}
+          onClick={() => onChange(Math.min(MAX_TRAVELLERS, value + 1))}
+        >
+          <Plus />
+        </Button>
+      </ButtonGroup>
+    </Field>
+  );
+}
+
 export default function LeadTravelInterest({
   packages,
   journeyType,
@@ -163,312 +207,117 @@ export default function LeadTravelInterest({
   const availablePackages = packages.filter(
     (entry) => entry.journey_type === journeyType,
   );
-
-  const selectedPackageLabel = packageId
-    ? (availablePackages.find((p) => p.id === packageId)?.name ??
-      "Not decided (custom proposal)")
-    : "Not decided (custom proposal)";
+  const selectedPackage = availablePackages.find((entry) => entry.id === packageId);
 
   return (
-    <div className="no-scrollbar">
-      {/* Journey Type toggle */}
-      <fieldset className={UI_STACK.field}>
-        <InputGroupText>
-          {" "}
-          Journey Type <span className="text-destructive">*</span>
-        </InputGroupText>
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-sm bg-card  dark:bg-input/10 shadow-sm">
-          {JOURNEY_CHOICES.map((choice) => {
-            const isSelected = journeyType === choice.value;
-            return (
-              <button
-                key={choice.value}
-                aria-pressed={isSelected}
-                onClick={() => onJourneyTypeChange(choice.value)}
-                className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm text-sm font-semibold transition-all duration-200 ${
-                  isSelected
-                    ? "bg-background text-primary shadow-xs  font-medium"
-                    : "text-muted-foreground hover:text-foreground hover:bg-background/40"
-                }`}
-              >
-                <span>{choice.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3.5 mt-4">
-        {/* Interested In */}
-        <div className={UI_STACK.xs}>
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <InputGroup className="cursor-pointer">
-                <InputGroupAddon align="block-start">
-                  <InputGroupText>
-                    Interested In <span className="text-destructive">*</span>
-                  </InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="lead-interest"
-                  value={interestedIn}
-                  readOnly
-                  className="cursor-pointer"
-                />
-              </InputGroup>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {INTEREST_OPTIONS[journeyType].map((option) => (
-                <DropdownMenuItem
-                  key={option}
-                  onClick={() => onInterestedInChange(option)}
-                >
-                  {option}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Preferred Period */}
-        <div className={UI_STACK.xs}>
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <InputGroup className="cursor-pointer">
-                <InputGroupAddon align="block-start">
-                  <InputGroupText>Preferred Period / Group</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="lead-period"
-                  value={preferredPeriod}
-                  readOnly
-                  className="cursor-pointer"
-                />
-              </InputGroup>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {PERIOD_OPTIONS[journeyType].map((option) => (
-                <DropdownMenuItem
-                  key={option}
-                  onClick={() => onPreferredPeriodChange(option)}
-                >
-                  {option}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Desired Package — full width */}
-        <div className={`${UI_STACK.xs} @lg:col-span-2`}>
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <InputGroup className="cursor-pointer">
-                <InputGroupAddon align="block-start">
-                  <InputGroupText>
-                    <span>Desired Package</span>
-                    <span className={`${UI_TEXT.caption} ml-1 font-normal`}>
-                      — drives the estimated value
-                    </span>
-                  </InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="lead-package"
-                  value={selectedPackageLabel}
-                  readOnly
-                  className="cursor-pointer"
-                />
-              </InputGroup>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-72">
-              <DropdownMenuItem onClick={() => onPackageChange(null)}>
-                Not decided (custom proposal)
-              </DropdownMenuItem>
-              {availablePackages.map((entry) => (
-                <DropdownMenuItem
-                  key={entry.id}
-                  onClick={() => onPackageChange(entry.id)}
-                >
-                  {entry.name} — {formatCurrencyLKR(entry.price_per_person_lkr)}
-                  /pax
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Room Preference */}
-        <div className={UI_STACK.xs}>
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <InputGroup className="cursor-pointer">
-                <InputGroupAddon align="block-start">
-                  <InputGroupText>Room Preference</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="lead-room-preference"
-                  value={ROOM_PREFERENCE_LABELS[roomPreference]}
-                  readOnly
-                  className="cursor-pointer"
-                />
-              </InputGroup>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {ROOM_PREFERENCE_CHOICES.map((option) => (
-                <DropdownMenuItem
-                  key={option}
-                  onClick={() => onRoomPreferenceChange(option)}
-                >
-                  {ROOM_PREFERENCE_LABELS[option]}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Departure City */}
-        <div className={UI_STACK.xs}>
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <InputGroup className="cursor-pointer">
-                <InputGroupAddon align="block-start">
-                  <InputGroupText>Departure City</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="lead-departure-city"
-                  value={departureCity}
-                  readOnly
-                  className="cursor-pointer"
-                />
-              </InputGroup>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {DEPARTURE_CITIES.map((option) => (
-                <DropdownMenuItem
-                  key={option}
-                  onClick={() => onDepartureCityChange(option)}
-                >
-                  {option}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Adult Travellers counter */}
-        <div className={UI_STACK.xs}>
-          <InputGroup>
-            <InputGroupAddon align="block-start">
-              <InputGroupText>Adult Travellers</InputGroupText>
-            </InputGroupAddon>
-            <ButtonGroup>
-              <InputGroupInput
-                value={"-"}
-                onClick={() => onAdultsChange(Math.max(1, adults - 1))}
-                readOnly
-                className="flex-1 text-center cursor-pointer"
-              />
-
-              <InputGroupInput
-                value={`${adults} ${adults === 1 ? "Adult" : "Adults"}`}
-                readOnly
-                className="text-center flex-3"
-              />
-              <InputGroupInput
-                value={"+"}
-                readOnly
-                className="flex-1 text-center cursor-pointer"
-                onClick={() =>
-                  onAdultsChange(Math.min(MAX_TRAVELLERS, adults + 1))
-                }
-              />
-            </ButtonGroup>
-          </InputGroup>
-        </div>
-
-        {/* Children counter */}
-        <div className={UI_STACK.xs}>
-          <InputGroup>
-            <InputGroupAddon align="block-start">
-              <InputGroupText>Children</InputGroupText>
-            </InputGroupAddon>
-            <ButtonGroup>
-              {" "}
-              <InputGroupInput
-                value={"-"}
-                className="flex-1 cursor-pointer text-center"
-                onClick={() => onChildrenChange(Math.max(0, childrenCount - 1))}
-                readOnly
-              />
-              <InputGroupInput
-                className="flex-3 text-center"
-                value={`${childrenCount} ${childrenCount === 1 ? "Child" : "Children"}`}
-                readOnly
-              />
-              <InputGroupInput
-                value={"+"}
-                className="flex-1 cursor-pointer text-center"
-                onClick={() =>
-                  onChildrenChange(Math.min(MAX_TRAVELLERS, childrenCount + 1))
-                }
-                readOnly
-              />
-            </ButtonGroup>
-          </InputGroup>
-        </div>
-
-        {/* Budget Range */}
-        <div className={`${UI_STACK.xs} @lg:col-span-2`}>
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <InputGroup className="cursor-pointer">
-                <InputGroupAddon align="block-start">
-                  <InputGroupText>Budget Range</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="lead-budget"
-                  value={budgetRange}
-                  readOnly
-                  className="cursor-pointer"
-                />
-              </InputGroup>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-72">
-              {BUDGET_OPTIONS.map((option) => (
-                <DropdownMenuItem
-                  key={option}
-                  onClick={() => onBudgetRangeChange(option)}
-                >
-                  {option}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Hajj quota waitlist */}
-        {journeyType === "HAJJ" && (
-          <div className="@lg:col-span-2 pt-1">
-            <label
-              className={cn(
-                "flex items-center gap-2 text-xs font-medium px-3 py-2 rounded-sm cursor-pointer select-none border",
-                TONE_CLASS.warning,
-                TONE_BADGE_BORDER.warning,
-              )}
-            >
-              <Checkbox
-                checked={quotaWaitlistInterest}
-                onCheckedChange={(value) =>
-                  onQuotaWaitlistInterestChange(value === true)
-                }
-              />
-              <span>
-                Interested in Hajj official quota / waiting list registration
-              </span>
-            </label>
-          </div>
-        )}
+    <div className="grid gap-4 @lg:grid-cols-2">
+      <div className="@lg:col-span-2">
+        <SegmentedControl
+          label="Journey type"
+          required
+          value={journeyType}
+          options={JOURNEY_CHOICES}
+          onChange={onJourneyTypeChange}
+        />
       </div>
+
+      <Field label="Interested in" required>
+        <SelectMenu
+          label="Interested in"
+          value={interestedIn}
+          options={toOptions(INTEREST_OPTIONS[journeyType])}
+          onChange={onInterestedInChange}
+        />
+      </Field>
+
+      <Field label="Preferred period / group">
+        <SelectMenu
+          label="Preferred period or group"
+          value={preferredPeriod}
+          options={toOptions(PERIOD_OPTIONS[journeyType])}
+          onChange={onPreferredPeriodChange}
+        />
+      </Field>
+
+      <Field
+        label="Desired package"
+        hint="Drives the estimated value."
+        className="@lg:col-span-2"
+      >
+        <SelectMenu
+          label="Desired package"
+          value={selectedPackage?.id ?? NO_PACKAGE}
+          options={[
+            { value: NO_PACKAGE, label: "Not decided (custom proposal)" },
+            ...availablePackages.map((entry) => ({
+              value: entry.id,
+              label: `${entry.name} — ${formatCurrencyLKR(entry.price_per_person_lkr)}/pax`,
+            })),
+          ]}
+          onChange={(value) => onPackageChange(value === NO_PACKAGE ? null : value)}
+        />
+      </Field>
+
+      <Field label="Room preference">
+        <SelectMenu
+          label="Room preference"
+          value={roomPreference}
+          options={ROOM_PREFERENCE_CHOICES.map((value) => ({
+            value,
+            label: ROOM_PREFERENCE_LABELS[value],
+          }))}
+          onChange={(value) => onRoomPreferenceChange(value as LeadRoomPreference)}
+        />
+      </Field>
+
+      <Field label="Departure city">
+        <SelectMenu
+          label="Departure city"
+          value={departureCity}
+          options={toOptions(DEPARTURE_CITIES)}
+          onChange={onDepartureCityChange}
+        />
+      </Field>
+
+      <Counter
+        label="Adult travellers"
+        value={adults}
+        unit={["Adult", "Adults"]}
+        min={1}
+        onChange={onAdultsChange}
+      />
+      <Counter
+        label="Children"
+        value={childrenCount}
+        unit={["Child", "Children"]}
+        min={0}
+        onChange={onChildrenChange}
+      />
+
+      <Field label="Budget range" className="@lg:col-span-2">
+        <SelectMenu
+          label="Budget range"
+          value={budgetRange}
+          options={toOptions(BUDGET_OPTIONS)}
+          onChange={onBudgetRangeChange}
+        />
+      </Field>
+
+      {journeyType === "HAJJ" && (
+        <label
+          className={cn(
+            "flex cursor-pointer select-none items-center gap-2 rounded-sm border px-3 py-2 text-xs font-medium @lg:col-span-2",
+            TONE_CLASS.warning,
+            TONE_BADGE_BORDER.warning,
+          )}
+        >
+          <Checkbox
+            checked={quotaWaitlistInterest}
+            onCheckedChange={(value) => onQuotaWaitlistInterestChange(value === true)}
+          />
+          <span>Interested in Hajj official quota / waiting list registration</span>
+        </label>
+      )}
     </div>
   );
 }

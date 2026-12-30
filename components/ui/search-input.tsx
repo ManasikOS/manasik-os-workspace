@@ -18,7 +18,7 @@ interface SearchInputProps {
 }
 const SearchInput = ({ value, onChange, placeholder, id, ariaKeyShortcuts }: SearchInputProps) => {
   return (
-    <InputGroup className="autofill-transparent bg-card/50 aria-[invalid]:bg-destructive/5 border focus:border-gray-200/70! dark:focus:border-gray-200/10! border-gray-200/30 dark:border-card/40 shadow-xs group/input-group dark:bg-gray-100/3 rounded-sm h-fit">
+    <InputGroup className="autofill-transparent bg-card/50 aria-invalid:bg-destructive/5 border focus:border-gray-200/70! dark:focus:border-gray-200/10! border-gray-200/30 dark:border-card/40 shadow-xs group/input-group dark:bg-gray-100/3 rounded-sm h-fit">
       <InputGroupAddon>
         <InputGroupText>
           <Search className="size-4 text-muted-foreground" />
