@@ -12,8 +12,8 @@ import { identifyBookingBlockers, type BookingBlockerTravellerInput } from "@/li
 import type { BookingInconsistency } from "@/lib/bookings/inconsistencies";
 import type { Tone } from "@/lib/ui/tone";
 
-import { analyzeBookingAction } from "./analysis-actions";
-import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { analyzeBookingAction } from "../analysis-actions";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const SEVERITY_TONE: Record<"CRITICAL" | "WARNING", Tone> = { CRITICAL: "danger", WARNING: "warning" };
 
@@ -73,7 +73,7 @@ export default function BookingAiAnalysisTab({
   };
 
   return (
-    <div className={UI_STACK.card}>
+    <div className={UI_STACK.page}>
       <div>
         <SectionHeading title="Blockers" description="Computed deterministically from this booking's own data — never from a model guess." />
         {blockers.length === 0 ? (
@@ -91,7 +91,7 @@ export default function BookingAiAnalysisTab({
       </div>
 
       <div className={UI_ROW.default}>
-        <Sparkles className="size-4 text-primary" />
+        <Sparkles className={`${UI_ICON.md} text-primary`} />
         <Button size="sm" variant="outline_without_border" onClick={analyze} disabled={pending}>
           {pending ? <Loader2 className="animate-spin" /> : null}
           Ask Manasik Copilot to sequence &amp; check for inconsistencies

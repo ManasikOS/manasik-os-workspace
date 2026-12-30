@@ -116,7 +116,7 @@ export async function loadBookingPack(subjectId: string, _agencyId: string, db: 
       type: "BOOKING",
       id: subjectId,
       label: `${bookingRow.booking_reference} (${bookingRow.primary_contact_name})`,
-      href: `/bookings?booking=${subjectId}`,
+      href: `/bookings/${subjectId}`,
     },
     facts,
     fingerprint: hashObject(facts),

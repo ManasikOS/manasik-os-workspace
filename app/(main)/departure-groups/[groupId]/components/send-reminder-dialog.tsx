@@ -39,17 +39,15 @@ import {
   formatExactCurrency,
   relativeTimestamp,
 } from "../../utils";
-import { Card } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import SectionHeading from "@/components/shared/section-heading";
 
 import { displayActorName } from "@/lib/agent/identity";
-import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 export type ReminderKind = "PAYMENT" | "DOCUMENT";
 type Channel = "WHATSAPP" | "SMS" | "EMAIL";
 
@@ -237,7 +235,7 @@ const SendReminderDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className={UI_DIALOG.scrollingLg}>
         <DialogHeader>
           <DialogTitle>
             {isPayment ? "Payment reminder draft" : "Document reminder draft"}
@@ -248,7 +246,7 @@ const SendReminderDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className={`${UI_STACK.card} max-h-[70vh] overflow-y-auto custom-scroll`}>
+        <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
           {nothingToChase ? (
             <p className={UI_TEXT.bodyMuted}>
               {isPayment
@@ -257,15 +255,15 @@ const SendReminderDialog = ({
             </p>
           ) : (
             <>
-              <div className="rounded-md bg-muted/40 px-3 py-2.5 flex flex-col gap-1 text-xs">
+              <div className={`${UI_PANEL.summary} ${UI_STACK.xs}`}>
                 {isPayment ? (
                   can.viewFinance &&
                   booking && (
                     <div className={UI_ROW.split}>
-                      <span className="text-muted-foreground">
+                      <span className={UI_TEXT.meta}>
                         Outstanding balance
                       </span>
-                      <span className="tabular-nums font-semibold text-destructive">
+                      <span className="text-xs font-semibold tabular-nums text-destructive">
                         {formatExactCurrency(
                           booking.outstandingBalance,
                           currency,
@@ -275,19 +273,19 @@ const SendReminderDialog = ({
                   )
                 ) : (
                   <div className={UI_ROW.split}>
-                    <span className="text-muted-foreground">
+                    <span className={UI_TEXT.meta}>
                       Travellers with documents outstanding
                     </span>
-                    <span className="tabular-nums font-semibold text-foreground">
+                    <span className={`${UI_TEXT.number} font-semibold`}>
                       {outstandingTravellers.length} of {travellers.length}
                     </span>
                   </div>
                 )}
                 <div className={UI_ROW.split}>
-                  <span className="text-muted-foreground">
+                  <span className={UI_TEXT.meta}>
                     Last {isPayment ? "payment" : "document"} draft saved
                   </span>
-                  <span className="text-foreground">
+                  <span className={UI_TEXT.label}>
                     {lastReminder
                       ? `${relativeTimestamp(lastReminder.createdAt)} by ${displayActorName(lastReminder.actorName)}`
                       : "Never"}
@@ -296,27 +294,27 @@ const SendReminderDialog = ({
               </div>
 
               <div className={UI_STACK.field}>
-                <SectionHeading title="Channel" />
-                <div className="grid grid-cols-3 gap-2">
+                <span className={UI_TEXT.labelMuted}>Channel</span>
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Channel">
                   {CHANNELS.map((entry) => (
-                    <Card
+                    <Button
                       key={entry.value}
+                      type="button"
+                      variant="outline_without_border"
+                      aria-pressed={channel === entry.value}
                       onClick={() => setChannel(entry.value)}
                       className={cn(
-                        "flex flex-row gap-2 px-3 py-2 rounded-sm! items-center justify-center shadow-sm! hover:cursor-pointer",
-                        channel === entry.value &&
-                          "bg-primary/10! text-primary!",
+                        channel === entry.value && "bg-primary/10! text-primary!",
                       )}
                     >
                       {entry.icon}
                       {entry.label}
-                    </Card>
+                    </Button>
                   ))}
                 </div>
               </div>
 
               <div className={UI_STACK.field}>
-                <div className="flex items-center justify-between gap-2"></div>
                 <InputGroup>
                   <InputGroupAddon
                     align={"block-start"}
@@ -348,7 +346,7 @@ const SendReminderDialog = ({
                 </InputGroup>
               </div>
 
-              <div className="flex items-start gap-2 rounded-sm bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+              <div className={UI_PANEL.note}>
                 <Info className={UI_ICON.lead} />
                 <span>
                   Saving does not send anything. Copy the draft and send it from

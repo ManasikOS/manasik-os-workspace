@@ -46,7 +46,7 @@ import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import SearchInput from "@/components/ui/search-input";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
-import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface MoveBookingDialogProps {
   booking: DepartureGroupBooking | null;
@@ -243,8 +243,8 @@ const MoveBookingDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-2xl flex flex-col gap-0  h-[calc(100vh-5rem)]">
-        <DialogHeader className="">
+      <DialogContent className="flex! h-[calc(100vh-5rem)] flex-col! gap-4 overflow-hidden sm:max-w-2xl!">
+        <DialogHeader>
           <DialogTitle>Move to Another Group</DialogTitle>
           <DialogDescription>
             {booking?.bookingReference} · {booking?.primaryContactName} ·{" "}
@@ -253,7 +253,7 @@ const MoveBookingDialog = ({
             {booking && ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}{" "}
             occupancy
           </DialogDescription>
-          <div className="flex items-center gap-2 mt-4">
+          <div className={`${UI_ROW.default} mt-2`}>
             <StepChip
               index={1}
               label="Select Group"
@@ -275,7 +275,7 @@ const MoveBookingDialog = ({
         </DialogHeader>
 
         {booking && (
-          <div className={`${UI_STACK.card} h-full overflow-y-auto custom-scroll mt-3`}>
+          <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
             {step === 1 && (
               <>
                 {targets.length === 0 ? (
@@ -285,17 +285,17 @@ const MoveBookingDialog = ({
                   </p>
                 ) : (
                   <>
-                    <div className="">
+                    <div>
                       <SearchInput
                         value={search}
                         onChange={(value) => {
                           setSearch(value);
                         }}
-                        placeholder="Searcg group, code, package, branch..."
+                        placeholder="Search group, code, package, branch..."
                       />
                     </div>
 
-                    <div className={`${UI_STACK.sm} pb-13 overflow-y-auto custom-scroll`}>
+                    <div className={UI_STACK.sm}>
                       {rows.length === 0 && (
                         <p className={UI_TEXT.meta}>
                           No group matches that search.
@@ -320,10 +320,10 @@ const MoveBookingDialog = ({
                               }
                             }}
                             className={cn(
-                              "flex flex-row min-h-fit shadow-xs  px-4 py-3 items-start justify-between gap-3 rounded-sm border-none  text-left transition-colors cursor-pointer",
+                              "flex min-h-fit cursor-pointer flex-row items-start justify-between gap-3 rounded-sm px-4 py-3 text-left transition-colors",
                               isSelected
-                                ? "border-primary bg-primary/5"
-                                : "border-border/50 hover:bg-muted/50",
+                                ? "bg-primary/5"
+                                : "hover:bg-muted/50",
                               blocked && "opacity-60 cursor-not-allowed",
                             )}
                           >
@@ -337,7 +337,7 @@ const MoveBookingDialog = ({
                                 </span>
                                 <SalesStatusBadge value={option.salesStatus} />
                               </div>
-                              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-2">
+                              <p className={`${UI_ROW.icon} ${UI_TEXT.caption} mt-2`}>
                                 <CalendarDays className={UI_ICON.xs} />
                                 {formatDate(option.departureDate)} –{" "}
                                 {formatDate(option.returnDate)} ·{" "}
@@ -356,7 +356,7 @@ const MoveBookingDialog = ({
                                 {option.availableSeats} / {option.capacity} free
                               </p>
                               {blocked && (
-                                <p className="text-[10px] text-destructive">
+                                <p className={`${UI_TEXT.micro} text-destructive`}>
                                   Needs {booking.travellerCount}
                                 </p>
                               )}
@@ -372,11 +372,11 @@ const MoveBookingDialog = ({
 
             {step === 2 && target && (
               <div className={`${UI_STACK.card} px-1`}>
-                <Card className="flex-row shadow-xs rounded-sm py-4 flex items-center gap-2 text-xs">
+                <div className={`${UI_PANEL.summary} ${UI_ROW.default} text-xs`}>
                   <span className="tabular-nums text-muted-foreground">
                     {booking.bookingReference}
                   </span>
-                  <ArrowRight className="size-3.5 text-muted-foreground shrink-0" />
+                  <ArrowRight className={`${UI_ICON.smMuted} shrink-0`} />
                   <span className="text-foreground">
                     {target.groupName}{" "}
                     <span className="tabular-nums text-muted-foreground">
@@ -390,10 +390,10 @@ const MoveBookingDialog = ({
                       free
                     </span>
                   )}
-                </Card>
+                </div>
 
                 {/* What the move rewrites, said plainly. */}
-                <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+                <ul className={`${UI_STACK.xs} ${UI_TEXT.meta}`}>
                   {assignedRooms > 0 && (
                     <li>
                       {assignedRooms} room assignment
@@ -420,7 +420,7 @@ const MoveBookingDialog = ({
                 </ul>
 
                 {can.viewFinance && (
-                  <Card className={`${UI_STACK.md} shadow-xs rounded-sm py-5`}>
+                  <Card className={`${UI_STACK.md} rounded-sm p-4`}>
                     {!rateAvailable ? (
                       <p className={UI_TEXT.caption}>
                         {target.groupName} has no snapshot rate for{" "}
@@ -483,7 +483,7 @@ const MoveBookingDialog = ({
                       </div>
                     )}
 
-                    <div className="flex flex-col gap-1 text-xs mt-3">
+                    <div className={`${UI_STACK.xs} mt-1 text-xs`}>
                       <div className={UI_ROW.split}>
                         <span className="text-muted-foreground">
                           Total booking value
@@ -534,7 +534,7 @@ const MoveBookingDialog = ({
                   </Card>
                 )}
 
-                <label className="flex items-start gap-2.5 cursor-pointer mt-2">
+                <label className="flex cursor-pointer items-start gap-2.5">
                   <Checkbox
                     checked={reissueReference}
                     onCheckedChange={(checked) =>
@@ -553,7 +553,7 @@ const MoveBookingDialog = ({
                   </span>
                 </label>
 
-                <div className="pb-10">
+                <div>
                   <InputGroup>
                     <InputGroupAddon align={"block-start"}>
                       <InputGroupText> Reason (optional)</InputGroupText>
@@ -570,7 +570,7 @@ const MoveBookingDialog = ({
             )}
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 mx-5  py-2 text-xs text-destructive">
+              <div className={`${UI_FEEDBACK.errorBanner} shrink-0`}>
                 <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
@@ -578,8 +578,8 @@ const MoveBookingDialog = ({
           </div>
         )}
 
-        <DialogFooter className="flex justify-between flex-row">
-          <div className="w-full">
+        <DialogFooter className="flex-row justify-between sm:justify-between">
+          <div>
             {step === 2 && (
               <Button
                 variant="ghost"

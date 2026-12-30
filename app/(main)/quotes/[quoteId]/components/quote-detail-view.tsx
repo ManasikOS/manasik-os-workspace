@@ -270,7 +270,7 @@ export default function QuoteDetailView({
               <Button
                 size="sm"
                 nativeButton={false}
-                render={<Link href={`/bookings?booking=${quote.booking_id}`} />}
+                render={<Link href={`/bookings/${quote.booking_id}`} />}
               >
                 <PackageCheck /> View booking
               </Button>

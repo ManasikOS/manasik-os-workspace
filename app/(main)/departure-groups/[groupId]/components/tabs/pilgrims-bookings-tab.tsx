@@ -72,9 +72,6 @@ import { type ReminderKind } from "../send-reminder-dialog";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
-const loadBookingDetailDialog = () =>
-  import("../booking-detail/booking-detail-dialog");
-const BookingDetailDialog = lazyDialog(loadBookingDetailDialog);
 const loadCancelBookingDialog = () =>
   import("../cancel-booking-dialog");
 const CancelBookingDialog = lazyDialog(loadCancelBookingDialog);
@@ -166,7 +163,6 @@ const PilgrimsBookingsTab = ({
   } | null>(null);
   const [invoiceBookingId, setInvoiceBookingId] = useState<string | null>(null);
   const [editBookingId, setEditBookingId] = useState<string | null>(null);
-  const [detailBookingId, setDetailBookingId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [mountedAt] = useState(() => Date.now());
@@ -259,7 +255,7 @@ const PilgrimsBookingsTab = ({
       booking.amountPaid <= 0,
   ).length;
 
-  const openBooking = (bookingId: string) => setDetailBookingId(bookingId);
+  const openBooking = (bookingId: string) => router.push(`/bookings/${bookingId}`);
   const openIdCardStudio = (pilgrimId: string) =>
     router.push(`/departure-groups/${group.id}/pilgrims/${pilgrimId}/id-card`);
   const releaseHolds = () =>
@@ -631,12 +627,6 @@ const PilgrimsBookingsTab = ({
         }
       />
 
-      <MountWhenOpened open={detailBookingId !== null}>
-        <BookingDetailDialog
-          bookingId={detailBookingId}
-          onClose={() => setDetailBookingId(null)}
-        />
-      </MountWhenOpened>
       <MountWhenOpened open={paymentBookingId !== null}>
         <RecordPaymentDialog
           booking={bookingOf(paymentBookingId)}

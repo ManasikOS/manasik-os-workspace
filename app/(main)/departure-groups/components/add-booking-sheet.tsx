@@ -8,7 +8,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -53,7 +52,7 @@ import {
   CURRENCY_LABELS,
   CURRENT_CURRENCY,
 } from "@/lib/data/suppliers/suppliers-copy";
-import { UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_FEEDBACK, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface AddBookingSheetProps {
   open: boolean;
@@ -446,12 +445,12 @@ const AddBookingSheet = ({
         className="data-[side=right]:sm:max-w-lg w-full p-0 gap-0"
       >
         <SheetHeader>
-          <SheetTitle>Add Booking</SheetTitle>
+          <SheetTitle className="pr-8 text-xl">Add Booking</SheetTitle>
           <SheetDescription className="mt-1">
             Create a booking on {group.groupName}. Pilgrim records, the document
             checklist and payment state are generated automatically.
           </SheetDescription>
-          <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
+          <div className={`${UI_ROW.default} ${UI_TEXT.meta} mt-3`}>
             <Users className={UI_ICON.sm} />
             <span className="tabular-nums text-foreground">
               {group.availableSeats}
@@ -644,24 +643,18 @@ const AddBookingSheet = ({
           {/* Per-traveller details for travellers 2..N */}
           {additional.length > 0 && (
             <>
-              {/* <Separator /> */}
-              <div className="flex flex-col gap-7 mt-5">
-                <div>
-                  <p className="text-lg font-medium text-foreground">
-                    Additional travellers
-                  </p>
-                  <p className={UI_TEXT.meta}>
-                    Enter each traveller&apos;s details. Passport can be added
-                    now or later.
-                  </p>
-                </div>
+              <div className={`${UI_STACK.card} mt-2`}>
+                <SectionHeading
+                  title="Additional travellers"
+                  description="Enter each traveller's details. Passport can be added now or later."
+                />
 
                 {additional.map((row, index) => (
                   <Card
                     key={index}
-                    className={`${UI_STACK.md} rounded-sm bg-card/40 px-5 py-5`}
+                    className={`${UI_STACK.md} rounded-sm p-4`}
                   >
-                    <p className={UI_TEXT.bodyMuted}>
+                    <p className={UI_TEXT.emphasis}>
                       Traveller {index + 2}
                     </p>
                     <Field
@@ -727,13 +720,8 @@ const AddBookingSheet = ({
             </>
           )}
 
-          {/* <Separator /> */}
-
           {/* Live summary */}
-          <Card
-            variant="md-shadow"
-            className={`${UI_STACK.page} min-h-fit bg-transparent mt-4`}
-          >
+          <div className={`${UI_PANEL.summary} ${UI_STACK.sm} shrink-0`}>
             <SummaryRow
               label="Booking reference"
               value={generatedReference}
@@ -764,7 +752,7 @@ const AddBookingSheet = ({
               }
               mono
             />
-          </Card>
+          </div>
 
           {exceedsCapacity && (
             <div
@@ -792,9 +780,9 @@ const AddBookingSheet = ({
           )}
         </div>
 
-        <SheetFooter className="border-t border-border/40 flex-row justify-end items-center">
+        <SheetFooter>
           <Button
-            variant="outline_without_border"
+            variant="ghost"
             onClick={() => {
               onOpenChange(false);
               reset();
@@ -913,14 +901,10 @@ function SummaryRow({
   tone?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 text-xs">
-      <span className="text-muted-foreground text-[13px]">{label}</span>
+    <div className={UI_ROW.split}>
+      <span className={UI_TEXT.meta}>{label}</span>
       <span
-        className={cn(
-          "text-foreground text-[15px]",
-          mono && "tabular-nums",
-          tone,
-        )}
+        className={cn(mono ? UI_TEXT.figure : UI_TEXT.body, tone)}
       >
         {value}
       </span>

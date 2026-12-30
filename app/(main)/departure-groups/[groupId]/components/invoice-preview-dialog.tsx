@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
@@ -47,7 +46,7 @@ import type {
 import { timestampedFilename } from "../../csv";
 import { formatExactCurrency } from "../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface InvoicePreviewDialogProps {
   booking: DepartureGroupBooking | null;
@@ -278,7 +277,7 @@ const InvoicePreviewDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-xl! max-h-[85vh] overflow-y-auto custom-scroll">
+      <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
           <DialogTitle>Generate Invoice</DialogTitle>
           <DialogDescription>
@@ -292,11 +291,8 @@ const InvoicePreviewDialog = ({
             voided or still awaiting approval.
           </p>
         ) : (
-          <div className={UI_STACK.md}>
-            <Card
-              variant="md-shadow"
-              className="px-3 py-1 min-h-fit flex flex-col divide-y divide-border/20"
-            >
+          <div className={`${UI_STACK.md} ${UI_DIALOG.scrollBody}`}>
+            <div className={`${UI_PANEL.summary} flex shrink-0 flex-col divide-y divide-border/20 py-1`}>
               {lineItems.map((item, i) => (
                 <div
                   key={i}
@@ -330,21 +326,21 @@ const InvoicePreviewDialog = ({
                   </span>
                 </div>
               ))}
-            </Card>
+            </div>
 
-            <div className="flex items-center justify-between px-1">
+            <div className={`${UI_ROW.split} px-3`}>
               <span className={UI_TEXT.bodyStrong}>
                 Subtotal
               </span>
-              <span className="text-base font-semibold text-foreground tabular-nums">
+              <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                 {formatExactCurrency(subtotal, currency)}
               </span>
             </div>
 
             {generated && (
-              <Card className="p-3 min-h-fit bg-primary/5 text-xs text-foreground">
+              <div className="rounded-sm bg-primary/5 px-3 py-2.5 text-xs text-foreground">
                 {generated.number} created and issued.
-              </Card>
+              </div>
             )}
           </div>
         )}

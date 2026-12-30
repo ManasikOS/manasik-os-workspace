@@ -1,6 +1,6 @@
 /**
- * Shared loader behind the booking detail dialog — it reads the booking, its
- * group and the access checks for it in one place (see `booking-detail-actions.ts`).
+ * Loader for the booking screen: the booking, its group and the access checks
+ * for it, in one place.
  */
 
 import { notFound } from "next/navigation";

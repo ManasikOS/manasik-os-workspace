@@ -78,8 +78,14 @@ export const UI_ICON = {
 export const UI_DIALOG = {
   md: "max-w-md!",
   lg: "max-w-lg!",
+  /** Full width on a phone, wider from `sm:`. */
+  xl: "sm:max-w-xl!",
   /** A tall form: the body scrolls, the header and footer stay put. */
   scrolling: "sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden",
+  scrollingLg: "sm:max-w-lg! flex! max-h-[85vh] flex-col! overflow-hidden",
+  scrollingXl: "sm:max-w-xl! flex! max-h-[85vh] flex-col! overflow-hidden",
+  /** The part of a scrolling dialog between its header and footer. */
+  scrollBody: "min-h-0 flex-1 overflow-y-auto custom-scroll",
 } as const;
 
 export const UI_TABLE = {
@@ -89,6 +95,12 @@ export const UI_TABLE = {
   body: "divide-y divide-border/20",
   cell: "px-3 py-3",
   cellCompact: "px-3 py-2.5",
+} as const;
+
+/** Flat blocks that group related figures or notes inside a dialog or sheet. */
+export const UI_PANEL = {
+  summary: "rounded-sm bg-muted/40 px-3 py-2.5",
+  note: "flex items-start gap-2 rounded-sm bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground",
 } as const;
 
 export const UI_FEEDBACK = {
