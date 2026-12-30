@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/toast";
 import { bulkUpdateOperationsTasksAction } from "../actions";
 import type { OperationsCapabilities, OperationsTaskItem } from "../types";
 import ReassignTaskDialog from "./reassign-task-dialog";
+import { UI_ROW } from "@/design-tokens";
 
 interface TaskBulkActionsBarProps {
   selected: OperationsTaskItem[];
@@ -35,7 +36,7 @@ const TaskBulkActionsBar = ({ selected, clear, can }: TaskBulkActionsBarProps) =
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className={`${UI_ROW.icon} flex-wrap`}>
       {can.reassignTask && (
         <Button variant="outline_without_border" size="sm" onClick={() => setReassignOpen(true)}>
           <UserPlus /> Bulk Assign

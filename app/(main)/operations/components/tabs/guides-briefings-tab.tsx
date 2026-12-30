@@ -5,7 +5,7 @@ import React, { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState, PersonChip, ToneBadge } from "@/components/ui/tone-badge";
+import { EmptyState, PersonChip } from "@/components/ui/tone-badge";
 
 import { readinessStatusTone } from "@/lib/data/operations/operations";
 
@@ -13,6 +13,8 @@ import { useOperations } from "../../operations-store";
 import type { OperationsGuideBoardRow } from "../../types";
 import { daysRemainingLabel } from "../../utils";
 import AssignGuideDialog from "../assign-guide-dialog";
+import StatusDot from "../status-dot";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const READINESS_LABELS: Record<string, string> = {
   READY: "Ready",
@@ -38,39 +40,39 @@ const GuidesBriefingsTab = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {snapshot.guideBoard.map((g) => (
           <Card key={g.groupId} className="gap-3">
             <div>
-              <p className="text-sm font-semibold text-foreground">{g.groupName}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className={UI_TEXT.emphasis}>{g.groupName}</p>
+              <p className={UI_TEXT.meta}>
                 {daysRemainingLabel(g.daysUntilDeparture)} · {g.pilgrimCount} pilgrims
               </p>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-xs">
+            <div className={UI_STACK.field}>
+              <div className={`${UI_ROW.between} text-xs`}>
                 <span className="text-muted-foreground">Primary Guide</span>
                 <PersonChip name={g.primaryGuideName} />
               </div>
-              <div className="flex items-center justify-between text-xs">
+              <div className={`${UI_ROW.between} text-xs`}>
                 <span className="text-muted-foreground">Backup Guide</span>
                 <PersonChip name={g.backupGuideName} />
               </div>
-              <div className="flex items-center justify-between text-xs">
+              <div className={`${UI_ROW.between} text-xs`}>
                 <span className="text-muted-foreground">WhatsApp Group</span>
-                <ToneBadge tone={g.hasWhatsappGroup ? "success" : "warning"} label={g.hasWhatsappGroup ? "Created" : "Missing"} className="px-2 py-1 text-[10px]" />
+                <StatusDot tone={g.hasWhatsappGroup ? "success" : "warning"} label={g.hasWhatsappGroup ? "Created" : "Missing"} />
               </div>
-              <div className="flex items-center justify-between text-xs">
+              <div className={`${UI_ROW.between} text-xs`}>
                 <span className="text-muted-foreground">Emergency Contact</span>
-                <ToneBadge tone={g.hasEmergencyContact ? "success" : "danger"} label={g.hasEmergencyContact ? "Available" : "Missing"} className="px-2 py-1 text-[10px]" />
+                <StatusDot tone={g.hasEmergencyContact ? "success" : "danger"} label={g.hasEmergencyContact ? "Available" : "Missing"} />
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-1">
-              <ToneBadge tone={readinessStatusTone(g.readinessStatus)} label={READINESS_LABELS[g.readinessStatus] ?? g.readinessStatus} />
-              <div className="flex items-center gap-1">
+            <div className={`${UI_ROW.between} pt-1`}>
+              <StatusDot tone={readinessStatusTone(g.readinessStatus)} label={READINESS_LABELS[g.readinessStatus] ?? g.readinessStatus} />
+              <div className={UI_ROW.tight}>
                 {can.assignGuide && (
                   <Button variant="outline_without_border" size="sm" onClick={() => setAssignTarget(g)}>
                     Assign Guide

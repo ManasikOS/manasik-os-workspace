@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { UI_DIALOG, UI_STACK } from "@/design-tokens";
 import {
   Dialog,
   DialogContent,
@@ -68,7 +69,7 @@ const AddSupplierBookingDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Add Supplier Booking</DialogTitle>
           <DialogDescription>
@@ -77,7 +78,7 @@ const AddSupplierBookingDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
+        <div className={UI_STACK.card}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup>
@@ -131,7 +132,7 @@ const AddSupplierBookingDialog = ({
           </DropdownMenu>
         </div>
 
-        <DialogFooter className="">
+        <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>

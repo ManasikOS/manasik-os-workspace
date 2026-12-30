@@ -8,13 +8,14 @@ import { DataTable } from "@/components/data-table/data-table";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
-import { ToneBadge } from "@/components/ui/tone-badge";
 
 import { isSupplierConfirmed } from "@/lib/data/operations/operations-status";
 
 import { useOperations } from "../../operations-store";
 import type { FlightRiskState, OperationsFlightItem } from "../../types";
 import { daysRemainingLabel, formatDateTime } from "../../utils";
+import StatusDot from "../status-dot";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const RISK_TONE: Record<
   FlightRiskState,
@@ -95,11 +96,11 @@ const FlightsTab = () => {
       id: "group",
       header: header("Departure Group"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>
             {row.original.groupName}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className={UI_TEXT.caption}>
             {daysRemainingLabel(row.original.daysUntilDeparture)}
           </span>
         </div>
@@ -109,7 +110,7 @@ const FlightsTab = () => {
       id: "route",
       header: header("Route"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.originAirportCode} →{" "}
           {row.original.destinationAirportCode}
         </span>
@@ -119,11 +120,11 @@ const FlightsTab = () => {
       id: "airline",
       header: header("Airline"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.body}>
             {row.original.airline}
           </span>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className={`${UI_TEXT.caption} tabular-nums`}>
             {row.original.flightNumber ?? "—"}
           </span>
         </div>
@@ -133,7 +134,7 @@ const FlightsTab = () => {
       id: "pnr",
       header: header("PNR"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.pnr ?? "—"}
         </span>
       ),
@@ -142,7 +143,7 @@ const FlightsTab = () => {
       id: "seats",
       header: header("Seats Held / Ticketed"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.seatsHeld} held / {row.original.seatsTicketed} ticketed
         </span>
       ),
@@ -151,7 +152,7 @@ const FlightsTab = () => {
       id: "deadline",
       header: header("Ticketing Deadline"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {formatDateTime(row.original.ticketingDeadline)}
         </span>
       ),
@@ -160,16 +161,16 @@ const FlightsTab = () => {
       id: "status",
       header: header("Status"),
       cell: ({ row }) => (
-        <div className="flex flex-col items-start gap-1">
+        <div className={`${UI_STACK.xs} items-start`}>
           {!isSupplierConfirmed({ serviceKind: "FLIGHT", status: row.original.status }) && (
-            <ToneBadge tone="warning" label="Not confirmed" />
+            <StatusDot tone="warning" label="Not confirmed" />
           )}
           {row.original.issues.map((issue) => (
-            <ToneBadge key={issue.kind} tone={RISK_TONE[issue.kind]} label={RISK_LABEL[issue.kind]} />
+            <StatusDot key={issue.kind} tone={RISK_TONE[issue.kind]} label={RISK_LABEL[issue.kind]} />
           ))}
           {row.original.issues.length === 0 &&
             isSupplierConfirmed({ serviceKind: "FLIGHT", status: row.original.status }) && (
-              <ToneBadge tone="success" label="Confirmed" />
+              <StatusDot tone="success" label="Confirmed" />
             )}
         </div>
       ),
@@ -178,7 +179,7 @@ const FlightsTab = () => {
       id: "issue",
       header: header("Issue"),
       cell: ({ row }) => (
-        <span className="text-xs text-muted-foreground max-w-56 block">
+        <span className={`${UI_TEXT.meta} max-w-56 block`}>
           {row.original.issueLabel ?? "—"}
         </span>
       ),
@@ -187,7 +188,7 @@ const FlightsTab = () => {
       id: "actions",
       header: header(""),
       cell: ({ row }) => (
-        <div className="flex items-center gap-1">
+        <div className={UI_ROW.tight}>
           {can.viewPilgrimContactDetails && (
             <Button
               variant="ghost"
@@ -219,7 +220,7 @@ const FlightsTab = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
       <SavedViewBar
         views={VIEW_LABELS}
         active={viewLabel}

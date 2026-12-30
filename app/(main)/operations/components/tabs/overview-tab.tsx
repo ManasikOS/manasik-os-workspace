@@ -36,7 +36,7 @@ import StatusDot from "../status-dot";
 import { FLIGHT_STATUS_LABELS } from "../../../departure-groups/utils";
 import type { FlightStatus } from "../../../departure-groups/types";
 import { displayActorName } from "@/lib/agent/identity";
-import { UI_TEXT } from "@/design-tokens";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface OverviewTabProps {
   onNavigate: (tab: OperationsTabId, filter?: string) => void;
@@ -109,12 +109,16 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
   );
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
-      <div className="flex flex-col gap-6 min-w-0">
+    <div className="flex flex-col gap-6 min-w-0">
+        <div className={UI_STACK.md}>
+          <CopilotStatusCard />
+          <OperationsPriorities snapshot={snapshot} onOpenTab={onNavigate} />
+        </div>
+
         <OperationsBlockerCards onOpenTab={onNavigate} />
 
         <div>
-          <div className="flex items-center justify-between mb-3">
+          <div className={`${UI_ROW.between} mb-3`}>
             <SectionHeading title="Upcoming Groups" />
             <Button
               variant="ghost"
@@ -160,7 +164,7 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
                 />
               )
             ) : (
-              <div className="flex flex-col gap-4">
+              <div className={UI_STACK.card}>
                 {byGroup(pendingSuppliers).map((group) => (
                   <div key={group.groupId}>
                     <p className={UI_TEXT.labelMuted}>
@@ -168,7 +172,7 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
                     </p>
                     <ul className="divide-y divide-border/40">
                       {group.rows.map((s) => (
-                        <li key={s.id} className="flex items-center justify-between gap-2 py-2">
+                        <li key={s.id} className={`${UI_ROW.default} justify-between py-2`}>
                           <span className={UI_TEXT.body}>{s.serviceLabel}</span>
                           <StatusDot
                             tone={supplierStatusTone(s.status)}
@@ -205,7 +209,7 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
                 description="The queue is clear for now."
               />
             ) : (
-              <div className="flex flex-col gap-4">
+              <div className={UI_STACK.card}>
                 {byGroup(todaysTasks).map((group) => (
                   <div key={group.groupId}>
                     <p className={UI_TEXT.labelMuted}>{group.groupName}</p>
@@ -213,7 +217,7 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
                       {group.rows.map((t) => {
                         const priority = taskPriorityLabel(t, snapshot.nowIso);
                         return (
-                          <li key={t.id} className="flex items-center justify-between gap-2 py-2">
+                          <li key={t.id} className={`${UI_ROW.default} justify-between py-2`}>
                             <div className="min-w-0">
                               <p className={`${UI_TEXT.body} truncate`}>{t.title}</p>
                               <p className={`${UI_TEXT.caption} tabular-nums`}>{formatDateTime(t.dueAt)}</p>
@@ -249,7 +253,7 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
             ) : (
               <ul className="divide-y divide-border/40">
                 {riskiestGroups.map((g) => (
-                  <li key={g.id} className="flex items-center justify-between gap-3 py-2">
+                  <li key={g.id} className={`${UI_ROW.between} gap-3 py-2`}>
                     <div className="min-w-0">
                       <p className={UI_TEXT.body}>{g.groupName}</p>
                       <p className={`${UI_TEXT.caption} truncate`}>{g.blockers[0]?.title ?? "All clear"}</p>
@@ -285,13 +289,13 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
             {unassigned.length === 0 ? (
               <EmptyState title="Everything has an owner" />
             ) : (
-              <div className="flex flex-col gap-4">
+              <div className={UI_STACK.card}>
                 {byGroup(unassigned).map((group) => (
                   <div key={group.groupId}>
                     <p className={UI_TEXT.labelMuted}>{group.groupName}</p>
                     <ul className="divide-y divide-border/40">
                       {group.rows.map((t) => (
-                        <li key={t.id} className="flex items-center justify-between gap-2 py-2">
+                        <li key={t.id} className={`${UI_ROW.default} justify-between py-2`}>
                           <span className={`${UI_TEXT.body} min-w-0 truncate`}>{t.title}</span>
                           <StatusDot tone={taskStatusTone(t.status)} label={TASK_STATUS_LABELS[t.status] ?? t.status} />
                         </li>
@@ -344,12 +348,6 @@ const OverviewTab = ({ onNavigate }: OverviewTabProps) => {
           )}
         </Card>
         )}
-      </div>
-
-      <div className="order-first flex flex-col gap-4 xl:order-none">
-        <CopilotStatusCard />
-        <OperationsPriorities snapshot={snapshot} onOpenTab={onNavigate} />
-      </div>
     </div>
   );
 };

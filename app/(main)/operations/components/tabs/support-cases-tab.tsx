@@ -16,7 +16,7 @@ import { DataTableSurface } from "@/components/data-table/data-table-surface";
 import { FilterMenu } from "@/components/data-table/filter-menu";
 import { KpiCard } from "@/components/data-table/kpi-card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/animate-ui/components/animate/tabs";
-import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
+import { EmptyState } from "@/components/ui/tone-badge";
 import {
   Select,
   SelectContent,
@@ -51,7 +51,8 @@ import {
   type SupportCasePriorityFilter,
   type SupportCaseStatusFilter,
 } from "../../support-cases";
-import { UI_ICON } from "@/design-tokens";
+import { UI_ICON, UI_ROW, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import StatusDot from "../status-dot";
 
 const CATEGORY_LABELS: Record<PilgrimSupportCategory, string> = {
   MOBILITY: "Mobility",
@@ -157,7 +158,7 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
           value={String(summary.urgentUnresolved)}
           desc={
             summary.urgentUnresolved > 0 ? (
-              <span className="flex items-center gap-1 text-destructive">
+              <span className={`${UI_ROW.tight} text-destructive`}>
                 <TriangleAlert className="size-3" /> Needs immediate attention
               </span>
             ) : undefined
@@ -171,7 +172,7 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
           value={String(summary.overdue)}
           desc={
             summary.overdue > 0 ? (
-              <span className="flex items-center gap-1 text-destructive">
+              <span className={`${UI_ROW.tight} text-destructive`}>
                 <TriangleAlert className="size-3" /> Past their SLA due date
               </span>
             ) : undefined
@@ -216,37 +217,37 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="hover:bg-transparent border-none!">
+              <TableRow className={UI_TABLE.headerRow}>
                 {["Case", "Pilgrim", "Group", "Category", "Priority", "Owner", "SLA", "Status", ...(canManage ? [""] : [])].map(
                   (label) => (
-                    <TableHead key={label} className="h-9 px-3 text-xs font-medium text-muted-foreground">
+                    <TableHead key={label} className={UI_TABLE.headCompact}>
                       {label}
                     </TableHead>
                   ),
                 )}
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-border/20">
+            <TableBody className={UI_TABLE.body}>
               {filtered.map((r) => (
                 <TableRow
                   key={r.id}
                   className="hover:bg-muted/40 cursor-pointer"
                   onClick={() => router.push(`/pilgrims/${r.pilgrimId}?tab=support`)}
                 >
-                  <TableCell className="px-3 py-3">
-                    <p className="text-sm text-foreground">{r.title}</p>
+                  <TableCell className={UI_TABLE.cell}>
+                    <p className={UI_TEXT.body}>{r.title}</p>
                     {r.raisedByPortal && (
-                      <p className="text-[11px] text-muted-foreground">Raised via pilgrim portal</p>
+                      <p className={UI_TEXT.caption}>Raised via pilgrim portal</p>
                     )}
                     {r.escalatedToRole && (
                       <p className={`text-[11px] ${TONE_TEXT.warning}`}>Escalated to {r.escalatedToRole}</p>
                     )}
                     {r.supplierName && (
-                      <p className="text-[11px] text-muted-foreground">Supplier: {r.supplierName}</p>
+                      <p className={UI_TEXT.caption}>Supplier: {r.supplierName}</p>
                     )}
                   </TableCell>
-                  <TableCell className="px-3 py-3 text-sm text-foreground">{r.pilgrimName}</TableCell>
-                  <TableCell className="px-3 py-3 text-xs text-foreground">
+                  <TableCell className={`${UI_TABLE.cell} ${UI_TEXT.body}`}>{r.pilgrimName}</TableCell>
+                  <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>
                     {r.groupName ? (
                       <>
                         {r.groupName} <span className="text-muted-foreground">· {r.groupCode}</span>
@@ -255,14 +256,14 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
                       "—"
                     )}
                   </TableCell>
-                  <TableCell className="px-3 py-3 text-xs text-foreground">{CATEGORY_LABELS[r.category]}</TableCell>
-                  <TableCell className="px-3 py-3">
-                    <ToneBadge tone={PRIORITY_TONE[r.priority]} label={PRIORITY_LABELS[r.priority]} />
+                  <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>{CATEGORY_LABELS[r.category]}</TableCell>
+                  <TableCell className={UI_TABLE.cell}>
+                    <StatusDot tone={PRIORITY_TONE[r.priority]} label={PRIORITY_LABELS[r.priority]} />
                   </TableCell>
-                  <TableCell className="px-3 py-3 text-xs text-foreground">
+                  <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>
                     {titleCase(r.escalatedToRole ?? r.assignedRole)} team
                   </TableCell>
-                  <TableCell className="px-3 py-3 text-xs">
+                  <TableCell className={`${UI_TABLE.cell} text-xs`}>
                     {r.slaDueAt ? (
                       <span className={isSupportCaseOverdue(r, now) ? "text-destructive" : "text-foreground"}>
                         {formatDateTime(r.slaDueAt)}
@@ -271,11 +272,11 @@ export default function SupportCasesQueue({ requests, canManage }: SupportCasesQ
                       <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="px-3 py-3">
-                    <ToneBadge tone={STATUS_TONE[r.status]} label={STATUS_LABELS[r.status]} />
+                  <TableCell className={UI_TABLE.cell}>
+                    <StatusDot tone={STATUS_TONE[r.status]} label={STATUS_LABELS[r.status]} />
                   </TableCell>
                   {canManage && (
-                    <TableCell className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                    <TableCell className={UI_TABLE.cell} onClick={(e) => e.stopPropagation()}>
                       {isSupportCaseOverdue(r, now) && !r.escalatedAt && (
                         <Button variant="ghost" size="sm" onClick={() => escalate(r)}>
                           Escalate

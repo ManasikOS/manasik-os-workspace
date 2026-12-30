@@ -24,6 +24,7 @@ import { SUPPLIER_STATUS_LABELS, matchesSupplierFilters, matchesSupplierSearch, 
 import { buildSupplierColumns } from "../../operations-table/supplier-columns";
 import { OperationsDataTable } from "../../operations-table/operations-data-table";
 import RecordSupplierDetailsDialog from "../record-supplier-details-dialog";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * The operational supplier board — every promised service that must be
@@ -86,8 +87,8 @@ const SupplierConfirmationsTab = () => {
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-xs text-muted-foreground">
+    <div className={UI_STACK.card}>
+      <p className={UI_TEXT.meta}>
         Covers flights, hotels and transport. Flights are confirmed on each{" "}
         <Link className="underline underline-offset-2" href="/operations?tab=flights">departure&apos;s flight record</Link>.
         Catering, guide, insurance and other commitments are managed in{" "}
@@ -95,7 +96,7 @@ const SupplierConfirmationsTab = () => {
       </p>
       {syncFailure && (
         <div role="alert" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-md p-3", TONE_CLASS.warning)}>
-          <p className="text-sm text-foreground">
+          <p className={UI_TEXT.body}>
             {syncFailure.row.serviceLabel} ({syncFailure.row.groupName}) was saved, but its supplier commitment did not update: {syncFailure.message}
           </p>
           <Button
@@ -111,7 +112,7 @@ const SupplierConfirmationsTab = () => {
           </Button>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={UI_ROW.actions}>
         <FilterSelect label="Departure Group" value={filters.groupId} options={groupOptions} onChange={(v) => setFilter("groupId", v)} />
         <FilterSelect
           label="Service"

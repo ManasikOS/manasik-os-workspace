@@ -3,7 +3,9 @@
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useMemo } from "react";
 
-import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/tone-badge";
+import { UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 import {
   buildReadinessMatrixRows,
@@ -13,6 +15,7 @@ import { percentTone, TONE_TEXT } from "@/lib/ui/tone";
 
 import { useOperations } from "../../operations-store";
 import { daysRemainingLabel } from "../../utils";
+import StatusDot from "../status-dot";
 
 const STATUS_LABELS: Record<string, string> = {
   READY: "Ready",
@@ -41,47 +44,47 @@ const GroupReadinessTab = () => {
   }
 
   return (
-    <div className="rounded-md bg-card/60 dark:bg-gray-950/10 border border-muted/50 backdrop-blur-lg shadow-lg overflow-hidden">
+    <Card className="overflow-hidden p-0">
       <div
         className="overflow-auto no-scrollbar w-full"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         <table className="w-full text-left border-collapse">
-          <thead className="bg-card/70 sticky top-0 z-10 shadow-2xs">
+          <thead className="sticky top-0 z-10 bg-card">
             <tr>
-              <th className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap text-left">
+              <th className={`${UI_TABLE.head} text-left`}>
                 Group
               </th>
               {rows[0]?.cells.map((c) => (
                 <th
                   key={c.category}
-                  className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap text-center"
+                  className={`${UI_TABLE.head} text-center`}
                 >
                   {c.label}
                 </th>
               ))}
-              <th className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap text-center">
+              <th className={`${UI_TABLE.head} text-center`}>
                 Overall
               </th>
-              <th className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap">
+              <th className={UI_TABLE.head}>
                 Status / Blocker
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/20">
+          <tbody className={UI_TABLE.body}>
             {rows.map((row) => (
               <tr key={row.groupId} className="hover:bg-muted/40">
-                <td className="px-4 py-4 align-middle whitespace-nowrap">
+                <td className={`${UI_TABLE.cell} align-middle whitespace-nowrap`}>
                   <button
                     className="text-left"
                     onClick={() =>
                       router.push(`/departure-groups/${row.groupId}`)
                     }
                   >
-                    <p className="text-sm font-medium text-foreground hover:underline">
+                    <p className={`${UI_TEXT.bodyStrong} hover:underline`}>
                       {row.groupName}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className={UI_TEXT.caption}>
                       {daysRemainingLabel(row.daysUntilDeparture)}
                     </p>
                   </button>
@@ -89,10 +92,10 @@ const GroupReadinessTab = () => {
                 {row.cells.map((cell) => (
                   <td
                     key={cell.category}
-                    className="px-4 py-4 align-middle text-center"
+                    className={`${UI_TABLE.cell} align-middle text-center`}
                   >
                     {cell.percent === null ? (
-                      <span className="text-xs text-muted-foreground">—</span>
+                      <span className={UI_TEXT.meta}>—</span>
                     ) : (
                       <button
                         className="text-sm tabular-nums font-medium hover:underline"
@@ -105,19 +108,19 @@ const GroupReadinessTab = () => {
                     )}
                   </td>
                 ))}
-                <td className="px-4 py-4 align-middle text-center">
-                  <span className="text-sm tabular-nums font-semibold text-foreground">
+                <td className={`${UI_TABLE.cell} align-middle text-center`}>
+                  <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                     {row.overall}%
                   </span>
                 </td>
-                <td className="px-4 py-5 align-middle">
-                  <div className="flex flex-col gap-1">
-                    <ToneBadge
+                <td className={`${UI_TABLE.cell} align-middle`}>
+                  <div className={UI_STACK.xs}>
+                    <StatusDot
                       tone={readinessStatusTone(row.status)}
                       label={STATUS_LABELS[row.status] ?? row.status}
                       className="w-fit"
                     />
-                    <span className="text-[11px] text-muted-foreground max-w-64">
+                    <span className={`${UI_TEXT.caption} max-w-64`}>
                       {row.primaryBlocker}
                     </span>
                   </div>
@@ -127,7 +130,7 @@ const GroupReadinessTab = () => {
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 };
 

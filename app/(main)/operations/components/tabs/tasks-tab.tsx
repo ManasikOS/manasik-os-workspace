@@ -34,6 +34,7 @@ import TaskDrawer from "../task-drawer";
 import { updateOperationsTaskStatusAction } from "../../actions";
 import { toast } from "@/components/ui/toast";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import { UI_ROW, UI_STACK } from "@/design-tokens";
 
 interface TasksTabProps {
   initialView: string | null;
@@ -108,8 +109,8 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className={UI_STACK.card}>
+      <div className={`${UI_ROW.between} flex-wrap gap-3`}>
         <SavedViewBar views={["All", ...TASK_SAVED_VIEWS.filter((v) => v !== "All")] as TaskSavedView[]} active={savedView} onChange={setSavedView} />
         {can.createTask && (
           <Button variant="secondary" size="sm" onClick={() => setCreateOpen(true)}>
@@ -118,7 +119,7 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={UI_ROW.actions}>
         <FilterSelect label="Departure Group" value={filters.groupId} options={groupOptions} onChange={(v) => setFilter("groupId", v)} />
         <FilterSelect
           label="Status"
@@ -148,7 +149,7 @@ const TasksTab = ({ initialView, onConsumeFilter }: TasksTabProps) => {
       </div>
 
       {showMoreFilters && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={UI_ROW.actions}>
           <FilterSelect label="Owner" value={filters.owner} options={ownerOptions} onChange={(v) => setFilter("owner", v)} />
         </div>
       )}

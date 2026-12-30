@@ -4,6 +4,7 @@ import { Link2, Link2Off, Loader2 } from "lucide-react";
 import React, { useEffect, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { UI_DIALOG, UI_FEEDBACK, UI_STACK, UI_TEXT } from "@/design-tokens";
 import {
   Dialog,
   DialogContent,
@@ -115,7 +116,7 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose, onSyncResult }: Recor
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Update Supplier</DialogTitle>
           <DialogDescription>
@@ -123,8 +124,8 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose, onSyncResult }: Recor
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+        <div className={UI_STACK.card}>
+          <div className={UI_STACK.field}>
             <DropdownMenu>
               <DropdownMenuTrigger>
                 <InputGroup>
@@ -152,7 +153,7 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose, onSyncResult }: Recor
                   </DropdownMenuItem>
                 )}
                 {supplierOptions.length === 0 ? (
-                  <div className="px-2 py-1.5 text-xs text-muted-foreground max-w-56">
+                  <div className={`${UI_TEXT.meta} px-2 py-1.5 max-w-56`}>
                     No matching suppliers in your directory yet.
                   </div>
                 ) : (
@@ -189,9 +190,9 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose, onSyncResult }: Recor
             <InputGroupInput value={reference} onChange={(e) => setReference(e.target.value)} placeholder="PNR, contract or confirmation number" />
           </InputGroup>
 
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          {error && <p role="alert" className={UI_FEEDBACK.errorBanner}>{error}</p>}
           {!canConfirm && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className={UI_TEXT.caption}>
               Confirming requires both a supplier name and a reference — this cannot be marked confirmed on a bare status flip.
             </p>
           )}

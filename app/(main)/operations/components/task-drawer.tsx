@@ -13,7 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
+import { PersonChip } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 
 import { updateOperationsTaskStatusAction } from "../actions";
@@ -28,6 +28,8 @@ import {
   taskStatusTone,
 } from "../utils";
 import ReassignTaskDialog from "./reassign-task-dialog";
+import StatusDot from "./status-dot";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface TaskDrawerProps {
   task: OperationsTaskItem | null;
@@ -69,38 +71,38 @@ const TaskDrawer = ({ task, open, onClose, can }: TaskDrawerProps) => {
             </SheetDescription>
           </SheetHeader>
 
-          <div className="flex flex-col gap-5 px-4">
+          <div className={`${UI_STACK.page} px-4`}>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Priority</p>
-                <ToneBadge tone={taskPriorityTone(taskPriorityLabel(task, new Date().toISOString()))} label={taskPriorityLabel(task, new Date().toISOString())} />
+                <p className={`${UI_TEXT.meta} mb-1`}>Priority</p>
+                <StatusDot tone={taskPriorityTone(taskPriorityLabel(task, new Date().toISOString()))} label={taskPriorityLabel(task, new Date().toISOString())} />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Status</p>
-                <ToneBadge tone={taskStatusTone(task.status)} label={TASK_STATUS_LABELS[task.status] ?? task.status} />
+                <p className={`${UI_TEXT.meta} mb-1`}>Status</p>
+                <StatusDot tone={taskStatusTone(task.status)} label={TASK_STATUS_LABELS[task.status] ?? task.status} />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Owner</p>
+                <p className={`${UI_TEXT.meta} mb-1`}>Owner</p>
                 <PersonChip name={task.ownerName} fallback="Unassigned" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Category</p>
-                <span className="text-sm text-foreground">{TASK_CATEGORY_LABELS[task.category] ?? task.category}</span>
+                <p className={`${UI_TEXT.meta} mb-1`}>Category</p>
+                <span className={UI_TEXT.body}>{TASK_CATEGORY_LABELS[task.category] ?? task.category}</span>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Due</p>
-                <span className="text-sm text-foreground">{formatDateTime(task.dueAt)}</span>
+                <p className={`${UI_TEXT.meta} mb-1`}>Due</p>
+                <span className={UI_TEXT.body}>{formatDateTime(task.dueAt)}</span>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Linked item</p>
-                <span className="text-sm text-foreground">{task.linkedReadinessLabel ?? "—"}</span>
+                <p className={`${UI_TEXT.meta} mb-1`}>Linked item</p>
+                <span className={UI_TEXT.body}>{task.linkedReadinessLabel ?? "—"}</span>
               </div>
             </div>
 
             {task.description && (
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Description</p>
-                <p className="text-sm text-foreground whitespace-pre-wrap">{task.description}</p>
+                <p className={`${UI_TEXT.meta} mb-1`}>Description</p>
+                <p className={`${UI_TEXT.body} whitespace-pre-wrap`}>{task.description}</p>
               </div>
             )}
 

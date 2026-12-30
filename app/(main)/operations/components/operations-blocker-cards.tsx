@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 
 import { Card } from "@/components/ui/card";
 import SectionHeading from "@/components/shared/section-heading";
-import { UI_TEXT } from "@/design-tokens";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 import { canOpenOperationsTab } from "@/lib/access/operations-access";
 
 import { deriveOperationsBlockerCards } from "../blocker-cards";
@@ -41,7 +41,7 @@ export default function OperationsBlockerCards({
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={UI_STACK.md}>
       <SectionHeading title="What needs attention" />
       <Card className="gap-0">
         <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">

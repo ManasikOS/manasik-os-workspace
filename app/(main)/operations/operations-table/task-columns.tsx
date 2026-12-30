@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { header, sortableHeader } from "@/components/data-table/sortable-header";
 import type { DataTableSort } from "@/components/data-table/data-table";
-import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
+import { PersonChip } from "@/components/ui/tone-badge";
 
 import type { OperationsTaskItem } from "../types";
 import {
@@ -27,6 +27,8 @@ import {
   taskStatusTone,
   type TaskSort,
 } from "../utils";
+import StatusDot from "../components/status-dot";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface TaskRowActions {
   onOpen: (item: OperationsTaskItem) => void;
@@ -74,9 +76,9 @@ export function buildTaskColumns(
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-0.5 max-w-64">
-            <span className="text-sm font-medium text-foreground truncate">{item.title}</span>
-            <span className="text-[11px] text-muted-foreground">{TASK_CATEGORY_LABELS[item.category] ?? item.category}</span>
+          <div className={`${UI_STACK.xxs} max-w-64`}>
+            <span className={`${UI_TEXT.bodyStrong} truncate`}>{item.title}</span>
+            <span className={UI_TEXT.caption}>{TASK_CATEGORY_LABELS[item.category] ?? item.category}</span>
           </div>
         );
       },
@@ -87,9 +89,9 @@ export function buildTaskColumns(
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm text-foreground">{item.groupName}</span>
-            <span className="text-[11px] text-muted-foreground">{daysRemainingLabel(item.daysUntilDeparture)}</span>
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.body}>{item.groupName}</span>
+            <span className={UI_TEXT.caption}>{daysRemainingLabel(item.daysUntilDeparture)}</span>
           </div>
         );
       },
@@ -117,7 +119,7 @@ export function buildTaskColumns(
       header: sortableHeader("Priority", "priority", sort, onSortChange),
       cell: ({ row }) => {
         const label = taskPriorityLabel(row.original, nowIso);
-        return <ToneBadge tone={taskPriorityTone(label)} label={label} />;
+        return <StatusDot tone={taskPriorityTone(label)} label={label} />;
       },
     },
     {
@@ -125,14 +127,14 @@ export function buildTaskColumns(
       header: header("Status"),
       cell: ({ row }) => {
         const item = row.original;
-        return <ToneBadge tone={taskStatusTone(item.status)} label={TASK_STATUS_LABELS[item.status] ?? item.status} />;
+        return <StatusDot tone={taskStatusTone(item.status)} label={TASK_STATUS_LABELS[item.status] ?? item.status} />;
       },
     },
     {
       id: "linked",
       header: header("Linked Item"),
       cell: ({ row }) => (
-        <span className="text-xs text-muted-foreground">{row.original.linkedReadinessLabel ?? "—"}</span>
+        <span className={UI_TEXT.meta}>{row.original.linkedReadinessLabel ?? "—"}</span>
       ),
     },
     {
@@ -141,7 +143,7 @@ export function buildTaskColumns(
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
+          <div className={UI_ROW.tight} onClick={(event) => event.stopPropagation()}>
             {item.status !== "COMPLETE" && (
               <Button variant="ghost" size="sm" onClick={() => actions.onComplete(item)}>
                 Complete

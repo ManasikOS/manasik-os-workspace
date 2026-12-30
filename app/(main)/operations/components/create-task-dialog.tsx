@@ -15,7 +15,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
@@ -24,6 +23,7 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
+import { UI_DIALOG, UI_FEEDBACK, UI_GRID, UI_ICON, UI_STACK } from "@/design-tokens";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Loader2, TriangleAlert } from "lucide-react";
 import React, { useState, useTransition } from "react";
@@ -141,7 +141,7 @@ const CreateTaskDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-xl! max-h-[85vh] flex flex-col overflow-hidden">
+      <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
           <DialogTitle>Create Task</DialogTitle>
           <DialogDescription>
@@ -149,7 +149,7 @@ const CreateTaskDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4 overflow-y-auto custom-scroll flex-1 min-h-0">
+        <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
           <DropdownMenu>
             <DropdownMenuTrigger>
               <InputGroup>
@@ -208,7 +208,7 @@ const CreateTaskDialog = ({
             />
           </InputGroup>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>Owner</InputGroupText>
@@ -253,14 +253,14 @@ const CreateTaskDialog = ({
           </DropdownMenu>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div role="alert" className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}
         </div>
 
-        <DialogFooter className="">
+        <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>

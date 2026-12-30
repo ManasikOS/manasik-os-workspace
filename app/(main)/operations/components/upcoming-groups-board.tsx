@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState, ProgressBar } from "@/components/ui/tone-badge";
-import { UI_ICON, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 import { readinessStatusTone, supplierStatusTone } from "@/lib/data/operations/operations";
 import { percentTone, type Tone } from "@/lib/ui/tone";
 
@@ -105,8 +105,8 @@ const UpcomingGroupsBoard = ({ groups, limit, onSeeAll }: UpcomingGroupsBoardPro
                 </p>
               </TableCell>
               <TableCell className={CELL}>
-                <div className="flex w-28 flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
+                <div className={`${UI_STACK.field} w-28`}>
+                  <div className={`${UI_ROW.default} justify-between`}>
                     <StatusDot
                       tone={readinessStatusTone(g.readinessStatus)}
                       label={STATUS_LABELS[g.readinessStatus] ?? g.readinessStatus}

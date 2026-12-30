@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import React, { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { UI_DIALOG } from "@/design-tokens";
 import {
   Dialog,
   DialogContent,
@@ -46,7 +47,7 @@ const ReassignTaskDialog = ({ taskRefs, itemsLabel, currentOwnerName, open, onCl
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-sm gap-4">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Reassign task{taskRefs.length > 1 ? "s" : ""}</DialogTitle>
           <DialogDescription>{itemsLabel}</DialogDescription>

@@ -17,7 +17,6 @@ import {
 } from "@/components/animate-ui/components/animate/tabs";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
-import { ToneBadge } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 
 import { supplierStatusTone } from "@/lib/data/operations/operations";
@@ -36,6 +35,8 @@ import {
   daysRemainingLabel,
   formatDate,
 } from "../../utils";
+import StatusDot from "../status-dot";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * Combines hotel confirmation and room allocation risk. The detailed rooming
@@ -91,11 +92,11 @@ const AccommodationRoomingTab = ({
       id: "group",
       header: header("Group"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>
             {row.original.groupName}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className={UI_TEXT.caption}>
             {daysRemainingLabel(row.original.daysUntilDeparture)}
           </span>
         </div>
@@ -105,7 +106,7 @@ const AccommodationRoomingTab = ({
       id: "city",
       header: header("City"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {row.original.city.charAt(0) +
             row.original.city.slice(1).toLowerCase()}
         </span>
@@ -115,11 +116,11 @@ const AccommodationRoomingTab = ({
       id: "hotel",
       header: header("Hotel"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.body}>
             {row.original.hotelName}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className={UI_TEXT.caption}>
             {row.original.supplierName ?? "No supplier recorded"}
           </span>
         </div>
@@ -129,7 +130,7 @@ const AccommodationRoomingTab = ({
       id: "dates",
       header: header("Check-in / Check-out"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {formatDate(row.original.checkInDate)} –{" "}
           {formatDate(row.original.checkOutDate)}
         </span>
@@ -139,11 +140,11 @@ const AccommodationRoomingTab = ({
       id: "rooms",
       header: header("Rooms Reserved"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-foreground tabular-nums">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.figure}>
             {row.original.roomsReserved}
           </span>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className={`${UI_TEXT.caption} tabular-nums`}>
             {row.original.roomsAllocated} allocated · capacity{" "}
             {row.original.roomCapacity}
           </span>
@@ -154,7 +155,7 @@ const AccommodationRoomingTab = ({
       id: "assigned",
       header: header("Pilgrims Assigned"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.pilgrimsAssigned} / {row.original.pilgrimCount}
         </span>
       ),
@@ -163,7 +164,7 @@ const AccommodationRoomingTab = ({
       id: "confirmation",
       header: header("Confirmation Status"),
       cell: ({ row }) => (
-        <ToneBadge
+        <StatusDot
           tone={supplierStatusTone(row.original.status)}
           label={
             SUPPLIER_STATUS_LABELS[row.original.status] ?? row.original.status
@@ -175,7 +176,7 @@ const AccommodationRoomingTab = ({
       id: "rooming",
       header: header("Rooming Status"),
       cell: ({ row }) => (
-        <ToneBadge
+        <StatusDot
           tone={row.original.roomingTone}
           label={row.original.roomingLabel}
         />
@@ -188,7 +189,7 @@ const AccommodationRoomingTab = ({
         const item = row.original;
         return (
           <div
-            className="flex items-center gap-1"
+            className={UI_ROW.tight}
             onClick={(e) => e.stopPropagation()}
           >
             {can.manageRooming && (
@@ -220,7 +221,7 @@ const AccommodationRoomingTab = ({
   const activeView = view ?? "stay-risks";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
       <RoomAssignmentOutcomeDialog outcome={outcome} onClose={() => setOutcome(null)} />
       <Tabs
         value={activeView}
@@ -243,7 +244,7 @@ const AccommodationRoomingTab = ({
         roomingBoardRooms ? (
           <RoomingBoardPanel rooms={roomingBoardRooms} />
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             Loading the rooming board…
           </p>
         )

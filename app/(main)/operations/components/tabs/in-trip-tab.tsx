@@ -4,11 +4,13 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
+import { EmptyState } from "@/components/ui/tone-badge";
 import type { Tone } from "@/lib/ui/tone";
 
 import { useOperations } from "../../operations-store";
 import { formatDate, formatDateTime } from "../../utils";
+import StatusDot from "../status-dot";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
 
 const CHECKIN: Record<string, { label: string; tone: Tone }> = {
   ALL_CLEAR: { label: "All clear", tone: "success" },
@@ -36,19 +38,19 @@ export default function InTripTab() {
         const checkin = trip.latestCheckin ? CHECKIN[trip.latestCheckin.status] : null;
         return (
           <Card key={trip.groupId} className="gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className={`${UI_ROW.actions} justify-between`}>
               <div>
-                <p className="text-sm font-semibold text-foreground">{trip.groupName}</p>
-                <p className="text-[11px] text-muted-foreground">Returns {formatDate(trip.returnDate)}</p>
+                <p className={UI_TEXT.emphasis}>{trip.groupName}</p>
+                <p className={UI_TEXT.caption}>Returns {formatDate(trip.returnDate)}</p>
               </div>
-              <ToneBadge tone={ITINERARY[trip.itineraryStatus].tone} label={ITINERARY[trip.itineraryStatus].label} />
+              <StatusDot tone={ITINERARY[trip.itineraryStatus].tone} label={ITINERARY[trip.itineraryStatus].label} />
             </div>
 
             <div className="text-xs">
               <p className="font-medium text-foreground">Latest check-in</p>
               {trip.latestCheckin && checkin ? (
-                <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
-                  <ToneBadge tone={checkin.tone} label={checkin.label} />
+                <p className={`${UI_ROW.actions} text-muted-foreground`}>
+                  <StatusDot tone={checkin.tone} label={checkin.label} />
                   {trip.latestCheckin.staffName} · {formatDateTime(trip.latestCheckin.createdAt)}
                   {trip.latestCheckin.note && ` · ${trip.latestCheckin.note}`}
                 </p>

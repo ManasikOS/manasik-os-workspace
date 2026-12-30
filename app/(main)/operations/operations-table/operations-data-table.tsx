@@ -10,6 +10,8 @@ import {
   type RowSelectionState,
 } from "@tanstack/react-table";
 
+import { Card } from "@/components/ui/card";
+import { UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 import {
   Table,
   TableBody,
@@ -119,8 +121,8 @@ export function OperationsDataTable<TData>({
   const clearSelection = () => setRowSelection({});
 
   return (
-    <div className="rounded-md bg-card/60 dark:bg-gray-950/10 border border-muted/50 backdrop-blur-lg shadow-lg overflow-hidden flex flex-col gap-0">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 py-3 border-b border-border/40">
+    <Card className="gap-0 overflow-hidden p-0">
+      <div className={`${UI_STACK.md} sm:flex-row items-stretch sm:items-center justify-between px-4 py-3 border-b border-border/40`}>
         <div className="relative flex-1 max-w-md">
           <InputGroup className="w-full shadow-xs">
             <InputGroupAddon>
@@ -153,7 +155,7 @@ export function OperationsDataTable<TData>({
       </div>
 
       {selectedItems.length > 0 && bulkBar && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2 bg-primary/5 border-b border-border/40">
+        <div className={`${UI_ROW.actions} px-4 py-2 bg-primary/5 border-b border-border/40`}>
           <span className="text-xs font-semibold text-primary">
             {selectedItems.length} selected
           </span>
@@ -174,11 +176,11 @@ export function OperationsDataTable<TData>({
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         <Table className="w-full text-left border-collapse">
-          <TableHeader className="bg-card/70 sticky top-0 z-10 shadow-2xs border-b-transparent!">
+          <TableHeader className="sticky top-0 z-10 bg-card border-b-transparent!">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
                 key={headerGroup.id}
-                className="hover:bg-transparent border-none!"
+                className={UI_TABLE.headerRow}
               >
                 {headerGroup.headers.map((tableHeader) => {
                   const sortField =
@@ -196,7 +198,7 @@ export function OperationsDataTable<TData>({
                               : "descending"
                             : "none"
                       }
-                      className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap"
+                      className={UI_TABLE.head}
                     >
                       {tableHeader.isPlaceholder
                         ? null
@@ -210,7 +212,7 @@ export function OperationsDataTable<TData>({
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody className="divide-y divide-border/20 border-t-transparent">
+          <TableBody className={UI_TABLE.body}>
             {table.getRowModel().rows.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
@@ -228,7 +230,7 @@ export function OperationsDataTable<TData>({
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className="px-4 py-5 align-middle whitespace-nowrap"
+                      className={UI_TABLE.cell}
                     >
                       {flexRender(
                         cell.column.columnDef.cell,
@@ -255,8 +257,8 @@ export function OperationsDataTable<TData>({
         </Table>
       </div>
 
-      <div className="flex items-center justify-end px-4 py-2.5 bg-muted/20 border-t border-border/40 text-xs text-muted-foreground">
-        <div className="flex items-center gap-2">
+      <div className={`${UI_TEXT.meta} flex items-center justify-end px-4 py-2.5 bg-muted/20 border-t border-border/40`}>
+        <div className={UI_ROW.default}>
           {search && (
             <span className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded font-medium">
               Filtered
@@ -289,11 +291,11 @@ export function OperationsDataTable<TData>({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <div className="flex items-center justify-between sm:justify-end gap-3 text-sm">
+          <div className={`${UI_ROW.between} sm:justify-end gap-3 text-sm`}>
             <span className="font-medium text-foreground min-w-17.5 text-right tabular-nums">
               {startRow}–{endRow} of {totalRows}
             </span>
-            <div className="flex items-center gap-1">
+            <div className={UI_ROW.tight}>
               <Button
                 variant="outline"
                 size="icon"
@@ -320,6 +322,6 @@ export function OperationsDataTable<TData>({
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -7,7 +7,7 @@ import React, { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/tone-badge";
-import { UI_ICON, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 import StatusDot from "./status-dot";
 
@@ -50,19 +50,24 @@ const OperationsPriorities = ({ snapshot, onOpenTab }: OperationsPrioritiesProps
   const blockers = priorityGroup.blockers.slice(0, 3);
 
   return (
-    <Card className="gap-3">
-      <div>
-        <h3 className={UI_TEXT.emphasis}>Operations priorities</h3>
-        <p className={UI_TEXT.meta}>
-          {priorityGroup.groupName} is {PRIORITY_STATUS[priorityGroup.readinessStatus] ?? "not yet ready"}.
-        </p>
+    <Card className="gap-2">
+      <div className={`${UI_ROW.between} flex-wrap gap-x-4 gap-y-1`}>
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h3 className={UI_TEXT.emphasis}>Operations priorities</h3>
+          <p className={UI_TEXT.meta}>
+            {priorityGroup.groupName} is {PRIORITY_STATUS[priorityGroup.readinessStatus] ?? "not yet ready"}.
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={() => onOpenTab("readiness")}>
+          Open queue <ArrowRight className={UI_ICON.sm} />
+        </Button>
       </div>
 
       {blockers.length > 0 && (
         <ul className="divide-y divide-border/40">
           {blockers.map((blocker) => (
             <li key={blocker.id}>
-              <Link href={blocker.href} className="block rounded-sm py-2 hover:bg-muted/50">
+              <Link href={blocker.href} className="block rounded-sm py-1.5 hover:bg-muted/50">
                 <StatusDot
                   tone={blocker.severity === "CRITICAL" ? "danger" : "warning"}
                   label={blocker.title}
@@ -73,10 +78,6 @@ const OperationsPriorities = ({ snapshot, onOpenTab }: OperationsPrioritiesProps
           ))}
         </ul>
       )}
-
-      <Button variant="ghost" size="sm" className="-ml-2 self-start" onClick={() => onOpenTab("readiness")}>
-        Open queue <ArrowRight className={UI_ICON.sm} />
-      </Button>
     </Card>
   );
 };

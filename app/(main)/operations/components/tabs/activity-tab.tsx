@@ -5,14 +5,17 @@ import React, { useCallback, useDeferredValue, useEffect, useState } from "react
 
 import { FilterSelect } from "@/components/data-table/filter-select";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import { ActorChip } from "@/components/ui/copilot-mark";
 import { Input } from "@/components/ui/input";
-import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
+import { EmptyState } from "@/components/ui/tone-badge";
 import type { ActivityEntry, ActivityPage } from "@/lib/data/operations/operations-insights-repository";
 
 import { loadOperationsActivityAction } from "../../activity-actions";
 import { ALL } from "../../types";
 import { formatDateTime } from "../../utils";
+import StatusDot from "../status-dot";
 
 const PAGE_SIZE = 50;
 
@@ -61,7 +64,8 @@ const ActivityTab = () => {
       if (!current) return;
       if (result.ok) setData(result.page);
       setError(result.ok ? null : result.error);
-    }, 250);
+      // Debounce typing only: opening the tab should not wait.
+    }, search ? 250 : 0);
     return () => {
       current = false;
       clearTimeout(timer);
@@ -75,7 +79,7 @@ const ActivityTab = () => {
 
   if (error) {
     return (
-      <div role="alert" className="flex flex-col items-center gap-2">
+      <div role="alert" className={`${UI_STACK.sm} items-center`}>
         <EmptyState title="Activity is unavailable" description={error} />
         <Button variant="outline_without_border" size="sm" onClick={() => setAttempt((n) => n + 1)}>
           Retry
@@ -83,13 +87,13 @@ const ActivityTab = () => {
       </div>
     );
   }
-  if (!data) return <p className="text-sm text-muted-foreground">Loading activity…</p>;
+  if (!data) return <p className={UI_TEXT.bodyMuted}>Loading activity…</p>;
 
   const pages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className={UI_STACK.card}>
+      <div className={UI_ROW.actions}>
         <Input
           className="w-full sm:w-64"
           placeholder="Search all activity…"
@@ -118,44 +122,44 @@ const ActivityTab = () => {
       </div>
 
       {data.proposals.length > 0 && (
-        <div className="rounded-md bg-card/60 border border-muted/50 p-4 flex flex-col gap-2">
+        <Card className="gap-2">
           {data.proposals.map((p) => (
-            <Link key={p.id} href={`/departure-groups/${p.groupId}?tab=agent`} className="flex flex-wrap items-center gap-2 text-sm">
-              <ToneBadge
+            <Link key={p.id} href={`/departure-groups/${p.groupId}?tab=agent`} className={`${UI_ROW.actions} text-sm`}>
+              <StatusDot
                 tone={p.status === "FAILED" ? "danger" : "warning"}
                 label={p.status === "FAILED" ? "Failed" : "Awaiting approval"}
               />
               <span className="text-foreground">{p.title}</span>
-              <span className="text-[11px] text-muted-foreground">{p.groupName}</span>
+              <span className={UI_TEXT.caption}>{p.groupName}</span>
             </Link>
           ))}
-        </div>
+        </Card>
       )}
 
       {data.entries.length === 0 ? (
         <EmptyState title="No activity found" description="Nothing matches this filter." />
       ) : (
-        <div className="rounded-md bg-card/60 dark:bg-gray-950/10 border border-muted/50 backdrop-blur-lg shadow-lg p-4 flex flex-col gap-4">
+        <Card className="gap-0 divide-y divide-border/40">
           {data.entries.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-start gap-3 border-b border-border/20 pb-3 last:border-0 last:pb-0">
-              <span className="text-xs text-muted-foreground tabular-nums shrink-0 w-36">{formatDateTime(a.createdAt)}</span>
+            <div key={a.id} className="flex flex-wrap items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+              <span className={`${UI_TEXT.numberMuted} shrink-0 w-36`}>{formatDateTime(a.createdAt)}</span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-foreground">
+                <p className={UI_TEXT.body}>
                   <ActorChip name={a.actorName} inline /> {a.message}
                 </p>
-                <p className="text-[11px] text-muted-foreground">{a.groupName}</p>
+                <p className={UI_TEXT.caption}>{a.groupName}</p>
               </div>
               {/* The trail only records changes that were saved. */}
-              <ToneBadge tone="success" label="Succeeded" />
+              <StatusDot tone="success" label="Succeeded" />
               <Button variant="ghost" size="sm" render={<Link href={recordHref(a)} />}>
                 Open record
               </Button>
             </div>
           ))}
-        </div>
+        </Card>
       )}
 
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className={`${UI_TEXT.meta} ${UI_ROW.default} justify-between`}>
         <span>
           Page {page + 1} of {pages} · {data.total} event(s)
         </span>

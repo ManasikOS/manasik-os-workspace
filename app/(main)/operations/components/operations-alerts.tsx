@@ -34,7 +34,7 @@ const OperationsAlerts = ({ alerts }: { alerts: OperationsBlocker[] }) => {
             ? `${alert.overdue ? "Overdue since" : "Due"} ${formatShortDate(alert.dueAt)}`
             : "No deadline";
           return (
-            <li key={alert.id} className="group/row -mx-2 flex items-center justify-between gap-3 rounded-sm px-2 py-2 hover:bg-muted/50">
+            <li key={alert.id} className={`${UI_ROW.between} group/row -mx-2 gap-3 rounded-sm px-2 py-2 hover:bg-muted/50`}>
               <Link
                 href={`/departure-groups/${alert.groupId}`}
                 className="min-w-0 flex-1 rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
@@ -47,7 +47,7 @@ const OperationsAlerts = ({ alerts }: { alerts: OperationsBlocker[] }) => {
                   <span className={`${UI_TEXT.bodyStrong} min-w-0 sm:truncate`}>
                     {alert.groupName} · {alert.title}
                   </span>
-                  <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  <span className={`${UI_TEXT.micro} shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-medium`}>
                     {alert.domain === "OPERATIONS" ? "OPS" : alert.domain}
                   </span>
                 </span>

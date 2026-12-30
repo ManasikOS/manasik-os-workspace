@@ -57,6 +57,16 @@ import GroupReadinessTab from "./tabs/group-readiness-tab";
 import ActivityTab from "./tabs/activity-tab";
 import InTripTab from "./tabs/in-trip-tab";
 import { UnacknowledgedOperationsHandoffs } from "./unacknowledged-handoffs";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
+
+/**
+ * Every tab reads the snapshot already on screen, so switching only rewrites the URL.
+ * A router navigation would rebuild the whole snapshot on the server first.
+ * (`useSearchParams` follows the native History API.)
+ */
+function showTab(tab: OperationsTabId) {
+  window.history.replaceState(null, "", operationsWorkspaceHref(tab));
+}
 
 const OperationsControlCenter = () => {
   const { snapshot, can, handoffs, supportCases, canManageSupportCases } = useOperations();
@@ -90,12 +100,12 @@ const OperationsControlCenter = () => {
 
   const goToTab = useCallback(
     (next: OperationsTabId, filter?: string) => {
-      router.replace(operationsWorkspaceHref(next), { scroll: false });
+      showTab(next);
       setPendingFilter(filter ?? null);
       if (typeof window !== "undefined")
         window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [router],
+    [],
   );
 
   const kpis = useMemo(() => computeOperationsKpis(snapshot), [snapshot]);
@@ -161,7 +171,7 @@ const OperationsControlCenter = () => {
         title="Operations Control Center"
         subTitle="Track supplier confirmations, travel readiness, staff tasks, and critical group risks."
         action={
-          <div className="flex items-center gap-2">
+          <div className={UI_ROW.default}>
             <Button variant="outline_without_border" render={<Link href="/operations/approvals" />}>
               <Sparkles /> AI Approvals
             </Button>
@@ -204,7 +214,7 @@ const OperationsControlCenter = () => {
       <OperationsMetrics kpis={kpis} activeGroupCount={snapshot.groups.length} readOnly={can.readOnly} canOpen={canOpen} onOpen={goToTab} />
       {snapshot.loadWarnings.length > 0 && (
         <div role="alert" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-md p-3", TONE_CLASS.warning)}>
-          <p className="text-sm text-foreground">
+          <p className={UI_TEXT.body}>
             Could not load: {snapshot.loadWarnings.join(", ")}. These lists are unavailable, not empty.
           </p>
           <Button variant="outline_without_border" size="sm" onClick={() => router.refresh()}>
@@ -219,9 +229,7 @@ const OperationsControlCenter = () => {
         <Tabs
           value={tab}
           onValueChange={(next) => {
-            router.replace(operationsWorkspaceHref(next as OperationsTabId), {
-              scroll: false,
-            });
+            showTab(next as OperationsTabId);
             setPendingFilter(null);
           }}
         >

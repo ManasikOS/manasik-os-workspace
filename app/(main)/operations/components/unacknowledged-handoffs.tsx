@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { acknowledgeConversationHandoffAction } from "@/app/inbox/actions";
 import type { ConversationHandoffRecord } from "@/lib/data/inbox/conversation-handoff-repository";
 import { handoffItemSentence } from "@/lib/inbox/handoff/build";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
 
 export function UnacknowledgedOperationsHandoffs({
   handoffs,
@@ -24,12 +25,12 @@ export function UnacknowledgedOperationsHandoffs({
   if (handoffs.length === 0) return null;
   return (
     <Card className="space-y-3 p-4">
-      <div className="flex items-center gap-2 text-sm font-semibold">
+      <div className={`${UI_ROW.default} text-sm font-semibold`}>
         <Handshake className="size-4" />
         Sales handoffs waiting for Operations
       </div>
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className={UI_TEXT.error}>
           {error}
         </p>
       )}
@@ -47,7 +48,7 @@ export function UnacknowledgedOperationsHandoffs({
                 <p className="font-medium">
                   {customer} · <span className="tabular-nums">{booking}</span>
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className={UI_TEXT.meta}>
                   {!handoff.customerExpectations.items?.length
                     ? "No customer summary was written — read the conversation for the customer's wishes."
                     : handoff.customerExpectations.source === "LLM"
@@ -55,25 +56,25 @@ export function UnacknowledgedOperationsHandoffs({
                       : "Rules-based summary"}
                 </p>
                 {handoff.customerExpectations.items?.map((item) => (
-                  <p key={item} className="text-xs text-muted-foreground">
+                  <p key={item} className={UI_TEXT.meta}>
                     {item}
                   </p>
                 ))}
                 {handoff.openItems.map((item) => (
                   <p
                     key={`${item.kind}:${item.label}`}
-                    className="text-xs text-muted-foreground"
+                    className={UI_TEXT.meta}
                   >
                     {handoffItemSentence(item)}
                   </p>
                 ))}
                 {handoff.openItems.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className={UI_TEXT.meta}>
                     No open readiness, document, or payment items.
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+              <div className={`${UI_ROW.actions} shrink-0 justify-end`}>
               <Button variant="ghost" size="sm" render={<Link href={`/inbox?conversation=${handoff.conversationId}`} />}>
                 Conversation
               </Button>

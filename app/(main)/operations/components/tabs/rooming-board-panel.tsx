@@ -7,7 +7,6 @@ import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import SearchInput from "@/components/ui/search-input";
-import { ToneBadge } from "@/components/ui/tone-badge";
 import {
   Table,
   TableBody,
@@ -32,7 +31,8 @@ import {
   summariseRoomingBoard,
   type RoomingBoardMode,
 } from "../../rooming-board";
-import { UI_ICON } from "@/design-tokens";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import StatusDot from "../status-dot";
 
 const CITY_LABELS: Record<AccommodationCity, string> = {
   MAKKAH: "Makkah",
@@ -93,7 +93,7 @@ export default function RoomingBoardPanel({
         <KpiCard icon={<Hotel className={UI_ICON.mdMuted} />} title="Hotel clusters" value={String(summary.clusters)} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={UI_ROW.actions}>
         <SearchInput
           value={search}
           onChange={setSearch}
@@ -120,18 +120,18 @@ export default function RoomingBoardPanel({
           description="Try a different filter or search."
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className={UI_STACK.card}>
           {visibleClusters.map((cluster) => (
             <Card
               key={cluster.key}
               className="p-0 overflow-x-auto no-scrollbar"
             >
-              <div className="flex items-center justify-between px-4 py-3 border-b border-border/20">
+              <div className={`${UI_ROW.between} px-4 py-3 border-b border-border/20`}>
                 <div>
-                  <p className="text-sm font-medium text-foreground">
+                  <p className={UI_TEXT.bodyStrong}>
                     {cluster.hotelName}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className={UI_TEXT.caption}>
                     {CITY_LABELS[cluster.city]} ·{" "}
                     {formatDate(cluster.checkInDate)} –{" "}
                     {formatDate(cluster.checkOutDate)}
@@ -142,7 +142,7 @@ export default function RoomingBoardPanel({
               </div>
               <Table>
                 <TableHeader>
-                  <TableRow className="hover:bg-transparent border-none!">
+                  <TableRow className={UI_TABLE.headerRow}>
                     {[
                       "Group",
                       "Room",
@@ -153,14 +153,14 @@ export default function RoomingBoardPanel({
                     ].map((label) => (
                       <TableHead
                         key={label}
-                        className="h-9 px-3 text-xs font-medium text-muted-foreground"
+                        className={UI_TABLE.headCompact}
                       >
                         {label}
                       </TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
-                <TableBody className="divide-y divide-border/20">
+                <TableBody className={UI_TABLE.body}>
                   {cluster.rooms.map((room) => (
                     <TableRow
                       key={room.id}
@@ -171,28 +171,28 @@ export default function RoomingBoardPanel({
                         )
                       }
                     >
-                      <TableCell className="px-3 py-3 text-xs text-foreground">
+                      <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>
                         {room.groupName}{" "}
                         <span className="text-muted-foreground">
                           · {room.groupCode}
                         </span>
                       </TableCell>
-                      <TableCell className="px-3 py-3 text-xs tabular-nums text-foreground">
+                      <TableCell className={`${UI_TABLE.cell} ${UI_TEXT.number}`}>
                         {room.roomNumber ?? "—"}
                       </TableCell>
-                      <TableCell className="px-3 py-3 text-xs text-foreground">
+                      <TableCell className={`${UI_TABLE.cell} text-xs text-foreground`}>
                         {room.roomType}
                       </TableCell>
-                      <TableCell className="px-3 py-3 text-xs tabular-nums text-foreground">
+                      <TableCell className={`${UI_TABLE.cell} ${UI_TEXT.number}`}>
                         {room.assignedPilgrimCount} / {room.occupancyCapacity}
                       </TableCell>
-                      <TableCell className="px-3 py-3">
-                        <ToneBadge
+                      <TableCell className={UI_TABLE.cell}>
+                        <StatusDot
                           tone={ROOM_STATUS_TONE[room.status]}
                           label={ROOM_STATUS_LABELS[room.status]}
                         />
                       </TableCell>
-                      <TableCell className="px-3 py-3 text-xs text-muted-foreground">
+                      <TableCell className={`${UI_TABLE.cell} ${UI_TEXT.meta}`}>
                         {room.notes ?? "—"}
                       </TableCell>
                     </TableRow>

@@ -7,7 +7,6 @@ import React, { useDeferredValue, useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
-import { ToneBadge } from "@/components/ui/tone-badge";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 import { TriangleAlert } from "lucide-react";
 
@@ -26,6 +25,8 @@ import {
   daysRemainingLabel,
   formatDateTime,
 } from "../../utils";
+import StatusDot from "../status-dot";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const VIEW_LABELS = TRANSPORT_QUEUE_VIEWS.map((entry) => entry.label);
 
@@ -63,11 +64,11 @@ const TransportTab = () => {
       id: "group",
       header: header("Group"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>
             {row.original.groupName}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className={UI_TEXT.caption}>
             {daysRemainingLabel(row.original.daysUntilDeparture)}
           </span>
         </div>
@@ -77,7 +78,7 @@ const TransportTab = () => {
       id: "route",
       header: header("Route"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {row.original.routeLabel}
         </span>
       ),
@@ -86,7 +87,7 @@ const TransportTab = () => {
       id: "supplier",
       header: header("Supplier"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {row.original.supplierName ?? "—"}
         </span>
       ),
@@ -95,7 +96,7 @@ const TransportTab = () => {
       id: "vehicle",
       header: header("Vehicle"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.vehicleCapacity ?? "—"} seats /{" "}
           {row.original.passengerCount ?? "—"} pax
         </span>
@@ -105,7 +106,7 @@ const TransportTab = () => {
       id: "pickup",
       header: header("Pickup Date / Time"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {formatDateTime(row.original.pickupAt)}
         </span>
       ),
@@ -114,11 +115,11 @@ const TransportTab = () => {
       id: "driver",
       header: header("Driver"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.body}>
             {row.original.driverName ?? "—"}
           </span>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className={`${UI_TEXT.caption} tabular-nums`}>
             {row.original.driverPhone ?? "No contact"}
           </span>
         </div>
@@ -130,8 +131,8 @@ const TransportTab = () => {
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-1">
-            <ToneBadge
+          <div className={UI_STACK.xs}>
+            <StatusDot
               tone={supplierStatusTone(item.status)}
               label={SUPPLIER_STATUS_LABELS[item.status] ?? item.status}
             />
@@ -172,7 +173,7 @@ const TransportTab = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
       <SavedViewBar
         views={VIEW_LABELS}
         active={viewLabel}
