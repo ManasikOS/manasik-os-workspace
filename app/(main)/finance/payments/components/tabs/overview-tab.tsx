@@ -23,24 +23,28 @@ export default function OverviewTab({ onNavigate, onOpenDepartureSafety }: Overv
   const kpis = useMemo(() => computeFinanceKpis(snapshot.receivables, snapshot.payments, snapshot.supplierPayables, snapshot.refundsPendingByCurrency, snapshot.refundsPendingCount, snapshot.nowIso), [snapshot]);
 
   if (can.viewPaymentStatusOnly) {
-    return (
-        <FinanceExceptionQueue items={snapshot.exceptions.items} />
-    );
+    return <FinanceExceptionQueue items={snapshot.exceptions.items} />;
   }
+
+  const atRisk = snapshot.departureFinancialSafety.filter((result) => result.status !== "HEALTHY").length;
 
   return (
     <div className="flex flex-col gap-5">
       <FinanceMetrics kpis={kpis} can={can} onOpen={onNavigate} />
+      <FinanceExceptionQueue items={snapshot.exceptions.items} />
       {can.viewSupplierPayables && (
-        <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <Card>
           <SectionHeading
             title="Departure safety"
-            description={`${snapshot.departureFinancialSafety.filter((result) => result.status !== "HEALTHY").length} active departure${snapshot.departureFinancialSafety.filter((result) => result.status !== "HEALTHY").length === 1 ? "" : "s"} need review. Each result is source-backed and currency-separated.`}
+            description={
+              atRisk === 0
+                ? "No active departure needs a money check."
+                : `${atRisk} active departure${atRisk === 1 ? " needs" : "s need"} a money check.`
+            }
+            act={<Button variant="outline" onClick={onOpenDepartureSafety}>View departures</Button>}
           />
-          <Button variant="outline" onClick={onOpenDepartureSafety}>Review departure safety</Button>
         </Card>
       )}
-      <FinanceExceptionQueue items={snapshot.exceptions.items} />
       {can.viewLedger && <FinanceCashRiskBriefing />}
     </div>
   );

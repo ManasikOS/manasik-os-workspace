@@ -1,90 +1,68 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
+import { EmptyState } from "@/components/ui/tone-badge";
 import type { FinanceExceptionItem } from "@/lib/finance/finance-exception-projection";
 
 import { formatExactCurrency } from "../utils";
 
-const REASON_LABEL: Record<string, string> = {
-  OVERDUE_RECEIVABLE: "Payment is overdue",
-  DUE_SOON_RECEIVABLE: "Payment is due within 7 days",
-  PENDING_REFUND: "Refund needs approval",
-  OVERDUE_SUPPLIER: "Supplier payment is overdue",
-  DISPUTED_SUPPLIER: "Supplier commitment is disputed",
-  MULTIPLE_OVERDUE_MILESTONES: "Multiple payments are overdue",
+/** Reasons beyond the one the item's title already states. */
+const EXTRA_REASON_LABEL: Record<string, string> = {
+  MULTIPLE_OVERDUE_MILESTONES: "Several instalments overdue",
   OVERDUE_DATE_UNAVAILABLE: "Due date needs checking",
 };
 
-function exceptionTone(item: FinanceExceptionItem): "danger" | "warning" {
-  return item.priorityScore >= 80 ? "danger" : "warning";
-}
+const VISIBLE = 6;
 
-/** The deterministic, source-linked queue that drives Finance follow-up. */
-export default function FinanceExceptionQueue({
-  items,
-}: {
-  items: FinanceExceptionItem[];
-}) {
+/** The source-linked queue that drives Finance follow-up, most urgent first. */
+export default function FinanceExceptionQueue({ items }: { items: FinanceExceptionItem[] }) {
+  const [showAll, setShowAll] = useState(false);
+
   return (
-    <Card className="gap-4">
+    <Card className="gap-3">
       <SectionHeading
-        title="Priority exceptions"
-        description="Ordered by the approved Finance policy. Amounts remain separate by currency."
+        title="Needs attention"
+        description={items.length ? `${items.length} to follow up, most urgent first` : undefined}
       />
       {items.length === 0 ? (
         <EmptyState
-          title="No Finance exceptions"
-          description="Current receivables, refunds, and supplier commitments need no follow-up."
+          title="Nothing needs follow-up"
+          description="Overdue payments, refund approvals and supplier disputes appear here."
         />
       ) : (
-        <div className="flex flex-col gap-2.5">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col gap-3 rounded-md border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium text-foreground">
-                    {item.title}
-                  </p>
-                  <ToneBadge
-                    tone={exceptionTone(item)}
-                    label={REASON_LABEL[item.reasonCodes[0]]}
-                  />
+        <ul className="divide-y divide-border">
+          {(showAll ? items : items.slice(0, VISIBLE)).map((item) => {
+            const extra = item.reasonCodes.flatMap((code) => EXTRA_REASON_LABEL[code] ?? []);
+            return (
+              <li key={item.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">{item.title}</p>
+                  <p className="text-xs text-muted-foreground">{[item.description, ...extra].join(" · ")}</p>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {item.description}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {item.reasonCodes
-                    .map((code) => REASON_LABEL[code])
-                    .join(" · ")}
-                </p>
-              </div>
-              <div className="flex items-center gap-3 sm:shrink-0">
-                {item.amount !== null && (
-                  <span className="tabular-nums text-sm text-foreground">
-                    {formatExactCurrency(item.amount, item.currency)}
-                  </span>
-                )}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  nativeButton={false}
-                  render={<Link href={item.href} />}
-                >
-                  {item.actionLabel}
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
+                <div className="flex items-center justify-between gap-3 sm:shrink-0">
+                  {item.amount !== null && (
+                    <span className="text-sm tabular-nums text-foreground">
+                      {formatExactCurrency(item.amount, item.currency)}
+                    </span>
+                  )}
+                  <Button size="sm" variant="outline" nativeButton={false} render={<Link href={item.href} />}>
+                    {item.actionLabel}
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {items.length > VISIBLE && (
+        <Button variant="outline_without_border" size="sm" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? "Show fewer" : `Show all ${items.length}`}
+        </Button>
       )}
     </Card>
   );

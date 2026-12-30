@@ -1,14 +1,11 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { ALL_FILTER_VALUE } from "@/components/data-table/filter-select";
 import { useMemo, useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
 import { DataTableSurface } from "@/components/data-table/data-table-surface";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@/components/animate-ui/components/animate/tabs";
 import { ToneBadge } from "@/components/ui/tone-badge";
 import {
   Table,
@@ -173,23 +170,24 @@ export default function PaymentPlansView({
         <KpiCard title="Rescheduled" value={String(exceptionsCount)} />
       </div>
 
-      <Tabs
-        value={filter}
-        onValueChange={(value) => setFilter(value as FilterId)}
-      >
-        <TabsList>
-          {FILTERS.map((id) => (
-            <TabsTrigger key={id} value={id}>
-              {FILTER_LABELS[id]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
       <DataTableSurface
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search reference, contact, or group…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              {
+                key: "view",
+                label: "View",
+                value: filter === "ALL" ? ALL_FILTER_VALUE : filter,
+                options: FILTERS.filter((id) => id !== "ALL").map((id) => ({ value: id, label: FILTER_LABELS[id] })),
+              },
+            ]}
+            onChange={(_, value) => setFilter(value === ALL_FILTER_VALUE ? "ALL" : (value as FilterId))}
+            onClear={() => setFilter("ALL")}
+          />
+        }
         rowCount={filtered.length}
       >
         {filtered.length === 0 ? (
