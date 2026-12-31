@@ -704,16 +704,16 @@ const DepartureGroupDetailView = ({
           {/* Identity strip: status language plus the three live counts. */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
             <div className={UI_ROW.actions}>
-              <JourneyTypeBadge value={group.journeyType} />
+              <JourneyTypeBadge value={group.journeyType} filled />
               {!hasDeparted(group) && (
-                <SalesStatusBadge value={group.salesStatus} />
+                <SalesStatusBadge value={group.salesStatus} filled />
               )}
               {departureNotRecorded(group) ? (
-                <DepartureNotRecordedBadge />
+                <DepartureNotRecordedBadge filled />
               ) : (
-                <GroupStatusBadge value={group.groupStatus} />
+                <GroupStatusBadge value={group.groupStatus} filled />
               )}
-              <ReadinessStatusBadge value={group.readinessStatus} />
+              <ReadinessStatusBadge value={group.readinessStatus} filled />
             </div>
 
             <div className={`${UI_TEXT.bodyMuted} flex flex-wrap items-center gap-x-5 gap-y-1`}>

@@ -65,23 +65,27 @@ import { UI_STACK, UI_TEXT } from "@/design-tokens";
 /**
  * One badge shape for the whole module. Only a state that needs attention
  * (warning or danger) is tinted; every other state is plain text, so the tinted
- * ones stand out. The label is always rendered.
+ * ones stand out. The label is always rendered. `filled` tints every tone and
+ * evens the height, for a header where the statuses sit side by side as a set.
  */
 function ToneBadge({
   tone,
   label,
   className,
+  filled,
 }: {
   tone: Tone;
   label: string;
   className?: string;
+  filled?: boolean;
 }) {
-  const flagged = tone === "warning" || tone === "danger";
+  const flagged = filled || tone === "warning" || tone === "danger";
   return (
     <Badge
       className={cn(
         "inline-flex items-center gap-1.5 px-3 py-3 rounded-sm text-sm font-medium border-none",
         flagged ? TONE_CLASS[tone] : "justify-start bg-transparent px-0 text-foreground",
+        filled && "h-6 px-2.5 py-0",
         className,
       )}
     >
@@ -90,40 +94,72 @@ function ToneBadge({
   );
 }
 
-export function JourneyTypeBadge({ value }: { value: GroupJourneyType }) {
-  return (
-    <ToneBadge tone="neutral" label={JOURNEY_TYPE_LABELS[value]} />
-  );
-}
-
-export function SalesStatusBadge({ value }: { value: GroupSalesStatus }) {
-  return (
-    <ToneBadge tone={salesTone(value)} label={SALES_STATUS_LABELS[value]} />
-  );
-}
-
-export function GroupStatusBadge({ value }: { value: DepartureGroupStatus }) {
+export function JourneyTypeBadge({
+  value,
+  filled,
+}: {
+  value: GroupJourneyType;
+  filled?: boolean;
+}) {
   return (
     <ToneBadge
-      tone={groupStatusTone(value)}
-      label={GROUP_STATUS_LABELS[value]}
+      tone={"neutral"}
+      label={JOURNEY_TYPE_LABELS[value]}
+      filled={filled}
     />
   );
 }
 
-export function DepartureNotRecordedBadge() {
-  return <ToneBadge tone="warning" label="Departure not recorded" />;
+export function SalesStatusBadge({
+  value,
+  filled,
+}: {
+  value: GroupSalesStatus;
+  filled?: boolean;
+}) {
+  return (
+    <ToneBadge
+      tone={salesTone(value)}
+      label={SALES_STATUS_LABELS[value]}
+      filled={filled}
+    />
+  );
+}
+
+export function GroupStatusBadge({
+  value,
+  filled,
+}: {
+  value: DepartureGroupStatus;
+  filled?: boolean;
+}) {
+  return (
+    <ToneBadge
+      tone={groupStatusTone(value)}
+      label={GROUP_STATUS_LABELS[value]}
+      filled={filled}
+    />
+  );
+}
+
+export function DepartureNotRecordedBadge({ filled }: { filled?: boolean }) {
+  return (
+    <ToneBadge tone="warning" label="Departure not recorded" filled={filled} />
+  );
 }
 
 export function ReadinessStatusBadge({
   value,
+  filled,
 }: {
   value: GroupReadinessStatus;
+  filled?: boolean;
 }) {
   return (
     <ToneBadge
       tone={readinessTone(value)}
       label={READINESS_STATUS_LABELS[value]}
+      filled={filled}
     />
   );
 }
