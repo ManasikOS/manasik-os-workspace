@@ -130,7 +130,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sheet-header"
       className={cn(
-        "flex flex-col gap-0 bg-card! border-b border-muted-foreground/2 p-4",
+        "flex flex-col gap-0 bg-card! border-b border-muted-foreground/7 p-4",
         className,
       )}
       {...props}
