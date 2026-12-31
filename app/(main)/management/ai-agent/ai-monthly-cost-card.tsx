@@ -1,5 +1,6 @@
-import { Card } from "@/components/ui/card";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
 import type { AiMonthToDateUsage } from "@/lib/ai/usage-rollup";
+import { SettingsGroup } from "../settings/components/settings-group";
 
 function formatMonthlyUsd(value: number): string {
   return new Intl.NumberFormat(undefined, {
@@ -13,42 +14,28 @@ function formatMonthlyUsd(value: number): string {
 /** Month-to-date AI spend for the whole agency, from the nightly `ai_usage_daily` rollup (MI0.1). */
 export function AiMonthlyCostCard({ usage }: { usage: AiMonthToDateUsage }) {
   return (
-    <Card className="p-4 gap-3">
-      <div className="flex flex-col gap-1">
-        <p className="text-xs font-medium text-muted-foreground">
-          AI cost so far this month ({usage.month})
-        </p>
-        <p className="text-3xl font-semibold tabular-nums tracking-tight">
-          {formatMonthlyUsd(usage.costUsd)}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {usage.runs.toLocaleString()} assistant calls across all features.
-          Updated hourly, so the last hour may be missing.
-        </p>
-      </div>
+    <SettingsGroup
+      title={`AI cost so far this month (${usage.month})`}
+      description={`${usage.runs.toLocaleString()} assistant calls across all features. Updated hourly, so the last hour may be missing.`}
+    >
+      <p className="text-2xl font-semibold tracking-tight tabular-nums">{formatMonthlyUsd(usage.costUsd)}</p>
 
       {usage.unpricedRuns > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {usage.unpricedRuns.toLocaleString()} calls used a model with no price
-          on file and are not in this total, so the real cost is higher.
+        <p className={UI_TEXT.meta}>
+          {usage.unpricedRuns.toLocaleString()} calls used a model with no price on file and are not in this total, so the real cost is higher.
         </p>
       )}
 
       {usage.bySurface.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm">
+        <ul className="divide-y divide-border/20">
           {usage.bySurface.map((entry) => (
-            <li
-              key={entry.surface}
-              className="flex items-center justify-between gap-3"
-            >
-              <span className="text-muted-foreground">{entry.surface}</span>
-              <span className="tabular-nums">
-                {formatMonthlyUsd(entry.costUsd)}
-              </span>
+            <li key={entry.surface} className={`${UI_ROW.split} py-2`}>
+              <span className={UI_TEXT.bodyMuted}>{entry.surface}</span>
+              <span className={UI_TEXT.figure}>{formatMonthlyUsd(entry.costUsd)}</span>
             </li>
           ))}
         </ul>
       )}
-    </Card>
+    </SettingsGroup>
   );
 }

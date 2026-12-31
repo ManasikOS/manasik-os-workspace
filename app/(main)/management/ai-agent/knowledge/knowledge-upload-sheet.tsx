@@ -21,6 +21,8 @@ import {
 import { createClient } from "@/lib/supabase/client";
 
 import { registerKnowledgeDocumentAction } from "./actions";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SettingsError } from "../../settings/components/settings-error";
 
 const KNOWLEDGE_BUCKET = "knowledge-base";
 
@@ -119,7 +121,7 @@ export function KnowledgeUploadSheet({ agencyId }: { agencyId: string }) {
       }}
     >
       <SheetTrigger render={<Button size="sm" />}>
-        <Plus className="size-4" />
+        <Plus className={UI_ICON.md} />
         Add document
       </SheetTrigger>
       <SheetContent className="flex flex-col gap-4 sm:max-w-md">
@@ -131,7 +133,7 @@ export function KnowledgeUploadSheet({ agencyId }: { agencyId: string }) {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-4 px-4">
+        <div className={`${UI_STACK.card} px-4`}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>File (PDF, text or Markdown, up to 10 MB)</InputGroupText>
@@ -151,48 +153,52 @@ export function KnowledgeUploadSheet({ agencyId }: { agencyId: string }) {
             <InputGroupInput value={title} maxLength={200} placeholder="For example, Cancellation and refund policy" onChange={(event) => setTitle(event.target.value)} />
           </InputGroup>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">What kind of document is it?</label>
-            <Select items={KNOWLEDGE_DOCUMENT_KIND_LABELS} value={documentKind} onValueChange={(value) => setDocumentKind(value as KnowledgeDocumentKind)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {KNOWLEDGE_DOCUMENT_KINDS.map((kind) => (
-                  <SelectItem key={kind} value={kind}>
-                    {KNOWLEDGE_DOCUMENT_KIND_LABELS[kind]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className={UI_STACK.field}>
+            <InputGroup>
+              <InputGroupAddon align="block-start">
+                <InputGroupText>What kind of document is it?</InputGroupText>
+              </InputGroupAddon>
+              <Select items={KNOWLEDGE_DOCUMENT_KIND_LABELS} value={documentKind} onValueChange={(value) => setDocumentKind(value as KnowledgeDocumentKind)}>
+                <SelectTrigger className="w-full" aria-label="What kind of document is it?">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KNOWLEDGE_DOCUMENT_KINDS.map((kind) => (
+                    <SelectItem key={kind} value={kind}>
+                      {KNOWLEDGE_DOCUMENT_KIND_LABELS[kind]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </InputGroup>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Language the document is written in</label>
-            <Select items={KNOWLEDGE_LANGUAGE_LABELS} value={language} onValueChange={(value) => setLanguage(value as KnowledgeLanguage)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {KNOWLEDGE_LANGUAGES.map((code) => (
-                  <SelectItem key={code} value={code}>
-                    {KNOWLEDGE_LANGUAGE_LABELS[code]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className={UI_STACK.field}>
+            <InputGroup>
+              <InputGroupAddon align="block-start">
+                <InputGroupText>Language the document is written in</InputGroupText>
+              </InputGroupAddon>
+              <Select items={KNOWLEDGE_LANGUAGE_LABELS} value={language} onValueChange={(value) => setLanguage(value as KnowledgeLanguage)}>
+                <SelectTrigger className="w-full" aria-label="Language the document is written in">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KNOWLEDGE_LANGUAGES.map((code) => (
+                    <SelectItem key={code} value={code}>
+                      {KNOWLEDGE_LANGUAGE_LABELS[code]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </InputGroup>
             {language !== "en" && (
-              <p className="text-xs text-muted-foreground">
+              <p className={UI_TEXT.meta}>
                 Sinhala and Tamil documents are matched by exact words for now, so the assistant may miss questions phrased differently.
               </p>
             )}
           </div>
 
-          {errorMessage && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage}
-            </p>
-          )}
+          <SettingsError>{errorMessage}</SettingsError>
         </div>
 
         <SheetFooter>

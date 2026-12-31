@@ -19,6 +19,8 @@ import {
 } from "@/lib/validations/knowledge-base";
 
 import { saveKnowledgeArticleAction } from "./actions";
+import { UI_ICON, UI_STACK } from "@/design-tokens";
+import { SettingsError } from "../../settings/components/settings-error";
 
 export interface KnowledgeArticleDraft {
   documentId: string;
@@ -73,7 +75,7 @@ export function KnowledgeArticleSheet({ existing }: { existing?: KnowledgeArticl
       }}
     >
       <SheetTrigger render={<Button size="sm" variant={existing ? "ghost" : "outline"} />}>
-        <PenLine className="size-4" />
+        <PenLine className={UI_ICON.md} />
         {existing ? "Edit" : "Write a policy"}
       </SheetTrigger>
       <SheetContent className="flex flex-col gap-4 overflow-y-auto sm:max-w-lg">
@@ -85,7 +87,7 @@ export function KnowledgeArticleSheet({ existing }: { existing?: KnowledgeArticl
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-4 px-4">
+        <div className={`${UI_STACK.card} px-4`}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>Title</InputGroupText>
@@ -106,43 +108,47 @@ export function KnowledgeArticleSheet({ existing }: { existing?: KnowledgeArticl
             />
           </InputGroup>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">What kind of policy is it?</label>
-            <Select items={KNOWLEDGE_DOCUMENT_KIND_LABELS} value={documentKind} onValueChange={(value) => setDocumentKind(value as KnowledgeDocumentKind)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {KNOWLEDGE_DOCUMENT_KINDS.map((kind) => (
-                  <SelectItem key={kind} value={kind}>
-                    {KNOWLEDGE_DOCUMENT_KIND_LABELS[kind]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className={UI_STACK.field}>
+            <InputGroup>
+              <InputGroupAddon align="block-start">
+                <InputGroupText>What kind of policy is it?</InputGroupText>
+              </InputGroupAddon>
+              <Select items={KNOWLEDGE_DOCUMENT_KIND_LABELS} value={documentKind} onValueChange={(value) => setDocumentKind(value as KnowledgeDocumentKind)}>
+                <SelectTrigger className="w-full" aria-label="What kind of policy is it?">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KNOWLEDGE_DOCUMENT_KINDS.map((kind) => (
+                    <SelectItem key={kind} value={kind}>
+                      {KNOWLEDGE_DOCUMENT_KIND_LABELS[kind]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </InputGroup>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Language it is written in</label>
-            <Select items={KNOWLEDGE_LANGUAGE_LABELS} value={language} onValueChange={(value) => setLanguage(value as KnowledgeLanguage)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {KNOWLEDGE_LANGUAGES.map((code) => (
-                  <SelectItem key={code} value={code}>
-                    {KNOWLEDGE_LANGUAGE_LABELS[code]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className={UI_STACK.field}>
+            <InputGroup>
+              <InputGroupAddon align="block-start">
+                <InputGroupText>Language it is written in</InputGroupText>
+              </InputGroupAddon>
+              <Select items={KNOWLEDGE_LANGUAGE_LABELS} value={language} onValueChange={(value) => setLanguage(value as KnowledgeLanguage)}>
+                <SelectTrigger className="w-full" aria-label="Language it is written in">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KNOWLEDGE_LANGUAGES.map((code) => (
+                    <SelectItem key={code} value={code}>
+                      {KNOWLEDGE_LANGUAGE_LABELS[code]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </InputGroup>
           </div>
 
-          {errorMessage && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage}
-            </p>
-          )}
+          <SettingsError>{errorMessage}</SettingsError>
         </div>
 
         <SheetFooter>
