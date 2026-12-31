@@ -257,7 +257,7 @@ const DocumentsList = () => {
         subTitle="Review, verify, and resolve pilgrim document requirements across all groups."
         action={
           <div className="flex items-center gap-2">
-            {can.uploadOnBehalf && (
+            {can.uploadOnBehalf ? (
               <Button
                 onClick={() => {
                   setUploadTarget(null);
@@ -266,33 +266,33 @@ const DocumentsList = () => {
               >
                 <Upload /> Upload Document
               </Button>
-            )}
-            {can.sendReminders && (
-              <Button
-                variant="outline_without_border"
-                onClick={() => setRequestOpen(true)}
-              >
-                <MessageSquarePlus /> Request Documents
-              </Button>
-            )}
-            {can.manageAgentSettings && (
-              <Button
-                variant="outline_without_border"
-                onClick={() => setSettingsOpen(true)}
-              >
-                <Settings /> Copilot Settings
-              </Button>
+            ) : (
+              can.sendReminders && (
+                <Button onClick={() => setRequestOpen(true)}>
+                  <MessageSquarePlus /> Request Documents
+                </Button>
+              )
             )}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline_without_border">
+                  <Button variant="outline_without_border" aria-label="More actions">
                     <MoreVertical />
                   </Button>
                 }
               />
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-60">
                 <DropdownMenuLabel>More</DropdownMenuLabel>
+                {can.uploadOnBehalf && can.sendReminders && (
+                  <DropdownMenuItem onClick={() => setRequestOpen(true)}>
+                    <MessageSquarePlus /> Request Documents
+                  </DropdownMenuItem>
+                )}
+                {can.manageAgentSettings && (
+                  <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
+                    <Settings /> Copilot Settings
+                  </DropdownMenuItem>
+                )}
                 {can.exportChecklist && (
                   <DropdownMenuItem onClick={exportChecklist}>
                     <Download /> Export Document Checklist

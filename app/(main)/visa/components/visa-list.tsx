@@ -203,26 +203,32 @@ const VisaList = () => {
         subTitle="Prepare, submit, track, and resolve pilgrim visa applications across active groups."
         action={
           <div className="flex items-center gap-2">
-            {can.createBatch && (
-              <Button variant="secondary" onClick={() => setCreateBatchOpen(true)}>
+            {can.createBatch ? (
+              <Button onClick={() => setCreateBatchOpen(true)}>
                 <Plus /> Create Visa Batch
               </Button>
-            )}
-            {can.recordStatusCheck && (
-              <Button
-                variant="outline_without_border"
-                onClick={() => {
-                  if (sorted.length === 0) return;
-                  setBulkStatusCheckOpen(true);
-                }}
-              >
-                <CalendarCheck /> Check Status
-              </Button>
+            ) : (
+              can.recordStatusCheck && (
+                <Button onClick={() => setBulkStatusCheckOpen(true)} disabled={sorted.length === 0}>
+                  <CalendarCheck /> Check Status
+                </Button>
+              )
             )}
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline_without_border"><MoreVertical /></Button>} />
-              <DropdownMenuContent align="end">
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="outline_without_border" aria-label="More actions">
+                    <MoreVertical />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="min-w-60">
                 <DropdownMenuLabel>More</DropdownMenuLabel>
+                {can.createBatch && can.recordStatusCheck && (
+                  <DropdownMenuItem onClick={() => setBulkStatusCheckOpen(true)} disabled={sorted.length === 0}>
+                    <CalendarCheck /> Check Status
+                  </DropdownMenuItem>
+                )}
                 {can.exportSubmissionPack && (
                   <DropdownMenuItem onClick={exportSubmissionPack}>
                     <Download /> Export Submission Pack

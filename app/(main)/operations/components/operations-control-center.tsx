@@ -181,40 +181,48 @@ const OperationsControlCenter = () => {
         title="Operations Control Center"
         subTitle="Track supplier confirmations, travel readiness, staff tasks, and critical group risks."
         action={
-          <div className={cn(UI_ROW.default, "flex-wrap")}>
-            <Button variant="outline_without_border" render={<Link href="/operations/approvals" />}>
-              <Sparkles /> AI Approvals
-              {pendingApprovals > 0 && (
-                <span className="rounded-full bg-primary-solid px-1.5 text-[11px] font-semibold tabular-nums text-white">
-                  {pendingApprovals}
-                </span>
-              )}
-            </Button>
-            {can.createTask && (
-              <Button
-                onClick={() => setCreateTaskOpen(true)}
-              >
+          <div className={UI_ROW.default}>
+            {can.createTask ? (
+              <Button onClick={() => setCreateTaskOpen(true)}>
                 <Plus /> Create Task
               </Button>
-            )}
-            {can.addSupplierBooking && (
-              <Button
-                variant="outline_without_border"
-                onClick={() => setAddSupplierOpen(true)}
-              >
-                <Plus /> Add Supplier Booking
-              </Button>
+            ) : (
+              can.addSupplierBooking && (
+                <Button onClick={() => setAddSupplierOpen(true)}>
+                  <Plus /> Add Supplier Booking
+                </Button>
+              )
             )}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline_without_border">
+                  <Button
+                    variant="outline_without_border"
+                    className="relative"
+                    aria-label={pendingApprovals > 0 ? `More actions, ${pendingApprovals} AI approvals waiting` : "More actions"}
+                  >
                     <MoreVertical />
+                    {pendingApprovals > 0 && (
+                      <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary-solid" />
+                    )}
                   </Button>
                 }
               />
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-60">
                 <DropdownMenuLabel>More</DropdownMenuLabel>
+                <DropdownMenuItem render={<Link href="/operations/approvals" />}>
+                  <Sparkles /> AI Approvals
+                  {pendingApprovals > 0 && (
+                    <span className="ml-auto rounded-full bg-primary-solid px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                      {pendingApprovals}
+                    </span>
+                  )}
+                </DropdownMenuItem>
+                {can.createTask && can.addSupplierBooking && (
+                  <DropdownMenuItem onClick={() => setAddSupplierOpen(true)}>
+                    <Plus /> Add Supplier Booking
+                  </DropdownMenuItem>
+                )}
                 {can.exportOperationsReport && (
                   <DropdownMenuItem onClick={exportReport}>
                     <Download /> Export Operations Report

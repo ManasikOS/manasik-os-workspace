@@ -46,7 +46,8 @@ const PageHeader = ({
           <p className="text-muted-foreground mt-2 text-sm">{subTitle}</p>
         )}
       </div>
-      {action && action}
+      {/* Stacked under the title on a phone, still on the right. */}
+      {action && <div className="flex w-full justify-end md:w-auto">{action}</div>}
     </div>
   );
 };
