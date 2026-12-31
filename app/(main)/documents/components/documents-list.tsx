@@ -53,15 +53,20 @@ import {
   matchesDocumentFilters,
   matchesDocumentSearch,
   matchesQueue,
-  sortDocuments,
   whatsappLink,
   type DocumentSort,
 } from "../utils";
 import { sendViaWhatsApp } from "@/lib/inbox/quick-chat/send-via-whatsapp";
 import {
-  DOCUMENT_COLUMN_SORT_FIELDS,
-  buildDocumentColumns,
+  PILGRIM_COLUMN_SORT_FIELDS,
+  buildPilgrimColumns,
 } from "../documents-table/documents-columns";
+import {
+  groupByPilgrim,
+  matchPilgrims,
+  sortPilgrims,
+  type PilgrimDocumentsRow,
+} from "../pilgrim-rows";
 import {
   documentsToChecklistCsv,
   documentsToVisaPackCsv,
@@ -69,13 +74,12 @@ import {
   timestampedFilename,
 } from "../csv";
 import AgentSettingsSheet from "./agent-settings-sheet";
-import AssignReviewerDialog from "./assign-reviewer-dialog";
 import BulkActionsBar from "./bulk-actions-bar";
 import CriticalAlerts from "./critical-alerts";
 import DocumentsMetrics from "./documents-metrics";
 import GroupBoard from "./group-board";
+import PilgrimDocumentsSheet from "./pilgrim-documents-sheet";
 import RequestDocumentsSheet from "./request-documents-sheet";
-import ReviewDocumentSheet from "./review-document-sheet";
 import UploadDocumentDialog from "./upload-document-dialog";
 
 const DocumentsList = () => {
@@ -85,16 +89,13 @@ const DocumentsList = () => {
   const [queue, setQueue] = useState<DocumentQueue>("All Documents");
   const [savedView, setSavedView] = useState<DocumentSavedView>("All");
 
-  const [reviewItem, setReviewItem] = useState<DocumentListItem | null>(null);
+  const [openPilgrimId, setOpenPilgrimId] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadTarget, setUploadTarget] = useState<DocumentListItem | null>(
     null,
   );
   const [requestOpen, setRequestOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [assignTarget, setAssignTarget] = useState<DocumentListItem | null>(
-    null,
-  );
 
   const groupOptions = useMemo(
     () =>
@@ -150,11 +151,26 @@ const DocumentsList = () => {
     initialSort: DEFAULT_DOCUMENT_SORT,
     searchPredicate: matchesDocumentSearch,
     matches: matchesDocumentFilters,
-    sortRows: sortDocuments,
   });
 
   const { filters, setFilter, sort, setSort } = list;
-  const sorted = list.rows;
+  const pilgrims = useMemo(() => groupByPilgrim(documents), [documents]);
+  const rows = useMemo(
+    () => sortPilgrims(matchPilgrims(pilgrims, list.rows), sort),
+    [pilgrims, list.rows, sort],
+  );
+  // Exports take what matched, pilgrim by pilgrim in the order on screen.
+  const matching = useMemo(() => rows.flatMap((row) => row.matched), [rows]);
+  // Looked up in every pilgrim, so the sheet stays open when a review takes them out of the queue.
+  const openPilgrim = pilgrims.find((p) => p.pilgrimId === openPilgrimId) ?? null;
+
+  const sendWhatsapp = (pilgrim: PilgrimDocumentsRow) =>
+    sendViaWhatsApp({
+      channel: "WHATSAPP",
+      to: pilgrim.whatsappNumber,
+      contactName: pilgrim.fullName,
+      fallbackUrl: whatsappLink(pilgrim.whatsappNumber),
+    });
   const kpis = useMemo(() => computeDocumentKpis(scored), [scored]);
   const alerts = useMemo(() => deriveCriticalAlerts(scored), [scored]);
   const groupBoards = useMemo(
@@ -164,16 +180,9 @@ const DocumentsList = () => {
 
   const columns = useMemo(
     () =>
-      buildDocumentColumns(sort, (s) => setSort(s as DocumentSort), nowIso, {
-        onReview: (item) => setReviewItem(item),
-        onSendWhatsapp: (item) =>
-          sendViaWhatsApp({
-            channel: "WHATSAPP",
-            to: item.whatsappNumber,
-            contactName: item.fullName,
-            fallbackUrl: whatsappLink(item.whatsappNumber),
-          }),
-        onAssign: (item) => setAssignTarget(item),
+      buildPilgrimColumns(sort, (s) => setSort(s as DocumentSort), nowIso, {
+        onOpen: (pilgrim) => setOpenPilgrimId(pilgrim.pilgrimId),
+        onSendWhatsapp: sendWhatsapp,
       }),
     [sort, setSort, nowIso],
   );
@@ -221,17 +230,17 @@ const DocumentsList = () => {
   const exportChecklist = () => {
     downloadTextFile(
       timestampedFilename("document-checklist"),
-      documentsToChecklistCsv(sorted),
+      documentsToChecklistCsv(matching),
     );
     toast.add({
       title: "Export ready",
-      description: `${sorted.length} document(s) exported.`,
+      description: `${matching.length} document(s) exported.`,
     });
   };
   const exportVisaPack = () => {
     downloadTextFile(
       timestampedFilename("visa-submission-pack"),
-      documentsToVisaPackCsv(sorted),
+      documentsToVisaPackCsv(matching),
     );
     toast.add({ title: "Visa pack exported" });
   };
@@ -322,17 +331,17 @@ const DocumentsList = () => {
           ) : (
             <div className={cn("transition-opacity duration-150", list.isStale && "opacity-60 pointer-events-none")}>
             <DataTable
-              heading={<SectionHeading title="Document Requirements" />}
+              heading={<SectionHeading title="Pilgrim Documents" />}
               searchPlaceholder="Search pilgrim, passport, booking, or group…"
-              getRowId={(item) => item.documentId}
+              getRowId={(row) => row.pilgrimId}
               rowsAreButtons
-              rowAriaLabel={(item) => `Review ${item.name} for ${item.fullName}`}
+              rowAriaLabel={(row) => `Documents for ${row.fullName}`}
               enableRowSelection={can.bulkActions}
               columns={columns}
-              data={sorted}
+              data={rows}
               search={list.search}
               onSearchChange={list.setSearch}
-              onRowClick={(item) => setReviewItem(item)}
+              onRowClick={(row) => setOpenPilgrimId(row.pilgrimId)}
               toolbar={
                 <div className="flex items-center gap-2">
                   <DropdownMenu>
@@ -366,12 +375,12 @@ const DocumentsList = () => {
               }
               resetPageToken={`${queue}-${savedView}-${list.resetPageToken}`}
               sort={{ field: sort.field, direction: sort.direction }}
-              sortFieldByColumnId={DOCUMENT_COLUMN_SORT_FIELDS}
+              sortFieldByColumnId={PILGRIM_COLUMN_SORT_FIELDS}
               bulkBar={
                 can.bulkActions
                   ? (selected, clear) => (
                       <BulkActionsBar
-                        selected={selected}
+                        selected={selected.flatMap((row) => row.matched)}
                         clear={clear}
                         can={can}
                       />
@@ -394,12 +403,10 @@ const DocumentsList = () => {
         </div> */}
       </div>
 
-      <ReviewDocumentSheet
-        item={reviewItem}
-        open={reviewItem !== null}
-        onClose={() => setReviewItem(null)}
-        can={can}
-        aiConfigured={aiConfigured}
+      <PilgrimDocumentsSheet
+        pilgrim={openPilgrim}
+        onClose={() => setOpenPilgrimId(null)}
+        onSendWhatsapp={sendWhatsapp}
       />
       <UploadDocumentDialog
         documents={documents}
@@ -416,15 +423,6 @@ const DocumentsList = () => {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         aiConfigured={aiConfigured}
-      />
-      <AssignReviewerDialog
-        documentIds={assignTarget ? [assignTarget.documentId] : []}
-        itemsLabel={
-          assignTarget ? `${assignTarget.name} — ${assignTarget.fullName}` : ""
-        }
-        currentAssignee={assignTarget?.assignedToName}
-        open={assignTarget !== null}
-        onClose={() => setAssignTarget(null)}
       />
     </div>
   );

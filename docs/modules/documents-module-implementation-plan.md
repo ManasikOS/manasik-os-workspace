@@ -506,7 +506,7 @@ app/(main)/documents/components/documents-metrics.tsx    KpiRow of KpiCard, each
 app/(main)/documents/components/critical-alerts.tsx      3–5 severe issues, each a precise filter link
 app/(main)/documents/components/ai-agent-panel.tsx       Compact right-hand agent panel
 app/(main)/documents/components/group-board.tsx          "By Group" secondary view
-app/(main)/documents/components/review-document-sheet.tsx  Two-column review drawer
+app/(main)/documents/components/review-document-panel.tsx  Review pane beside the pilgrim's document list
 app/(main)/documents/components/request-rework-dialog.tsx  Reason + drafted message + send channel
 app/(main)/documents/components/bulk-actions-bar.tsx       Selection-driven action row
 app/(main)/documents/components/assign-reviewer-dialog.tsx

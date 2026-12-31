@@ -21,6 +21,8 @@ const DocumentsMetrics = ({
   onQueueChange,
   readOnly,
 }: DocumentsMetricsProps) => {
+  const across = (count: number) => `Across ${count} pilgrim${count === 1 ? "" : "s"}`;
+
   const cards: {
     title: string;
     icon: LucideIcon;
@@ -32,28 +34,28 @@ const DocumentsMetrics = ({
       title: "Missing Docs",
       icon: FileX,
       value: kpis.missingDocuments,
-      desc: `Across ${kpis.missingPilgrims} pilgrims`,
+      desc: across(kpis.missingPilgrims),
       queue: "Missing",
     },
     {
       title: "Awaiting Review",
       icon: Clock,
       value: kpis.awaitingReview,
-      desc: "Ready to verify",
+      desc: across(kpis.awaitingReviewPilgrims),
       queue: "Awaiting Review",
     },
     {
       title: "AI Flagged",
       icon: Flag,
       value: kpis.aiFlagged,
-      desc: "Scan issues found",
+      desc: across(kpis.aiFlaggedPilgrims),
       queue: "AI Flagged",
     },
     {
       title: "Expiring Soon",
       icon: CalendarClock,
       value: kpis.expiringSoon,
-      desc: "Expiry risks",
+      desc: across(kpis.expiringPilgrims),
       queue: "Expiring Soon",
     },
     {

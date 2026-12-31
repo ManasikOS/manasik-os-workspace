@@ -14,51 +14,38 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { header, sortableHeader } from "@/components/data-table/sortable-header";
 import type { DataTableSort } from "@/components/data-table/data-table";
-import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
-import { TONE_BAR } from "@/lib/ui/tone";
-import { cn } from "@/lib/utils";
+import { PersonChip, ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
+import { percentTone, type Tone } from "@/lib/ui/tone";
 
-import type { DocumentListItem } from "../types";
-import {
-  AI_VERDICT_LABELS,
-  AI_VERDICT_TONES,
-  STAGE_LABELS,
-  daysRemainingLabel,
-  documentTypeLabel,
-  formatDate,
-  formatRelativeUpdated,
-  statusToneFor,
-  type DocumentSort,
-} from "../utils";
+import type { PilgrimDocumentsRow } from "../pilgrim-rows";
+import { daysRemainingLabel, formatDate, formatRelativeUpdated, type DocumentSort } from "../utils";
 
-/** One or two words, so the column stays narrow. The full wording lives in `STATUS_LABELS`. */
-const SHORT_STATUS_LABELS: Record<string, string> = {
-  NOT_SUBMITTED: "Missing",
-  SUBMITTED: "Submitted",
-  VERIFIED: "Verified",
-  REJECTED: "Rework",
-  NOT_APPLICABLE: "Not required",
-};
-
-export interface DocumentRowActions {
-  onReview: (item: DocumentListItem) => void;
-  onSendWhatsapp: (item: DocumentListItem) => void;
-  onAssign: (item: DocumentListItem) => void;
+export interface PilgrimRowActions {
+  onOpen: (row: PilgrimDocumentsRow) => void;
+  onSendWhatsapp: (row: PilgrimDocumentsRow) => void;
 }
 
-export const DOCUMENT_COLUMN_SORT_FIELDS: Record<string, string> = {
+export const PILGRIM_COLUMN_SORT_FIELDS: Record<string, string> = {
   pilgrim: "fullName",
   departureGroup: "departureDate",
   due: "dueAt",
   updated: "lastActivityAt",
 };
 
-export function buildDocumentColumns(
+const ATTENTION: { key: "rework" | "aiFlagged" | "awaitingReview" | "missing" | "expiringSoon"; label: string; tone: Tone }[] = [
+  { key: "rework", label: "rework", tone: "danger" },
+  { key: "aiFlagged", label: "AI flagged", tone: "warning" },
+  { key: "awaitingReview", label: "to review", tone: "info" },
+  { key: "missing", label: "missing", tone: "neutral" },
+  { key: "expiringSoon", label: "expiring", tone: "warning" },
+];
+
+export function buildPilgrimColumns(
   sort: DocumentSort,
   onSortChange: (sort: DataTableSort) => void,
   nowIso: string,
-  actions: DocumentRowActions,
-): ColumnDef<DocumentListItem>[] {
+  actions: PilgrimRowActions,
+): ColumnDef<PilgrimDocumentsRow>[] {
   return [
     {
       id: "select",
@@ -67,7 +54,7 @@ export function buildDocumentColumns(
           checked={table.getIsAllPageRowsSelected()}
           indeterminate={table.getIsSomePageRowsSelected()}
           onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked === true)}
-          aria-label="Select all documents on this page"
+          aria-label="Select all pilgrims on this page"
         />
       ),
       cell: ({ row }) => (
@@ -75,7 +62,7 @@ export function buildDocumentColumns(
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(checked) => row.toggleSelected(checked === true)}
-            aria-label={`Select ${row.original.name} for ${row.original.fullName}`}
+            aria-label={`Select ${row.original.fullName}`}
           />
         </span>
       ),
@@ -84,86 +71,72 @@ export function buildDocumentColumns(
     {
       id: "pilgrim",
       header: sortableHeader("Pilgrim", "fullName", sort, onSortChange),
-      cell: ({ row }) => {
-        const item = row.original;
-        return (
-          <div className="flex flex-col gap-0.5">
-            <PersonChip name={item.fullName} />
-            <span className="text-[11px] text-muted-foreground pl-8">{item.pilgrimReference}</span>
-          </div>
-        );
-      },
+      cell: ({ row }) => (
+        <div className="flex flex-col gap-0.5">
+          <PersonChip name={row.original.fullName} />
+          <span className="text-[11px] text-muted-foreground pl-8">{row.original.pilgrimReference}</span>
+        </div>
+      ),
     },
     {
       id: "departureGroup",
       header: sortableHeader("Departure Group", "departureDate", sort, onSortChange),
       cell: ({ row }) => {
-        const item = row.original;
+        const { group, otherGroupCount } = row.original;
         return (
           <div className="flex min-w-0 max-w-44 flex-col gap-0.5">
-            <span className="truncate text-sm font-medium text-foreground" title={item.groupName}>{item.groupName}</span>
-            <span className="text-[11px] text-muted-foreground/70">{daysRemainingLabel(item.daysToDeparture)}</span>
+            <span className="truncate text-sm font-medium text-foreground" title={group.groupName}>{group.groupName}</span>
+            <span className="text-[11px] text-muted-foreground/70">
+              {daysRemainingLabel(group.daysToDeparture)}
+              {otherGroupCount > 0 && ` · +${otherGroupCount} more`}
+            </span>
           </div>
         );
       },
     },
     {
-      id: "requirement",
-      header: header("Document Requirement"),
+      id: "progress",
+      header: header("Verified"),
       cell: ({ row }) => {
-        const item = row.original;
-        const detail = `${documentTypeLabel(item.documentType)} · ${STAGE_LABELS[item.requiredByStage] ?? item.requiredByStage}`;
+        const { requiredVerified, requiredTotal } = row.original;
+        const percent = requiredTotal === 0 ? 100 : Math.round((requiredVerified / requiredTotal) * 100);
         return (
-          <div className="flex min-w-0 max-w-44 flex-col gap-0.5">
-            <span className="truncate text-sm text-foreground" title={item.name}>{item.name}</span>
-            <span className="truncate text-[11px] text-muted-foreground" title={detail}>{detail}</span>
+          <div className="flex w-28 flex-col gap-1.5 max-md:ml-auto">
+            <span className="text-xs tabular-nums text-foreground">
+              {requiredVerified} of {requiredTotal}
+            </span>
+            <ProgressBar percent={percent} tone={percentTone(percent)} />
           </div>
         );
       },
     },
     {
-      id: "status",
-      header: header("Status"),
+      id: "attention",
+      header: header("Needs Attention"),
       cell: ({ row }) => {
-        const item = row.original;
+        const items = ATTENTION.filter(({ key }) => row.original[key] > 0);
+        if (items.length === 0) return <span className="text-xs text-muted-foreground">Nothing</span>;
         return (
-          <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
-            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", TONE_BAR[statusToneFor(item)])} />
-            {SHORT_STATUS_LABELS[item.status] ?? item.status}
-          </span>
-        );
-      },
-    },
-    {
-      id: "aiResult",
-      header: header("AI Result"),
-      cell: ({ row }) => {
-        const item = row.original;
-        if (!item.aiVerdict) return <span className="text-xs text-muted-foreground/60" title="Not scanned">—</span>;
-        return (
-          <div className="flex flex-col gap-0.5">
-            <ToneBadge tone={AI_VERDICT_TONES[item.aiVerdict] ?? "neutral"} label={AI_VERDICT_LABELS[item.aiVerdict] ?? item.aiVerdict} />
-            {item.aiConfidence !== null && (
-              <span className="text-[11px] text-muted-foreground">{item.aiConfidence}% confidence</span>
-            )}
+          <div className="flex max-w-60 flex-wrap gap-1 max-md:justify-end">
+            {items.map(({ key, label, tone }) => (
+              <ToneBadge key={key} tone={tone} label={`${row.original[key]} ${label}`} />
+            ))}
           </div>
         );
       },
     },
     {
       id: "due",
-      header: sortableHeader("Expiry / Deadline", "dueAt", sort, onSortChange),
+      header: sortableHeader("Next Deadline", "dueAt", sort, onSortChange),
       cell: ({ row }) => {
-        const item = row.original;
+        const next = row.original.nextDue;
+        if (!next) return <span className="text-xs text-muted-foreground">—</span>;
         return (
-          <div className="flex flex-col gap-0.5">
-            {item.expiresAt && <span className="text-xs text-foreground">Expires: {formatDate(item.expiresAt)}</span>}
-            {item.dueAt && (
-              <span className={item.isOverdue ? "text-[11px] text-destructive" : "text-[11px] text-muted-foreground"}>
-                Due: {formatDate(item.dueAt)}
-              </span>
-            )}
-            {!item.expiresAt && !item.dueAt && <span className="text-xs text-muted-foreground">—</span>}
+          <div className="flex min-w-0 max-w-44 flex-col gap-0.5">
+            <span className={next.isOverdue ? "text-xs text-destructive" : "text-xs text-foreground"}>
+              {formatDate(next.dueAt)}
+            </span>
+            <span className="truncate text-[11px] text-muted-foreground" title={next.name}>{next.name}</span>
           </div>
         );
       },
@@ -171,7 +144,13 @@ export function buildDocumentColumns(
     {
       id: "assigned",
       header: header("Assigned To"),
-      cell: ({ row }) => <PersonChip name={row.original.assignedToName} fallback="Unassigned" />,
+      cell: ({ row }) => {
+        const { reviewers } = row.original;
+        if (reviewers.length > 1) {
+          return <span className="text-xs text-foreground" title={reviewers.join(", ")}>{reviewers.length} reviewers</span>;
+        }
+        return <PersonChip name={reviewers[0]} fallback="Unassigned" />;
+      },
     },
     {
       id: "updated",
@@ -184,21 +163,17 @@ export function buildDocumentColumns(
       id: "actions",
       header: header(""),
       meta: { pin: "right" },
-      cell: ({ row }) => {
-        const item = row.original;
-        return (
-          <div className="flex items-center justify-end" onClick={(event) => event.stopPropagation()}>
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`Actions for ${item.name}, ${item.fullName}`}><MoreHorizontal className="size-4" /></Button>} />
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => actions.onReview(item)}>Review</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => actions.onSendWhatsapp(item)}>Send WhatsApp</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => actions.onAssign(item)}>Assign reviewer</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        );
-      },
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end" onClick={(event) => event.stopPropagation()}>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`Actions for ${row.original.fullName}`}><MoreHorizontal className="size-4" /></Button>} />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => actions.onOpen(row.original)}>View documents</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => actions.onSendWhatsapp(row.original)}>Send WhatsApp</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ),
       enableSorting: false,
     },
   ];

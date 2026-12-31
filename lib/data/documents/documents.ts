@@ -68,6 +68,16 @@ export interface DocumentListItem {
   returnDate: string;
 }
 
+/**
+ * A scan's confidence as 0–100. The model sometimes answers as a fraction
+ * (0.94), and scans saved before this conversion still hold one.
+ */
+export function confidencePercent(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const percent = value <= 1 ? value * 100 : value;
+  return Math.min(100, Math.max(0, Math.round(percent * 100) / 100));
+}
+
 export function initialsFor(name: string): string {
   return name
     .split(/\s+/)
@@ -120,7 +130,7 @@ export function toDocumentListItem(row: DocumentQueueRow, nowIso: string): Docum
     assignedToName: row.assigned_to_name,
 
     aiVerdict: row.ai_verdict,
-    aiConfidence: row.ai_confidence,
+    aiConfidence: row.ai_confidence === null ? null : confidencePercent(row.ai_confidence),
 
     pilgrimId: row.pilgrim_id,
     pilgrimReference: row.pilgrim_reference,
@@ -171,8 +181,11 @@ export interface DocumentKpis {
   missingDocuments: number;
   missingPilgrims: number;
   awaitingReview: number;
+  awaitingReviewPilgrims: number;
   aiFlagged: number;
+  aiFlaggedPilgrims: number;
   expiringSoon: number;
+  expiringPilgrims: number;
   groupsAtRisk: number;
 }
 
@@ -183,7 +196,7 @@ export function computeDocumentKpis(items: DocumentListItem[]): DocumentKpis {
     (i) => i.status !== "VERIFIED" && (i.aiVerdict === "WARNING" || i.aiVerdict === "BLOCKED"),
   );
   const expiringSoon = items.filter((i) => i.isExpiringSoon);
-  const missingPilgrims = new Set(missing.map((i) => i.pilgrimId)).size;
+  const pilgrimsIn = (list: DocumentListItem[]) => new Set(list.map((i) => i.pilgrimId)).size;
 
   const groupsWithBlockers = new Set(
     items
@@ -198,10 +211,13 @@ export function computeDocumentKpis(items: DocumentListItem[]): DocumentKpis {
 
   return {
     missingDocuments: missing.length,
-    missingPilgrims,
+    missingPilgrims: pilgrimsIn(missing),
     awaitingReview: awaitingReview.length,
+    awaitingReviewPilgrims: pilgrimsIn(awaitingReview),
     aiFlagged: aiFlagged.length,
+    aiFlaggedPilgrims: pilgrimsIn(aiFlagged),
     expiringSoon: expiringSoon.length,
+    expiringPilgrims: pilgrimsIn(expiringSoon),
     groupsAtRisk: groupsWithBlockers.size,
   };
 }

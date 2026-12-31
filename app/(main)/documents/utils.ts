@@ -26,6 +26,15 @@ export const STATUS_LABELS: Record<string, string> = {
   NOT_APPLICABLE: "Not Required",
 };
 
+/** One or two words, for narrow places. The full wording is in `STATUS_LABELS`. */
+export const SHORT_STATUS_LABELS: Record<string, string> = {
+  NOT_SUBMITTED: "Missing",
+  SUBMITTED: "Submitted",
+  VERIFIED: "Verified",
+  REJECTED: "Rework",
+  NOT_APPLICABLE: "Not required",
+};
+
 export const STAGE_LABELS: Record<string, string> = {
   ON_BOOKING: "On Booking",
   BEFORE_VISA_SUBMISSION: "Before Visa Submission",
