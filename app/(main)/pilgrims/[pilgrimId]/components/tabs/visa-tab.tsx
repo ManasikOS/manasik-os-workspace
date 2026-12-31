@@ -15,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   EmptyState,
   PermissionDenied,
@@ -23,6 +22,7 @@ import {
 } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import Link from "next/link";
 import React, { useState } from "react";
 
 import type { PilgrimCapabilities } from "@/lib/access/pilgrims-access";
@@ -31,7 +31,6 @@ import {
   markVisaReadyOrSubmittedAction,
   markVisaUnderReviewAction,
   rejectPilgrimVisaAction,
-  uploadPilgrimVisaAction,
 } from "../../../actions";
 import { VISA_STATUS_LABELS, VISA_STATUS_TONES } from "../../../utils";
 
@@ -45,10 +44,7 @@ export default function VisaTab({
   const router = useRouter();
   const journey = profile.activeJourneyRaw;
   const [busy, setBusy] = useState(false);
-  const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
-  const [visaId, setVisaId] = useState("");
-  const [expiry, setExpiry] = useState("");
   const [reason, setReason] = useState("");
 
   if (!can.viewPassportAndIdentity && !can.manageVisa)
@@ -91,26 +87,6 @@ export default function VisaTab({
         description: result.error,
       });
     toast.add({ title: "Moved to review" });
-    refresh();
-  };
-
-  const approve = async () => {
-    setBusy(true);
-    const result = await uploadPilgrimVisaAction({
-      ...base,
-      visaId,
-      expiryDate: expiry || null,
-    });
-    setBusy(false);
-    if (!result.ok)
-      return toast.add({
-        title: "Could not record visa",
-        description: result.error,
-      });
-    toast.add({ title: "Visa approved" });
-    setApproveOpen(false);
-    setVisaId("");
-    setExpiry("");
     refresh();
   };
 
@@ -181,8 +157,12 @@ export default function VisaTab({
             {(journey.visa_status === "SUBMITTED" ||
               journey.visa_status === "UNDER_REVIEW") && (
               <>
-                <Button size="sm" onClick={() => setApproveOpen(true)}>
-                  Mark Approved
+                <Button
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link href={`/departure-groups/${journey.departure_group_id}?tab=documents`} />}
+                >
+                  Upload & review visa
                 </Button>
                 <Button
                   size="sm"
@@ -196,37 +176,6 @@ export default function VisaTab({
           </div>
         )}
       </DetailSection>
-
-      <Dialog open={approveOpen} onOpenChange={setApproveOpen}>
-        <DialogContent className={`${UI_DIALOG.md} gap-4`}>
-          <DialogHeader>
-            <DialogTitle>Record approved visa</DialogTitle>
-          </DialogHeader>
-          <div className={UI_STACK.md}>
-            <Input
-              aria-label="Visa number"
-              placeholder="Visa number"
-              value={visaId}
-              onChange={(e) => setVisaId(e.target.value)}
-            />
-            <Input
-              type="date"
-              aria-label="Expiry date"
-              placeholder="Expiry date"
-              value={expiry}
-              onChange={(e) => setExpiry(e.target.value)}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={approve} disabled={!visaId.trim() || busy}>
-              Mark Approved
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <DialogContent className={`${UI_DIALOG.md} gap-4`}>

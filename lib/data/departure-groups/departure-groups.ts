@@ -219,6 +219,8 @@ import {
   syncGroupDerivedState,
   updatePilgrimRecordInStore,
   uploadPilgrimVisaInStore,
+  approvePilgrimVisaInStore,
+  type ApproveVisaInput,
   verifyPilgrimDocumentInStore,
   waivePilgrimDocumentInStore,
   type DocumentOutcome,
@@ -4093,6 +4095,7 @@ export async function analyseGroupPilgrimVisa(
     recordVisaAiResultInStore(data2, {
       departureGroupId,
       pilgrimId,
+      filePath: pilgrim.visa_file_path!,
       status: result.ok ? "COMPLETE" : "FAILED",
       extracted: result.extracted,
       issues: result.issues,
@@ -4733,8 +4736,27 @@ export async function uploadGroupPilgrimVisa(
 ): Promise<VisaDecisionOutcome> {
   const fileCheck = await checkAttachedFile(input.filePath);
   if (!fileCheck.ok) return { ok: false, error: fileCheck.error };
-  return mutate([input.departureGroupId], (data, actor) =>
+  const outcome = await mutate([input.departureGroupId], (data, actor) =>
     uploadPilgrimVisaInStore(data, input, actor),
+  );
+  // Run here so every upload screen gets the check. A failure leaves the visa
+  // unapprovable until the check is run again from the review dialog.
+  if (outcome.ok) {
+    try {
+      await analyseGroupPilgrimVisa(input.departureGroupId, input.id);
+    } catch (error) {
+      console.error("AI visa check failed after upload", error);
+    }
+  }
+  return outcome;
+}
+
+/** A person approving an uploaded, AI-checked visa. */
+export function approveGroupPilgrimVisa(
+  input: ApproveVisaInput,
+): Promise<VisaDecisionOutcome> {
+  return mutate([input.departureGroupId], (data, actor) =>
+    approvePilgrimVisaInStore(data, input, actor),
   );
 }
 

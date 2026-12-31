@@ -12,7 +12,6 @@ import {
   waiveGroupPilgrimDocument,
   markGroupApplicationsSubmitted,
   markGroupVisasUnderReview,
-  uploadGroupPilgrimVisa,
   rejectGroupPilgrimVisa,
   recordBookingPayment,
 } from "@/lib/data/departure-groups/departure-groups";
@@ -559,36 +558,6 @@ export async function markVisaUnderReviewAction(input: {
   if (!("ok" in result) || !result.ok) return { ok: false, error: "Could not move the application into review." };
 
   await logJourneyEvent(input.pilgrimId, input.departureGroupId, "VISA", "Visa moved into consulate review.");
-  revalidatePilgrims(input.pilgrimId);
-  return { ok: true };
-}
-
-export async function uploadPilgrimVisaAction(input: {
-  pilgrimId: string;
-  departureGroupId: string;
-  journeyId: string;
-  visaId: string;
-  filePath?: string | null;
-  expiryDate?: string | null;
-  issueNote?: string | null;
-}): Promise<MutationOutcome> {
-  await requireUser();
-  const { role } = await getCurrentStaffRole();
-  const can = capabilitiesForPilgrims(role);
-  if (!can.manageVisa) return { ok: false, error: "Your role cannot manage visas." };
-  if (!input.visaId.trim()) return { ok: false, error: "Enter the visa number." };
-
-  const result = await uploadGroupPilgrimVisa({
-    id: input.journeyId,
-    departureGroupId: input.departureGroupId,
-    visaId: input.visaId.trim(),
-    filePath: input.filePath,
-    expiryDate: input.expiryDate,
-    issueNote: input.issueNote,
-  });
-  if (!result.ok) return result;
-
-  await logJourneyEvent(input.pilgrimId, input.departureGroupId, "VISA", `Visa approved and recorded (${input.visaId.trim()}).`);
   revalidatePilgrims(input.pilgrimId);
   return { ok: true };
 }

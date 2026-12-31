@@ -35,7 +35,6 @@ import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
   ChevronDown,
-  AlertTriangle,
   CheckCircle2,
   ChevronRight,
   Download,
@@ -49,7 +48,7 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState, useTransition } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import AiIssuesPopover from "../ai-issues-popover";
 import {
   EmptyState,
   PermissionDenied,
@@ -69,10 +68,10 @@ import type {
 } from "../../../types";
 import {
   passportText, formatDate } from "../../../utils";
-import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import { TONE_TEXT } from "@/lib/ui/tone";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
-import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 const loadMarkApplicationsSubmittedDialog = () =>
   import("../mark-applications-submitted-dialog");
@@ -89,6 +88,7 @@ const SendReminderDialog = lazyDialog(loadSendReminderDialog);
 const loadUploadVisaDialog = () =>
   import("../upload-visa-dialog");
 const UploadVisaDialog = lazyDialog(loadUploadVisaDialog);
+const ReviewVisaDialog = lazyDialog(() => import("../review-visa-dialog"));
 
 interface DocumentsVisaTabProps {
   manifest: DepartureGroupManifestRow[];
@@ -143,6 +143,7 @@ const DocumentsVisaTab = ({
   // The per-document work happens in the drawer now: a traveller's checklist
   // is eight distinct decisions with eight distinct owners, not one button.
   const [openPilgrimId, setOpenPilgrimId] = useState<string | null>(null);
+  const [reviewingVisaId, setReviewingVisaId] = useState<string | null>(null);
   const [rejectingVisaFor, setRejectingVisaFor] =
     useState<DepartureGroupManifestRow | null>(null);
 
@@ -387,6 +388,15 @@ const DocumentsVisaTab = ({
           role={role}
           open={openPilgrimId !== null}
           onClose={() => setOpenPilgrimId(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={reviewingVisaId !== null}>
+        <ReviewVisaDialog
+          row={manifest.find((r) => r.id === reviewingVisaId) ?? null}
+          departureGroupId={group.id}
+          open={reviewingVisaId !== null}
+          onViewFile={viewVisaFile}
+          onClose={() => setReviewingVisaId(null)}
         />
       </MountWhenOpened>
       <MountWhenOpened open={rejectingVisaFor !== null}>
@@ -674,15 +684,19 @@ const DocumentsVisaTab = ({
                         )}
                         {row.visaAiStatus === "COMPLETE" &&
                           (row.visaAiIssues?.length ?? 0) > 0 && (
-                            <Badge
-                              className={cn(TONE_CLASS.warning, "text-xs")}
-                              title={row
-                                .visaAiIssues!.map((i) => i.message)
-                                .join(" · ")}
-                            >
-                              <AlertTriangle className={UI_ICON.xs} />{" "}
-                              {row.visaAiIssues!.length}
-                            </Badge>
+                            <AiIssuesPopover
+                              title={`Visa check: ${row.fullName}`}
+                              issues={row.visaAiIssues!}
+                            />
+                          )}
+                        {can.manageDocumentsAndVisa &&
+                          can.viewSensitiveTravellerData &&
+                          row.visaStatus === "UNDER_REVIEW" &&
+                          row.visaId &&
+                          row.visaFilePath && (
+                            <Button size="xs" onClick={() => setReviewingVisaId(row.id)}>
+                              Review
+                            </Button>
                           )}
                         {can.manageDocumentsAndVisa &&
                           row.visaStatus === "SUBMITTED" && (

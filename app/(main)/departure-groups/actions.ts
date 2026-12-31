@@ -83,6 +83,7 @@ import {
   updateGroupRoom,
   uploadGroupPilgrimTicket,
   uploadGroupPilgrimVisa,
+  approveGroupPilgrimVisa,
   upsertGroupFlightWithLegs,
   upsertGroupTransport,
 } from "@/lib/data/departure-groups/departure-groups";
@@ -2464,6 +2465,30 @@ export async function uploadVisaAction(
 
   revalidatePath("/departure-groups");
   revalidatePath(`/departure-groups/${data.departureGroupId}`);
+  return { ok: true, ...outcome.result };
+}
+
+/** A person's approval of an uploaded visa, after the AI check. */
+export async function approveVisaAction(input: {
+  id: string;
+  departureGroupId: string;
+  checkedAt: string;
+  note?: string;
+}): Promise<VisaDecisionResult> {
+  await requireUser();
+
+  const can = await getCurrentDepartureCapabilities();
+  // The reviewer has to be able to see the findings they are approving.
+  if (!can.manageDocumentsAndVisa || !can.viewSensitiveTravellerData) {
+    return { ok: false, error: "Your role cannot approve visas." };
+  }
+
+  const outcome = await approveGroupPilgrimVisa(input);
+  if (!outcome.ok) return { ok: false, error: outcome.error };
+
+  revalidatePath("/departure-groups");
+  revalidatePath(`/departure-groups/${input.departureGroupId}`);
+  revalidatePath("/visa");
   return { ok: true, ...outcome.result };
 }
 

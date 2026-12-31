@@ -3,8 +3,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import { AlertTriangle, Eye, Loader2, Upload } from "lucide-react";
+import { Eye, Loader2, Upload } from "lucide-react";
 import React, { useRef, useState, useTransition } from "react";
+import AiIssuesPopover from "./ai-issues-popover";
 
 import {
   analysePilgrimTicketAction,
@@ -205,12 +206,10 @@ const PilgrimTicketCell = ({
         </Badge>
       )}
       {row.ticketAiStatus === "COMPLETE" && criticalOrWarning.length > 0 && (
-        <Badge
-          className={cn(TONE_CLASS.warning, "text-xs")}
-          title={criticalOrWarning.map((i) => i.message).join(" · ")}
-        >
-          <AlertTriangle className={UI_ICON.xs} /> {criticalOrWarning.length}
-        </Badge>
+        <AiIssuesPopover
+          title={`Ticket check: ${row.fullName}`}
+          issues={criticalOrWarning}
+        />
       )}
       {row.ticketAiStatus === "COMPLETE" && criticalOrWarning.length === 0 && (
         <Badge className={cn(TONE_CLASS.success, "text-xs")}>

@@ -278,7 +278,17 @@ const ApplicationSheet = ({ item, open, onClose, can }: ApplicationSheetProps) =
                     {item.visaId ? "Amend Issued Visa" : "Record Issued Visa"}
                   </Button>
                 )}
-                {can.verifyIssuedVisa && item.visaId && !item.verifiedAt && (
+                {item.visaStatus === "UNDER_REVIEW" && item.visaId && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={`/departure-groups/${item.groupId}?tab=documents`} />}
+                  >
+                    Review & approve
+                  </Button>
+                )}
+                {can.verifyIssuedVisa && item.visaStatus === "APPROVED" && !item.verifiedAt && (
                   <Button size="sm" variant="outline" onClick={verify} disabled={isPending}>
                     Mark Issued & Verified
                   </Button>

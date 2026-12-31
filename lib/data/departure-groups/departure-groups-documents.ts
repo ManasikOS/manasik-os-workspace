@@ -1150,7 +1150,12 @@ export interface UploadVisaInput {
   issueNote?: string | null;
 }
 
-/** Records an issued visa for one pilgrim ("Upload Visa"). */
+/**
+ * Records an issued visa for one pilgrim ("Upload Visa").
+ *
+ * Never approves it. The application waits under review until the AI check has
+ * run and a person has approved the result (`approvePilgrimVisaInStore`).
+ */
 export function uploadPilgrimVisaInStore(
   data: DepartureGroupStore,
   input: UploadVisaInput,
@@ -1194,6 +1199,12 @@ export function uploadPilgrimVisaInStore(
   const misplacedFile = refuseFileOutsidePilgrimFolder(input.filePath, actor.agencyId, input.departureGroupId, pilgrim.id);
   if (misplacedFile) return { ok: false, error: misplacedFile };
 
+  // Without a file there is nothing for the AI check or the reviewer to read.
+  const filePath = input.filePath?.trim() || pilgrim.visa_file_path;
+  if (!filePath) {
+    return { ok: false, error: "Attach a copy of the visa — it has to be checked before it can be approved." };
+  }
+
   const group = data.groups.find((g) => g.id === input.departureGroupId);
   const expiry = input.expiryDate?.trim() || null;
   if (expiry && group && expiry < group.return_date) {
@@ -1204,9 +1215,16 @@ export function uploadPilgrimVisaInStore(
   }
 
   const before = { visa_status: pilgrim.visa_status };
-  pilgrim.visa_status = "APPROVED";
+  pilgrim.visa_status = "UNDER_REVIEW";
+  pilgrim.visa_reviewed_at = now;
   pilgrim.visa_id = visaId;
-  pilgrim.visa_file_path = input.filePath?.trim() || pilgrim.visa_file_path;
+  pilgrim.visa_file_path = filePath;
+  // Any earlier check was of other details, so it cannot count for these.
+  pilgrim.visa_ai_status = null;
+  pilgrim.visa_ai_extracted = null;
+  pilgrim.visa_ai_issues = null;
+  pilgrim.visa_ai_analyzed_at = null;
+  pilgrim.visa_ai_error = null;
   pilgrim.visa_expiry_date = expiry;
   pilgrim.visa_issue_note = input.issueNote?.trim() || null;
   pilgrim.visa_rejection_reason = null;
@@ -1222,7 +1240,71 @@ export function uploadPilgrimVisaInStore(
     entity_id: pilgrim.id,
     before_value: before,
     after_value: { visa_status: pilgrim.visa_status, visa_id: pilgrim.visa_id },
-    message: `Visa ${pilgrim.visa_id} issued for ${pilgrim.full_name_snapshot}.`,
+    message: `Visa ${pilgrim.visa_id} uploaded for ${pilgrim.full_name_snapshot}, awaiting review.`,
+    is_system: false,
+    is_high_impact: true,
+    created_at: now,
+  });
+
+  return {
+    ok: true,
+    result: { fullName: pilgrim.full_name_snapshot, visaStatus: "UNDER_REVIEW" },
+  };
+}
+
+export interface ApproveVisaInput {
+  id: string;
+  departureGroupId: string;
+  /** The `visa_ai_analyzed_at` of the check the reviewer was looking at. */
+  checkedAt: string;
+  /** Why it is being approved despite the findings. Required when there are any. */
+  note?: string | null;
+}
+
+/** A person's approval of an uploaded visa, after the AI check. */
+export function approvePilgrimVisaInStore(
+  data: DepartureGroupStore,
+  input: ApproveVisaInput,
+  actor: GroupActor,
+  now: string = new Date().toISOString(),
+): VisaDecisionOutcome {
+  const pilgrim = findPilgrim(data, input.id, input.departureGroupId);
+  if (!pilgrim) {
+    return { ok: false, error: "That pilgrim is no longer on this group." };
+  }
+  if (pilgrim.seat_status === "CANCELLED") {
+    return { ok: false, error: `${pilgrim.full_name_snapshot}'s booking has been cancelled.` };
+  }
+  if (pilgrim.visa_status !== "UNDER_REVIEW" || !pilgrim.visa_id || !pilgrim.visa_file_path) {
+    return { ok: false, error: "There is no uploaded visa waiting for approval." };
+  }
+  if (pilgrim.visa_ai_status !== "COMPLETE") {
+    return { ok: false, error: "The AI check has not completed. Run it before approving." };
+  }
+  if (pilgrim.visa_ai_analyzed_at !== input.checkedAt) {
+    return { ok: false, error: "The visa was checked again since you opened it. Review the new result." };
+  }
+
+  const findings = (pilgrim.visa_ai_issues ?? []).filter((issue) => issue.severity !== "INFO");
+  const note = input.note?.trim() || null;
+  if (findings.length > 0 && !note) {
+    return { ok: false, error: "The check found problems. Write why you are approving it anyway." };
+  }
+
+  const before = { visa_status: pilgrim.visa_status };
+  pilgrim.visa_status = "APPROVED";
+
+  data.activity.push({
+    id: newId(),
+    departure_group_id: input.departureGroupId,
+    actor_id: actor.id,
+    actor_name_snapshot: actor.name,
+    action_type: "VISA_APPROVED",
+    entity_type: "VISA",
+    entity_id: pilgrim.id,
+    before_value: before,
+    after_value: { visa_status: pilgrim.visa_status, visa_id: pilgrim.visa_id, findings: findings.length, note },
+    message: `Visa ${pilgrim.visa_id} approved for ${pilgrim.full_name_snapshot} after review.${note ? ` Note: ${note}` : ""}`,
     is_system: false,
     is_high_impact: true,
     created_at: now,
@@ -1237,6 +1319,8 @@ export function uploadPilgrimVisaInStore(
 export interface RecordVisaAiResultInput {
   departureGroupId: string;
   pilgrimId: string;
+  /** The file that was read; a result for a since-replaced file is dropped. */
+  filePath: string;
   status: "COMPLETE" | "FAILED";
   extracted: Record<string, string>;
   issues: { code: string; severity: "INFO" | "WARNING" | "CRITICAL"; message: string }[];
@@ -1258,7 +1342,7 @@ export function recordVisaAiResultInStore(
   now: string = new Date().toISOString(),
 ): void {
   const pilgrim = findPilgrim(data, input.pilgrimId, input.departureGroupId);
-  if (!pilgrim) return;
+  if (!pilgrim || pilgrim.visa_file_path !== input.filePath) return;
 
   pilgrim.visa_ai_status = input.status;
   pilgrim.visa_ai_extracted = input.extracted;
