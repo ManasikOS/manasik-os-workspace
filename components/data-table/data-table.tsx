@@ -60,6 +60,8 @@ function columnLabel<TData>(column: ColumnDef<TData>): string | null {
  * `meta: { align: "right" }` lines a column's heading and cells up on the right;
  * `meta: { pin: "left" | "right" }` keeps it in view while a wide table scrolls
  * sideways. Left-pinned columns must be the first ones, right-pinned the last.
+ * The first and last columns are pinned without asking (`withDefaultPins`);
+ * `meta: { pin: false }` opts a column out.
  * `meta.className` is applied last; a second pinned column uses it to offset
  * itself by the width of the one to its right.
  */
@@ -76,7 +78,39 @@ const columnClass = <TData,>(column: ColumnDef<TData>) => {
 };
 
 const pinSide = <TData,>(column: ColumnDef<TData>) =>
-  (column.meta as { pin?: "left" | "right" } | undefined)?.pin;
+  (column.meta as { pin?: "left" | "right" | false } | undefined)?.pin;
+
+/**
+ * Keeps the record's name and its last column (usually the actions) in view on
+ * every table. A leading checkbox column stays together with the name beside it.
+ * A side that any column already pins is left as the caller set it.
+ */
+function withDefaultPins<TData>(columns: ColumnDef<TData>[]): ColumnDef<TData>[] {
+  if (columns.length < 3) return columns;
+  const hasSide = (side: "left" | "right") =>
+    columns.some((column) => pinSide(column) === side);
+  const pin = (index: number, side: "left" | "right", className?: string) => {
+    const column = result[index];
+    if (pinSide(column) !== undefined) return;
+    const meta = column.meta as { className?: string } | undefined;
+    result[index] = {
+      ...column,
+      meta: { ...meta, pin: side, className: cn(meta?.className, className) },
+    };
+  };
+  const result = [...columns];
+  if (!hasSide("left")) {
+    if (columns[0].id === "select") {
+      // A fixed width, so the name can sit exactly beside the checkbox.
+      pin(0, "left", "md:w-12 md:min-w-12 md:max-w-12 md:shadow-none");
+      pin(1, "left", "md:left-12");
+    } else {
+      pin(0, "left");
+    }
+  }
+  if (!hasSide("right")) pin(columns.length - 1, "right");
+  return result;
+}
 
 export interface DataTableSort {
   field: string;
@@ -199,9 +233,11 @@ export function DataTable<TData>({
     }
   }
 
+  const pinnedColumns = React.useMemo(() => withDefaultPins(columns), [columns]);
+
   const table = useReactTable({
     data,
-    columns,
+    columns: pinnedColumns,
     state: { pagination: pageState, rowSelection },
     onPaginationChange: serverPagination
       ? (updater) =>
