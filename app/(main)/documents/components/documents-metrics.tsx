@@ -29,7 +29,7 @@ const DocumentsMetrics = ({
     queue: DocumentQueue;
   }[] = [
     {
-      title: "Missing Documents",
+      title: "Missing Docs",
       icon: FileX,
       value: kpis.missingDocuments,
       desc: `Across ${kpis.missingPilgrims} pilgrims`,
@@ -39,62 +39,49 @@ const DocumentsMetrics = ({
       title: "Awaiting Review",
       icon: Clock,
       value: kpis.awaitingReview,
-      desc: "Submitted by pilgrims or staff",
+      desc: "Ready to verify",
       queue: "Awaiting Review",
     },
     {
       title: "AI Flagged",
       icon: Flag,
       value: kpis.aiFlagged,
-      desc: "Quality, mismatch, expiry, or missing-page issues",
+      desc: "Scan issues found",
       queue: "AI Flagged",
     },
     {
       title: "Expiring Soon",
       icon: CalendarClock,
       value: kpis.expiringSoon,
-      desc: "Passport or required document expiry risks",
+      desc: "Expiry risks",
       queue: "Expiring Soon",
     },
     {
       title: "Groups At Risk",
       icon: TriangleAlert,
       value: kpis.groupsAtRisk,
-      desc: "Document blockers affect departure readiness",
+      desc: "Departure readiness blocked",
       queue: "By Group",
     },
   ];
 
   return (
-    <KpiRow>
-      {cards.map((card) =>
-        readOnly ? (
-          <KpiCard
-            icon={<card.icon className={UI_ICON.mdMuted} />}
-            key={card.title}
-            title={card.title}
-            value={String(card.value)}
-            desc={card.desc}
-          />
-        ) : (
-          <button
-            key={card.title}
-            className="text-left"
-            onClick={() =>
-              onQueueChange(
-                activeQueue === card.queue ? "All Documents" : card.queue,
-              )
-            }
-          >
-            <KpiCard
-              icon={<card.icon className={UI_ICON.mdMuted} />}
-              title={card.title}
-              value={String(card.value)}
-              desc={card.desc}
-            />
-          </button>
-        ),
-      )}
+    <KpiRow columns={5}>
+      {cards.map((card) => (
+        <KpiCard
+          key={card.title}
+          icon={<card.icon className={UI_ICON.mdMuted} />}
+          title={card.title}
+          value={String(card.value)}
+          desc={card.desc}
+          selected={activeQueue === card.queue}
+          onSelect={
+            readOnly
+              ? undefined
+              : () => onQueueChange(activeQueue === card.queue ? "All Documents" : card.queue)
+          }
+        />
+      ))}
     </KpiRow>
   );
 };

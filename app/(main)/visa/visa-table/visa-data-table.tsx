@@ -56,7 +56,7 @@ interface VisaDataTableProps {
   emptyMessage?: string;
 }
 
-/** Forked from `documents/documents-table/documents-data-table.tsx` — the
+/** Forked from the former Documents table — the
  *  shared `components/data-table/data-table.tsx` has no row selection, and
  *  batch selection is this module's central interaction. */
 export function VisaDataTable({

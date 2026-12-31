@@ -1,8 +1,10 @@
 "use client";
 
 import PageHeader from "@/components/shared/page-header";
+import SectionHeading from "@/components/shared/section-heading";
+import { DataTable } from "@/components/data-table/data-table";
 import { Button } from "@/components/ui/button";
-import { FilterSelect } from "@/components/data-table/filter-select";
+import { FilterMenu, type FilterMenuGroup } from "@/components/data-table/filter-menu";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 import {
   DropdownMenu,
@@ -13,14 +15,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
 import {
+  Check,
   ChevronDown,
   Download,
   MessageSquarePlus,
   MoreVertical,
   Settings,
-  SlidersHorizontal,
   Upload,
-  X,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
@@ -48,7 +49,6 @@ import {
 import {
   DEFAULT_DOCUMENT_SORT,
   DOCUMENT_TYPE_OPTIONS,
-  activeFilterCount,
   applySavedView,
   matchesDocumentFilters,
   matchesDocumentSearch,
@@ -58,8 +58,10 @@ import {
   type DocumentSort,
 } from "../utils";
 import { sendViaWhatsApp } from "@/lib/inbox/quick-chat/send-via-whatsapp";
-import { buildDocumentColumns } from "../documents-table/documents-columns";
-import { DocumentsDataTable } from "../documents-table/documents-data-table";
+import {
+  DOCUMENT_COLUMN_SORT_FIELDS,
+  buildDocumentColumns,
+} from "../documents-table/documents-columns";
 import {
   documentsToChecklistCsv,
   documentsToVisaPackCsv,
@@ -82,7 +84,6 @@ const DocumentsList = () => {
 
   const [queue, setQueue] = useState<DocumentQueue>("All Documents");
   const [savedView, setSavedView] = useState<DocumentSavedView>("All");
-  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const [reviewItem, setReviewItem] = useState<DocumentListItem | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -177,6 +178,35 @@ const DocumentsList = () => {
     [sort, setSort, nowIso],
   );
 
+  const filterGroups: FilterMenuGroup<keyof DocumentFilters>[] = [
+    { key: "groupId", label: "Departure Group", value: filters.groupId, options: groupOptions },
+    { key: "documentType", label: "Document Type", value: filters.documentType, options: DOCUMENT_TYPE_OPTIONS },
+    {
+      key: "status",
+      label: "Document Status",
+      value: filters.status,
+      options: [
+        { value: "NOT_SUBMITTED", label: "Missing" },
+        { value: "SUBMITTED", label: "Submitted" },
+        { value: "VERIFIED", label: "Verified" },
+        { value: "REJECTED", label: "Rejected" },
+        { value: "NOT_APPLICABLE", label: "Not Required" },
+      ],
+    },
+    {
+      key: "aiFinding",
+      label: "AI Finding",
+      value: filters.aiFinding,
+      options: [
+        { value: "PASS", label: "Pass" },
+        { value: "WARNING", label: "Warning" },
+        { value: "BLOCKED", label: "Blocked" },
+      ],
+    },
+    { key: "assignedTo", label: "Assigned Reviewer", value: filters.assignedTo, options: assigneeOptions },
+    { key: "branch", label: "Branch", value: filters.branch, options: branchOptions },
+  ];
+
   const openAlert = (alert: CriticalAlert) => {
     setQueue((alert.queue as DocumentQueue) ?? "All Documents");
     if (alert.groupId) setFilter("groupId", alert.groupId);
@@ -220,7 +250,6 @@ const DocumentsList = () => {
           <div className="flex items-center gap-2">
             {can.uploadOnBehalf && (
               <Button
-                variant="secondary"
                 onClick={() => {
                   setUploadTarget(null);
                   setUploadOpen(true);
@@ -288,107 +317,56 @@ const DocumentsList = () => {
             onChange={setQueue}
           />
 
-          <SavedViewBar
-            views={DOCUMENT_SAVED_VIEWS}
-            active={savedView}
-            onChange={setSavedView}
-          />
-
-          {!can.readOnly && (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <FilterSelect
-                  label="Departure Group"
-                  value={filters.groupId}
-                  options={groupOptions}
-                  onChange={(v) => setFilter("groupId", v)}
-                />
-                <FilterSelect
-                  label="Document Type"
-                  value={filters.documentType}
-                  options={DOCUMENT_TYPE_OPTIONS}
-                  onChange={(v) => setFilter("documentType", v)}
-                />
-                <FilterSelect
-                  label="Document Status"
-                  value={filters.status}
-                  options={[
-                    { value: "NOT_SUBMITTED", label: "Missing" },
-                    { value: "SUBMITTED", label: "Submitted" },
-                    { value: "VERIFIED", label: "Verified" },
-                    { value: "REJECTED", label: "Rejected" },
-                    { value: "NOT_APPLICABLE", label: "Not Required" },
-                  ]}
-                  onChange={(v) => setFilter("status", v)}
-                />
-                <FilterSelect
-                  label="AI Finding"
-                  value={filters.aiFinding}
-                  options={[
-                    { value: "PASS", label: "Pass" },
-                    { value: "WARNING", label: "Warning" },
-                    { value: "BLOCKED", label: "Blocked" },
-                  ]}
-                  onChange={(v) => setFilter("aiFinding", v)}
-                />
-                <Button
-                  variant="outline_without_border"
-                  size="sm"
-                  className="gap-1.5 text-muted-foreground bg-transparent dark:bg-transparent shadow-none!"
-                  onClick={() => setShowMoreFilters((v) => !v)}
-                >
-                  <SlidersHorizontal className="size-3.5" /> More Filters{" "}
-                  <ChevronDown />
-                </Button>
-                {activeFilterCount(filters) > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted-foreground"
-                    onClick={list.clearFilters}
-                  >
-                    <X /> Clear filters
-                  </Button>
-                )}
-              </div>
-
-              {showMoreFilters && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <FilterSelect
-                    label="Assigned Reviewer"
-                    value={filters.assignedTo}
-                    options={assigneeOptions}
-                    onChange={(v) => setFilter("assignedTo", v)}
-                  />
-                  <FilterSelect
-                    label="Branch"
-                    value={filters.branch}
-                    options={branchOptions}
-                    onChange={(v) => setFilter("branch", v)}
-                  />
-                </div>
-              )}
-            </>
-          )}
-
           {queue === "By Group" ? (
             <GroupBoard boards={groupBoards} onOpenGroup={openGroup} />
           ) : (
             <div className={cn("transition-opacity duration-150", list.isStale && "opacity-60 pointer-events-none")}>
-            <DocumentsDataTable
+            <DataTable
+              heading={<SectionHeading title="Document Requirements" />}
+              searchPlaceholder="Search pilgrim, passport, booking, or group…"
+              getRowId={(item) => item.documentId}
+              rowsAreButtons
+              rowAriaLabel={(item) => `Review ${item.name} for ${item.fullName}`}
+              enableRowSelection={can.bulkActions}
               columns={columns}
               data={sorted}
               search={list.search}
               onSearchChange={list.setSearch}
               onRowClick={(item) => setReviewItem(item)}
+              toolbar={
+                <div className="flex items-center gap-2">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          className={cn("h-10 gap-2 bg-background shadow-xs", savedView !== "All" && "text-primary")}
+                        >
+                          {savedView === "All" ? "Views" : savedView} <ChevronDown />
+                        </Button>
+                      }
+                    />
+                    <DropdownMenuContent align="end" className="min-w-56">
+                      {DOCUMENT_SAVED_VIEWS.map((view) => (
+                        <DropdownMenuItem key={view} onClick={() => setSavedView(view)}>
+                          <span className="flex-1">{view === "All" ? "All documents" : view}</span>
+                          <Check className={cn("size-4", savedView !== view && "invisible")} />
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  {!can.readOnly && (
+                    <FilterMenu<keyof DocumentFilters>
+                      groups={filterGroups}
+                      onChange={setFilter}
+                      onClear={list.clearFilters}
+                    />
+                  )}
+                </div>
+              }
               resetPageToken={`${queue}-${savedView}-${list.resetPageToken}`}
               sort={{ field: sort.field, direction: sort.direction }}
-              sortFieldByColumnId={{
-                pilgrim: "fullName",
-                departureGroup: "departureDate",
-                due: "dueAt",
-                updated: "lastActivityAt",
-              }}
+              sortFieldByColumnId={DOCUMENT_COLUMN_SORT_FIELDS}
               bulkBar={
                 can.bulkActions
                   ? (selected, clear) => (
