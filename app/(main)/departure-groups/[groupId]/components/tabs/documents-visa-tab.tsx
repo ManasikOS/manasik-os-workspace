@@ -8,11 +8,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@/components/animate-ui/components/animate/tabs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -39,6 +34,8 @@ import {
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/data-table/data-table";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { ALL_FILTER_VALUE } from "@/components/data-table/filter-select";
 import { header } from "@/components/data-table/sortable-header";
 import React, { useMemo, useState, useTransition } from "react";
 
@@ -712,29 +709,26 @@ const DocumentsVisaTab = ({
                   </span>
                 </div>
               </div>
-
-              {!recordIds && (
-                <div className="max-w-full">
-                  <Tabs
-                    value={subtab}
-                    className=""
-                    onValueChange={(next) => setSubtab(next as Subtab)}
-                  >
-                    <TabsList
-                      aria-label="Filter document and visa requirements"
-                      // Bare pills: the card is already the frame.
-                      className="bg-transparent! dark:bg-transparent! border-none! shadow-none! p-0!"
-                    >
-                      {SUBTABS.map((entry) => (
-                        <TabsTrigger key={entry} value={entry}>
-                          {entry}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                  </Tabs>
-                </div>
-              )}
           </div>
+        }
+        toolbar={
+          !recordIds && (
+            <FilterMenu
+              groups={[
+                {
+                  key: "subtab",
+                  label: "Show",
+                  value: subtab === "All Requirements" ? ALL_FILTER_VALUE : subtab,
+                  options: SUBTABS.slice(1).map((entry) => ({ value: entry, label: entry })),
+                },
+              ]}
+              allLabel="All Requirements"
+              onChange={(_, value) =>
+                setSubtab(value === ALL_FILTER_VALUE ? "All Requirements" : (value as Subtab))
+              }
+              onClear={() => setSubtab("All Requirements")}
+            />
+          )
         }
         columns={columns}
         data={searchedRows}
