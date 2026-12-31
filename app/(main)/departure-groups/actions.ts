@@ -1776,7 +1776,8 @@ export async function updateAccommodationAction(
   const user = await requireUser();
 
   const { name, staffId } = await getCurrentStaffRole();
-  if (!(await getCurrentDepartureCapabilities()).manageAccommodation) {
+  const can = await getCurrentDepartureCapabilities();
+  if (!can.manageAccommodation) {
     return { ok: false, error: "Your role cannot manage accommodation." };
   }
 
@@ -1790,7 +1791,11 @@ export async function updateAccommodationAction(
   }
 
   const data = parsed.data;
-  const outcome = await updateGroupAccommodation(data);
+  const outcome = await updateGroupAccommodation({
+    ...data,
+    // A role that cannot see costs gets a form without one — leave the stored cost alone.
+    internalCost: can.viewSupplierCosts ? (data.internalCost ?? null) : undefined,
+  });
   if (!outcome.ok) return { ok: false, error: outcome.error };
 
   await syncCommitmentBestEffort({
@@ -2080,7 +2085,8 @@ export async function upsertGroupTransportAction(
   const user = await requireUser();
 
   const { name, staffId } = await getCurrentStaffRole();
-  if (!(await getCurrentDepartureCapabilities()).manageTransport) {
+  const can = await getCurrentDepartureCapabilities();
+  if (!can.manageTransport) {
     return { ok: false, error: "Your role cannot manage transport." };
   }
 
@@ -2115,7 +2121,8 @@ export async function upsertGroupTransportAction(
       driverPhone: data.driverPhone,
       coordinatorName: data.coordinatorName,
       coordinatorPhone: data.coordinatorPhone,
-      internalCost: data.internalCost,
+      // A role that cannot see costs gets a form without one — leave the stored cost alone.
+      internalCost: can.viewSupplierCosts ? (data.internalCost ?? null) : undefined,
       notes: data.notes,
     }
   );

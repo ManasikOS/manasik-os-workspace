@@ -155,6 +155,7 @@ export interface UpdateAccommodationInput {
   roomsReserved: number;
   mealPlan?: string | null;
   distanceDescription?: string | null;
+  /** Omitted keeps the stored cost; `null` clears it. */
   internalCost?: number | null;
   notes?: string | null;
 }
@@ -255,7 +256,7 @@ export function updateAccommodationInStore(
   accommodation.rooms_reserved = input.roomsReserved;
   accommodation.meal_plan = input.mealPlan?.trim() || null;
   accommodation.distance_description = input.distanceDescription?.trim() || null;
-  accommodation.internal_cost = input.internalCost ?? null;
+  if (input.internalCost !== undefined) accommodation.internal_cost = input.internalCost;
   accommodation.notes = input.notes?.trim() || null;
 
   const justCancelled =
