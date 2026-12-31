@@ -7,7 +7,7 @@ import { UI_PANEL, UI_STACK, UI_TEXT } from "@/design-tokens";
 import { cn } from "@/lib/utils";
 
 import type { DepartureGroupBooking, RoomType } from "../../../../types";
-import { ROOM_TYPE_LABELS, formatExactCurrency } from "../../../../utils";
+import { ROOM_TYPE_LABELS, formatLedgerAmount } from "../../../../utils";
 
 /**
  * The sheet's right-hand column. The sheet provides the node and the booking;
@@ -43,7 +43,10 @@ export function ImpactRows({
         >
           <dt className={UI_TEXT.meta}>{row.label}</dt>
           <dd
-            className={cn(UI_TEXT.number, !row.stacked && "ml-auto text-right")}
+            className={cn(
+              UI_TEXT.number,
+              !row.stacked && "ml-auto text-right whitespace-nowrap tabular-nums",
+            )}
           >
             {row.value}
           </dd>
@@ -57,10 +60,10 @@ export function ImpactRows({
 export function moneyChange(before: number, after: number, currency: string) {
   return (
     <>
-      {formatExactCurrency(before, currency)}
+      {formatLedgerAmount(before, currency)}
       {after !== before && (
         <span className="block font-medium">
-          → {formatExactCurrency(after, currency)}
+          → {formatLedgerAmount(after, currency)}
         </span>
       )}
     </>
@@ -101,7 +104,7 @@ export function ImpactPanel({
 
   return createPortal(
     <div className={UI_STACK.sm}>
-      <h3 className={UI_TEXT.label}>Impact</h3>
+      <h3 className={cn(UI_TEXT.label, "flex h-10 items-center")}>Impact</h3>
       <ImpactRows
         className={`${UI_PANEL.summary} py-0.5`}
         rows={[
@@ -121,7 +124,7 @@ export function ImpactPanel({
           },
           {
             label: `Delta charge${suffix}`,
-            value: `${charge > 0 ? "+" : ""}${formatExactCurrency(charge, currency)}`,
+            value: `${charge > 0 ? "+" : ""}${formatLedgerAmount(charge, currency)}`,
           },
           ...(showFinance
             ? [
@@ -131,7 +134,7 @@ export function ImpactPanel({
                 },
                 {
                   label: "Amount paid",
-                  value: formatExactCurrency(booking.amountPaid, currency),
+                  value: formatLedgerAmount(booking.amountPaid, currency),
                 },
                 {
                   label: `Outstanding balance${suffix}`,

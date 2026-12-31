@@ -82,7 +82,7 @@ export const DEVIATION_REGISTRY: DeviationTypeEntry[] = [
     suggestedChargeType: "FLIGHT_VARIATION",
   }),
   entry("SEAT_PREFERENCE", "flight", "Seat preference"),
-  entry("EXTENDED_STAY", "flight", "Extended stay / later return", {
+  entry("EXTENDED_STAY", "flight", "Extended stay", {
     suggestsCharge: true,
     suggestedChargeType: "FLIGHT_VARIATION",
     defaultBlocksDeparture: true,

@@ -178,7 +178,6 @@ const ExtraNightsDialog = ({
           autoSummary={autoSummary}
           chargeQuantity={nightsNum >= 1 ? nightsNum : 1}
           chargeQuantityLabel="nights"
-          previewSummary
         />
       </div>
 

@@ -108,7 +108,6 @@ const ItineraryOptOutDialog = ({
         <DeviationCommonFields
           common={common}
           autoSummary={autoSummary}
-          previewSummary
           notesLead={
             <InputGroupInput
               placeholder="Reason (optional)"

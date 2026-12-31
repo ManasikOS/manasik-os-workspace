@@ -386,7 +386,7 @@ const CustomiseTravellerDialog = ({
 
           {/* ── Main column: sub-tabs, then the form with its own footer ── */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <div className="custom-scroll flex shrink-0 gap-1 overflow-x-auto border-b border-border/40 px-2.5">
+            <div className="custom-scroll flex shrink-0 overflow-x-auto border-b border-border/40 px-2.5">
               {tabs.map((tab) => {
                 const isActive = selectedTab === tab.key;
                 return (
@@ -396,7 +396,7 @@ const CustomiseTravellerDialog = ({
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => show(activeFamily, tab.key)}
                     className={cn(
-                      "-mb-px shrink-0 border-b-2 px-2.5 py-2.5 whitespace-nowrap transition-colors",
+                      "-mb-px shrink-0 border-b-2 px-2 py-2.5 whitespace-nowrap transition-colors",
                       isActive
                         ? `${UI_TEXT.bodyStrong} border-primary`
                         : `${UI_TEXT.bodyMuted} border-transparent hover:border-border hover:text-foreground`,
@@ -436,7 +436,7 @@ const CustomiseTravellerDialog = ({
           <aside
             ref={setImpactTarget}
             aria-label="Booking and price impact"
-            className="custom-scroll hidden w-64 shrink-0 overflow-y-auto border-l border-border/40 p-4 xl:block"
+            className="custom-scroll hidden w-72 shrink-0 overflow-y-auto border-l border-border/40 px-4 pb-4 xl:block"
           />
         </div>
       </SheetContent>

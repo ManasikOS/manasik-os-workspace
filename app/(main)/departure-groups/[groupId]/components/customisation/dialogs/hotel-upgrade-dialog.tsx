@@ -152,7 +152,7 @@ const HotelUpgradeDialog = ({
         <div className={deviationGrid2Cls}>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Supplier (Optional)</InputGroupText>
+              <InputGroupText>Supplier (optional)</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               placeholder="e.g Raffles"
@@ -162,7 +162,7 @@ const HotelUpgradeDialog = ({
           </InputGroup>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Distance (Optional)</InputGroupText>
+              <InputGroupText>Distance (optional)</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               placeholder="e.g 450m to Haram"

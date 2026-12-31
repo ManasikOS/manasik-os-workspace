@@ -134,7 +134,7 @@ const OwnFlightDialog = ({
           <div
             role="group"
             aria-label="Replaces which group flight(s)?"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2"
+            className="space-y-2"
           >
             <p className={UI_TEXT.meta}>Replaces which group flight(s)?</p>
             {flights.map((f) => (

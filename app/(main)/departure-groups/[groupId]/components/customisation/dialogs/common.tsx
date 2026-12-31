@@ -198,13 +198,12 @@ export function useDeviationCommonFields(defaults: {
 
 export type DeviationCommonFields = ReturnType<typeof useDeviationCommonFields>;
 
-/** The summary field, optional charge block, blocks-departure toggle and notes. */
+/** The summary preview, optional charge block, blocks-departure toggle and notes. */
 export function DeviationCommonFields({
   common,
   autoSummary,
   chargeQuantity = 1,
   chargeQuantityLabel,
-  previewSummary = false,
   notesLead,
 }: {
   common: DeviationCommonFields;
@@ -218,8 +217,6 @@ export function DeviationCommonFields({
   chargeQuantity?: number;
   /** e.g. "nights" or "pax" — shown next to the multiplier when quantity > 1. */
   chargeQuantityLabel?: string;
-  /** Show the summary as a quiet preview line with an Edit toggle. */
-  previewSummary?: boolean;
   /** Type-specific optional notes, grouped with the internal notes. */
   notesLead?: React.ReactNode;
 }) {
@@ -233,7 +230,7 @@ export function DeviationCommonFields({
     <>
       <ImpactPanel charge={charge} onApproval note={summary} />
 
-      {previewSummary && !editingSummary ? (
+      {!editingSummary ? (
         <div className={UI_ROW.split}>
           <p className={UI_TEXT.meta}>
             {summary || "The summary appears once the change is filled in."}
@@ -254,7 +251,7 @@ export function DeviationCommonFields({
             <InputGroupText>Summary (auto-generated, editable)</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
-            autoFocus={previewSummary}
+            autoFocus
             aria-label="Summary"
             placeholder="Brief description for the manifest"
             value={summary}

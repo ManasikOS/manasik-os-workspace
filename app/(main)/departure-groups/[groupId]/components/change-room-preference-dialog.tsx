@@ -28,7 +28,11 @@ import type {
   DepartureGroupPricing,
   RoomType,
 } from "../../types";
-import { ROOM_TYPE_LABELS, formatExactCurrency } from "../../utils";
+import {
+  ROOM_TYPE_LABELS,
+  formatExactCurrency,
+  formatLedgerAmount,
+} from "../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { Card } from "@/components/ui/card";
 import {
@@ -443,7 +447,7 @@ const ChangeRoomPreferenceDialog = ({
                   label: "Amount paid",
                   value: (
                     <span className={TONE_TEXT.success}>
-                      {formatExactCurrency(booking?.amountPaid ?? 0, currency)}
+                      {formatLedgerAmount(booking?.amountPaid ?? 0, currency)}
                     </span>
                   ),
                 },

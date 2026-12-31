@@ -84,7 +84,7 @@ const MealPlanDialog = ({
       <div className={deviationFieldsCls}>
         {accommodations.length > 0 && (
           <SelectMenu
-            label="Link to accommodation (Optional)"
+            label="Link to accommodation (optional)"
             value={accommodationId}
             onChange={(e) => setAccommodationId(e)}
             options={accommodations.map((a) => {
