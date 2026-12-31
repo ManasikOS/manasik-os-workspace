@@ -36,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useRemembered } from "@/lib/session-memory";
 import styles from "./data-table.module.css";
+import { TableHeading, type TableHeadingProps } from "./table-heading";
 
 /**
  * Every column header in this codebase is built with `header()` or
@@ -124,7 +125,12 @@ interface DataTableProps<TData> {
   search: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
-  /** Optional title and actions that scroll with the search and filters. */
+  /**
+   * Title and buttons above the search box. The buttons fold into a "more"
+   * menu on a phone.
+   */
+  header?: TableHeadingProps;
+  /** Anything else that scrolls with the search and filters, below `header`. */
   heading?: React.ReactNode;
   /** Rendered between the search box and the pagination footer. */
   toolbar?: React.ReactNode;
@@ -187,6 +193,7 @@ export function DataTable<TData>({
   search,
   onSearchChange,
   searchPlaceholder = "Search...",
+  header,
   heading,
   toolbar,
   emptyMessage,
@@ -398,7 +405,12 @@ export function DataTable<TData>({
           styles.controls,
         )}
       >
-        {heading && <div className=" px-6 py-5">{heading}</div>}
+        {(header || heading) && (
+          <div className="flex flex-col gap-4 px-6 py-5">
+            {header && <TableHeading {...header} />}
+            {heading}
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 pb-3 border-b border-border/40">
           <div className="relative flex-1 max-w-lg">
             <SearchInput

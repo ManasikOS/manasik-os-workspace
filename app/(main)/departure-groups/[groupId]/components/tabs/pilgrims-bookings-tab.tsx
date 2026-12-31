@@ -20,12 +20,10 @@ import {
 
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { DataTable } from "@/components/data-table/data-table";
-import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
@@ -76,7 +74,7 @@ import { type ReminderKind } from "../send-reminder-dialog";
 import type { RoomChangeDraft } from "../change-room-preference-dialog";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { useRemembered } from "@/lib/session-memory";
-import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_ROW, UI_STACK } from "@/design-tokens";
 import { cn } from "@/lib/utils";
 import { TONE_CLASS } from "@/lib/ui/tone";
 
@@ -572,34 +570,20 @@ const PilgrimsBookingsTab = ({
   return (
     <div className={UI_STACK.page}>
       <DataTable
-        heading={
-          <SectionHeading
-            title="Pilgrims"
-            act={
-              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                {can.exportReports && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button variant="outline_without_border">
-                          <Download /> Export Manifest
-                        </Button>
-                      }
-                    />
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => exportManifest("xlsx")}>
-                        Excel (.xlsx)
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => exportManifest("csv")}>
-                        CSV (.csv)
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </div>
-            }
-          />
-        }
+        header={{
+          title: "Pilgrims",
+          actions: [
+            can.exportReports && {
+              label: "Export Manifest",
+              icon: <Download />,
+              variant: "outline_without_border",
+              items: [
+                { label: "Excel (.xlsx)", onSelect: () => exportManifest("xlsx") },
+                { label: "CSV (.csv)", onSelect: () => exportManifest("csv") },
+              ],
+            },
+          ],
+        }}
         columns={pilgrimColumns}
         data={rows}
         search={search}
@@ -657,43 +641,27 @@ const PilgrimsBookingsTab = ({
         </p>
       )}
       <DataTable
-        heading={
-          <SectionHeading
-            title="Bookings"
-            act={
-              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                {can.addBookings && expiredHolds > 0 && (
-                  <Button
-                    variant="outline_without_border"
-                    size="sm"
-                    disabled={isSeatPending}
-                    onClick={releaseHolds}
-                  >
-                    {isSeatPending ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <TimerOff />
-                    )}{" "}
-                    Release {expiredHolds} expired hold
-                    {expiredHolds === 1 ? "" : "s"}
-                  </Button>
-                )}
-                {can.addBookings && waitlisted.length > 0 && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setWaitlistOpen(true)}
-                  >
-                    <ArrowUpFromLine /> Promote from waitlist ({waitlisted.length})
-                  </Button>
-                )}
-                <span className={UI_TEXT.meta}>
-                  {bookings.length} booking{bookings.length === 1 ? "" : "s"}
-                </span>
-              </div>
-            }
-          />
-        }
+        header={{
+          title: "Bookings",
+          meta: `${bookings.length} booking${bookings.length === 1 ? "" : "s"}`,
+          actions: [
+            can.addBookings && expiredHolds > 0 && {
+              label: `Release ${expiredHolds} expired hold${expiredHolds === 1 ? "" : "s"}`,
+              icon: isSeatPending ? <Loader2 className="animate-spin" /> : <TimerOff />,
+              variant: "outline_without_border",
+              size: "sm",
+              disabled: isSeatPending,
+              onSelect: releaseHolds,
+            },
+            can.addBookings && waitlisted.length > 0 && {
+              label: `Promote from waitlist (${waitlisted.length})`,
+              icon: <ArrowUpFromLine />,
+              variant: "secondary",
+              size: "sm",
+              onSelect: () => setWaitlistOpen(true),
+            },
+          ],
+        }}
         columns={bookingColumns}
         data={bookingRows}
         search={bookingSearch}

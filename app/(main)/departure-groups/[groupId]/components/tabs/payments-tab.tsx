@@ -47,7 +47,7 @@ import { TONE_TEXT } from "@/lib/ui/tone";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { buildPaymentLedgerColumns } from "./payments-columns";
-import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const loadRecordPaymentDialog = () =>
   import("../record-payment-dialog");
@@ -389,33 +389,25 @@ const PaymentsTab = ({
       </Card>
 
       <DataTable
-        heading={
-          <SectionHeading
-            title="Payment ledger"
-            act={
-              <div className={UI_ROW.actions}>
-                {can.recordPayments && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => startAction("PAYMENT")}
-                  >
-                    <Plus /> Record Payment
-                  </Button>
-                )}
-                {can.sendGroupCommunications && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => startAction("REMINDER")}
-                  >
-                    <MegaphoneIcon /> Draft reminder
-                  </Button>
-                )}
-              </div>
-            }
-          />
-        }
+        header={{
+          title: "Payment ledger",
+          actions: [
+            can.recordPayments && {
+              label: "Record Payment",
+              icon: <Plus />,
+              variant: "secondary",
+              size: "sm",
+              onSelect: () => startAction("PAYMENT"),
+            },
+            can.sendGroupCommunications && {
+              label: "Draft reminder",
+              icon: <MegaphoneIcon />,
+              variant: "ghost",
+              size: "sm",
+              onSelect: () => startAction("REMINDER"),
+            },
+          ],
+        }}
         columns={columns}
         data={matchingBookings}
         search={search}

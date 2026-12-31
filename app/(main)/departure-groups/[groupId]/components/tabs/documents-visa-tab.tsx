@@ -1,12 +1,5 @@
 "use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,7 +14,6 @@ import { toast } from "@/components/ui/toast";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
-  ChevronDown,
   ChevronRight,
   Download,
   Eye,
@@ -61,7 +53,7 @@ import {
 import { TONE_TEXT } from "@/lib/ui/tone";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
-import { UI_DIALOG, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const loadMarkApplicationsSubmittedDialog = () =>
   import("../mark-applications-submitted-dialog");
@@ -606,56 +598,38 @@ const DocumentsVisaTab = ({
       </Dialog>
 
       <DataTable
+        header={{
+          title: "Documents & Visa",
+          actions: [
+            can.sendGroupCommunications && {
+              label: "Draft document reminder",
+              icon: <MegaphoneIcon />,
+              variant: bookingsNeedingReminder.length > 0 ? "secondary" : "outline_without_border",
+              onSelect: openReminder,
+            },
+            (can.manageDocumentsAndVisa || can.exportReports) && {
+              label: "Visa actions",
+              variant: "outline_without_border",
+              items: [
+                ...(can.manageDocumentsAndVisa
+                  ? [
+                      {
+                        label: "Mark Application Submitted",
+                        icon: <Send />,
+                        onSelect: () => setSubmittedDialogOpen(true),
+                      },
+                      { label: "Upload Visa", icon: <Upload />, onSelect: () => setUploadVisaOpen(true) },
+                    ]
+                  : []),
+                ...(can.exportReports
+                  ? [{ label: "Export Visa Batch", icon: <Download />, onSelect: exportVisaBatch }]
+                  : []),
+              ],
+            },
+          ],
+        }}
         heading={
           <div className="flex flex-col gap-4">
-              <SectionHeading
-                title="Documents & Visa"
-                act={
-                  <div className={UI_ROW.actions}>
-                    {can.sendGroupCommunications && (
-                      <Button
-                        variant={
-                          bookingsNeedingReminder.length > 0
-                            ? "secondary"
-                            : "outline_without_border"
-                        }
-                        onClick={openReminder}
-                      >
-                        <MegaphoneIcon /> Draft document reminder
-                      </Button>
-                    )}
-                    {(can.manageDocumentsAndVisa || can.exportReports) && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={
-                            <Button variant="outline_without_border">
-                              Visa actions <ChevronDown />
-                            </Button>
-                          }
-                        />
-                        <DropdownMenuContent align="end" className="min-w-56">
-                          {can.manageDocumentsAndVisa && (
-                            <>
-                              <DropdownMenuItem onClick={() => setSubmittedDialogOpen(true)}>
-                                <Send /> Mark Application Submitted
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => setUploadVisaOpen(true)}>
-                                <Upload /> Upload Visa
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                          {can.exportReports && (
-                            <DropdownMenuItem onClick={exportVisaBatch}>
-                              <Download /> Export Visa Batch
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-                }
-              />
-
               <div className="grid gap-4 sm:grid-cols-3 mt-2">
                 <div className={UI_STACK.field}>
                   <span className={UI_TEXT.meta}>

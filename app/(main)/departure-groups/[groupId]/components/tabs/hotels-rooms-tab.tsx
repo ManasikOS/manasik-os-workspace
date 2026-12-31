@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/data-table/data-table";
+import { TableHeading } from "@/components/data-table/table-heading";
 import { header } from "@/components/data-table/sortable-header";
 import React, { useState, useTransition } from "react";
 
@@ -489,42 +490,38 @@ const HotelsRoomsTab = ({
     });
   };
 
+  const roomingHeader = {
+    title: "Rooming allocation",
+    actions: [
+      can.manageRooming && {
+        label: `Auto Assign Rooms${
+          activeAccommodation
+            ? ` — ${CITY_LABELS[activeAccommodation.city] ?? activeAccommodation.city}`
+            : ""
+        }`,
+        icon: <Sparkles />,
+        variant: "secondary" as const,
+        onSelect: () => setAutoAssignOpen(true),
+      },
+      can.manageRooming && {
+        label: "Assign Manually",
+        icon: <UserPlus />,
+        variant: "outline" as const,
+        onSelect: () => setAssignOpen(true),
+      },
+      can.exportReports && {
+        label: "Export Rooming List",
+        icon: <Download />,
+        variant: "ghost" as const,
+        disabled: rooms.length === 0,
+        onSelect: () => exportRoomingList(accommodations, manifest, groupCode),
+      },
+    ],
+  };
+
   const roomingHeading = (
     <div className="flex flex-col gap-4">
-        <SectionHeading
-          title="Rooming allocation"
-          act={
-            <div className={UI_ROW.actions}>
-              {can.manageRooming && (
-                <Button
-                  variant="secondary"
-                  onClick={() => setAutoAssignOpen(true)}
-                >
-                  <Sparkles /> Auto Assign Rooms
-                  {activeAccommodation
-                    ? ` — ${CITY_LABELS[activeAccommodation.city] ?? activeAccommodation.city}`
-                    : ""}
-                </Button>
-              )}
-              {can.manageRooming && (
-                <Button variant="outline" onClick={() => setAssignOpen(true)}>
-                  <UserPlus /> Assign Manually
-                </Button>
-              )}
-              {can.exportReports && (
-                <Button
-                  variant="ghost"
-                  disabled={rooms.length === 0}
-                  onClick={() =>
-                    exportRoomingList(accommodations, manifest, groupCode)
-                  }
-                >
-                  <Download /> Export Rooming List
-                </Button>
-              )}
-            </div>
-          }
-        />
+        <TableHeading {...roomingHeader} />
 
         <div className="flex flex-wrap items-center gap-4">
           <div className={`${UI_STACK.xs} min-w-48`}>

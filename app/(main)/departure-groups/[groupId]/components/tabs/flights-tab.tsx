@@ -462,29 +462,22 @@ const FlightsTab = ({
 
       {/* Per-pilgrim flight state */}
       <DataTable
-        heading={
-          <SectionHeading
-            title="Per-pilgrim ticketing"
-            act={
-              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-                {can.manageFlights && (
-                  <Button
-                    variant="outline_without_border"
-                    size="sm"
-                    onClick={() => setBulkUploadOpen(true)}
-                  >
-                    <Upload /> Upload Tickets
-                  </Button>
-                )}
-                <span className={UI_TEXT.meta}>
-                  {exceptions.length === 0
-                    ? "No exceptions"
-                    : `${exceptions.length} needing attention`}
-                </span>
-              </div>
-            }
-          />
-        }
+        header={{
+          title: "Per-pilgrim ticketing",
+          meta:
+            exceptions.length === 0
+              ? "No exceptions"
+              : `${exceptions.length} needing attention`,
+          actions: [
+            can.manageFlights && {
+              label: "Upload Tickets",
+              icon: <Upload />,
+              variant: "outline_without_border",
+              size: "sm",
+              onSelect: () => setBulkUploadOpen(true),
+            },
+          ],
+        }}
         columns={ticketingColumns}
         data={ticketingRows}
         search={ticketSearch}
