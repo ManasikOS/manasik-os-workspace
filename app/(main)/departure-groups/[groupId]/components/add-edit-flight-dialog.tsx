@@ -37,6 +37,7 @@ import {
   Link2,
   Link2Off,
   Loader2,
+  Lock,
   Pencil,
   Plane,
   PlaneLanding,
@@ -62,6 +63,13 @@ import type {
   FlightStatus,
 } from "../../types";
 import { SUPPLIER_TYPES_BY_CONTEXT } from "./supplier-picker-types";
+import { legTimes, missingFlightFields, stopsLabel } from "./flight-journey";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { CABIN_CLASSES } from "../../components/group-editor/group-editor-model";
 import { colomboDateTimeInput, colomboLocalDateTimeToIso } from "@/lib/date";
 import SectionHeading from "@/components/shared/section-heading";
 import { Card } from "@/components/ui/card";
@@ -173,6 +181,16 @@ function SectionHeader({
       </div>
       {action}
     </div>
+  );
+}
+
+/** Marks a read-only input that opens a menu. */
+function SelectChevron() {
+  return (
+    <ChevronDownIcon
+      aria-hidden
+      className="pointer-events-none absolute right-3 bottom-4 size-4 text-muted-foreground"
+    />
   );
 }
 
@@ -289,6 +307,13 @@ const AddEditFlightSheet = ({
     setLegError(null);
   });
 
+  // Keeps a class saved before this was a list, so editing cannot lose it.
+  const savedCabin = flight?.cabinClass;
+  const cabinOptions =
+    savedCabin && !CABIN_CLASSES.includes(savedCabin)
+      ? [...CABIN_CLASSES, savedCabin]
+      : CABIN_CLASSES;
+
   const noDirectionsLeft = !isEdit && availableDirections.length === 0;
 
   const availableStatuses = STATUSES.filter((s) => {
@@ -373,7 +398,6 @@ const AddEditFlightSheet = ({
     if (legs.length === 0) {
       const inAir = minutesBetween(departureAt, arrivalAt);
       return {
-        stops: 0,
         totalMinutes: inAir,
         inAirMinutes: inAir,
         layoverMinutes: null as number | null,
@@ -391,7 +415,6 @@ const AddEditFlightSheet = ({
       else inAir += m;
     }
     return {
-      stops: legs.length,
       totalMinutes: total,
       inAirMinutes: hasAllInAir ? inAir : null,
       layoverMinutes:
@@ -449,11 +472,14 @@ const AddEditFlightSheet = ({
    * rest of the flight's fields to be valid first.
    */
   const startEditingLeg = (leg: DraftLeg) => {
+    // A collapsed row must show what is stored, so drop the other leg's unsaved edits.
+    const open = legs.find((l) => l.key === editingLegKey);
+    if (open) restoreLeg(open);
     setEditingLegKey(leg.key);
     setLegError(null);
   };
 
-  const cancelEditingLeg = (leg: DraftLeg) => {
+  const restoreLeg = (leg: DraftLeg) => {
     const original = flight?.legs.find((l) => l.id === leg.id);
     if (original) {
       updateLeg(leg.key, {
@@ -464,6 +490,10 @@ const AddEditFlightSheet = ({
         arrivalAt: toLocalInputValue(original.arrivalAt),
       });
     }
+  };
+
+  const cancelEditingLeg = (leg: DraftLeg) => {
+    restoreLeg(leg);
     setEditingLegKey(null);
     setLegError(null);
   };
@@ -690,15 +720,46 @@ const AddEditFlightSheet = ({
     legs[legs.length - 1].destinationCode.trim().toUpperCase() ===
       destinationCode.trim().toUpperCase();
 
+  const missingFields = missingFlightFields(
+    {
+      airline,
+      originCode,
+      originName,
+      destinationCode,
+      destinationName,
+      departureAt,
+      arrivalAt,
+    },
+    legs.flatMap((leg, i) => (leg.saved ? [] : [{ ...leg, number: i + 1 }])),
+  );
+
+  const saveButton = (
+    <Button disabled={isPending || missingFields.length > 0} onClick={submit}>
+      {isPending && <Loader2 className="animate-spin" />}
+      {isEdit ? "Save changes" : "Add flight"}
+    </Button>
+  );
+
   return (
     <Sheet open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <SheetContent className="min-w-[calc(100vw-20rem)] gap-0">
         <SheetHeader>
           <SheetTitle>{isEdit ? "Edit Flight" : "Add Flight"}</SheetTitle>
           <SheetDescription>
-            {isEdit && flight
-              ? `${DIRECTION_LABELS[flight.direction]} · ${flight.airline}`
-              : "Add the outbound or return sector for this group."}
+            {isEdit && flight ? (
+              <span className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs"
+                  title="A flight's direction cannot be changed."
+                >
+                  <Lock className={UI_ICON.xs} />
+                  {DIRECTION_LABELS[flight.direction]}
+                </span>
+                {flight.airline}
+              </span>
+            ) : (
+              "Add the outbound or return sector for this group."
+            )}
           </SheetDescription>
         </SheetHeader>
 
@@ -714,9 +775,15 @@ const AddEditFlightSheet = ({
               <section className={UI_STACK.md}>
                 <SectionHeading
                   title="Sector"
-                  description="Direction, operating airline, and workflow status."
+                  description={
+                    isEdit
+                      ? "Operating airline and workflow status."
+                      : "Direction, operating airline, and workflow status."
+                  }
                 />
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div
+                  className={`grid grid-cols-1 gap-3 ${isEdit ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}
+                >
                   <InputGroup>
                     <InputGroupAddon align="block-start">
                       <InputGroupText>
@@ -740,20 +807,11 @@ const AddEditFlightSheet = ({
                       placeholder="UL 213"
                     />
                   </InputGroup>
-                </div>
-
-                <div className={UI_GRID.form}>
-                  <InputGroup>
-                    <InputGroupAddon align="block-start">
-                      <InputGroupText>Direction</InputGroupText>
-                    </InputGroupAddon>
-                    {isEdit ? (
-                      <InputGroupInput
-                        readOnly
-                        disabled
-                        value={DIRECTION_LABELS[direction]}
-                      />
-                    ) : (
+                  {!isEdit && (
+                    <InputGroup>
+                      <InputGroupAddon align="block-start">
+                        <InputGroupText>Direction</InputGroupText>
+                      </InputGroupAddon>
                       <DropdownMenu>
                         <DropdownMenuTrigger className="items-start w-full">
                           <InputGroupInput
@@ -763,7 +821,8 @@ const AddEditFlightSheet = ({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="min-w-40">
                           {availableDirections.map((option) => (
-                            <DropdownMenuItem selected={direction === option}
+                            <DropdownMenuItem
+                              selected={direction === option}
                               key={option}
                               onClick={() => setDirection(option)}
                             >
@@ -772,8 +831,8 @@ const AddEditFlightSheet = ({
                           ))}
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    )}
-                  </InputGroup>
+                    </InputGroup>
+                  )}
                   <DropdownMenu>
                     <DropdownMenuTrigger className="w-full">
                       <InputGroup>
@@ -784,6 +843,7 @@ const AddEditFlightSheet = ({
                           readOnly
                           value={STATUS_LABELS[status]}
                         />
+                        <SelectChevron />
                       </InputGroup>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="min-w-40">
@@ -806,13 +866,13 @@ const AddEditFlightSheet = ({
                   title="Route & schedule"
                   description="Where the whole sector starts and ends. Break it into stops below."
                 />
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-2">
-                  <Card variant="md-shadow" className={`${UI_STACK.md} p-3`}>
+                <div className="mt-2 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-0 lg:divide-x">
+                  <div className={`${UI_STACK.md} min-w-0 lg:pr-4`}>
                     <div className={UI_ROW.default}>
                       <SectionHeading title="Origin" />
                     </div>
                     <ButtonGroup className="w-full">
-                      <InputGroup className="flex-1 ">
+                      <InputGroup className="w-20 shrink-0">
                         <InputGroupAddon align="block-start">
                           <InputGroupText>
                             Code <span className="text-destructive">*</span>
@@ -828,7 +888,7 @@ const AddEditFlightSheet = ({
                           className="tabular-nums uppercase rounded-r-none border-r-none!"
                         />
                       </InputGroup>
-                      <InputGroup className="flex-6">
+                      <InputGroup className="flex-1">
                         <InputGroupAddon align="block-start">
                           <InputGroupText>
                             Airport name{" "}
@@ -848,15 +908,16 @@ const AddEditFlightSheet = ({
                       required
                       value={departureAt}
                       onChange={setDepartureAt}
+                      hour24
                     />
-                  </Card>
+                  </div>
 
-                  <Card variant="md-shadow" className={`${UI_STACK.md} p-3`}>
+                  <div className={`${UI_STACK.md} min-w-0 lg:pl-4`}>
                     <div className={UI_ROW.default}>
                       <SectionHeading title="Destination" />
                     </div>
                     <ButtonGroup className="w-full">
-                      <InputGroup className="flex-1">
+                      <InputGroup className="w-20 shrink-0">
                         <InputGroupAddon align="block-start">
                           <InputGroupText>
                             Code <span className="text-destructive">*</span>
@@ -872,7 +933,7 @@ const AddEditFlightSheet = ({
                           className="tabular-nums uppercase border-r-none rounded-r-none"
                         />
                       </InputGroup>
-                      <InputGroup className="flex-6">
+                      <InputGroup className="flex-1">
                         <InputGroupAddon align="block-start">
                           <InputGroupText>
                             Airport name{" "}
@@ -892,8 +953,9 @@ const AddEditFlightSheet = ({
                       required
                       value={arrivalAt}
                       onChange={setArrivalAt}
+                      hour24
                     />
-                  </Card>
+                  </div>
                 </div>
 
                 {tripWindowWarning && (
@@ -921,7 +983,7 @@ const AddEditFlightSheet = ({
               <section className={UI_STACK.md}>
                 <SectionHeading
                   title="Journey"
-                  description="Direct? Skip this section. For a stop, add ONE segment per flight — a one-stop journey needs two segments (origin → stop, stop → destination)."
+                  description="One segment per flight leg. Leave empty for direct flights."
                   act={
                     <Button
                       type="button"
@@ -941,10 +1003,8 @@ const AddEditFlightSheet = ({
                       <span className="text-md text-muted-foreground">
                         Stops
                       </span>
-                      <span className="text-m font-medium text-foreground">
-                        {journey.stops === 0
-                          ? "Direct"
-                          : `${journey.stops} stop${journey.stops === 1 ? "" : "s"}`}
+                      <span className="text-md font-medium tabular-nums text-foreground">
+                        {stopsLabel(legs.length)}
                       </span>
                     </div>
                     <div className={UI_ROW.icon}>
@@ -958,7 +1018,7 @@ const AddEditFlightSheet = ({
                           : formatDuration(journey.totalMinutes)}
                       </span>
                     </div>
-                    {journey.inAirMinutes !== null && journey.stops > 0 && (
+                    {journey.inAirMinutes !== null && legs.length > 1 && (
                       <div className={UI_ROW.icon}>
                         <PlaneTakeoff className={UI_ICON.smMuted} />
                         <span className="text-md text-muted-foreground">
@@ -969,7 +1029,7 @@ const AddEditFlightSheet = ({
                         </span>
                       </div>
                     )}
-                    {journey.layoverMinutes !== null && journey.stops > 0 && (
+                    {journey.layoverMinutes !== null && legs.length > 1 && (
                       <div className={UI_ROW.icon}>
                         <TimerReset
                           className={`size-3.5 ${TONE_TEXT.warning}`}
@@ -1103,6 +1163,50 @@ const AddEditFlightSheet = ({
                               <div className="w-px flex-1 bg-border my-1 min-h-6" />
                             </div>
                             <div className="flex-1 pb-4">
+                              {leg.saved && editingLegKey !== leg.key ? (
+                                <Card className="flex-row items-center justify-between gap-2 rounded-md px-3 py-2">
+                                  <p className="min-w-0 text-sm tabular-nums">
+                                    <span className="font-medium">
+                                      Leg {i + 1}
+                                    </span>
+                                    {[
+                                      "",
+                                      `${legOrigin(i)} → ${leg.destinationCode.trim().toUpperCase() || "?"}`,
+                                      leg.flightNumber,
+                                      legTimes(leg.departureAt, leg.arrivalAt) +
+                                        (legMinutes !== null
+                                          ? ` (${formatDuration(legMinutes)})`
+                                          : ""),
+                                    ].join(" · ")}
+                                  </p>
+                                  <div className="flex shrink-0 items-center gap-1">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon-xs"
+                                      disabled={legBusyKey === leg.key}
+                                      onClick={() => startEditingLeg(leg)}
+                                      aria-label={`Edit leg ${i + 1}`}
+                                    >
+                                      <Pencil className={UI_ICON.sm} />
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon-xs"
+                                      disabled={legBusyKey === leg.key}
+                                      onClick={() => deleteLeg(leg)}
+                                      aria-label={`Remove leg ${i + 1}`}
+                                    >
+                                      {legBusyKey === leg.key ? (
+                                        <Loader2 className="size-3.5 animate-spin" />
+                                      ) : (
+                                        <Trash2 className={UI_ICON.sm} />
+                                      )}
+                                    </Button>
+                                  </div>
+                                </Card>
+                              ) : (
                               <Card className="p-0 gap-0">
                                 <div className="flex items-center justify-between gap-2 px-3 py-2 border-none border-border/60 bg-muted/30">
                                   <div className="flex items-center gap-2 min-w-0">
@@ -1127,11 +1231,6 @@ const AddEditFlightSheet = ({
                                         {formatDuration(legMinutes)}
                                       </Badge>
                                     )}
-                                    {leg.saved && editingLegKey !== leg.key && (
-                                      <Badge className="text-xs bg-primary/10 text-primary">
-                                        Saved
-                                      </Badge>
-                                    )}
                                   </div>
                                   {!leg.saved && (
                                     <Button
@@ -1143,34 +1242,6 @@ const AddEditFlightSheet = ({
                                     >
                                       <X className={UI_ICON.sm} />
                                     </Button>
-                                  )}
-                                  {leg.saved && editingLegKey !== leg.key && (
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-xs"
-                                        disabled={legBusyKey === leg.key}
-                                        onClick={() => startEditingLeg(leg)}
-                                        aria-label={`Edit stop ${i + 1}`}
-                                      >
-                                        <Pencil className={UI_ICON.sm} />
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-xs"
-                                        disabled={legBusyKey === leg.key}
-                                        onClick={() => deleteLeg(leg)}
-                                        aria-label={`Remove stop ${i + 1}`}
-                                      >
-                                        {legBusyKey === leg.key ? (
-                                          <Loader2 className="size-3.5 animate-spin" />
-                                        ) : (
-                                          <Trash2 className={UI_ICON.sm} />
-                                        )}
-                                      </Button>
-                                    </div>
                                   )}
                                   {leg.saved && editingLegKey === leg.key && (
                                     <div className="flex items-center gap-1 shrink-0">
@@ -1215,9 +1286,6 @@ const AddEditFlightSheet = ({
                                       </InputGroupAddon>
                                       <InputGroupInput
                                         value={leg.airline}
-                                        disabled={
-                                          leg.saved && editingLegKey !== leg.key
-                                        }
                                         onChange={(e) =>
                                           updateLeg(leg.key, {
                                             airline: e.target.value,
@@ -1237,9 +1305,6 @@ const AddEditFlightSheet = ({
                                       </InputGroupAddon>
                                       <InputGroupInput
                                         value={leg.flightNumber}
-                                        disabled={
-                                          leg.saved && editingLegKey !== leg.key
-                                        }
                                         onChange={(e) =>
                                           updateLeg(leg.key, {
                                             flightNumber: e.target.value,
@@ -1261,9 +1326,6 @@ const AddEditFlightSheet = ({
                                     </InputGroupAddon>
                                     <InputGroupInput
                                       value={leg.destinationCode}
-                                      disabled={
-                                        leg.saved && editingLegKey !== leg.key
-                                      }
                                       onChange={(e) =>
                                         updateLeg(leg.key, {
                                           destinationCode:
@@ -1284,9 +1346,7 @@ const AddEditFlightSheet = ({
                                       onChange={(v) =>
                                         updateLeg(leg.key, { departureAt: v })
                                       }
-                                      disabled={
-                                        leg.saved && editingLegKey !== leg.key
-                                      }
+                                      hour24
                                     />
                                     <DateTimePicker
                                       label="Arrives"
@@ -1295,13 +1355,12 @@ const AddEditFlightSheet = ({
                                       onChange={(v) =>
                                         updateLeg(leg.key, { arrivalAt: v })
                                       }
-                                      disabled={
-                                        leg.saved && editingLegKey !== leg.key
-                                      }
+                                      hour24
                                     />
                                   </div>
                                 </div>
                               </Card>
+                              )}
                             </div>
                           </div>
                         </React.Fragment>
@@ -1369,16 +1428,28 @@ const AddEditFlightSheet = ({
                   description="Seat capacity, held allocation, and the ticketing deadline."
                 />
                 <div className="grid grid-cols-3 gap-3 mt-2">
-                  <InputGroup>
-                    <InputGroupAddon align="block-start">
-                      <InputGroupText>Cabin class</InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      value={cabinClass}
-                      onChange={(e) => setCabinClass(e.target.value)}
-                      placeholder="Economy"
-                    />
-                  </InputGroup>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger className="w-full">
+                      <InputGroup>
+                        <InputGroupAddon align="block-start">
+                          <InputGroupText>Cabin class</InputGroupText>
+                        </InputGroupAddon>
+                        <InputGroupInput readOnly value={cabinClass} />
+                        <SelectChevron />
+                      </InputGroup>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="min-w-40">
+                      {cabinOptions.map((option) => (
+                        <DropdownMenuItem
+                          selected={cabinClass === option}
+                          key={option}
+                          onClick={() => setCabinClass(option)}
+                        >
+                          {option}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <InputGroup>
                     <InputGroupAddon align="block-start">
                       <InputGroupText>Seat capacity</InputGroupText>
@@ -1422,10 +1493,11 @@ const AddEditFlightSheet = ({
                     value={ticketingDeadline}
                     onChange={setTicketingDeadline}
                     placeholder="Pick a deadline"
+                    hour24
                   />
                   <div className={UI_STACK.field}>
                     <DropdownMenu>
-                      <DropdownMenuTrigger>
+                      <DropdownMenuTrigger className="w-full">
                         <InputGroup>
                           <InputGroupAddon align="block-start">
                             <InputGroupText>Supplier</InputGroupText>
@@ -1437,6 +1509,7 @@ const AddEditFlightSheet = ({
                               supplierName ? undefined : "text-muted-foreground"
                             }
                           />
+                          <SelectChevron />
                         </InputGroup>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
@@ -1501,7 +1574,7 @@ const AddEditFlightSheet = ({
               </section>
 
               {/* ── Notes ─────────────────────────────────────────────── */}
-              <section className={UI_STACK.md}>
+              <section className={`${UI_STACK.md} pb-6`}>
                 <SectionHeader title="Notes" subtitle="Optional." />
                 <InputGroup className="overflow-hidden">
                   <InputGroupAddon align="block-start">
@@ -1531,12 +1604,24 @@ const AddEditFlightSheet = ({
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
-          {!noDirectionsLeft && (
-            <Button disabled={isPending} onClick={submit}>
-              {isPending && <Loader2 className="animate-spin" />}
-              {isEdit ? "Save changes" : "Add flight"}
-            </Button>
-          )}
+          {!noDirectionsLeft &&
+            (missingFields.length > 0 ? (
+              <Tooltip>
+                {/* A disabled button gets no pointer events, so the wrapper is the trigger. */}
+                <TooltipTrigger
+                  render={
+                    <span className="inline-flex cursor-not-allowed" tabIndex={0} />
+                  }
+                >
+                  {saveButton}
+                </TooltipTrigger>
+                <TooltipContent side="top" align="end">
+                  Fill in: {missingFields.join(", ")}
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              saveButton
+            ))}
         </SheetFooter>
       </SheetContent>
     </Sheet>
