@@ -13,8 +13,8 @@ export default function TeamLoading() {
         <Skeleton className="h-9 w-40" />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {Array.from({ length: 5 }).map((_, i) => (
           <Card key={i} className="gap-2">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-9 w-16" />

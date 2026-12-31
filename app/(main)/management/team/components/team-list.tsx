@@ -1,6 +1,7 @@
 "use client";
 
 import PageHeader from "@/components/shared/page-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
@@ -106,6 +107,9 @@ const TeamList = () => {
   const setFilter = (key: keyof TeamFilters, value: string) =>
     setFilters((previous) => ({ ...previous, [key]: value }));
 
+  const toggleQuickFilter = (next: TeamQuickFilter) =>
+    setQuickFilter((current) => (current === next ? null : next));
+
   const reactivate = useCallback(
     async (item: TeamMemberListItem) => {
       const result = await reactivateStaffAction({ staffId: item.id });
@@ -206,14 +210,14 @@ const TeamList = () => {
         action={
           <div className="flex items-center gap-2">
             {can.inviteStaff && (
-              <Button variant="secondary" onClick={() => setInviteOpen(true)}>
+              <Button onClick={() => setInviteOpen(true)}>
                 <Plus /> Invite Team Member
               </Button>
             )}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline_without_border">
+                  <Button variant="outline_without_border" aria-label="More actions">
                     <MoreVertical />
                   </Button>
                 }
@@ -296,78 +300,55 @@ const TeamList = () => {
         </Card>
       )}
 
-      <KpiRow>
-        <button
-          className="text-left"
-          onClick={() =>
-            setQuickFilter(quickFilter === "activeStaff" ? null : "activeStaff")
-          }
-        >
-          <KpiCard
-            icon={<UserCheck className="size-4 text-muted-foreground" />}
-            title="Active Team Members"
-            value={String(kpis.activeTeamMembers)}
-          />
-        </button>
-        <button
-          className="text-left"
-          onClick={() =>
-            setQuickFilter(
-              quickFilter === "pendingInvitations"
-                ? null
-                : "pendingInvitations",
-            )
-          }
-        >
-          <KpiCard
-            icon={<MailQuestion className={UI_ICON.mdMuted} />}
-            title="Pending Invitations"
-            value={String(kpis.pendingInvitations)}
-          />
-        </button>
-        <button
-          className="text-left"
-          onClick={() =>
-            setQuickFilter(
-              quickFilter === "seasonalGuides" ? null : "seasonalGuides",
-            )
-          }
-        >
-          <KpiCard
-            icon={<Compass className={UI_ICON.mdMuted} />}
-            title="Seasonal Guides Active"
-            value={String(kpis.seasonalGuidesActive)}
-          />
-        </button>
-        <button
-          className="text-left"
-          onClick={() => router.push("/operations?tab=tasks&owner=unassigned")}
-        >
-          <KpiCard
-            icon={<ListTodo className={UI_ICON.mdMuted} />}
-            title="Unassigned Tasks"
-            value={String(kpis.unassignedTasks)}
-          />
-        </button>
-        <button
-          className="text-left"
-          onClick={() =>
+      <KpiRow columns={5}>
+        <KpiCard
+          icon={<UserCheck className={UI_ICON.mdMuted} />}
+          title="Active Team Members"
+          value={String(kpis.activeTeamMembers)}
+          desc="With sign-in access"
+          selected={quickFilter === "activeStaff"}
+          onSelect={() => toggleQuickFilter("activeStaff")}
+        />
+        <KpiCard
+          icon={<MailQuestion className={UI_ICON.mdMuted} />}
+          title="Pending Invitations"
+          value={String(kpis.pendingInvitations)}
+          desc="Not yet signed up"
+          selected={quickFilter === "pendingInvitations"}
+          onSelect={() => toggleQuickFilter("pendingInvitations")}
+        />
+        <KpiCard
+          icon={<Compass className={UI_ICON.mdMuted} />}
+          title="Seasonal Guides Active"
+          value={String(kpis.seasonalGuidesActive)}
+          desc="On seasonal access"
+          selected={quickFilter === "seasonalGuides"}
+          onSelect={() => toggleQuickFilter("seasonalGuides")}
+        />
+        <KpiCard
+          icon={<ListTodo className={UI_ICON.mdMuted} />}
+          title="Unassigned Tasks"
+          value={String(kpis.unassignedTasks)}
+          desc="Open in Operations"
+          onSelect={() => router.push("/operations?tab=tasks&owner=unassigned")}
+        />
+        <KpiCard
+          icon={<UserSearch className={UI_ICON.mdMuted} />}
+          title="Accounts Needing Review"
+          value={String(kpis.accountsNeedingReview)}
+          desc="No login in 60+ days"
+          selected={savedView === "No Recent Activity"}
+          onSelect={() =>
             setSavedView(
               savedView === "No Recent Activity"
                 ? "All Team Members"
                 : "No Recent Activity",
             )
           }
-        >
-          <KpiCard
-            icon={<UserSearch className={UI_ICON.mdMuted} />}
-            title="Accounts Needing Review"
-            value={String(kpis.accountsNeedingReview)}
-            desc="No login in 60+ days"
-          />
-        </button>
+        />
       </KpiRow>
 
+      <div className="flex min-w-0 flex-col gap-4">
       <SavedViewBar
         views={TEAM_SAVED_VIEWS}
         active={savedView}
@@ -375,6 +356,10 @@ const TeamList = () => {
       />
 
       <DataTable<TeamMemberListItem>
+        heading={<SectionHeading title="Team Members" />}
+        rowsAreButtons
+        rowAriaLabel={(item) => `Open profile of ${item.fullName}`}
+        hidePaginationWhenFits
         columns={columns}
         data={sorted}
         search={search}
@@ -449,6 +434,7 @@ const TeamList = () => {
           lastActive: "lastActiveAt",
         }}
       />
+      </div>
 
       <InviteTeamMemberDialog
         open={inviteOpen}
