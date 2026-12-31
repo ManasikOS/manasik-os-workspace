@@ -301,6 +301,9 @@ const PilgrimDocumentsDrawer = ({
     );
   };
 
+  const showRecord =
+    can.viewSensitiveTravellerData && can.manageDocumentsAndVisa;
+
   // Grouped by the gate they block, because that is the order the work
   // actually happens in — and the reason a visa stage arrives or does not.
   const stages = [
@@ -311,8 +314,7 @@ const PilgrimDocumentsDrawer = ({
   ] as const;
 
   // One line at the top; each refusal's full reason sits on its own row.
-  const rejected =
-    row?.documents.filter((d) => d.status === "REJECTED") ?? [];
+  const rejected = row?.documents.filter((d) => d.status === "REJECTED") ?? [];
   const passportIssue = row?.passportValidityIssue ?? null;
   const summary = [
     rejected.length > 0 &&
@@ -331,8 +333,12 @@ const PilgrimDocumentsDrawer = ({
 
   return (
     <>
-      <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
-        <DialogContent className="max-w-3xl!">
+      <Dialog
+        open={open}
+        busy={isPending}
+        onOpenChange={(next) => !next && onClose()}
+      >
+        <DialogContent className="sm:max-w-[min(64rem,calc(100%-2rem))]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2.5">
               {row?.fullName}
@@ -345,29 +351,27 @@ const PilgrimDocumentsDrawer = ({
           </DialogHeader>
 
           {row && (
-            <div className={`${UI_STACK.card} max-h-[70vh] overflow-y-auto custom-scroll pr-1`}>
-              <ProgressBar percent={row.documentCompletionPercent} />
-
-              {summary && (
-                <p className={`${UI_TEXT.error} flex items-center gap-2`}>
-                  <AlertTriangle className="size-4 shrink-0" />
-                  {summary}
-                </p>
+            // Stacked, the whole body scrolls; side by side, each column scrolls on its own.
+            <div
+              className={cn(
+                "flex max-h-[70vh] flex-col gap-6 overflow-y-auto custom-scroll pr-1",
+                showRecord &&
+                  "lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden",
               )}
-
+            >
               {/* The traveller facts three of the requirements are checked
                 against. Filling these in clears those requirements rather than
                 asking anyone to assert them. */}
-              {can.viewSensitiveTravellerData && can.manageDocumentsAndVisa && (
+              {showRecord && (
                 <form
-                  className={`${UI_STACK.md} shrink-0 border-b border-border/60 pb-4`}
+                  className={`${UI_STACK.md} shrink-0 border-b border-border/60 pb-4 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0 custom-scroll`}
                   onSubmit={(event) => {
                     event.preventDefault();
                     saveRecord();
                   }}
                 >
                   <SectionHeading title="Traveller record" />
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                     <InputGroup>
                       <InputGroupAddon align={"block-start"}>
                         <InputGroupText>Passport number</InputGroupText>
@@ -416,6 +420,7 @@ const PilgrimDocumentsDrawer = ({
                   <div className="justify-end w-full flex">
                     <Button
                       type="submit"
+                      className="lg:w-full"
                       disabled={!dirty || (isPending && busyId === "record")}
                     >
                       {isPending && busyId === "record" && (
@@ -427,58 +432,71 @@ const PilgrimDocumentsDrawer = ({
                 </form>
               )}
 
-              {row.documents.length === 0 ? (
-                <p className={UI_TEXT.meta}>
-                  No document checklist was copied for this traveller&apos;s
-                  group.
-                </p>
-              ) : (
-                stages.map((stage) => {
-                  const documents = row.documents.filter(
-                    (d) => d.requiredByStage === stage,
-                  );
-                  if (documents.length === 0) return null;
+              <div
+                className={`${UI_STACK.card} min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pr-1 custom-scroll`}
+              >
+                {summary && (
+                  <p className={`${UI_TEXT.error} flex items-center gap-2`}>
+                    <AlertTriangle className="size-4 shrink-0" />
+                    {summary}
+                  </p>
+                )}
 
-                  return (
-                    <div key={stage} className={UI_STACK.sm}>
-                      <SectionHeading title={DOCUMENT_STAGE_LABELS[stage]} />
-                      <ul className="divide-y divide-border/60 border-y border-border/60">
-                      {documents.map((document) => (
-                        <DocumentRow
-                          key={document.id}
-                          document={document}
-                          role={role}
-                          busy={isPending && busyId === document.id}
-                          onUpload={(file) => upload(document, file)}
-                          onOpen={() => openFile(document)}
-                          onVerify={() =>
-                            run(
-                              document.id,
-                              () =>
-                                verifyDocumentAction({
-                                  documentId: document.id,
-                                  departureGroupId,
-                                }),
-                              "Document verified",
-                            )
-                          }
-                          onReject={() => {
-                            setWaiving(false);
-                            setReason("");
-                            setRejecting(document);
-                          }}
-                          onWaive={() => {
-                            setWaiving(true);
-                            setReason("");
-                            setRejecting(document);
-                          }}
-                        />
-                      ))}
-                      </ul>
-                    </div>
-                  );
-                })
-              )}
+                {row.documents.length === 0 ? (
+                  <p className={UI_TEXT.meta}>
+                    No document checklist was copied for this traveller&apos;s
+                    group.
+                  </p>
+                ) : (
+                  stages.map((stage) => {
+                    const documents = row.documents.filter(
+                      (d) => d.requiredByStage === stage,
+                    );
+                    if (documents.length === 0) return null;
+
+                    return (
+                      <div key={stage} className={UI_STACK.sm}>
+                        <SectionHeading title={DOCUMENT_STAGE_LABELS[stage]} />
+                        <ul
+                          className={`divide-y  border-y border-border/60 ${UI_ROW.divider}`}
+                        >
+                          {documents.map((document) => (
+                            <DocumentRow
+                              key={document.id}
+                              document={document}
+                              role={role}
+                              busy={isPending && busyId === document.id}
+                              onUpload={(file) => upload(document, file)}
+                              onOpen={() => openFile(document)}
+                              onVerify={() =>
+                                run(
+                                  document.id,
+                                  () =>
+                                    verifyDocumentAction({
+                                      documentId: document.id,
+                                      departureGroupId,
+                                    }),
+                                  "Document verified",
+                                )
+                              }
+                              onReject={() => {
+                                setWaiving(false);
+                                setReason("");
+                                setRejecting(document);
+                              }}
+                              onWaive={() => {
+                                setWaiving(true);
+                                setReason("");
+                                setRejecting(document);
+                              }}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           )}
         </DialogContent>
@@ -605,9 +623,7 @@ function DocumentRow({
           </p>
         )}
         {document.status === "NOT_APPLICABLE" && document.notes && (
-          <p className={`${UI_TEXT.caption} mt-0.5`}>
-            {document.notes}
-          </p>
+          <p className={`${UI_TEXT.caption} mt-0.5`}>{document.notes}</p>
         )}
       </div>
 
@@ -648,10 +664,15 @@ function DocumentRow({
         {mayVerify &&
           !document.systemChecked &&
           document.status !== "VERIFIED" && (
-          <Button variant="ghost" size="xs" disabled={busy} onClick={onVerify}>
-            Verify
-          </Button>
-        )}
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={busy}
+              onClick={onVerify}
+            >
+              Verify
+            </Button>
+          )}
 
         {(mayReject || mayWaive) && (
           <DropdownMenu>
