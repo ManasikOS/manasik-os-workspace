@@ -850,12 +850,12 @@ export function updatePilgrimRecordInStore(
   }
   if (input.passportExpiry !== undefined) {
     const expiry = text(input.passportExpiry);
-    // A passport that has already lapsed is a data-entry error worth catching
-    // at the point of entry, not at the consulate.
-    if (expiry && group && expiry <= group.departure_date) {
+    // A passport that lapses before the group is home cannot make the journey,
+    // so catch it at the point of entry, not at the consulate.
+    if (expiry && group && expiry <= group.return_date) {
       return {
         ok: false,
-        error: `That passport expires ${expiry}, before the ${group.departure_date} departure. Check the date on the bio-page.`,
+        error: `That passport expires ${expiry}, on or before the ${group.return_date} return date. Check the date on the bio-page.`,
       };
     }
     set("passport_expiry", expiry, "passport expiry");
