@@ -13,7 +13,6 @@ interface UseLeadEditorStepperParams {
   isCheckingDuplicate?: boolean;
   /** Result of `validateLeadForm`. */
   errors: Record<string, string>;
-  isDirty: boolean;
   submitAttempted: boolean;
 }
 
@@ -28,7 +27,6 @@ export function useLeadEditorStepper({
   hasDuplicate,
   isCheckingDuplicate,
   errors,
-  isDirty,
   submitAttempted,
 }: UseLeadEditorStepperParams) {
   const [activeStep, setActiveStep] = useState(0);
@@ -62,10 +60,10 @@ export function useLeadEditorStepper({
     setHighestReachedStep(0);
   }, []);
 
-  // Messages show once the person has tried to create, or has edited something.
+  // Messages show once the person has pressed Continue or Create with a problem.
   const visibleErrors = useMemo(
-    () => (submitAttempted || isDirty ? errors : {}),
-    [submitAttempted, isDirty, errors],
+    () => (submitAttempted ? errors : {}),
+    [submitAttempted, errors],
   );
 
   const stepHasError = useCallback(

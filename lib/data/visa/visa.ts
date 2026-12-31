@@ -332,7 +332,7 @@ export function deriveVisaAlerts(items: VisaListItem[]): VisaAlert[] {
       title: `${passportRisk.length} application${passportRisk.length === 1 ? "" : "s"} blocked by document or passport validity`,
       detail: "Resolve in Documents before this can be submitted",
       actionLabel: "Review Blockers",
-      queue: "All Applications",
+      queue: "Expiring / Validity Risk",
     });
   }
 

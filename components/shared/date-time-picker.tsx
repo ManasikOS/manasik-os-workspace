@@ -13,6 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import React, { useState } from "react";
 
@@ -48,6 +49,8 @@ export function DateTimePicker({
   onChange,
   placeholder = "Pick date & time",
   disabled,
+  invalid,
+  hour24 = false,
 }: {
   label: string;
   required?: boolean;
@@ -55,11 +58,16 @@ export function DateTimePicker({
   onChange: (next: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  invalid?: boolean;
+  /** Show and type the time on the 24-hour clock, whatever the browser's locale. */
+  hour24?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const dateOnly = value ? new Date(value) : undefined;
   const timeOnly = value ? value.slice(11, 16) : "";
-  const display = value ? format(new Date(value), "PP · p") : placeholder;
+  const display = value
+    ? format(new Date(value), hour24 ? "PP · HH:mm" : "PP · p")
+    : placeholder;
 
   const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -98,12 +106,13 @@ export function DateTimePicker({
             <InputGroupInput
               readOnly
               disabled={disabled}
+              aria-label={label}
+              aria-invalid={invalid ? true : undefined}
               value={display}
-              className={
-                value
-                  ? "cursor-pointer"
-                  : "cursor-pointer text-muted-foreground"
-              }
+              className={cn(
+                "cursor-pointer tabular-nums",
+                !value && "text-muted-foreground",
+              )}
             />
           </ButtonGroup>
         </PopoverTrigger>
@@ -116,18 +125,72 @@ export function DateTimePicker({
           />
           <div className="border-t p-3 flex items-center gap-2">
             <InputGroup>
-              <InputGroupInput
-                type="time"
-                value={timeOnly}
-                onChange={(e) => handleTime(e.target.value)}
-                className="tabular-nums"
-                step={60}
-              />
+              {hour24 ? (
+                <Time24Input value={timeOnly} onCommit={handleTime} />
+              ) : (
+                <InputGroupInput
+                  type="time"
+                  value={timeOnly}
+                  onChange={(e) => handleTime(e.target.value)}
+                  className="tabular-nums"
+                  step={60}
+                />
+              )}
             </InputGroup>
           </div>
         </PopoverContent>
       </Popover>
     </InputGroup>
+  );
+}
+
+/** `HH:mm` from "14:30", "1430" or "9:05"; null when it is not a time. */
+function parseTime24(text: string): string | null {
+  const match = /^([01]?\d|2[0-3]):?([0-5]\d)$/.exec(text.trim());
+  return match ? `${match[1].padStart(2, "0")}:${match[2]}` : null;
+}
+
+/** A typed 24-hour time: a native time input follows the browser's 12/24h setting. */
+function Time24Input({
+  value,
+  onCommit,
+}: {
+  value: string;
+  onCommit: (time: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    setDraft(value);
+  }
+
+  const settle = () => {
+    const time = parseTime24(draft);
+    if (time && time !== value) onCommit(time);
+    setDraft(time ?? value);
+  };
+
+  return (
+    <InputGroupInput
+      aria-label="Time, 24-hour"
+      inputMode="numeric"
+      placeholder="HH:mm"
+      maxLength={5}
+      value={draft}
+      onChange={(e) => {
+        const text = e.target.value;
+        setDraft(text);
+        // Four digits are unambiguous, so apply them without waiting for blur.
+        const time = /^\d{2}:?\d{2}$/.test(text) ? parseTime24(text) : null;
+        if (time) onCommit(time);
+      }}
+      onBlur={settle}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") settle();
+      }}
+      className="tabular-nums"
+    />
   );
 }
 

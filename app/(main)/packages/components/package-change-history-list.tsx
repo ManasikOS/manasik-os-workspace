@@ -15,6 +15,7 @@ import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 
 import PackageChangeDiffView from "./package-change-diff-view";
 import { Card } from "@/components/ui/card";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * The past reviewed changes to one package (TASK-043): who asked, who decided, why, and the before and after of each field. Shown on the Activity tab.
@@ -57,20 +58,20 @@ function HistoryItem({ request }: { request: PackageChangeRequest }) {
 
   return (
     <Card variant="md-shadow">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={UI_ROW.actions}>
         <ToneBadge tone={status.tone} label={status.label} />
-        <span className="text-[11px] text-muted-foreground">
+        <span className={UI_TEXT.caption}>
           {request.requestedByName} asked on {formatDateTime(request.createdAt)}
         </span>
       </div>
       {request.reason && (
-        <p className="mt-1 text-sm text-foreground">Why: {request.reason}</p>
+        <p className={`${UI_TEXT.body} mt-1`}>Why: {request.reason}</p>
       )}
       {decision && (
-        <p className="mt-1 text-[11px] text-muted-foreground">{decision}</p>
+        <p className={`${UI_TEXT.caption} mt-1`}>{decision}</p>
       )}
       {request.decisionNote && (
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className={`${UI_TEXT.caption} mt-1`}>
           Note: {request.decisionNote}
         </p>
       )}
@@ -87,7 +88,7 @@ function HistoryItem({ request }: { request: PackageChangeRequest }) {
               : `Show ${columns.length} changed field${columns.length === 1 ? "" : "s"}`}
           </Button>
           {open && (
-            <div className="mt-2 flex flex-col gap-3">
+            <div className={`${UI_STACK.md} mt-2`}>
               {columns.map(([column, change]) => (
                 <div
                   key={column}
@@ -118,11 +119,11 @@ export default function PackageChangeHistoryList({
 }) {
   if (history.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-foreground">
+    <div className={UI_STACK.sm}>
+      <h3 className={UI_TEXT.bodyStrong}>
         Changes to payment and booking terms
       </h3>
-      <ul className="flex flex-col gap-2">
+      <ul className={UI_STACK.sm}>
         {history.map((request) => (
           <HistoryItem key={request.id} request={request} />
         ))}

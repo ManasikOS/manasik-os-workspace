@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/copilot/sales/format";
 import { Button } from "@/components/ui/button";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
@@ -26,6 +27,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
+import { useDiscardGuard } from "@/components/shared/discard-guard";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Info, Loader2, TriangleAlert } from "lucide-react";
 import React, { useState, useTransition } from "react";
@@ -191,6 +193,76 @@ const EditGroupDetailsSheet = ({
     setError(null);
   });
 
+  // Compared with what the group holds, so any way of changing a field counts.
+  const isDirty =
+    open &&
+    JSON.stringify([
+      groupName,
+      groupCode,
+      branch,
+      departureDate,
+      returnDate,
+      capacity,
+      minimumSizeDecisionDate,
+      minimumGroupSize,
+      salesStatus,
+      operationsOwnerName,
+      primaryGuideName,
+      visaOwnerName,
+      financeOwnerName,
+      localCoordinatorName,
+      localCoordinatorPhone,
+      waitlistEnabled,
+      seatHoldExpiryHours,
+      quadPrice,
+      triplePrice,
+      doublePrice,
+      singlePrice,
+      advanceDeposit,
+      fixedCostPerDeparture,
+      umrahCompanyName,
+      nusukProgramRef,
+      nusukGroupRef,
+      visaBatchRef,
+      visaInvoiceRef,
+      nusukStatus,
+    ]) !==
+      JSON.stringify([
+      group.groupName,
+      group.groupCode,
+      group.branch,
+      group.departureDate,
+      group.returnDate,
+      String(group.capacity),
+      group.minimumSizeDecisionDate ?? "",
+      String(group.minimumGroupSize),
+      group.salesStatus,
+      group.operationsOwnerName ?? "",
+      group.primaryGuideName ?? "",
+      group.visaOwnerName ?? "",
+      group.financeOwnerName ?? "",
+      group.localCoordinatorName ?? "",
+      group.localCoordinatorPhone ?? "",
+      group.waitlistEnabled,
+      String(group.seatHoldExpiryHours),
+      String(pricing.quadPrice ?? ""),
+      String(pricing.triplePrice ?? ""),
+      String(pricing.doublePrice ?? ""),
+      String(pricing.singlePrice ?? ""),
+      String(pricing.advanceDeposit ?? ""),
+      String(costing?.fixedCostPerDeparture ?? 0),
+      group.umrahCompanyName ?? "",
+      group.nusukProgramRef ?? "",
+      group.nusukGroupRef ?? "",
+      group.visaBatchRef ?? "",
+      group.visaInvoiceRef ?? "",
+      group.nusukStatus,
+    ]);
+  const { attempt, prompt } = useDiscardGuard({ isDirty, onDiscard: onClose });
+  const dismiss = () => {
+    if (!isPending) attempt();
+  };
+
   const branchChoices = branches.length > 0 ? branches : [group.branch];
   const committedSeats = group.bookedSeats + group.heldSeats;
   const dateMoved = departureDate !== group.departureDate;
@@ -337,11 +409,12 @@ const EditGroupDetailsSheet = ({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet guardTyping={false} open={open} onOpenChange={(next) => !next && dismiss()}>
       <SheetContent
         side="right"
         className="data-[side=right]:sm:max-w-lg w-full p-0 gap-0"
       >
+        {prompt}
         <SheetHeader>
           <SheetTitle className="text-xl pr-8">Edit Group Details</SheetTitle>
           <SheetDescription className="mt-1">
@@ -390,7 +463,7 @@ const EditGroupDetailsSheet = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-44">
                   {branchChoices.map((option) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={branch === option}
                       key={option}
                       onClick={() => setBranch(option)}
                     >
@@ -417,7 +490,7 @@ const EditGroupDetailsSheet = ({
 
           {dateMoved && (
             <div
-              className={`flex items-start gap-2 rounded-sm px-3 py-2 text-[11px] ${TONE_CLASS.warning}`}
+              className={`flex items-start gap-2 rounded-sm px-3 py-2 text-xs ${TONE_CLASS.warning}`}
             >
               <Info className={UI_ICON.lead} />
               <span>
@@ -483,7 +556,7 @@ const EditGroupDetailsSheet = ({
                 title="Pricing"
                 act={
                   pricing.priceSource === "OVERRIDDEN" ? (
-                    <span className={`text-[11px] ${TONE_TEXT.warning}`}>
+                    <span className={`text-xs ${TONE_TEXT.warning}`}>
                       Repriced from template
                     </span>
                   ) : undefined
@@ -636,7 +709,7 @@ const EditGroupDetailsSheet = ({
                   Break-even:{" "}
                   {costing.breakEvenHeadcount === null
                     ? "not reachable at the current price"
-                    : `${costing.breakEvenHeadcount} seats`}{" "}
+                    : plural(costing.breakEvenHeadcount, "seat")}{" "}
                   · Est. margin at {costing.confirmedPax} confirmed:{" "}
                   {formatExactCurrency(
                     costing.estimatedGrossMargin,
@@ -664,7 +737,7 @@ const EditGroupDetailsSheet = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-48">
                   {SALES_STATUSES.map((option) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={salesStatus === option}
                       key={option}
                       onClick={() => setSalesStatus(option)}
                     >
@@ -856,7 +929,7 @@ const EditGroupDetailsSheet = ({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {NUSUK_STATUSES.map((status) => (
-                        <DropdownMenuItem
+                        <DropdownMenuItem selected={nusukStatus === status}
                           key={status}
                           onClick={() => setNusukStatus(status)}
                         >
@@ -880,7 +953,7 @@ const EditGroupDetailsSheet = ({
 
         <SheetFooter className="border-t border-border/40">
           <div className={UI_ROW.footer}>
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="ghost" disabled={isPending} onClick={dismiss}>
               Cancel
             </Button>
             <Button

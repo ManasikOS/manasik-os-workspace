@@ -1,14 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight, CalendarClock, ChevronDown, ClipboardCheck, Info, UsersRound, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, CalendarClock, ChevronDown } from "lucide-react";
 
 import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ToneBadge } from "@/components/ui/tone-badge";
 import { ProgressBar } from "../../components/status-badges";
-import { TONE_CLASS, TONE_STAT_CARD, TONE_TEXT, type Tone } from "@/lib/ui/tone";
+import { TONE_TEXT, type Tone } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 
 import type {
@@ -16,8 +15,8 @@ import type {
   DepartureForecastStatus,
   DepartureGroupForecasts,
 } from "../../types";
-import { formatDate, formatDateTime } from "../../utils";
-import { UI_ICON, UI_TEXT } from "@/design-tokens";
+import { formatDate, formatDateTime, formatShortDate, formatTime } from "../../utils";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const STATUS: Record<DepartureForecastStatus, { label: string; tone: Tone }> = {
   ON_PACE: { label: "On pace", tone: "success" },
@@ -31,138 +30,127 @@ const STATUS: Record<DepartureForecastStatus, { label: string; tone: Tone }> = {
   SALES_PAUSED: { label: "Sales paused", tone: "neutral" },
 };
 
-function ForecastCard({
+function ForecastColumn({
   title,
-  icon: Icon,
   accent,
   remainingLabel,
   forecast,
   progressLabel,
   cutoffLabel,
-  eventLabel,
-  activityBasis,
-  reasons,
+  metadata,
   statusDetail,
   action,
 }: {
   title: string;
-  icon: LucideIcon;
   accent: Tone;
   remainingLabel: string;
   forecast: DepartureForecast;
   progressLabel: string;
   cutoffLabel: string | null;
-  eventLabel: string;
-  activityBasis: string;
-  reasons?: string[];
+  metadata: string[];
   statusDetail?: string;
   action?: ReactNode;
 }) {
-  const { observations, projection, status } = forecast;
-  const { weeklyCounts, eventCount, latestAt, missingDates } = observations;
-  const weekCount = weeklyCounts.length;
+  const { projection, status } = forecast;
+  const { label, tone } = STATUS[status];
 
   const remaining = Math.max(0, forecast.target - forecast.current);
   const hasTarget = forecast.target > 0;
   const progress = hasTarget ? Math.min(100, forecast.current / forecast.target * 100) : 0;
-  const observationLabel = weekCount > 0
-    ? eventCount + " " + eventLabel + (eventCount === 1 ? "" : "s") +
-      " recorded in " + weekCount + " full week" + (weekCount === 1 ? "" : "s")
-    : "Less than one full week of activity";
+  const helper = statusDetail ?? (!projection && status === "INSUFFICIENT_HISTORY"
+    ? "There’s too little recent activity to estimate a pace yet."
+    : undefined);
 
   return (
-    <Card className="h-full gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", TONE_CLASS[accent])}>
-            <Icon className="size-[18px]" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h3 className={UI_TEXT.emphasis}>{title}</h3>
-            {cutoffLabel && <p className={`${UI_TEXT.meta} mt-0.5`}>{cutoffLabel}</p>}
-          </div>
+    // The two rows are shared with the other column, so both numbers line up however long a title runs.
+    <div className="flex min-w-0 flex-col gap-3 px-6 py-5 md:row-span-2 md:grid md:grid-rows-subgrid">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className={UI_TEXT.emphasis}>{title}</h3>
+          {cutoffLabel && <p className={`${UI_TEXT.meta} mt-0.5`}>{cutoffLabel}</p>}
         </div>
-        <ToneBadge tone={STATUS[status].tone} label={STATUS[status].label} />
+        <p className={cn("shrink-0 text-xs font-medium", tone === "neutral" ? "text-muted-foreground" : TONE_TEXT[tone])}>
+          {label}
+        </p>
       </div>
 
-      <div className={cn("space-y-3 rounded-lg px-4 py-3.5", TONE_STAT_CARD[accent])}>
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <div>
-            <p className={`${UI_TEXT.bodyMuted} flex flex-wrap items-baseline gap-x-1.5`}>
-              <strong className="text-4xl font-semibold leading-none tabular-nums tracking-tight text-foreground">
-                {forecast.current}
-              </strong>
-              {hasTarget && <span className="font-medium tabular-nums">of {forecast.target}</span>}
-            </p>
-            <p className={`${UI_TEXT.labelMuted} mt-1`}>{progressLabel}</p>
-          </div>
-          {hasTarget && (
-            <span className={cn("text-xs font-medium tabular-nums", TONE_TEXT[accent])}>
-              {remaining > 0 ? remaining + " " + remainingLabel : "Target reached"}
-            </span>
-          )}
+      <div className={`${UI_STACK.md} grow`}>
+        <div className={UI_STACK.sm}>
+          <p className={`${UI_TEXT.bodyMuted} flex flex-wrap items-baseline gap-x-1.5`}>
+            <strong className="text-3xl font-semibold leading-none tabular-nums tracking-tight text-foreground">
+              {forecast.current}
+            </strong>
+            {hasTarget && <span className="tabular-nums">of {forecast.target}</span>}
+            <span>{progressLabel}</span>
+          </p>
+          {hasTarget && <ProgressBar percent={progress} tone={accent} />}
         </div>
-        {hasTarget && <ProgressBar percent={progress} tone={accent} />}
-      </div>
 
-      {projection ? (
-        <div className="grid grid-cols-2 items-start gap-3 rounded-lg border border-border/60 px-4 py-3">
-          <div>
-            <p className={UI_TEXT.meta}>Projected by cutoff</p>
-            <p className="mt-0.5 text-2xl font-semibold leading-tight tabular-nums tracking-tight">{projection.typical}</p>
-            <p className={UI_TEXT.meta}>At recent pace</p>
-          </div>
-          <div className="border-l border-border/60 pl-3">
-            <p className={UI_TEXT.meta}>Scenario range</p>
-            <p className="mt-0.5 text-2xl font-semibold leading-tight tabular-nums tracking-tight">{projection.slow}–{projection.fast}</p>
-            <p className={cn("text-xs", projection.uncertainty === "HIGH" ? TONE_TEXT.warning : "text-muted-foreground")}>
+        {helper && <p className={UI_TEXT.meta}>{helper}</p>}
+
+        {projection && (
+          <p className={`${UI_TEXT.meta} tabular-nums`}>
+            Projected by cutoff <strong className="font-semibold text-foreground">{projection.typical}</strong>
+            {" · "}range {projection.slow}–{projection.fast}
+            {" · "}
+            <span className={projection.uncertainty === "HIGH" ? TONE_TEXT.warning : undefined}>
               {projection.uncertainty === "HIGH" ? "High" : "Moderate"} uncertainty
-            </p>
-          </div>
-        </div>
-      ) : (statusDetail || status === "INSUFFICIENT_HISTORY") && (
-        <div className="flex items-start gap-2.5 rounded-lg bg-muted/35 px-3.5 py-3 text-xs text-muted-foreground">
-          <Info className={UI_ICON.lead} aria-hidden="true" />
-          <p>{statusDetail ?? "There’s too little recent activity to estimate a pace yet."}</p>
-        </div>
-      )}
+            </span>
+          </p>
+        )}
 
-      {reasons && reasons.length > 0 && (
-        <ul aria-label="Factors affecting this forecast" className="flex flex-wrap gap-1.5">
-          {reasons.map((reason) => (
-            <li key={reason} className={`${UI_TEXT.labelMuted} rounded-md bg-muted/50 px-2 py-1`}>{reason}</li>
-          ))}
-        </ul>
-      )}
-
-      <div className="mt-auto border-t border-border/60 pt-3">
-        <details className={`${UI_TEXT.meta} group/basis`}>
-          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-medium text-foreground hover:text-primary [&::-webkit-details-marker]:hidden">
-            <ChevronDown className="size-3.5 transition-transform group-open/basis:rotate-180" aria-hidden="true" />
-            Forecast basis
-          </summary>
-          <div className="mt-2 space-y-2 pl-5 leading-relaxed">
-            <p>{observationLabel}</p>
-            <p>
-              Latest recorded {eventLabel}{" "}
-              {latestAt ? <time dateTime={latestAt}>{formatDateTime(latestAt)}</time> : "unavailable"}
-            </p>
-            <p>{activityBasis}</p>
-            {weekCount > 0 && <p>Counts by week, oldest first · {weeklyCounts.join(" · ")}</p>}
-            {missingDates > 0 && (
-              <p>{missingDates} current {eventLabel}{missingDates === 1 ? " has" : "s have"} no usable timestamp for this group.</p>
+        {(hasTarget || metadata.length > 0) && (
+          <p className={`${UI_TEXT.meta} tabular-nums`}>
+            {hasTarget && (
+              <span className={cn("font-medium", TONE_TEXT[accent])}>
+                {remaining > 0 ? remaining + " " + remainingLabel : "Target reached"}
+              </span>
             )}
-            <p>
-              The estimate extends the recent weekly average to the cutoff. The range shows slower and faster
-              scenarios, based on the observed weeks and at least half to one-and-a-half times the average pace.
-              Capacity or checklist size caps the result.
-            </p>
-            <p>At least three dated events in complete weeks are needed. Longer projections, uneven activity, missing dates, and unresolved dependencies raise uncertainty.</p>
-          </div>
-        </details>
-        {action && <div className="mt-3">{action}</div>}
+            {hasTarget && metadata.length > 0 && " · "}
+            {metadata.join(" · ")}
+          </p>
+        )}
+
+        {action && <div className="mt-auto">{action}</div>}
       </div>
-    </Card>
+    </div>
+  );
+}
+
+/** How one side of the forecast was worked out, for the shared "Forecast basis" toggle. */
+function ForecastBasis({
+  title,
+  forecast,
+  eventLabel,
+  activityBasis,
+}: {
+  title: string;
+  forecast: DepartureForecast;
+  eventLabel: string;
+  activityBasis: string;
+}) {
+  const { weeklyCounts, eventCount, latestAt, missingDates } = forecast.observations;
+  const weekCount = weeklyCounts.length;
+
+  return (
+    <div className={UI_STACK.sm}>
+      <h4 className={UI_TEXT.label}>{title}</h4>
+      <p>
+        {weekCount > 0
+          ? eventCount + " " + eventLabel + (eventCount === 1 ? "" : "s") +
+            " recorded in " + weekCount + " full week" + (weekCount === 1 ? "" : "s")
+          : "Less than one full week of activity"}
+      </p>
+      <p>
+        Latest recorded {eventLabel}{" "}
+        {latestAt ? <time dateTime={latestAt}>{formatDateTime(latestAt)}</time> : "unavailable"}
+      </p>
+      <p>{activityBasis}</p>
+      {weekCount > 0 && <p>Counts by week, oldest first · {weeklyCounts.join(" · ")}</p>}
+      {missingDates > 0 && (
+        <p>{missingDates} current {eventLabel}{missingDates === 1 ? " has" : "s have"} no usable timestamp for this group.</p>
+      )}
+    </div>
   );
 }
 
@@ -197,57 +185,86 @@ export default function DepartureForecastCards({
     : undefined;
 
   return (
-    <section className="space-y-3" aria-label="Departure forecasts">
+    <section className={UI_STACK.md} aria-label="Departure forecasts">
       <SectionHeading
         title="Departure forecasts"
         act={
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className={`${UI_TEXT.meta} ${UI_ROW.icon}`}>
             <CalendarClock className={UI_ICON.sm} aria-hidden="true" />
             <span>Calculated <time dateTime={asOf}>{formatDateTime(asOf)}</time></span>
           </span>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ForecastCard
-          title="Minimum group size"
-          icon={UsersRound}
-          accent="brand"
-          remainingLabel="still needed"
-          forecast={minimumSize}
-          progressLabel="confirmed travellers"
-          eventLabel="booking confirmation"
-          cutoffLabel={minimumSize.cutoffAt
-            ? "Decision date · " + formatDate(minimumSize.cutoffAt) + " · end of day (Colombo)"
-            : null}
-          activityBasis="Weekly counts are travellers on currently confirmed bookings, grouped by their recorded confirmation dates. Cancellations, conversions from holds, and changes in sales demand can shift the outcome."
-          reasons={minimumSize.heldOrPending ? [minimumSize.heldOrPending + " held or deposit pending"] : undefined}
-          statusDetail={minimumDetail}
-          action={onEditDecision && (
-            <Button size="sm" variant="outline" onClick={onEditDecision}>
-              {minimumSize.target <= 0 ? "Set minimum group size"
-                : minimumSize.cutoffAt ? "Edit decision date" : "Set decision date"}
-              <ArrowRight className={UI_ICON.sm} aria-hidden="true" />
-            </Button>
-          )}
-        />
-        <ForecastCard
-          title="Required items before departure"
-          icon={ClipboardCheck}
-          accent="info"
-          remainingLabel="still to clear"
-          forecast={readiness}
-          progressLabel="required items complete"
-          eventLabel="required item completion"
-          cutoffLabel={readiness.cutoffAt
-            ? (readiness.usesOutboundTime ? "Outbound flight" : "Start of departure day (Colombo)") +
-              " · " + formatDateTime(readiness.cutoffAt)
-            : null}
-          activityBasis="Weekly counts are applicable required items still complete with a recorded completion date. Outstanding supplier, visa and other dependencies can change how quickly the remaining items are cleared."
-          reasons={readinessRisks}
-          statusDetail={readinessDetail}
-          action={<Button size="sm" variant="outline" onClick={onOpenReadiness}>Review readiness <ArrowRight className={UI_ICON.sm} aria-hidden="true" /></Button>}
-        />
-      </div>
+      <Card className="gap-0 p-0">
+        <div className="grid divide-y divide-border/60 md:grid-cols-2 md:grid-rows-[auto_1fr] md:divide-x md:divide-y-0">
+          <ForecastColumn
+            title="Minimum group size"
+            accent="brand"
+            remainingLabel="still needed"
+            forecast={minimumSize}
+            progressLabel="confirmed travellers"
+            cutoffLabel={minimumSize.cutoffAt
+              ? "Decision date · " + formatDate(minimumSize.cutoffAt) + " · end of day (Colombo)"
+              : null}
+            metadata={[minimumSize.heldOrPending + " held or deposit pending"]}
+            statusDetail={minimumDetail}
+            action={onEditDecision && (
+              <Button size="sm" variant="link" className="px-0" onClick={onEditDecision}>
+                {minimumSize.target <= 0 ? "Set minimum group size"
+                  : minimumSize.cutoffAt ? "Edit decision date" : "Set decision date"}
+                <ArrowUpRight className={UI_ICON.sm} aria-hidden="true" />
+              </Button>
+            )}
+          />
+          <ForecastColumn
+            title="Required items before departure"
+            accent="info"
+            remainingLabel="still to clear"
+            forecast={readiness}
+            progressLabel="required items complete"
+            cutoffLabel={readiness.cutoffAt
+              ? (readiness.usesOutboundTime ? "Outbound flight" : "Start of departure day (Colombo)") +
+                " · " + formatShortDate(readiness.cutoffAt) + " · " + formatTime(readiness.cutoffAt)
+              : null}
+            metadata={readinessRisks}
+            statusDetail={readinessDetail}
+            action={
+              <Button size="sm" variant="link" className="px-0" onClick={onOpenReadiness}>
+                Review readiness <ArrowUpRight className={UI_ICON.sm} aria-hidden="true" />
+              </Button>
+            }
+          />
+        </div>
+
+        <details className={`${UI_TEXT.meta} group/basis border-t border-border/60 px-6 py-3`}>
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 font-medium text-foreground hover:text-primary [&::-webkit-details-marker]:hidden">
+            <ChevronDown className={`${UI_ICON.sm} transition-transform group-open/basis:rotate-180`} aria-hidden="true" />
+            Forecast basis
+          </summary>
+          <div className="mt-3 grid gap-5 leading-relaxed md:grid-cols-2">
+            <ForecastBasis
+              title="Minimum group size"
+              forecast={minimumSize}
+              eventLabel="booking confirmation"
+              activityBasis="Weekly counts are travellers on currently confirmed bookings, grouped by their recorded confirmation dates. Held and deposit-pending travellers are not counted as confirmed. Cancellations, conversions from holds, and changes in sales demand can shift the outcome."
+            />
+            <ForecastBasis
+              title="Required items before departure"
+              forecast={readiness}
+              eventLabel="required item completion"
+              activityBasis="Weekly counts are applicable required items still complete with a recorded completion date. Outstanding supplier, visa and other dependencies can change how quickly the remaining items are cleared."
+            />
+          </div>
+          <div className={`${UI_STACK.sm} mt-3 leading-relaxed`}>
+            <p>
+              The estimate extends the recent weekly average to the cutoff. The range shows slower and faster
+              scenarios, based on the observed weeks and at least half to one-and-a-half times the average pace.
+              Capacity or checklist size caps the result.
+            </p>
+            <p>At least three dated events in complete weeks are needed. Longer projections, uneven activity, missing dates, and unresolved dependencies raise uncertainty.</p>
+          </div>
+        </details>
+      </Card>
     </section>
   );
 }

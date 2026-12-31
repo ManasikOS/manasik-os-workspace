@@ -138,7 +138,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
 
           {proposal.humanDiff.length > 0 && (
             <div className="rounded-md border p-3">
-              <p className="text-[11px] font-medium text-muted-foreground mb-2">What changes</p>
+              <p className="text-xs font-medium text-muted-foreground mb-2">What changes</p>
               <div className={UI_STACK.field}>
                 {proposal.humanDiff.map((line, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm">
@@ -154,7 +154,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
 
           {proposal.evidence.length > 0 && (
             <div>
-              <p className="text-[11px] font-medium text-muted-foreground mb-1">Evidence</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Evidence</p>
               <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground list-disc list-inside">
                 {proposal.evidence.map((e, i) => (
                   <li key={i}>{e.label}</li>
@@ -165,7 +165,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
 
           {draft && (
             <div>
-              <p className="text-[11px] font-medium text-muted-foreground mb-1">Draft message</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Draft message</p>
               <div className="rounded-md bg-muted/40 p-2.5 text-sm whitespace-pre-wrap">{draft}</div>
             </div>
           )}

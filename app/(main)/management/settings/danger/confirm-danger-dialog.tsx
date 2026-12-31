@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
+import { UI_DIALOG, UI_STACK } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
 
 /**
  * The one confirmation shape every Danger Zone action shares: a typed
@@ -67,13 +69,13 @@ export function ConfirmDangerDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md! gap-4">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-2">
+        <div className={UI_STACK.sm}>
           <InputGroup>
             <InputGroupAddon align="block-start"><InputGroupText>{expectedHint}</InputGroupText></InputGroupAddon>
           <InputGroupInput
@@ -83,7 +85,7 @@ export function ConfirmDangerDialog({
             placeholder={expectedText}
           />
           </InputGroup>
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          <SettingsError>{error}</SettingsError>
         </div>
 
         <DialogFooter>

@@ -54,16 +54,3 @@ export function operationsWorkspaceHref(
   if (view && viewsOfTab(tab).includes(view)) query.set("view", view);
   return `/operations?${query.toString()}`;
 }
-
-/** Retired top-level list pages and the Operations queue that replaces each. */
-const LEGACY_OPERATIONS_REDIRECTS: Record<string, string> = {
-  "/flights-tickets": operationsWorkspaceHref("flights"),
-  "/transport-movements": operationsWorkspaceHref("transport"),
-  "/support-incidents": operationsWorkspaceHref("support"),
-  "/hotels-rooming": operationsWorkspaceHref("accommodation"),
-  "/hotels-rooming/rooming-board": operationsWorkspaceHref("accommodation", "rooming-board"),
-};
-
-export function legacyOperationsRedirectHref(pathname: string): string | null {
-  return LEGACY_OPERATIONS_REDIRECTS[pathname] ?? null;
-}

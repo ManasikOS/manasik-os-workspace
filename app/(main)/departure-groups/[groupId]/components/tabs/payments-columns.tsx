@@ -95,7 +95,7 @@ export function buildPaymentLedgerColumns({
           >
             {formatDate(row.original.nextDueAt)}
             {overdue && (
-              <span className="block text-[10px] font-medium text-destructive">
+              <span className="block text-xs font-medium text-destructive">
                 Overdue
               </span>
             )}

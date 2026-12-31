@@ -1,6 +1,8 @@
 "use client";
 
+import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
+import { TableHeading } from "@/components/data-table/table-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -108,6 +110,7 @@ function RouteRow({
   transport,
   canManage,
   confirming,
+  next,
   onConfigure,
   onReference,
   onUpload,
@@ -116,6 +119,8 @@ function RouteRow({
   transport: DepartureGroupTransport;
   canManage: boolean;
   confirming: boolean;
+  /** The first route still to arrange; its button is the one that stands out. */
+  next: boolean;
   onConfigure: () => void;
   onReference: () => void;
   onUpload: () => void;
@@ -123,7 +128,7 @@ function RouteRow({
 }) {
   const vehicle = [
     VEHICLE_LABELS[transport.vehicleType],
-    transport.vehicleCapacity ? `${transport.vehicleCapacity} seats` : null,
+    transport.vehicleCapacity ? plural(transport.vehicleCapacity, "seat") : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -133,11 +138,11 @@ function RouteRow({
 
   return (
     <li
-      className="-mx-2 cursor-pointer rounded-sm px-2 py-3 transition-colors hover:bg-muted/30"
+      className="relative -mx-2 cursor-pointer rounded-sm px-2 py-3 transition-colors hover:bg-muted/30"
       onClick={toggleRowDetails}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
+        <div className={`min-w-0 ${canManage ? "max-sm:pr-10" : ""}`}>
           <h3 className={UI_TEXT.bodyStrong}>
             {transport.routeLabel}
           </h3>
@@ -145,11 +150,16 @@ function RouteRow({
             {transport.origin} → {transport.destination}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between sm:ml-auto">
           <SupplierStatusBadge value={transport.status} />
           {canManage && (
             <>
-              <Button variant="secondary" size="sm" onClick={onConfigure}>
+              <Button
+                variant={next ? "secondary" : "ghost"}
+                size="sm"
+                className="max-sm:border max-sm:border-border"
+                onClick={onConfigure}
+              >
                 Configure
               </Button>
               <DropdownMenu>
@@ -158,6 +168,7 @@ function RouteRow({
                     <Button
                       variant="ghost"
                       size="sm"
+                      className="max-sm:absolute max-sm:top-2 max-sm:right-0"
                       aria-label={`More actions for ${transport.routeLabel}`}
                     >
                       {confirming ? (
@@ -193,8 +204,9 @@ function RouteRow({
       <details className="group/route mt-1">
         <summary className={`${UI_TEXT.meta} cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden`}>
           <span className={UI_ROW.tight}>
-            {vehicle} · {transport.supplierName ?? "Supplier TBD"} ·{" "}
-            {transport.driverName ?? "Driver TBD"}
+            {[vehicle, transport.supplierName, transport.driverName]
+              .filter(Boolean)
+              .join(" · ")}
             <ChevronDown
               aria-hidden="true"
               className="size-3.5 shrink-0 transition-transform group-open/route:rotate-180"
@@ -314,6 +326,9 @@ const TransportTab = ({
     (transport) =>
       transport.status === "CONFIRMED" || transport.status === "COMPLETED",
   ).length;
+  const unrequested = visibleRoutes.filter(
+    (route) => route.status === "NOT_REQUESTED",
+  );
 
   const markConfirmed = (transport: DepartureGroupTransport) => {
     setConfirmingId(transport.id);
@@ -372,24 +387,24 @@ const TransportTab = ({
       </MountWhenOpened>
 
       <Card className="gap-2">
-        <SectionHeading
+        <TableHeading
           title="Transport routes"
-          act={
-            can.manageTransport && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="border border-dashed border-border shadow-none"
-                onClick={() => setTransportDialog({ mode: "add" })}
-              >
-                <Plus /> Add Transport Route
-              </Button>
-            )
-          }
+          actions={[
+            can.manageTransport && {
+              label: "Add Transport Route",
+              icon: <Plus />,
+              variant: "outline",
+              size: "sm",
+              className: "border border-dashed border-border shadow-none",
+              onSelect: () => setTransportDialog({ mode: "add" }),
+            },
+          ]}
         />
         <p className={UI_TEXT.meta}>
           <strong className="tabular-nums text-foreground">{confirmed}</strong>{" "}
-          of {transports.length} routes confirmed. Routes are copied from the
+          of {transports.length} routes confirmed.
+          {unrequested.length > 0 && ` ${unrequested.length} not requested yet.`}{" "}
+          Routes are copied from the
           Package Template and belong to this group once created.
         </p>
 
@@ -407,6 +422,7 @@ const TransportTab = ({
                 transport={transport}
                 canManage={can.manageTransport}
                 confirming={isConfirming && confirmingId === transport.id}
+                next={unrequested[0]?.id === transport.id}
                 onConfigure={() =>
                   setTransportDialog({ mode: "edit", transport })
                 }
@@ -474,7 +490,7 @@ const TransportTab = ({
                       />
                     )}
                     <Badge
-                      className={`text-[10px] ${
+                      className={`text-xs ${
                         deviation.status === "REQUESTED"
                           ? TONE_CLASS.warning
                           : deviation.status === "APPROVED"

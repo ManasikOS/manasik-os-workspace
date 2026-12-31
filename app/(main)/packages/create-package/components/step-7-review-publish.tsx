@@ -17,6 +17,7 @@ import {
   type Tone,
 } from "@/lib/ui/tone";
 import SectionHeading from "@/components/shared/section-heading";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const WARNING_TONE: Record<"warning" | "check", Tone> = {
   warning: "warning",
@@ -37,7 +38,7 @@ function SummaryCard({
   return (
     <Card
       variant="md-shadow"
-      className="px-5 py-5 gap-1 flex flex-col justify-between"
+      className={`${UI_STACK.xs} px-5 py-5 justify-between`}
     >
       <div className={spacing}>
         <SectionHeading
@@ -46,13 +47,13 @@ function SummaryCard({
             <button
               type="button"
               onClick={onEdit}
-              className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer font-medium"
+              className={`${UI_ROW.tight} text-xs text-primary hover:underline cursor-pointer font-medium`}
             >
               <Edit2 className="size-3" /> Edit
             </button>
           }
         />
-        <div className="space-y-3 text-sm">{children}</div>
+        <div className={`${UI_STACK.md} text-sm`}>{children}</div>
       </div>
     </Card>
   );
@@ -145,7 +146,7 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
   });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       {/* Review Cards Grid */}
       <div className="grid  grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-2 gap-5">
         <SummaryCard
@@ -179,7 +180,7 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
           <SummaryRow label="Cancellation Policy" className="font-medium text-foreground truncate max-w-40">
             {formData.cancellationPolicy || "Not set"}
           </SummaryRow>
-          <p className="text-[11px] text-muted-foreground pt-1">
+          <p className={`${UI_TEXT.caption} pt-1`}>
             Room-occupancy prices and the internal cost estimate are set per
             Departure Group, not on the template.
           </p>
@@ -189,7 +190,7 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
           <SummaryRow label="Itinerary Days" className="font-medium text-primary">
             {formData.itinerary.length} of {formData.days} Configured
           </SummaryRow>
-          <p className="text-[11px] text-muted-foreground">
+          <p className={UI_TEXT.caption}>
             Flight routing is set per Departure Group, not on the template.
           </p>
         </SummaryCard>
@@ -235,18 +236,18 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
       </div>
 
       {/* Warnings & Checks Section */}
-      <div className=" flex flex-col  gap-5">
+      <div className={UI_STACK.page}>
         <SectionHeading title=" Readiness Checks" />
 
-        <div className="space-y-3 pb-5">
+        <div className={`${UI_STACK.md} pb-5`}>
           {blockingIssues.length > 0 ? (
-            <div role="alert" className="space-y-3">
+            <div role="alert" className={UI_STACK.md}>
               {blockingIssues.map((issue) => (
                 <Card
                   variant="md-shadow"
                   key={issue}
                   className={cn(
-                    "px-3 py-3 border-none! ring-none! rounded-sm flex-row  flex items-center gap-2",
+                    UI_ROW.default, "px-3 py-3 border-none! ring-none! rounded-sm flex-row",
                     TONE_STAT_CARD.danger,
                     TONE_TEXT.danger,
                   )}
@@ -266,7 +267,7 @@ export const StepReviewPublish: React.FC<StepReviewPublishProps> = ({
                 variant="md-shadow"
                 key={i}
                 className={cn(
-                  "px-3 py-3 border-none! ring-none! rounded-sm flex-row  flex items-center gap-2",
+                  UI_ROW.default, "px-3 py-3 border-none! ring-none! rounded-sm flex-row",
                   TONE_STAT_CARD[tone],
                   TONE_TEXT[tone],
                 )}

@@ -17,10 +17,12 @@ import { toast } from "@/components/ui/toast";
 
 import { bulkNotRequiredAction, bulkRequestReworkAction, sendBulkReminderAction } from "../actions";
 import { documentsToChecklistCsv, downloadTextFile, timestampedFilename } from "../csv";
+import { isOpenDocument } from "../pilgrim-rows";
 import type { DocumentCapabilities, DocumentListItem } from "../types";
 import AssignReviewerDialog from "./assign-reviewer-dialog";
 
 interface BulkActionsBarProps {
+  /** The matching documents of the selected pilgrims. */
   selected: DocumentListItem[];
   clear: () => void;
   can: DocumentCapabilities;
@@ -34,7 +36,9 @@ const BulkActionsBar = ({ selected, clear, can }: BulkActionsBarProps) => {
   const [notRequiredOpen, setNotRequiredOpen] = useState(false);
   const [notRequiredReason, setNotRequiredReason] = useState("");
 
-  const ids = selected.map((s) => s.documentId);
+  // Selecting a pilgrim must not waive or send back what is already settled.
+  const ids = selected.filter(isOpenDocument).map((s) => s.documentId);
+  const none = ids.length === 0;
 
   const remind = () => {
     startTransition(async () => {
@@ -84,23 +88,24 @@ const BulkActionsBar = ({ selected, clear, can }: BulkActionsBarProps) => {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-muted-foreground">{ids.length} open document(s)</span>
       {can.assignReviewer && (
-        <Button variant="outline_without_border" size="sm" onClick={() => setAssignOpen(true)}>
+        <Button variant="outline_without_border" size="sm" onClick={() => setAssignOpen(true)} disabled={none}>
           <UserPlus /> Assign Reviewer
         </Button>
       )}
       {can.sendReminders && (
-        <Button variant="outline_without_border" size="sm" onClick={remind} disabled={isPending}>
+        <Button variant="outline_without_border" size="sm" onClick={remind} disabled={isPending || none}>
           <MessageSquareWarning /> Log Reminder
         </Button>
       )}
       {can.requestRework && (
-        <Button variant="outline_without_border" size="sm" onClick={() => setReworkOpen(true)}>
+        <Button variant="outline_without_border" size="sm" onClick={() => setReworkOpen(true)} disabled={none}>
           <XCircle /> Request Rework
         </Button>
       )}
       {can.waiveRequirement && (
-        <Button variant="ghost" size="sm" onClick={() => setNotRequiredOpen(true)}>
+        <Button variant="ghost" size="sm" onClick={() => setNotRequiredOpen(true)} disabled={none}>
           Mark as Not Required
         </Button>
       )}

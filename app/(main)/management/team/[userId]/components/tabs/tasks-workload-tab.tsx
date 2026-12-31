@@ -8,6 +8,9 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 
 import { TASK_CATEGORY_LABELS } from "@/lib/data/operations/operations-copy";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
+import { CalendarClock, CircleCheck, ListTodo, TriangleAlert } from "lucide-react";
+import { UI_ICON } from "@/design-tokens";
 import type { StaffTaskListItem, TeamMemberProfile } from "@/lib/data/team/team";
 
 interface TasksWorkloadTabProps {
@@ -29,24 +32,28 @@ const TasksWorkloadTab = ({ profile, tasks }: TasksWorkloadTabProps) => {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="gap-1">
-          <span className="text-xs text-muted-foreground">Open Tasks</span>
-          <span className="text-2xl font-semibold text-foreground">{member.openTaskCount}</span>
-        </Card>
-        <Card className="gap-1">
-          <span className="text-xs text-muted-foreground">Due Today</span>
-          <span className="text-2xl font-semibold text-foreground">{member.dueTodayCount}</span>
-        </Card>
-        <Card className="gap-1">
-          <span className="text-xs text-muted-foreground">Overdue</span>
-          <span className="text-2xl font-semibold text-foreground">{member.overdueTaskCount}</span>
-        </Card>
-        <Card className="gap-1">
-          <span className="text-xs text-muted-foreground">Completed, Due This Week</span>
-          <span className="text-2xl font-semibold text-foreground">{completedThisWeekCount}</span>
-        </Card>
-      </div>
+      <KpiRow columns={4}>
+        <KpiCard
+          icon={<ListTodo className={UI_ICON.mdMuted} />}
+          title="Open Tasks"
+          value={String(member.openTaskCount)}
+        />
+        <KpiCard
+          icon={<CalendarClock className={UI_ICON.mdMuted} />}
+          title="Due Today"
+          value={String(member.dueTodayCount)}
+        />
+        <KpiCard
+          icon={<TriangleAlert className={UI_ICON.mdMuted} />}
+          title="Overdue"
+          value={String(member.overdueTaskCount)}
+        />
+        <KpiCard
+          icon={<CircleCheck className={UI_ICON.mdMuted} />}
+          title="Completed, Due This Week"
+          value={String(completedThisWeekCount)}
+        />
+      </KpiRow>
 
       {tasks.length === 0 ? (
         <EmptyState

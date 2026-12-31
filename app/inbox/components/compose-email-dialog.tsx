@@ -150,7 +150,7 @@ export default function ComposeEmailDialog({
           }
         />
       )}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-4 sm:max-w-lg sm:p-6">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto [--dialog-pad:--spacing(4)] sm:max-w-lg sm:[--dialog-pad:--spacing(6)]">
         <DialogHeader>
           <DialogTitle>Compose email</DialogTitle>
           <DialogDescription>
@@ -250,7 +250,7 @@ export default function ComposeEmailDialog({
               </p>
             )}
 
-            <DialogFooter className="-mx-4 -mb-4 mt-1 border-t p-4 sm:-mx-6 sm:-mb-6 sm:px-6">
+            <DialogFooter className="mt-1">
               <Button
                 type="button"
                 variant="outline_without_border"

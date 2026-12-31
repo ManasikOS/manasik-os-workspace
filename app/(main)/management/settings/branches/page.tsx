@@ -8,6 +8,7 @@ import { PermissionDenied } from "@/components/ui/tone-badge";
 
 import { BranchList } from "./branch-list";
 import { BranchRulesCard } from "./branch-rules-card";
+import { UI_STACK } from "@/design-tokens";
 
 /**
  * Branch directory + branch rules. See the Settings plan §5.2 / F1 — this is
@@ -38,7 +39,7 @@ export default async function BranchesSettingsPage() {
   const managers = (managersRes.data ?? []).map((m) => ({ id: m.id as string, name: m.full_name as string }));
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className={`${UI_STACK.page} @container/settings`}>
       <BranchList branches={branches} managers={managers} canEdit={can.editBranches} />
       <BranchRulesCard rules={settings.branch_rules} canEdit={can.editBranches} />
     </div>

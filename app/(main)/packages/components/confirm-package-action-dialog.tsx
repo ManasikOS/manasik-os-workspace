@@ -12,7 +12,7 @@ import {
 import React from "react";
 
 import type { PackageLifecycleTarget } from "../use-package-lifecycle";
-import { Card } from "@/components/ui/card";
+import { UI_TEXT, UI_DIALOG } from "@/design-tokens";
 
 export type PendingPackageActionType = "ARCHIVE" | "UNPUBLISH";
 
@@ -66,18 +66,16 @@ const ConfirmPackageActionDialog = ({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.description(pending.pkg)}</DialogDescription>
         </DialogHeader>
 
-        <Card variant="md-shadow" className="rounded-sm  px-3 gap-1 py-2 ">
-          <p className="font-medium text-foreground">{pending.pkg.title}</p>
-          <p className="text-muted-foreground tabular-nums mt-0.5">
-            {pending.pkg.code}
-          </p>
-        </Card>
+        <div className="rounded-sm bg-muted/40 px-3 py-2">
+          <p className={UI_TEXT.label}>{pending.pkg.title}</p>
+          <p className={`${UI_TEXT.meta} mt-0.5 tabular-nums`}>{pending.pkg.code}</p>
+        </div>
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>

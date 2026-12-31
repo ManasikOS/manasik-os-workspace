@@ -12,6 +12,8 @@ import type { AutonomyLevel } from "@/lib/inbox/intelligence/contracts";
 import { NEVER_AUTONOMOUS } from "@/lib/inbox/risk/never-promise";
 
 import { saveInboxAutonomyLevel } from "./actions";
+import { UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SettingsGroup } from "../settings/components/settings-group";
 
 const LEVELS = Object.keys(AUTONOMY_LEVEL_COPY) as AutonomyLevel[];
 
@@ -31,17 +33,11 @@ export function InboxAutonomyControl({ initialLevel, blockers, canEdit }: { init
   }
 
   return (
-    <section className="space-y-4 rounded-lg border p-4" aria-label="What the assistant may do in the Inbox">
-      <div>
-        <h3 className="text-sm font-semibold">What the assistant may do on its own</h3>
-        <p className="text-xs text-muted-foreground">
-          Once you save a choice here, it is the only setting that decides what the assistant may send on its own. The older WhatsApp
-          assistant switch no longer overrides it. Your plan, the assistant&apos;s track record and a colleague taking over a chat can
-          only reduce what it does, never increase it.
-        </p>
-      </div>
-
-      <div className="space-y-2">
+    <SettingsGroup
+      title="What the assistant may do on its own"
+      description="Once you save a choice here, it is the only setting that decides what the assistant may send on its own. The older WhatsApp assistant switch no longer overrides it. Your plan, the assistant's track record and a colleague taking over a chat can only reduce what it does, never increase it."
+    >
+      <div className={UI_STACK.sm}>
         <InputGroup>
           <InputGroupAddon align="block-start">
             <InputGroupText>Assistant behaviour</InputGroupText>
@@ -59,20 +55,22 @@ export function InboxAutonomyControl({ initialLevel, blockers, canEdit }: { init
             </SelectContent>
           </Select>
         </InputGroup>
-        <p className="text-xs text-muted-foreground" role="status">
+        <p className={UI_TEXT.meta} role="status">
           {AUTONOMY_LEVEL_COPY[level].description}
         </p>
         {canEdit && (
-          <Button onClick={save} disabled={pending || level === initialLevel}>
-            {pending ? "Saving…" : "Save"}
-          </Button>
+          <div className={UI_ROW.footer}>
+            <Button size="sm" onClick={save} disabled={pending || level === initialLevel}>
+              {pending ? "Saving…" : "Save behaviour"}
+            </Button>
+          </div>
         )}
       </div>
 
       {blockers.length > 0 && (
-        <div>
-          <p className="text-xs font-medium">Automatic replies stay locked until:</p>
-          <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">
+        <div className={UI_PANEL.summary}>
+          <p className={UI_TEXT.label}>Automatic replies stay locked until:</p>
+          <ul className={`${UI_TEXT.meta} mt-1 list-disc pl-5`}>
             {blockers.map((blocker) => (
               <li key={blocker}>{blocker}</li>
             ))}
@@ -80,18 +78,20 @@ export function InboxAutonomyControl({ initialLevel, blockers, canEdit }: { init
         </div>
       )}
 
-      <div>
-        <p className="text-xs font-medium">Always human-only, at every setting</p>
-        <p className="text-xs text-muted-foreground">The assistant will never do these. A person always does.</p>
-        <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+      <div className={UI_STACK.sm}>
+        <div className={UI_STACK.xxs}>
+          <h4 className={UI_TEXT.label}>Always human-only, at every setting</h4>
+          <p className={UI_TEXT.meta}>The assistant will never do these. A person always does.</p>
+        </div>
+        <ul className="grid gap-1.5 sm:grid-cols-2">
           {NEVER_AUTONOMOUS.map((item) => (
-            <li key={item.id} className="flex items-start gap-2 text-xs">
-              <Check className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <li key={item.id} className={`${UI_ROW.default} items-start ${UI_TEXT.meta}`}>
+              <Check className={`${UI_ICON.lead} text-primary`} aria-hidden="true" />
               <span>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</span>
             </li>
           ))}
         </ul>
       </div>
-    </section>
+    </SettingsGroup>
   );
 }

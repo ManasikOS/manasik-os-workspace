@@ -16,10 +16,11 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import React, { useState } from "react";
+import { Loader2, TriangleAlert } from "lucide-react";
+import React, { useState, useTransition } from "react";
 
 import type { DepartureGroupListItem } from "../types";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export type PendingGroupActionType =
   | "CLOSE_SALES"
@@ -36,7 +37,14 @@ export interface PendingGroupAction {
   group: DepartureGroupListItem;
   /** Collected by the dialog for the actions that require one. */
   reason?: string;
+  /** Bookings a cancellation would withdraw, where the caller knows. */
+  affectedBookings?: number;
+  /** The departure date has passed and the group was never marked ready. */
+  departureOverride?: boolean;
 }
+
+/** The outcome the caller reports back; a failure is shown in the dialog. */
+export type GroupActionOutcome = { ok: true } | { ok: false; error: string };
 
 interface Copy {
   title: string;
@@ -48,6 +56,16 @@ interface Copy {
   /** A free-text reason, kept on the activity trail. */
   requireReason?: boolean;
 }
+
+const PAST_DEPARTURE_COPY: Copy = {
+  title: "Record a past departure?",
+  description:
+    "This group was never marked ready to depart. Recording it closes sales permanently, moves every travelling seat to ticketed and closes any waitlist. Your reason is kept on the activity trail.",
+  confirmLabel: "Record Departure",
+  destructive: false,
+  requireCodeConfirmation: true,
+  requireReason: true,
+};
 
 const COPY: Record<PendingGroupActionType, Copy> = {
   CLOSE_SALES: {
@@ -115,7 +133,8 @@ const COPY: Record<PendingGroupActionType, Copy> = {
 interface ConfirmActionDialogProps {
   pending: PendingGroupAction | null;
   onClose: () => void;
-  onConfirmed: (action: PendingGroupAction) => void;
+  /** Resolves once the server has answered. The dialog stays open until then. */
+  onConfirmed: (action: PendingGroupAction) => Promise<GroupActionOutcome>;
 }
 
 /**
@@ -149,15 +168,37 @@ const ConfirmActionDialogBody = ({
 }: ConfirmActionDialogProps & { pending: PendingGroupAction }) => {
   const [typedCode, setTypedCode] = useState("");
   const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
-  const copy = COPY[pending.type];
+  const copy = pending.departureOverride
+    ? PAST_DEPARTURE_COPY
+    : COPY[pending.type];
   const codeMatches =
     !copy.requireCodeConfirmation ||
     typedCode.trim().toUpperCase() === pending.group.groupCode.toUpperCase();
   const reasonGiven = !copy.requireReason || reason.trim().length >= 3;
 
+  const confirm = () => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const result = await onConfirmed({
+          ...pending,
+          reason: reason.trim() || undefined,
+        });
+        if (result.ok) onClose();
+        else setError(result.error);
+      } catch {
+        setError(
+          "The server did not answer, so the change may not have been made. Check the activity trail before trying again.",
+        );
+      }
+    });
+  };
+
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog guardTyping={false} open onOpenChange={(open) => !open && !isPending && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
@@ -170,9 +211,18 @@ const ConfirmActionDialogBody = ({
           </p>
           <p className="text-muted-foreground tabular-nums mt-0.5">
             {pending.group.groupCode} · {pending.group.bookedSeats} booked ·{" "}
-            {pending.group.availableSeats} seats available
+            {pending.group.availableSeats}{" "}
+            {pending.group.availableSeats === 1 ? "seat" : "seats"} available
           </p>
         </div>
+
+        {pending.type === "CANCEL" && pending.affectedBookings !== undefined && (
+          <p className={UI_TEXT.emphasis}>
+            {pending.affectedBookings === 0
+              ? "There are no live bookings to withdraw."
+              : `${pending.affectedBookings} booking${pending.affectedBookings === 1 ? "" : "s"} will be withdrawn.`}
+          </p>
+        )}
 
         {copy.requireReason && (
           <InputGroup className="overflow-hidden">
@@ -184,7 +234,11 @@ const ConfirmActionDialogBody = ({
             <InputGroupTextarea
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="Why is this group being cancelled? This is recorded against every withdrawn booking."
+              placeholder={
+                pending.type === "CANCEL"
+                  ? "Why is this group being cancelled? This is recorded against every withdrawn booking."
+                  : "Why did the group travel without being marked ready?"
+              }
               rows={3}
               className="max-h-28 overflow-y-auto"
             />
@@ -211,18 +265,23 @@ const ConfirmActionDialogBody = ({
           </div>
         )}
 
+        {error && (
+          <div role="alert" className={UI_FEEDBACK.errorBanner}>
+            <TriangleAlert className={UI_ICON.lead} />
+            <span>{error}</span>
+          </div>
+        )}
+
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             {copy.destructive ? "Keep Group" : "Cancel"}
           </Button>
           <Button
             variant={copy.destructive ? "destructive" : "default"}
-            disabled={!codeMatches || !reasonGiven}
-            onClick={() => {
-              onConfirmed({ ...pending, reason: reason.trim() || undefined });
-              onClose();
-            }}
+            disabled={isPending || !codeMatches || !reasonGiven}
+            onClick={confirm}
           >
+            {isPending && <Loader2 className="animate-spin" />}
             {copy.confirmLabel}
           </Button>
         </DialogFooter>

@@ -9,11 +9,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import { UserPlus } from "lucide-react";
 import React, { useState } from "react";
 
+import { UI_DIALOG, UI_STACK, UI_TEXT } from "@/design-tokens";
 import { usePilgrims } from "../pilgrims-store";
 import {
   InputGroup,
@@ -73,60 +72,65 @@ export default function AddPilgrimDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md gap-4">
+      <DialogContent className={`${UI_DIALOG.md} gap-4`}>
         <DialogHeader className="gap-2">
-          <div className="flex items-center gap-2 text-foreground font-bold text-base">
-            <DialogTitle>Add Pilgrim</DialogTitle>
-          </div>
-          <DialogDescription className="text-sm text-muted-foreground">
-            Creates a standalone traveller record for walk-ins, data migration,
-            or corrections. A pilgrim linked to a booking is created
-            automatically from Departure Groups.
+          <DialogTitle>Add Pilgrim</DialogTitle>
+          <DialogDescription>
+            Standalone record for walk-ins or migrations. Booking-linked
+            pilgrims are created automatically.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3">
+        <div className={UI_STACK.md}>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText> Full name</InputGroupText>
+              <InputGroupText>Full name</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
+              aria-label="Full name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Mohamed"
             />
           </InputGroup>
-          <InputGroup className="">
+          <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText> WhatsApp / mobile</InputGroupText>
+              <InputGroupText>WhatsApp / mobile</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
+              aria-label="WhatsApp / mobile"
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               placeholder="77 123 4567"
             />
           </InputGroup>
-          <InputGroup className="">
+          <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText> Passport number</InputGroupText>
+              <InputGroupText>Passport number</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
+              aria-label="Passport number"
               value={passport}
               onChange={(e) => setPassport(e.target.value)}
               placeholder="N1234567"
             />
           </InputGroup>
-          <InputGroup className="">
+          <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText> City</InputGroupText>
+              <InputGroupText>City</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
+              aria-label="City"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Colombo"
             />
           </InputGroup>
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className={UI_TEXT.error}>
+              {error}
+            </p>
+          )}
         </div>
 
         <DialogFooter>

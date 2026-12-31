@@ -11,7 +11,7 @@ export const CRITICAL_DEPARTURE_WINDOW_DAYS = 14;
 export const TICKETING_DEADLINE_RISK_DAYS = 7;
 export const TRANSPORT_PICKUP_REQUIRED_HOURS = 48;
 export const TRANSPORT_DRIVER_REQUIRED_HOURS = 24;
-export const MAX_CRITICAL_ALERTS = 6;
+export const MAX_CRITICAL_ALERTS = 3;
 export const MAX_UPCOMING_GROUP_CARDS = 8;
 
 /** Overview tab compact lists. */

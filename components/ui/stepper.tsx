@@ -403,9 +403,9 @@ function StepIndicator({
       <div
         className={`flex h-8 w-8 items-center justify-center rounded-full font-semibold text-xs transition-all duration-300 ${
           status === "complete"
-            ? "bg-primary text-primary-foreground shadow-sm"
+            ? "bg-primary-solid text-white shadow-sm"
             : status === "active"
-              ? "bg-primary text-primary-foreground ring-4 ring-primary/20 font-bold"
+              ? "bg-primary-solid text-white ring-4 ring-primary/20 font-bold"
               : "bg-muted text-muted-foreground "
         }`}
       >

@@ -369,7 +369,7 @@ export default function RecordPaymentDialog({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-40">
                   {PAYMENT_METHODS.map((m) => (
-                    <DropdownMenuItem key={m} onClick={() => setMethod(m)}>
+                    <DropdownMenuItem selected={method === m} key={m} onClick={() => setMethod(m)}>
                       {PAYMENT_METHOD_LABELS[m]}
                     </DropdownMenuItem>
                   ))}

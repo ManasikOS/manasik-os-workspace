@@ -289,6 +289,11 @@ export interface MoveTargetGroupOption {
   priceByRoomType: Record<RoomType, number | null>;
 }
 
+export interface SeatHoldSweepStatus {
+  /** The last scheduled sweep that completed without failing for this group. */
+  lastSuccessAt: string | null;
+}
+
 export interface DepartureGroupBooking {
   id: string;
   departureGroupId: string;
@@ -305,6 +310,10 @@ export interface DepartureGroupBooking {
   outstandingBalance: number;
   nextDueAt: string | null;
   seatHoldExpiresAt: string | null;
+  /** When an expired hold gave its seats back. */
+  holdReleasedAt: string | null;
+  /** Place in the waitlist queue, while waitlisted. */
+  waitlistPosition: number | null;
   bookedAt: string | null;
   createdAt: string;
   /** Who is actually paying — distinct from primaryContactName/Phone, the on-the-ground contact. */
@@ -474,6 +483,8 @@ export interface PilgrimDocument {
   required: boolean;
   requiredByStage: DocumentStage;
   verifiedByRole: ResponsibleRole;
+  /** Decided from data already held, so it cannot be uploaded or ticked. */
+  systemChecked: boolean;
   status: DocumentStatus;
   /** Object path in the private bucket; exchanged for a signed URL on demand. */
   filePath: string | null;

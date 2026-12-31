@@ -1,17 +1,18 @@
 "use client";
 
-import { Route } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import InputFormCard from "@/components/ui/input-form-card";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import { COORDINATOR_ROLES, DEFAULT_ROUTING_POLICY, type CoordinatorRole, type LoadBalanceMode, type RoutingPolicy, type RoutingTopic } from "@/lib/inbox/routing/policy";
 
 import { SelectDropdown } from "../components/select-dropdown";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 import { saveInboxRoutingPolicyAction } from "./inbox-routing-actions";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
+import { SettingsGroup } from "../components/settings-group";
 
 const ROLE_LABELS: Record<CoordinatorRole, string> = { ADMIN: "Admin", MARKETING: "Sales", OPERATIONS: "Operations", FINANCE: "Finance", VISA: "Visa" };
 const TOPIC_LABELS: Record<RoutingTopic, string> = { GROUP: "Group enquiries", VISA_ISSUES: "Visa questions", DOCUMENTS: "Document questions" };
@@ -57,14 +58,14 @@ export function InboxRoutingForm({ policy, canEdit }: { policy: RoutingPolicy | 
   }
 
   return (
-    <InputFormCard
+    <SettingsGroup
       title="Automatic assignment"
-      icon={<Route className="size-4" />}
-      desc="Decide who a new conversation goes to. Until you save these settings, nothing is assigned automatically."
+      description="Decide who a new conversation goes to. Until you save these settings, nothing is assigned automatically."
     >
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className={UI_TEXT.meta}>
         {policy ? "Automatic assignment is on." : "Automatic assignment is off. Saving turns it on."}
       </p>
+      <SettingToggleList>
       <SettingToggleRow
         label="Keep a customer with their owner"
         description="If the customer's lead already has an owner who is available, the conversation goes to them first."
@@ -79,7 +80,8 @@ export function InboxRoutingForm({ policy, canEdit }: { policy: RoutingPolicy | 
         onCheckedChange={setRespectShifts}
         disabled={!canEdit || pending}
       />
-      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+      </SettingToggleList>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <InputGroup>
           <InputGroupAddon align="block-start">
             <InputGroupText>Counts as a group from (people)</InputGroupText>
@@ -104,14 +106,14 @@ export function InboxRoutingForm({ policy, canEdit }: { policy: RoutingPolicy | 
           />
         ))}
       </div>
-      {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
+      <SettingsError>{error}</SettingsError>
       {canEdit && (
-        <div className="mt-3 flex justify-end">
-          <Button onClick={save} disabled={pending}>
+        <div className={UI_ROW.footer}>
+          <Button size="sm" onClick={save} disabled={pending}>
             {pending ? "Saving…" : "Save assignment settings"}
           </Button>
         </div>
       )}
-    </InputFormCard>
+    </SettingsGroup>
   );
 }

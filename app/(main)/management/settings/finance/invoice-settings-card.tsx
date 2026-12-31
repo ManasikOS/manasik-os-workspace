@@ -4,7 +4,7 @@ import { REFERENCE_PREFIX_FIELDS } from "@/lib/data/settings/settings-copy";
 import { previewReferenceNumber } from "@/lib/data/settings/settings";
 
 import { Field } from "../components/field";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 
 export interface PrefixValues {
   invoicePrefix: string;
@@ -55,13 +55,11 @@ export function InvoiceSettingsCard({
         ))}
       </div>
 
-      <div className="mt-3">
-        <Field label="Invoice Footer">
-          <InputGroupTextarea value={invoiceFooter} onChange={(e) => onInvoiceFooterChange(e.target.value)} disabled={!canEdit} />
-        </Field>
-      </div>
+      <Field label="Invoice Footer">
+        <InputGroupTextarea value={invoiceFooter} onChange={(e) => onInvoiceFooterChange(e.target.value)} disabled={!canEdit} />
+      </Field>
 
-      <div className="flex flex-col gap-1 mt-2">
+      <SettingToggleList>
         <SettingToggleRow
           label="Generate receipt automatically when payment is recorded"
           checked={autoGenerateReceipt}
@@ -74,7 +72,7 @@ export function InvoiceSettingsCard({
           onCheckedChange={onRequireBankProofChange}
           disabled={!canEdit}
         />
-      </div>
+      </SettingToggleList>
     </SettingsGroup>
   );
 }

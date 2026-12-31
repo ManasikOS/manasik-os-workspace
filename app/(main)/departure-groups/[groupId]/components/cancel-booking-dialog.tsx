@@ -25,7 +25,6 @@ import type {
   DepartureGroupManifestRow,
 } from "../../types";
 import { formatExactCurrency } from "../../utils";
-import { Card } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupAddon,
@@ -33,7 +32,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface CancelBookingDialogProps {
   booking: DepartureGroupBooking | null;
@@ -181,8 +180,8 @@ const CancelBookingDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
           <DialogTitle>Cancel this booking?</DialogTitle>
           <DialogDescription>
@@ -197,8 +196,8 @@ const CancelBookingDialog = ({
             This booking is already cancelled.
           </p>
         ) : (
-          <div className={`${UI_STACK.card} max-h-[70vh] overflow-y-auto custom-scroll`}>
-            <ul className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
+            <ul className={`${UI_PANEL.summary} ${UI_STACK.xs} ${UI_TEXT.meta}`}>
               {holdsSeats ? (
                 <li>
                   {booking?.travellerCount} seat
@@ -227,15 +226,12 @@ const CancelBookingDialog = ({
             </ul>
 
             {can.viewFinance && collected > 0 && (
-              <Card
-                variant="md-shadow"
-                className={`${UI_STACK.sm} rounded-md border border-border/50 px-3 py-3`}
-              >
-                <div className="flex items-center justify-between gap-4 text-sm">
-                  <span className="text-muted-foreground">
+              <div className={`${UI_PANEL.summary} ${UI_STACK.sm}`}>
+                <div className={UI_ROW.split}>
+                  <span className={UI_TEXT.bodyMuted}>
                     Collected on this booking
                   </span>
-                  <span className="tabular-nums font-semibold text-foreground">
+                  <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                     {formatExactCurrency(collected, currency)}
                   </span>
                 </div>
@@ -289,7 +285,7 @@ const CancelBookingDialog = ({
                     with the money left as collected, for finance to resolve.
                   </p>
                 )}
-              </Card>
+              </div>
             )}
 
             <div className={UI_STACK.field}>
@@ -343,7 +339,7 @@ const CancelBookingDialog = ({
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Keep Booking
           </Button>
           <Button

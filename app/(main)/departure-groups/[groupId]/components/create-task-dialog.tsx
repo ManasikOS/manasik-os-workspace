@@ -151,7 +151,7 @@ const CreateTaskDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-xl! max-h-[85vh] overflow-y-auto custom-scroll">
         <DialogHeader>
           <DialogTitle>Create Task</DialogTitle>
@@ -231,7 +231,7 @@ const CreateTaskDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-44">
                   {CATEGORIES.map((option) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={category === option}
                       key={option}
                       onClick={() => setCategory(option)}
                     >
@@ -263,11 +263,11 @@ const CreateTaskDialog = ({
                   align="start"
                   className="min-w-72 max-h-72 overflow-y-auto custom-scroll"
                 >
-                  <DropdownMenuItem onClick={() => setLinkedId(NO_LINK)}>
+                  <DropdownMenuItem selected={linkedId === NO_LINK} onClick={() => setLinkedId(NO_LINK)}>
                     Not linked
                   </DropdownMenuItem>
                   {readinessItems.map((item) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={linkedId === item.id}
                       key={item.id}
                       onClick={() => setLinkedId(item.id)}
                     >
@@ -288,7 +288,7 @@ const CreateTaskDialog = ({
         </div>
 
         <div className={UI_ROW.footer}>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button

@@ -1,99 +1,85 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
-import { TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
-
-import type { OperationsBlocker, OperationsTabId } from "../types";
-import { daysRemainingLabel } from "../utils";
 import SectionHeading from "@/components/shared/section-heading";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
+import { MAX_CRITICAL_ALERTS } from "@/lib/data/operations/operations-copy";
+import { ToneBadge } from "@/components/ui/tone-badge";
+import { cn } from "@/lib/utils";
 
-const URGENCY_TONE: Record<OperationsBlocker["urgency"], Tone> = {
-  CRITICAL: "danger",
-  WARNING: "warning",
-};
+import { formatShortDate } from "../../departure-groups/utils";
+import type { OperationsBlocker } from "../types";
 
-interface OperationsAlertsProps {
-  alerts: OperationsBlocker[];
-  onOpenTab: (tab: OperationsTabId, filter?: string) => void;
-}
-
-const TAB_FOR_GROUP_TAB: Record<string, OperationsTabId> = {
-  flights: "flights",
-  hotels: "accommodation",
-  transport: "transport",
-  documents: "tasks",
-  payments: "tasks",
-  readiness: "readiness",
-  guide: "guides",
-  pilgrims: "tasks",
-  activity: "activity",
-};
-
-/** Directly below the KPIs. Only serious operational blockers — capped and
- *  sorted by proximity to departure in `deriveOperationsAlerts()`. */
-const OperationsAlerts = ({ alerts, onOpenTab }: OperationsAlertsProps) => {
-  const router = useRouter();
+/** Directly below the KPIs. Every group blocker, most urgent first; the top few show until
+ *  the full queue is opened. The row opens the group, the arrow opens the records that resolve it. */
+const OperationsAlerts = ({ alerts }: { alerts: OperationsBlocker[] }) => {
+  const [showAll, setShowAll] = useState(false);
 
   if (alerts.length === 0) return null;
+  const shown = showAll ? alerts : alerts.slice(0, MAX_CRITICAL_ALERTS);
 
   return (
-    <Card className="gap-5">
-      <SectionHeading title="Critical Operations Alerts" />
-      <div className="flex flex-col gap-3">
-        {alerts.map((alert) => {
-          const tone = URGENCY_TONE[alert.urgency];
+    <Card className="gap-3">
+      <SectionHeading title={`Critical Operations Alerts (${alerts.length})`} />
+      <ol className="divide-y divide-border/40">
+        {shown.map((alert) => {
+          // With nobody assigned, `owner` falls back to the responsible role.
+          const owner = alert.owner && alert.owner !== alert.domain ? alert.owner : "Unassigned";
+          const due = alert.dueAt
+            ? `${alert.overdue ? "Overdue since" : "Due"} ${formatShortDate(alert.dueAt)}`
+            : "No deadline";
           return (
-          <div
-            key={alert.id}
-            className={cn(
-              "flex flex-wrap items-start justify-between gap-3 rounded-md p-3",
-              TONE_CLASS[tone],
-            )}
-          >
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle
-                className={cn("size-4 shrink-0 mt-0.5", TONE_TEXT[tone])}
-              />
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  {alert.groupName} ·{" "}
-                  {daysRemainingLabel(alert.daysUntilDeparture)}
-                </p>
-                <p className="text-xs text-muted-foreground">{alert.message}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <li key={alert.id} className={`${UI_ROW.between} group/row -mx-2 gap-3 rounded-sm px-2 py-2 hover:bg-muted/50`}>
+              <Link
+                href={`/departure-groups/${alert.groupId}`}
+                className="min-w-0 flex-1 rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className={UI_ROW.default}>
+                  <span className={`${UI_TEXT.bodyStrong} min-w-0 sm:truncate`}>
+                    {alert.groupName} · {alert.title}
+                  </span>
+                  <ToneBadge
+                    tone={alert.urgency === "CRITICAL" ? "danger" : "warning"}
+                    label={alert.domain === "OPERATIONS" ? "OPS" : alert.domain}
+                    className="shrink-0 py-2 text-[10px] font-medium"
+                  />
+                  <span className="sr-only">{alert.urgency === "CRITICAL" ? "Critical" : "Warning"}</span>
+                </span>
+                <span className={`${UI_TEXT.meta} mt-0.5 block tabular-nums`}>
+                  {due} · {owner}
+                </span>
+              </Link>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() =>
-                  router.push(`/departure-groups/${alert.groupId}`)
-                }
+                className="shrink-0 text-muted-foreground group-hover/row:bg-card group-hover/row:text-foreground"
+                aria-label={alert.actionLabel}
+                render={<Link href={alert.href} />}
               >
-                Open Group
+                <span className="hidden sm:inline">{alert.actionLabel}</span>
+                <ArrowRight className={UI_ICON.sm} />
               </Button>
-              <Button
-                variant="outline_without_border"
-                size="sm"
-                onClick={() =>
-                  onOpenTab(
-                    TAB_FOR_GROUP_TAB[alert.tab] ?? "overview",
-                    alert.filter,
-                  )
-                }
-              >
-                {alert.actionLabel}
-              </Button>
-            </div>
-          </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
+      {alerts.length > MAX_CRITICAL_ALERTS && (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="-ml-2 self-start text-muted-foreground"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((value) => !value)}
+        >
+          {showAll ? "Show fewer" : `Show all ${alerts.length} alerts`}
+          <ChevronDown className={cn(UI_ICON.sm, showAll && "rotate-180")} />
+        </Button>
+      )}
     </Card>
   );
 };

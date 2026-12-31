@@ -26,6 +26,7 @@ import {
 } from "../csv";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ImportLeadsDialogProps {
   open: boolean;
@@ -110,10 +111,10 @@ const ImportLeadsDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className={UI_DIALOG.xl}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Import className="size-4 text-primary" /> Import leads
+          <DialogTitle className={UI_ROW.default}>
+            <Import className={`${UI_ICON.md} text-primary`} /> Import leads
           </DialogTitle>
           <DialogDescription>
             Upload a CSV with at least a <strong>Full Name</strong> and a{" "}
@@ -122,8 +123,8 @@ const ImportLeadsDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className={UI_STACK.md}>
+          <div className={UI_ROW.actions}>
             <input
               ref={fileInput}
               type="file"
@@ -146,7 +147,7 @@ const ImportLeadsDialog = ({
               <Download /> Download template
             </Button>
             {filename && (
-              <span className="text-xs text-muted-foreground truncate">
+              <span className={`${UI_TEXT.meta} truncate`}>
                 {filename}
               </span>
             )}
@@ -156,9 +157,9 @@ const ImportLeadsDialog = ({
             <Card className="p-3 gap-1 border-destructive/30 bg-destructive/5">
               <p
                 role="alert"
-                className="text-xs text-destructive font-medium flex items-center gap-1.5"
+                className={`${UI_ROW.icon} ${UI_TEXT.error} font-medium`}
               >
-                <AlertTriangle className="size-3.5" />
+                <AlertTriangle className={UI_ICON.sm} />
                 {fatal}
               </p>
             </Card>
@@ -166,7 +167,7 @@ const ImportLeadsDialog = ({
 
           {preview && (
             <Card className="p-3 gap-2 max-h-72 overflow-y-auto custom-scroll">
-              <p className="text-sm font-semibold flex items-center gap-1.5">
+              <p className={`${UI_ROW.icon} text-sm font-semibold`}>
                 {ready ? (
                   <CheckCircle2 className={cn("size-4", TONE_TEXT.success)} />
                 ) : (
@@ -177,7 +178,7 @@ const ImportLeadsDialog = ({
               </p>
 
               {preview.duplicates.length > 0 && (
-                <div className="text-xs text-muted-foreground">
+                <div className={UI_TEXT.meta}>
                   <p className={cn("font-medium", TONE_TEXT.warning)}>
                     {preview.duplicates.length} row
                     {preview.duplicates.length === 1 ? "" : "s"} skipped as
@@ -198,7 +199,7 @@ const ImportLeadsDialog = ({
               )}
 
               {preview.issues.length > 0 && (
-                <div className="text-xs text-muted-foreground">
+                <div className={UI_TEXT.meta}>
                   <p className="font-medium text-destructive">
                     {preview.issues.length} issue
                     {preview.issues.length === 1 ? "" : "s"}:
@@ -217,7 +218,7 @@ const ImportLeadsDialog = ({
               )}
 
               {ready && (
-                <ul className="text-xs text-muted-foreground mt-1 space-y-0.5">
+                <ul className={`${UI_TEXT.meta} mt-1 space-y-0.5`}>
                   {preview.rows.slice(0, 5).map((row, index) => (
                     <li key={`${row.mobile}-${index}`}>
                       {row.fullName} · +94 {row.mobile}
@@ -232,8 +233,8 @@ const ImportLeadsDialog = ({
           )}
         </div>
 
-        <DialogFooter className="gap-2 border-t pt-3 border-border/40">
-          <Button variant="outline" onClick={close} className="text-xs font-semibold">
+        <DialogFooter>
+          <Button variant="outline" onClick={close}>
             Cancel
           </Button>
           <Button
@@ -248,7 +249,6 @@ const ImportLeadsDialog = ({
               }
               confirm();
             }}
-            className="text-xs font-semibold"
           >
             <Import /> Import {preview?.rows.length ?? 0} lead
             {preview?.rows.length === 1 ? "" : "s"}

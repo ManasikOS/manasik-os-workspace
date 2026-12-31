@@ -11,6 +11,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { UI_DIALOG, UI_ROW } from "@/design-tokens";
 
 interface LeadLeaveConfirmDialogProps {
   open: boolean;
@@ -25,9 +26,9 @@ export default function LeadLeaveConfirmDialog({
 }: LeadLeaveConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(val) => !val && onKeepEditing()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
+          <DialogTitle className={`${UI_ROW.default} text-destructive`}>
             <AlertTriangle className="size-5" /> Discard unsaved lead?
           </DialogTitle>
           <DialogDescription>
@@ -36,7 +37,7 @@ export default function LeadLeaveConfirmDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <DialogFooter className="gap-2 border-t pt-3 border-border/40">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline_without_border"

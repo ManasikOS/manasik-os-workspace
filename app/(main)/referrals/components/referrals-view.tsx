@@ -42,7 +42,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { Gift, Plus } from "lucide-react";
+import { Gift, Plus, Handshake, Share2, UserCheck } from "lucide-react";
 
 import {
   formatDate,
@@ -68,6 +68,7 @@ import {
   updateReferralStatusAction,
   updateRewardAccrualStatusAction,
 } from "../actions";
+import { UI_ICON } from "@/design-tokens";
 
 const REFERRAL_STATUS_LABELS: Record<ReferralStatus, string> = {
   INVITED: "Invited",
@@ -162,10 +163,11 @@ export default function ReferralsView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Referrers" value={String(referrers.length)} />
-        <KpiCard title="Referrals" value={String(referrals.length)} />
-        <KpiCard title="Converted" value={String(convertedCount)} />
+        <KpiCard icon={<Share2 className={UI_ICON.mdMuted} />} title="Referrers" value={String(referrers.length)} />
+        <KpiCard icon={<Handshake className={UI_ICON.mdMuted} />} title="Referrals" value={String(referrals.length)} />
+        <KpiCard icon={<UserCheck className={UI_ICON.mdMuted} />} title="Converted" value={String(convertedCount)} />
         <KpiCard
+          icon={<Gift className={UI_ICON.mdMuted} />}
           title="Rewards granted"
           value={formatExactCurrency(totalRewards)}
         />

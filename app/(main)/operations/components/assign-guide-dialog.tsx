@@ -4,6 +4,7 @@ import { ChevronDown, Loader2 } from "lucide-react";
 import React, { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { UI_DIALOG } from "@/design-tokens";
 import {
   Dialog,
   DialogContent,
@@ -68,7 +69,7 @@ const AssignGuideDialog = ({ group, guideOptions, open, onClose }: AssignGuideDi
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-sm gap-4">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Assign Guide</DialogTitle>
           <DialogDescription>{group.groupName}</DialogDescription>
@@ -89,7 +90,7 @@ const AssignGuideDialog = ({ group, guideOptions, open, onClose }: AssignGuideDi
           <DropdownMenuContent align="start" className="min-w-64 max-h-72 overflow-y-auto custom-scroll">
             {guideOptions.length === 0 && <DropdownMenuItem disabled>No active guides on record</DropdownMenuItem>}
             {guideOptions.map((guide) => (
-              <DropdownMenuItem key={guide.id} onClick={() => setStaffId(guide.id)}>
+              <DropdownMenuItem selected={staffId === guide.id} key={guide.id} onClick={() => setStaffId(guide.id)}>
                 {guide.fullName}
               </DropdownMenuItem>
             ))}

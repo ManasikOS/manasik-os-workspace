@@ -56,6 +56,7 @@ import {
   StrategyBlock,
   type Choice,
 } from "./offer-parts";
+import { UI_GRID, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface QuoteBuilderSheetProps {
   lead: LeadListItem;
@@ -90,14 +91,14 @@ export default function QuoteBuilderSheet({
       <SheetContent className="data-[side=right]:sm:max-w-lg w-full">
         <SheetHeader className="gap-1">
           <SheetTitle>Quote Builder</SheetTitle>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             {lead.name} · {lead.reference}
           </p>
         </SheetHeader>
-        <div className="flex flex-col gap-4 px-4 pb-6 overflow-y-auto custom-scroll">
+        <div className={`${UI_STACK.card} px-4 pb-6 overflow-y-auto custom-scroll`}>
           {!seed && !error && (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> Loading live group
+            <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
+              <Loader2 className={`${UI_ICON.md} animate-spin`} /> Loading live group
               pricing…
             </p>
           )}
@@ -242,11 +243,11 @@ function QuoteForm({
   ) => setList(on ? [...list, line] : list.filter((entry) => entry !== line));
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
+    <div className={UI_STACK.card}>
+      <div className={UI_STACK.field}>
         <DetailLine label="Departure group">
           {seed.groupName}
-          <span className="block text-xs text-muted-foreground">
+          <span className={`${UI_TEXT.meta} block`}>
             {formatDateRange(seed.departureDate, seed.returnDate)}
           </span>
         </DetailLine>
@@ -254,8 +255,8 @@ function QuoteForm({
         <DetailLine label="Seats available">{seed.availableSeats}</DetailLine>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2 flex flex-col gap-1">
+      <div className={UI_GRID.form}>
+        <div className={`${UI_STACK.xs} col-span-2`}>
           <FieldLabel htmlFor="quote-room">Room type</FieldLabel>
           <ChoiceSelect
             id="quote-room"
@@ -275,7 +276,7 @@ function QuoteForm({
             ["Infants", infants, setInfants, 0],
           ] as const
         ).map(([label, value, setter, min]) => (
-          <div key={label} className="flex flex-col gap-1">
+          <div key={label} className={UI_STACK.xs}>
             <FieldLabel htmlFor={`quote-${label}`}>{label}</FieldLabel>
             <Input
               id={`quote-${label}`}
@@ -287,7 +288,7 @@ function QuoteForm({
             />
           </div>
         ))}
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <FieldLabel htmlFor="quote-expiry">Quote expiry</FieldLabel>
           <ChoiceSelect
             id="quote-expiry"
@@ -297,7 +298,7 @@ function QuoteForm({
             disabled={readOnly || saved !== null}
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className={UI_STACK.xs}>
           <FieldLabel htmlFor="quote-discount">
             Discount ({seed.currency})
           </FieldLabel>
@@ -314,7 +315,7 @@ function QuoteForm({
           />
         </div>
         {discount > 0 && (
-          <div className="flex flex-col gap-1">
+          <div className={UI_STACK.xs}>
             <FieldLabel htmlFor="quote-discount-reason">
               Discount reason
             </FieldLabel>
@@ -335,13 +336,13 @@ function QuoteForm({
         </p>
       )}
       {overCapacity && (
-        <p className={cn("text-xs", TONE_TEXT.danger)}>
+        <p className={UI_TEXT.error}>
           {travellers} travellers exceed the {seed.availableSeats} seats
           available on this group.
         </p>
       )}
 
-      <div className="flex flex-col gap-1.5 rounded-md border border-border/60 p-3">
+      <div className={`${UI_STACK.field} ${UI_PANEL.summary}`}>
         <SectionLabel>Price</SectionLabel>
         {calculation.lines.map((line) => (
           <DetailLine
@@ -397,7 +398,7 @@ function QuoteForm({
       />
 
       {saved && (
-        <div className="flex items-center gap-2 text-sm">
+        <div className={`${UI_ROW.default} text-sm`}>
           <span className="font-medium text-foreground">{saved.reference}</span>
           <ToneBadge
             tone={QUOTE_STATUS_TONE[saved.status]}
@@ -438,7 +439,7 @@ function QuoteForm({
       </div>
 
       {showPreview && (
-        <pre className="whitespace-pre-wrap rounded-md border border-border/60 p-3 text-sm text-foreground font-sans">
+        <pre className={`${UI_TEXT.body} whitespace-pre-wrap ${UI_PANEL.summary} font-sans`}>
           {summary}
         </pre>
       )}
@@ -446,7 +447,7 @@ function QuoteForm({
         <StrategyBlock strategy={seed.strategy} />
       )}
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className={UI_TEXT.caption}>
         A quote draft does not create a booking, reserve seats, or change the
         lead stage. Move the lead to Proposal Sent and create the booking
         explicitly when the customer agrees.
@@ -470,15 +471,15 @@ function LineChecklist({
 }) {
   if (all.length === 0) return null;
   return (
-    <details className="flex flex-col gap-1">
-      <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+    <details className={UI_STACK.xs}>
+      <summary className={`${UI_TEXT.labelMuted} cursor-pointer`}>
         {title} ({chosen.length}/{all.length})
       </summary>
-      <div className="mt-1.5 flex flex-col gap-1">
+      <div className={`${UI_STACK.xs} mt-1.5`}>
         {all.map((line) => (
           <label
             key={line}
-            className="flex items-start gap-2 text-sm text-foreground"
+            className={`${UI_TEXT.body} flex items-start gap-2`}
           >
             <Checkbox
               className="mt-0.5"

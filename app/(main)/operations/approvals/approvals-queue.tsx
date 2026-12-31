@@ -14,6 +14,7 @@ import type { AgencyOpenProposal } from "@/lib/data/departure-groups/departure-g
 import ProposalDecisionDialog from "@/app/(main)/departure-groups/[groupId]/components/proposal-decision-dialog";
 import { riskTone } from "@/app/(main)/departure-groups/components/agent-tone";
 import { relativeTimestamp } from "@/app/(main)/departure-groups/utils";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const RISK_FILTERS = ["ALL", "HIGH", "MEDIUM", "LOW"] as const;
 type RiskFilter = (typeof RISK_FILTERS)[number];
@@ -54,7 +55,7 @@ export default function ApprovalsQueue({
         action={null}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={UI_ROW.actions}>
         {RISK_FILTERS.map((f) => (
           <Button
             key={f}
@@ -73,23 +74,23 @@ export default function ApprovalsQueue({
           description={proposals.length === 0 ? "The agent has no open proposals right now." : "No proposals match this filter."}
         />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className={UI_STACK.sm}>
           {filtered.map((p) => (
             <Card key={p.id} className="gap-2 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+              <div className={`${UI_ROW.actions} justify-between`}>
+                <div className={UI_ROW.default}>
                   <ToneBadge tone={riskTone(p.risk)} label={`${p.risk} risk`} />
                   <Link
                     href={`/departure-groups/${p.groupId}?tab=agent`}
-                    className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                    className={`${UI_TEXT.meta} hover:text-foreground hover:underline`}
                   >
                     {p.groupName} ({p.groupCode})
                   </Link>
                 </div>
-                <span className="text-[11px] text-muted-foreground">Expires {relativeTimestamp(p.expiresAt)}</span>
+                <span className={UI_TEXT.caption}>Expires {relativeTimestamp(p.expiresAt)}</span>
               </div>
-              <p className="text-sm font-medium text-foreground">{p.title}</p>
-              <p className="text-xs text-muted-foreground line-clamp-2">{p.rationale}</p>
+              <p className={UI_TEXT.bodyStrong}>{p.title}</p>
+              <p className={`${UI_TEXT.meta} line-clamp-2`}>{p.rationale}</p>
               <div>
                 <Button variant="outline_without_border" size="sm" onClick={() => setReviewing(p)}>
                   <Sparkles className="size-3.5" /> Review <ChevronRight className="size-3.5" />

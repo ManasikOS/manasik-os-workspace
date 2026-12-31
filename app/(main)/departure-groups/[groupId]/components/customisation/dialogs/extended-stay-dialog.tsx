@@ -17,6 +17,7 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
@@ -127,6 +128,7 @@ const ExtendedStayDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -134,7 +136,7 @@ const ExtendedStayDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Extended Stay</DialogTitle>

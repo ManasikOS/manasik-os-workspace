@@ -26,6 +26,7 @@ import { askManasikAction } from "../../copilot-actions";
 import { useLeads } from "../../leads-store";
 import type { LeadListItem } from "../../types";
 import { BulletList, SourceNote } from "./offer-parts";
+import { UI_DIALOG, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface AskManasikDialogProps {
   lead: LeadListItem;
@@ -91,7 +92,7 @@ export default function AskManasikDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl max-h-[88vh] overflow-y-auto">
+      <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
           <DialogTitle>Ask Manasik about this Lead</DialogTitle>
           <DialogDescription>
@@ -99,59 +100,62 @@ export default function AskManasikDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap gap-1.5">
-          {SUGGESTED_QUESTIONS.map((suggestion) => (
-            <Button key={suggestion} size="xs" variant="outline" onClick={() => ask(suggestion)} disabled={pending}>
-              {suggestion}
+        <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
+          <div className="flex flex-wrap gap-1.5">
+            {SUGGESTED_QUESTIONS.map((suggestion) => (
+              <Button key={suggestion} size="xs" variant="outline" onClick={() => ask(suggestion)} disabled={pending}>
+                {suggestion}
+              </Button>
+            ))}
+          </div>
+
+          <form
+            className={UI_ROW.default}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void ask(question);
+            }}
+          >
+            <Input
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder="Ask a question..."
+              aria-label="Question"
+              maxLength={500}
+            />
+            <Button type="submit" disabled={pending || !question.trim()}>
+              {pending && <Loader2 className="animate-spin" />}
+              Ask
             </Button>
-          ))}
+          </form>
+
+          {error && <p className={cn("text-sm", TONE_TEXT.danger)}>{error}</p>}
+
+          {pending && (
+            <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
+              <Loader2 className={`${UI_ICON.md} animate-spin`} /> Manasik Copilot is reading this lead…
+            </p>
+          )}
+
+          {answer && !pending && (
+            <div className={`${UI_STACK.md} ${UI_PANEL.summary}`}>
+              <p className={UI_TEXT.meta}>{answer.question}</p>
+              <p className={`${UI_TEXT.body} whitespace-pre-wrap`}>{answer.answer}</p>
+              <BulletList title="Based on" items={answer.sources} />
+              <SourceNote source={answer.source} />
+              {answer.followUps.filter(allowed).length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {answer.followUps.filter(allowed).map((followUp) => (
+                    <Button key={followUp.label} size="sm" variant="outline" onClick={() => run(followUp)}>
+                      {followUp.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void ask(question);
-          }}
-        >
-          <Input
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Ask a question..."
-            aria-label="Question"
-            maxLength={500}
-          />
-          <Button type="submit" disabled={pending || !question.trim()}>
-            {pending && <Loader2 className="animate-spin" />}
-            Ask
-          </Button>
-        </form>
-
-        {error && <p className={cn("text-sm", TONE_TEXT.danger)}>{error}</p>}
-
-        {pending && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Manasik Copilot is reading this lead…
-          </p>
-        )}
-
-        {answer && !pending && (
-          <div className="flex flex-col gap-3 rounded-md border border-border/60 p-3">
-            <p className="text-xs text-muted-foreground">{answer.question}</p>
-            <p className="text-sm text-foreground whitespace-pre-wrap">{answer.answer}</p>
-            <BulletList title="Based on" items={answer.sources} />
-            <SourceNote source={answer.source} />
-            {answer.followUps.filter(allowed).length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {answer.followUps.filter(allowed).map((followUp) => (
-                  <Button key={followUp.label} size="sm" variant="outline" onClick={() => run(followUp)}>
-                    {followUp.label}
-                  </Button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   );

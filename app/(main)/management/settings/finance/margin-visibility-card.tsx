@@ -3,7 +3,7 @@ import { STAFF_ROLES, ROLE_LABELS } from "@/lib/access/departure-groups-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { MARGIN_VISIBILITY_ELIGIBLE_ROLES } from "@/lib/data/settings/settings-copy";
 
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 import { UnavailableNote } from "../components/unavailable-note";
 
 /**
@@ -26,7 +26,7 @@ export function MarginVisibilityCard({
       title="Margin visibility"
       description="Allow internal cost / margin access"
     >
-      <div className="flex flex-col gap-1">
+      <SettingToggleList>
         {STAFF_ROLES.map((role) => {
           const eligible = MARGIN_VISIBILITY_ELIGIBLE_ROLES.includes(role);
           return (
@@ -39,7 +39,7 @@ export function MarginVisibilityCard({
             />
           );
         })}
-      </div>
+      </SettingToggleList>
       <UnavailableNote reason="Marketing, Operations, Visa and Guide can never see margin data from this switch — capability code already denies them cost fields regardless of this setting." />
     </SettingsGroup>
   );

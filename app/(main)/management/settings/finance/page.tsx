@@ -9,6 +9,7 @@ import { PermissionDenied } from "@/components/ui/tone-badge";
 
 import { FinanceDefaultsForm } from "./finance-defaults-form";
 import { ApprovedPaymentAccountsCard } from "./payment-accounts-card";
+import { UI_STACK } from "@/design-tokens";
 
 /**
  * Currency, numbering prefixes, payment methods and margin visibility. See
@@ -35,7 +36,7 @@ export default async function FinanceSettingsPage() {
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className={`${UI_STACK.page} @container/settings`}>
       <FinanceDefaultsForm settings={settings} canEdit={can.editFinance} />
       {accounts && <ApprovedPaymentAccountsCard accounts={accounts} canEdit={can.editFinance} />}
     </div>

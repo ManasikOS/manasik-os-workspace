@@ -18,7 +18,7 @@ export function ExportCard({ auditLogRows }: { auditLogRows: AuditLogRow[] }) {
 
   return (
     <SettingsGroup title="Export data" description="Download the audit entries loaded in Settings as a CSV.">
-      <Button variant="outline" className="min-h-11 self-start" onClick={exportAuditLog}>
+      <Button variant="outline" size="sm" className="self-start max-sm:min-h-11" onClick={exportAuditLog}>
         <Download /> Export audit log
       </Button>
     </SettingsGroup>

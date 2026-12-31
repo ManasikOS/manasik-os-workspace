@@ -44,7 +44,7 @@ export function linkedRecordLinks(input: LinkedRecordInput): LinkedRecordLink[] 
     links.push({
       id: "OPEN_BOOKING",
       label: "Open booking",
-      href: `/bookings?booking=${bookingId}`,
+      href: `/bookings/${bookingId}`,
       shortcutKey: "b",
     });
   }

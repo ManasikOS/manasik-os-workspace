@@ -2225,7 +2225,7 @@ export type PromoteWaitlistOutcome =
  */
 export function promoteWaitlistBookingInStore(
   data: DepartureGroupStore,
-  input: { departureGroupId: string; bookingId?: string },
+  input: { departureGroupId: string; bookingId?: string; bypassReason?: string },
   actor: GroupActor,
   now: string = new Date().toISOString(),
 ): PromoteWaitlistOutcome {
@@ -2261,6 +2261,18 @@ export function promoteWaitlistBookingInStore(
     : waiting[0];
   if (!booking) {
     return { ok: false, error: "That booking is not on the waitlist." };
+  }
+
+  const bypassed = booking.id !== waiting[0].id;
+  const bypassReason = input.bypassReason?.trim() ?? "";
+  if (bypassed && waiting[0].traveller_count <= group.available_seats) {
+    return {
+      ok: false,
+      error: `${waiting[0].booking_reference} is first in the queue and fits, so it must be promoted first.`,
+    };
+  }
+  if (bypassed && !bypassReason) {
+    return { ok: false, error: "Record why the queue is being bypassed." };
   }
 
   if (booking.traveller_count > group.available_seats) {
@@ -2327,10 +2339,16 @@ export function promoteWaitlistBookingInStore(
     entity_type: "BOOKING",
     entity_id: booking.id,
     before_value: { booking_status: "WAITLIST" },
-    after_value: { booking_status: "HELD", seat_hold_expires_at: expiresAt },
+    after_value: {
+      booking_status: "HELD",
+      seat_hold_expires_at: expiresAt,
+      ...(bypassed ? { bypassed_booking_id: waiting[0].id, bypass_reason: bypassReason } : {}),
+    },
     message: `${booking.booking_reference} (${booking.primary_contact_name}) promoted from the waitlist — ${booking.traveller_count} seat${
       booking.traveller_count === 1 ? "" : "s"
-    } held until ${expiresAt.slice(0, 16).replace("T", " ")} UTC.`,
+    } held until ${expiresAt.slice(0, 16).replace("T", " ")} UTC.${
+      bypassed ? ` Queue bypassed: ${waiting[0].booking_reference} did not fit. Reason: ${bypassReason}` : ""
+    }`,
     is_system: false,
     is_high_impact: true,
     created_at: now,

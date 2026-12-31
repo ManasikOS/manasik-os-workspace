@@ -26,6 +26,8 @@ import {
   setKnowledgeDocumentActiveAction,
   type KnowledgeActionResult,
 } from "./actions";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import { cn } from "@/lib/utils";
 
 export interface KnowledgeDocumentRow {
   id: string;
@@ -101,45 +103,45 @@ export function KnowledgeDocumentList({ documents, canManage }: { documents: Kno
       <Card className="overflow-hidden p-0">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Document</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Last updated</TableHead>
-              <TableHead>Assistant uses it</TableHead>
-              {canManage && <TableHead className="text-right">Actions</TableHead>}
+            <TableRow className={UI_TABLE.headerRow}>
+              <TableHead className={UI_TABLE.head}>Document</TableHead>
+              <TableHead className={UI_TABLE.head}>Status</TableHead>
+              <TableHead className={UI_TABLE.head}>Last updated</TableHead>
+              <TableHead className={UI_TABLE.head}>Assistant uses it</TableHead>
+              {canManage && <TableHead className={cn(UI_TABLE.head, "text-right")}>Actions</TableHead>}
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody className={UI_TABLE.body}>
             {documents.map((document) => {
               const status = describeKnowledgeStatus(document.status);
               return (
                 <TableRow key={document.id}>
-                  <TableCell className="min-w-56 max-w-sm whitespace-normal">
-                    <p className="font-medium">{document.title}</p>
-                    <p className="text-xs text-muted-foreground">
+                  <TableCell className={cn(UI_TABLE.cell, "min-w-56 max-w-sm whitespace-normal")}>
+                    <p className={UI_TEXT.bodyStrong}>{document.title}</p>
+                    <p className={UI_TEXT.meta}>
                       {KNOWLEDGE_DOCUMENT_KIND_LABELS[document.document_kind]} · {KNOWLEDGE_LANGUAGE_LABELS[document.language]}
                     </p>
                     {document.status === "FAILED" && document.status_detail && (
-                      <p className="mt-1 text-xs text-destructive">{document.status_detail}</p>
+                      <p className={cn(UI_TEXT.error, "mt-1")}>{document.status_detail}</p>
                     )}
                     {document.status === "READY" && document.has_price_warning && (
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className={cn(UI_TEXT.meta, "mt-1")}>
                         This document contains prices. The assistant will not quote them — it reads prices from your live departures.
                       </p>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className={UI_TABLE.cell}>
                     <ToneBadge tone={status.tone} label={status.label} />
                   </TableCell>
-                  <TableCell className="max-w-36">
+                  <TableCell className={cn(UI_TABLE.cell, "max-w-36")}>
                     <p>{formatUpdatedDate(document.updated_at)}</p>
                     {document.uploaded_by_name && (
-                      <p className="truncate text-xs text-muted-foreground" title={document.uploaded_by_name}>
+                      <p className={cn(UI_TEXT.meta, "truncate")} title={document.uploaded_by_name}>
                         by {document.uploaded_by_name}
                       </p>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className={UI_TABLE.cell}>
                     <Switch
                       checked={document.is_active}
                       disabled={!canManage || isPending || document.status !== "READY"}
@@ -153,8 +155,8 @@ export function KnowledgeDocumentList({ documents, canManage }: { documents: Kno
                     />
                   </TableCell>
                   {canManage && (
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
+                    <TableCell className={cn(UI_TABLE.cell, "text-right")}>
+                      <div className={cn(UI_ROW.tight, "justify-end")}>
                         {document.source_kind === "ARTICLE" && document.article_body !== null && (
                           <KnowledgeArticleSheet
                             existing={{
@@ -174,11 +176,11 @@ export function KnowledgeDocumentList({ documents, canManage }: { documents: Kno
                             runDocumentAction(() => reindexKnowledgeDocumentAction({ documentId: document.id }), "Reading the document again")
                           }
                         >
-                          <RefreshCw className="size-4" />
+                          <RefreshCw className={UI_ICON.md} />
                           Read again
                         </Button>
                         <Button variant="ghost" size="sm" disabled={isPending} onClick={() => setPendingDelete(document)}>
-                          <Trash2 className="size-4" />
+                          <Trash2 className={UI_ICON.md} />
                           Delete
                         </Button>
                       </div>
@@ -192,7 +194,7 @@ export function KnowledgeDocumentList({ documents, canManage }: { documents: Kno
       </Card>
 
       <Dialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
-        <DialogContent>
+        <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>Delete this document?</DialogTitle>
             <DialogDescription>

@@ -190,7 +190,7 @@ travellers. Wait for the review cards to appear under the messages.
 | 7.2.2 | With two travellers and none chosen, look at the buttons. | **Review fields**, **Assign visa officer** and **Save to Documents** are disabled or say "Choose the traveller above…". |
 | 7.2.3 | Choose the traveller. | The buttons enable. |
 | 7.2.4 | Click **Review fields**. | Passport number and expiry date, pre-filled from what was read; an unreadable date is left blank. |
-| 7.2.5 | Enter an expiry **before the group's departure date**, Save. | A plain refusal from the traveller record ("expires … before the … departure"). Nothing changes. |
+| 7.2.5 | Enter an expiry **on or before the group's return date**, Save. | A plain refusal from the traveller record ("expires … on or before the … return date"). Nothing changes. |
 | 7.2.6 | Enter a valid number and a later expiry, Save. | "Saved to the traveller's record." Open the traveller in Departure Groups: the number and expiry match. |
 
 ### 7.3 Save to Documents (G4)

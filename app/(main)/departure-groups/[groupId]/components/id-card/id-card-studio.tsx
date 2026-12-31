@@ -217,7 +217,7 @@ function ColorRow({
             // doesn't blank the card mid-keystroke.
             if (/^#[0-9a-fA-F]{6}$/.test(next)) onChange(next.toLowerCase());
           }}
-          className="h-7 w-[76px] rounded-md border border-border/60 bg-transparent px-2 tabular-nums text-[11px] uppercase"
+          className="h-7 w-[76px] rounded-md border border-border/60 bg-transparent px-2 tabular-nums text-xs uppercase"
         />
       </div>
     </div>
@@ -349,7 +349,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
 
   const previewBox = (label: string, face: React.ReactNode) => (
     <div className={`${UI_STACK.sm} items-center`}>
-      <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
       <div
@@ -557,7 +557,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                   Remove
                 </Button>
               ) : (
-                <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <UserRound className={UI_ICON.xs} /> Initials used without one
                 </span>
               )}
@@ -590,7 +590,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
             </div>
 
             <div className="flex flex-col">
-              <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Front
               </p>
               {frontFields.map((field) => (
@@ -606,7 +606,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
             <Separator />
 
             <div className="flex flex-col">
-              <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Back
               </p>
               {backFields.map((field) => (

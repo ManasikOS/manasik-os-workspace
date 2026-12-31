@@ -12,6 +12,7 @@ import { SectionShell } from "../components/section-shell";
 import { DocumentDefaultsCard, type DocumentDefaultsValue } from "./document-defaults-card";
 import { GroupDefaultsCard, type GroupDefaultsValue } from "./group-defaults-card";
 import { ReadinessThresholdsCard } from "./readiness-thresholds-card";
+import { SettingsError } from "../components/settings-error";
 
 export function OperationalDefaultsForm({ settings, canEdit }: { settings: AgencySettingsRow; canEdit: boolean }) {
   const [groupDefaults, setGroupDefaults] = useState<GroupDefaultsValue>({
@@ -78,7 +79,7 @@ export function OperationalDefaultsForm({ settings, canEdit }: { settings: Agenc
       footer={
         canEdit && (
           <>
-            {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
+            <SettingsError className="mr-auto">{error}</SettingsError>
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>

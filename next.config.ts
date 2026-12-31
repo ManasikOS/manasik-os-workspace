@@ -199,6 +199,16 @@ const nextConfig: NextConfig = {
         destination: "/dashboard",
         permanent: false,
       },
+      // Retired top-level list pages: each queue now lives in Operations. Exact paths only, so
+      // /flights-tickets/[flightId] and /itinerary-services/[groupId] keep their own screens.
+      ...[
+        ["/flights-tickets", "/operations?tab=flights"],
+        ["/transport-movements", "/operations?tab=transport"],
+        ["/support-incidents", "/operations?tab=support"],
+        ["/hotels-rooming", "/operations?tab=accommodation"],
+        ["/hotels-rooming/rooming-board", "/operations?tab=accommodation&view=rooming-board"],
+        ["/itinerary-services", "/operations?tab=in-trip"],
+      ].map(([source, destination]) => ({ source, destination, permanent: true })),
     ];
   },
 };

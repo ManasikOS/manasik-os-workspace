@@ -114,7 +114,7 @@ export function InboxOutcomeMetricsDialog({
         <BarChart3 aria-hidden="true" />
         <span>Outcomes</span>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-4 sm:max-w-3xl sm:p-6">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto [--dialog-pad:--spacing(4)] sm:max-w-3xl sm:[--dialog-pad:--spacing(6)]">
         <DialogHeader>
           <DialogTitle>Inbox outcomes</DialogTitle>
           <DialogDescription>

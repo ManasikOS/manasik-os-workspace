@@ -23,6 +23,7 @@ import {
   type PackageCodeCheckResult,
 } from "../../actions";
 import { Field, parseCount, SelectField, TextAreaField, TextField } from "./shared";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /** What the editor remembers about the package code while this step is not open. */
 export interface PackageCodeState {
@@ -189,18 +190,18 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
     fieldErrors?.[field]?.[0];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       {/* GROUP 1: what the package is called and how it is described */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Package identity</CardTitle>
           <CardDescription>
             The name, code and overview sales staff and customers see.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-4 md:flex-row">
-            <div className="flex flex-2 flex-col gap-1.5">
+        <CardContent className={UI_STACK.card}>
+          <div className={`${UI_STACK.card} md:flex-row`}>
+            <div className={`${UI_STACK.field} flex-2`}>
               <TextField
                 label="Package Name"
                 required
@@ -211,13 +212,13 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
                 onChange={(e) => updateField("title", e.target.value)}
               />
               {firstError("title") ? (
-                <p className="text-xs text-destructive">
+                <p className={UI_TEXT.error}>
                   {firstError("title")}
                 </p>
               ) : null}
             </div>
 
-            <div className="flex flex-1 flex-col gap-1.5">
+            <div className={`${UI_STACK.field} flex-1`}>
               <TextField
                 label="Package Code"
                 required
@@ -228,7 +229,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
                 aria-invalid={packageCodeSuggestion ? true : undefined}
               />
               {packageCodeError && !typedPackageCode ? (
-                <p className="text-xs text-destructive">
+                <p className={UI_TEXT.error}>
                   {packageCodeError}{" "}
                   <Button
                     type="button"
@@ -242,7 +243,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
                 </p>
               ) : null}
               {packageCodeSuggestion ? (
-                <p className="text-xs text-destructive">
+                <p className={UI_TEXT.error}>
                   Another package already uses this code. Each package needs its
                   own code.{" "}
                   <Button
@@ -278,7 +279,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
       </section>
 
       {/* GROUP 2: journey type, length and category */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Journey &amp; classification</CardTitle>
           <CardDescription>
@@ -302,7 +303,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
             />
           </CardAction>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className={UI_STACK.card}>
           <div className="grid grid-cols-1 gap-4 @lg:grid-cols-3">
             <SelectField
               label="Journey Type"
@@ -341,7 +342,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
             </Field>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className={UI_STACK.field}>
             <SelectField
               label="Package Category"
               required
@@ -355,11 +356,11 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
               itemClassName="cursor-pointer"
             />
             {firstError("package_category") ? (
-              <p className="text-xs text-destructive">
+              <p className={UI_TEXT.error}>
                 {firstError("package_category")}
               </p>
             ) : null}
-            <p className="text-xs text-muted-foreground">
+            <p className={UI_TEXT.meta}>
               Status changes (Publish, Close Sales, Archive) happen from the
               package list or detail page, not here.
             </p>
@@ -368,7 +369,7 @@ export const StepCommercialIdentity: React.FC<StepCommercialIdentityProps> = ({
       </section>
 
       {/* GROUP 3: default group sizing */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Group capacity &amp; sizing</CardTitle>
           <CardDescription>

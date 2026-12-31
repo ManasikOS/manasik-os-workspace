@@ -17,7 +17,14 @@ import {
 import { toast } from "@/components/ui/toast";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { BrainCircuit, RefreshCw } from "lucide-react";
+import {
+  BrainCircuit,
+  RefreshCw,
+  CircleCheck,
+  Lightbulb,
+  ListChecks,
+  OctagonAlert,
+} from "lucide-react";
 
 import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import type {
@@ -38,6 +45,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { UI_ICON } from "@/design-tokens";
 
 const SEVERITY_TONE: Record<InsightSeverity, Tone> = {
   INFO: "neutral",
@@ -134,10 +142,10 @@ export default function AiInsightsView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Open insights" value={count(openCount)} />
-        <KpiCard title="Critical" value={count(criticalCount)} />
-        <KpiCard title="Resolved" value={count(resolvedCount)} />
-        <KpiCard title="Total tracked" value={count(insights.length)} />
+        <KpiCard icon={<Lightbulb className={UI_ICON.mdMuted} />} title="Open insights" value={count(openCount)} />
+        <KpiCard icon={<OctagonAlert className={UI_ICON.mdMuted} />} title="Critical" value={count(criticalCount)} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Resolved" value={count(resolvedCount)} />
+        <KpiCard icon={<ListChecks className={UI_ICON.mdMuted} />} title="Total tracked" value={count(insights.length)} />
       </div>
 
       <div className="flex flex-wrap gap-1.5">

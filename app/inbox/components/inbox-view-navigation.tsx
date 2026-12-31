@@ -34,6 +34,7 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   railCountLabel,
@@ -109,6 +110,7 @@ function InboxViewNavigationItem({
   onSelectView: (view: InboxView) => void;
 }) {
   const Icon = view.icon;
+  const { setOpenMobile } = useSidebar();
   const selected = activeView === view.id;
   return (
     <SidebarMenuItem className="items-center flex w-full flex-row justify-between">
@@ -116,7 +118,10 @@ function InboxViewNavigationItem({
         isActive={selected}
         tooltip={view.label}
         aria-current={selected ? "true" : undefined}
-        onClick={() => onSelectView(view.id)}
+        onClick={() => {
+          setOpenMobile(false);
+          onSelectView(view.id);
+        }}
       >
         {view.image && (
           <Image

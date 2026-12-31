@@ -29,7 +29,7 @@ import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Loader2, Paperclip, TriangleAlert, Upload } from "lucide-react";
 import React, { useRef, useState, useTransition } from "react";
 
-import { analysePilgrimVisaAction, uploadVisaAction } from "../../actions";
+import { uploadVisaAction } from "../../actions";
 import { createPilgrimFileUploadUrl } from "../../document-storage";
 import type { DepartureGroupManifestRow } from "../../types";
 import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
@@ -93,6 +93,11 @@ const UploadVisaDialog = ({
       return;
     }
 
+    if (!file && !selected.visaFilePath) {
+      setError("Attach a copy of the visa.");
+      return;
+    }
+
     startTransition(async () => {
       let filePath: string | null = null;
       if (file) {
@@ -140,36 +145,19 @@ const UploadVisaDialog = ({
 
       toast.add({
         title: "Visa uploaded",
-        description: `${result.fullName}'s visa marked issued.`,
+        description: `Review ${result.fullName}'s visa to approve it.`,
       });
       onClose();
-
-      if (filePath) {
-        const review = await analysePilgrimVisaAction(departureGroupId, selected.id);
-        if (!review.ok) {
-          toast.add({
-            title: "AI review unavailable",
-            description: review.error ?? "The visa was saved without a review.",
-          });
-        } else if (review.issues.length > 0) {
-          toast.add({
-            title: "AI review found something to check",
-            description: review.issues[0].message,
-          });
-        } else {
-          toast.add({ title: "AI review found no issues" });
-        }
-      }
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Upload Visa</DialogTitle>
           <DialogDescription>
-            Marks a pilgrim&apos;s visa as issued and records the visa ID.
+            Records the issued visa. It is approved only after the AI check and your review.
           </DialogDescription>
         </DialogHeader>
 
@@ -194,7 +182,7 @@ const UploadVisaDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-64">
                   {eligible.map((row) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={pilgrimId === row.id}
                       key={row.id}
                       onClick={() => setPilgrimId(row.id)}
                     >
@@ -221,7 +209,7 @@ const UploadVisaDialog = ({
 
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Visa file (optional)
+                Visa file <span className="text-destructive">*</span>
               </span>
               <input
                 ref={fileInputRef}
@@ -241,9 +229,8 @@ const UploadVisaDialog = ({
                 {file ? file.name : "Attach a copy of the visa"}
               </Button>
               <span className={UI_TEXT.caption}>
-                Attaching a copy runs it through an AI review that checks the
-                name, passport number and expiry against this pilgrim&apos;s
-                record — assistive only, it never verifies the visa itself.
+                An AI check compares the name, passport number and expiry with
+                this pilgrim&apos;s record. A person still has to approve it.
               </span>
             </div>
 

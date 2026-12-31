@@ -9,12 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { SelectMenu } from "@/components/shared/form-field";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { recordPaymentSchema } from "@/lib/validations/departure-groups";
@@ -25,7 +20,6 @@ import React, { useState, useTransition } from "react";
 import { recordBookingPaymentAction } from "../../actions";
 import type { DepartureGroupBooking } from "../../types";
 import { formatExactCurrency } from "../../utils";
-import { Card } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupAddon,
@@ -36,7 +30,7 @@ import {
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { TONE_TEXT } from "@/lib/ui/tone";
-import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 type PaymentMethod = "CASH" | "BANK_TRANSFER" | "CARD" | "CHEQUE" | "ONLINE";
 
@@ -148,8 +142,8 @@ const RecordPaymentDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-xl!">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.xl}>
         <DialogHeader>
           <DialogTitle>Record Payment</DialogTitle>
           <DialogDescription>
@@ -157,11 +151,11 @@ const RecordPaymentDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-md bg-muted/40 w-full px-3 py-2.5 flex items-center justify-between text-md">
-          <span className="text-muted-foreground">Outstanding balance</span>
+        <div className={`${UI_PANEL.summary} ${UI_ROW.split}`}>
+          <span className={UI_TEXT.bodyMuted}>Outstanding balance</span>
           <span
             className={cn(
-              "tabular-nums  font-semibold",
+              "text-sm font-semibold tabular-nums",
               outstanding > 0 ? "text-destructive" : TONE_TEXT.success,
             )}
           >
@@ -176,7 +170,7 @@ const RecordPaymentDialog = ({
         ) : (
           <div className={UI_STACK.card}>
             <div className={UI_STACK.field}>
-              <div className="flex gap-5 justify-between">
+              <div className={UI_ROW.split}>
                 <InputGroup>
                   <InputGroupAddon align={"block-start"}>
                     <InputGroupText>
@@ -202,47 +196,38 @@ const RecordPaymentDialog = ({
                     />
                   </ButtonGroup>
                 </InputGroup>
-                <DropdownMenu>
-                  <DropdownMenuTrigger>
-                    <InputGroup className="cursor-pointer">
-                      <InputGroupAddon align={"block-start"}>
-                        <InputGroupText>Method</InputGroupText>
-                      </InputGroupAddon>
-                      <InputGroupInput
-                        className="cursor-pointer"
-                        readOnly
-                        value={METHOD_LABELS[method]}
-                      />
-                    </InputGroup>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="min-w-48">
-                    {METHODS.map((option) => (
-                      <DropdownMenuItem
-                        key={option}
-                        onClick={() => setMethod(option)}
-                      >
-                        {METHOD_LABELS[option]}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <InputGroup>
+                  <InputGroupAddon align={"block-start"}>
+                    <InputGroupText>Method</InputGroupText>
+                  </InputGroupAddon>
+                  <SelectMenu
+                    label="Payment method"
+                    value={method}
+                    options={METHODS.map((option) => ({
+                      value: option,
+                      label: METHOD_LABELS[option],
+                    }))}
+                    onChange={(next) => setMethod(next as PaymentMethod)}
+                  />
+                </InputGroup>
               </div>
-              {/* <div className={UI_ROW.default}>
+              <div className={UI_ROW.split}>
+                <span className={UI_TEXT.meta}>
+                  Paid so far: {formatExactCurrency(booking?.amountPaid ?? 0, currency)}
+                  {" of "}
+                  {formatExactCurrency(booking?.totalBookingValue ?? 0, currency)}
+                </span>
                 <Button
                   variant="ghost"
                   size="xs"
-                  onClick={() => setAmount(outstanding)}
+                  onClick={() => {
+                    setAmount(outstanding);
+                    setError(null);
+                  }}
                 >
                   Full balance
                 </Button>
-                {booking && booking.packagePricePerPerson > 0 && (
-                  <span className={UI_TEXT.caption}>
-                    Paid so far:{" "}
-                    {formatExactCurrency(booking.amountPaid, currency)} of{" "}
-                    {formatExactCurrency(booking.totalBookingValue, currency)}
-                  </span>
-                )}
-              </div> */}
+              </div>
             </div>
 
             <InputGroup className="overflow-hidden">
@@ -258,29 +243,26 @@ const RecordPaymentDialog = ({
               />
             </InputGroup>
 
-            <Card
-              variant="md-shadow"
-              className="flex-row px-3 py-3 rounded-sm flex items-center justify-between text-sm"
-            >
-              <span className="text-muted-foreground">
+            <div className={`${UI_PANEL.summary} ${UI_ROW.split}`}>
+              <span className={UI_TEXT.bodyMuted}>
                 Balance after this payment
               </span>
-              <span className="tabular-nums font-semibold text-foreground">
+              <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                 {formatExactCurrency(balanceAfter, currency)}
               </span>
-            </Card>
+            </div>
 
             {error && (
-              <Card className={UI_FEEDBACK.errorBanner}>
+              <div role="alert" className={UI_FEEDBACK.errorBanner}>
                 <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
-              </Card>
+              </div>
             )}
           </div>
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button

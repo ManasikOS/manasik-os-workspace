@@ -4,7 +4,7 @@ import { PASSPORT_PHOTO_REQUIREMENT_OPTIONS } from "@/lib/data/settings/settings
 
 import { Field } from "../components/field";
 import { SelectDropdown } from "../components/select-dropdown";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 
 export interface DocumentDefaultsValue {
   passportValidityMonths: number;
@@ -74,7 +74,7 @@ export function DocumentDefaultsCard({
         </Field>
       </div>
 
-      <div className="flex flex-col gap-1 mt-3">
+      <SettingToggleList>
         <SettingToggleRow
           label="Require staff verification before documents count as complete"
           checked={value.requireDocumentVerification}
@@ -87,7 +87,7 @@ export function DocumentDefaultsCard({
           onCheckedChange={(next) => onChange("requireVisaVerification", next)}
           disabled={!canEdit}
         />
-      </div>
+      </SettingToggleList>
     </SettingsGroup>
   );
 }

@@ -1,8 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import {
+  DetailSection,
+  Field as DetailField,
+  FieldGrid,
+} from "@/components/shared/detail-field";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 import { toast } from "@/components/ui/toast";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 import React, { useState } from "react";
@@ -11,7 +15,6 @@ import type { PilgrimCapabilities } from "@/lib/access/pilgrims-access";
 import type { PilgrimRow } from "@/lib/types/pilgrims";
 import { updatePersonalDetailsAction, updatePilgrimConsentAction } from "../../../actions";
 import ConsentCard from "@/components/shared/consent-card";
-import SectionHeading from "@/components/shared/section-heading";
 import {
   InputGroup,
   InputGroupAddon,
@@ -19,7 +22,7 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 
-function Field({
+function InputField({
   label,
   value,
   onChange,
@@ -33,19 +36,18 @@ function Field({
   type?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <InputGroup>
+    <InputGroup>
         <InputGroupAddon align={"block-start"}>
           <InputGroupText>{label}</InputGroupText>
         </InputGroupAddon>
         <InputGroupInput
+          aria-label={label}
           type={type}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
         />
       </InputGroup>
-    </div>
   );
 }
 
@@ -96,32 +98,15 @@ export default function PersonalTab({
 
   if (!can.editPersonalDetails) {
     return (
-      <div className="flex flex-col gap-4">
-        <Card className="gap-3">
-          <SectionHeading title="Core Details" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div>
-              <span className="text-xs text-muted-foreground block">
-                Full name
-              </span>
-              {person.full_name}
-            </div>
-            <div>
-              <span className="text-xs text-muted-foreground block">City</span>
-              {person.city || "—"}
-            </div>
-            <div>
-              <span className="text-xs text-muted-foreground block">
-                WhatsApp
-              </span>
-              {person.whatsapp_number}
-            </div>
-            <div>
-              <span className="text-xs text-muted-foreground block">Email</span>
-              {person.email ?? "—"}
-            </div>
-          </div>
-        </Card>
+      <div className={UI_STACK.page}>
+        <DetailSection title="Core Details">
+          <FieldGrid>
+            <DetailField label="Full name" value={person.full_name} />
+            <DetailField label="City" value={person.city} />
+            <DetailField label="WhatsApp" value={person.whatsapp_number} />
+            <DetailField label="Email" value={person.email} />
+          </FieldGrid>
+        </DetailSection>
         <ConsentCard
           consentStatus={person.consent_status}
           consentSource={person.consent_source}
@@ -136,112 +121,108 @@ export default function PersonalTab({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card className="gap-4">
-        <SectionHeading title="Core Details" />
+    <div className={UI_STACK.page}>
+      <DetailSection title="Core Details">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field
+          <InputField
             label="Full name *"
             value={form.fullName}
             onChange={set("fullName")}
           />
-          <Field
+          <InputField
             label="Preferred name"
             value={form.preferredName}
             onChange={set("preferredName")}
           />
-          <Field
+          <InputField
             label="Date of birth"
             type="date"
             value={form.dateOfBirth}
             onChange={set("dateOfBirth")}
           />
-          <Field
+          <InputField
             label="Nationality"
             value={form.nationality}
             onChange={set("nationality")}
           />
-          <Field
+          <InputField
             label="National ID / NIC"
             value={form.nationalId}
             onChange={set("nationalId")}
           />
-          <Field
+          <InputField
             label="Country of residence"
             value={form.countryOfResidence}
             onChange={set("countryOfResidence")}
           />
-          <Field label="City" value={form.city} onChange={set("city")} />
-          <Field
+          <InputField label="City" value={form.city} onChange={set("city")} />
+          <InputField
             label="Preferred language"
             value={form.preferredLanguage}
             onChange={set("preferredLanguage")}
           />
         </div>
-      </Card>
+      </DetailSection>
 
-      <Card className="gap-4">
-        <SectionHeading title="Contact Details" />
+      <DetailSection title="Contact Details">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field
+          <InputField
             label="WhatsApp number *"
             value={form.whatsappNumber}
             onChange={set("whatsappNumber")}
           />
-          <Field
+          <InputField
             label="Mobile number"
             value={form.mobileNumber}
             onChange={set("mobileNumber")}
           />
-          <Field label="Email" value={form.email} onChange={set("email")} />
+          <InputField label="Email" value={form.email} onChange={set("email")} />
         </div>
-      </Card>
+      </DetailSection>
 
       {can.viewPassportAndIdentity && (
-        <Card className="gap-4">
-          <SectionHeading title="Passport" />
+        <DetailSection title="Passport">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field
+            <InputField
               label="Passport number"
               value={form.passportNumber}
               onChange={set("passportNumber")}
             />
-            <Field
+            <InputField
               label="Passport expiry"
               type="date"
               value={form.passportExpiry}
               onChange={set("passportExpiry")}
             />
           </div>
-        </Card>
+        </DetailSection>
       )}
 
       {can.viewEmergencyContact && (
-        <Card className="gap-4">
-          <SectionHeading title="Emergency Contact" />
+        <DetailSection title="Emergency Contact">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field
+            <InputField
               label="Emergency contact name *"
               value={form.emergencyContactName}
               onChange={set("emergencyContactName")}
             />
-            <Field
+            <InputField
               label="Relationship *"
               value={form.emergencyContactRelationship}
               onChange={set("emergencyContactRelationship")}
             />
-            <Field
+            <InputField
               label="WhatsApp / phone *"
               value={form.emergencyContactPhone}
               onChange={set("emergencyContactPhone")}
             />
-            <Field
+            <InputField
               label="Alternate number"
               value={form.emergencyContactAltPhone}
               onChange={set("emergencyContactAltPhone")}
             />
           </div>
-        </Card>
+        </DetailSection>
       )}
 
       <ConsentCard
@@ -265,7 +246,7 @@ export default function PersonalTab({
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className={UI_TEXT.meta}>
         Sensitive information — passport, medical notes, identity documents,
         payment data — is visible only to Admin, Visa, Operations and Finance
         where relevant.

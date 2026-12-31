@@ -15,6 +15,7 @@ import { SectionShell } from "../components/section-shell";
 import { SettingsEmptyState } from "../components/settings-group";
 import { BranchSheet } from "./branch-sheet";
 import { Edit2 } from "reicon-react";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const STATUS_TONE: Record<string, Tone> = {
   ACTIVE: "success",
@@ -49,15 +50,15 @@ export function BranchList({
     >
       {branches.length > 0 ? (
       <Card className="p-0">
-      <ul className="divide-y divide-border/40">
+      <ul className="divide-y divide-border/20">
         {branches.map((branch) => (
           <li
             key={branch.id}
             className="flex min-w-0 items-center justify-between gap-3 px-4 py-3"
           >
-            <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium text-foreground wrap-anywhere">
+            <div className={`${UI_STACK.xs} min-w-0`}>
+              <div className={UI_ROW.actions}>
+                <span className={`${UI_TEXT.bodyStrong} wrap-anywhere`}>
                   {branch.name}
                 </span>
                 <ToneBadge
@@ -68,7 +69,7 @@ export function BranchList({
                   <ToneBadge tone="brand" label="Primary branch" />
                 )}
               </div>
-              <span className="text-xs text-muted-foreground">
+              <span className={UI_TEXT.meta}>
                 Staff: {branch.staff_count} · Active Groups:{" "}
                 {branch.active_group_count}
                 {branch.manager_name
@@ -80,12 +81,12 @@ export function BranchList({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-11"
+                className="max-sm:size-11"
                 aria-label={`Edit ${branch.name}`}
                 title={`Edit ${branch.name}`}
                 onClick={() => setEditing(branch)}
               >
-                <Edit2 size={20} />
+                <Edit2 size={16} />
               </Button>
             )}
           </li>

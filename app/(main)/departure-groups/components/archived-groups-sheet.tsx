@@ -121,7 +121,7 @@ const ArchivedGroupsSheet = ({
                         <JourneyTypeBadge value={group.journeyType} />
                         <GroupStatusBadge value={group.groupStatus} />
                       </div>
-                      <p className="text-[11px] text-muted-foreground mt-1.5 flex items-center gap-1.5">
+                      <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5">
                         <CalendarDays className={UI_ICON.xs} />
                         {formatShortDate(group.departureDate)} –{" "}
                         {formatShortDate(group.returnDate)} · From{" "}

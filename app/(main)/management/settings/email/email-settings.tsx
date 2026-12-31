@@ -9,6 +9,8 @@ import { SectionShell } from "../components/section-shell";
 import { SettingsGroup } from "../components/settings-group";
 import { SelectDropdown } from "../components/select-dropdown";
 import { getEmailSectionData, recheckEmailDomainAuthentication, runEmailDeliveryChecks, saveSmtpSettings, sendSmtpTestEmail } from "./actions";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
 
 type EmailData = Extract<Awaited<ReturnType<typeof getEmailSectionData>>, { ok: true }>;
 
@@ -73,7 +75,7 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
     }
   }
 
-  return <div className="flex min-w-0 flex-col gap-6">
+  return <div className={`${UI_STACK.page} min-w-0`}>
     {data.canViewSmtp && <SectionShell section="email">
       <form onSubmit={event => {
         event.preventDefault(); setMessage("");
@@ -84,9 +86,9 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
             if (result.ok) { setSaved(true); setForm(previous => ({ ...previous, password: "" })); }
           } catch { setMessage("Could not save settings. Please try again."); }
         });
-      }} className="flex flex-col gap-4">
+      }} className={UI_STACK.page}>
         <SettingsGroup title="Sending mail (SMTP)" description="Enter the settings from your email provider.">
-          {data.smtpError && <p role="alert" className="text-sm text-destructive">{data.smtpError}</p>}
+          <SettingsError>{data.smtpError}</SettingsError>
           <fieldset disabled={connectionFieldsDisabled} className="grid grid-cols-1 gap-4 @xl/settings:grid-cols-2">
             {fields.map(([key, label, placeholder]) => <InputGroup key={key}>
               <InputGroupAddon align="block-start"><InputGroupText>{label}</InputGroupText></InputGroupAddon>
@@ -124,9 +126,9 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
             />
           </fieldset>
         </SettingsGroup>
-        <p className="text-sm text-muted-foreground">Passwords are encrypted. You can send a test email after saving.</p>
-        {message && <p role="status" className="text-sm">{message}</p>}
-        {data.canEditSmtp && <Button className="min-h-11 self-start" disabled={pending || testing || Boolean(data.smtpError)} type="submit">{pending ? "Saving…" : "Save SMTP settings"}</Button>}
+        <p className={UI_TEXT.meta}>Passwords are encrypted. You can send a test email after saving.</p>
+        {message && <p role="status" className={UI_TEXT.body}>{message}</p>}
+        {data.canEditSmtp && <Button className="self-start max-sm:min-h-11" disabled={pending || testing || Boolean(data.smtpError)} type="submit">{pending ? "Saving…" : "Save SMTP settings"}</Button>}
       </form>
       {data.canEditSmtp && <form className="min-w-0" onSubmit={event => {
         event.preventDefault(); setTestMessage("");
@@ -144,11 +146,11 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
               placeholder="you@example.com" disabled={testing || pending}
               onChange={event => setTestRecipient(event.target.value)} />
           </InputGroup>
-          <Button type="submit" className="min-h-11 self-start" disabled={testing || pending || !saved || Boolean(data.smtpError) || !testRecipient.trim()}>
+          <Button type="submit" variant="outline" size="sm" className="self-start max-sm:min-h-11" disabled={testing || pending || !saved || Boolean(data.smtpError) || !testRecipient.trim()}>
             {testing ? "Sending test email…" : "Send test email"}
           </Button>
-          {!saved && <p className="text-xs text-muted-foreground">Save an SMTP configuration to enable testing.</p>}
-          {testMessage && <p role="status" aria-live="polite" className="text-sm">{testMessage}</p>}
+          {!saved && <p className={UI_TEXT.meta}>Save an SMTP configuration to enable testing.</p>}
+          {testMessage && <p role="status" aria-live="polite" className={UI_TEXT.body}>{testMessage}</p>}
         </SettingsGroup>
       </form>}
       {data.canEditSmtp && <form className="min-w-0" onSubmit={event => {
@@ -156,10 +158,10 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
         startTest(async () => { const result = await recheckEmailDomainAuthentication({ dkimSelector }); setDnsMessage(result.ok ? `SPF: ${result.data.spf}. DKIM: ${result.data.dkim}. DMARC: ${result.data.dmarc}.` : result.error); });
       }}>
         <SettingsGroup title="Domain authentication" description="Check your sender domain for SPF, DKIM and DMARC.">
-          <InputGroup><InputGroupAddon align="block-start">DKIM selector</InputGroupAddon><InputGroupInput aria-label="DKIM selector" required value={dkimSelector} placeholder="selector1" disabled={testing || pending} onChange={event => setDkimSelector(event.target.value)} /></InputGroup>
-          {data.domainCheck && <p className="text-xs text-muted-foreground">Last check: SPF {data.domainCheck.spf_state}, DKIM {data.domainCheck.dkim_state}, DMARC {data.domainCheck.dmarc_state}.</p>}
-          <Button type="submit" className="min-h-11 self-start" disabled={testing || pending || !dkimSelector.trim()}>{testing ? "Checking DNS…" : "Recheck DNS"}</Button>
-          {dnsMessage && <p role="status" aria-live="polite" className="text-sm">{dnsMessage}</p>}
+          <InputGroup><InputGroupAddon align="block-start"><InputGroupText>DKIM selector</InputGroupText></InputGroupAddon><InputGroupInput aria-label="DKIM selector" required value={dkimSelector} placeholder="selector1" disabled={testing || pending} onChange={event => setDkimSelector(event.target.value)} /></InputGroup>
+          {data.domainCheck && <p className={UI_TEXT.meta}>Last check: SPF {data.domainCheck.spf_state}, DKIM {data.domainCheck.dkim_state}, DMARC {data.domainCheck.dmarc_state}.</p>}
+          <Button type="submit" variant="outline" size="sm" className="self-start max-sm:min-h-11" disabled={testing || pending || !dkimSelector.trim()}>{testing ? "Checking DNS…" : "Recheck DNS"}</Button>
+          {dnsMessage && <p role="status" aria-live="polite" className={UI_TEXT.body}>{dnsMessage}</p>}
         </SettingsGroup>
       </form>}
       {data.canEditSmtp && <form className="min-w-0" onSubmit={event => {
@@ -178,9 +180,9 @@ export function EmailSettings({ initial }: { initial: EmailData }) {
             disabled={testing || pending}
             onChange={selectProvider}
           />
-          <InputGroup><InputGroupAddon align="block-start">Test recipient</InputGroupAddon><InputGroupInput aria-label="Test recipient" type="email" required value={checkRecipient} placeholder="you@example.com" disabled={testing || pending} onChange={event => setCheckRecipient(event.target.value)} /></InputGroup>
-          <Button type="submit" className="min-h-11 self-start" disabled={testing || pending || !saved || !checkRecipient.trim()}>{testing ? "Running checks…" : "Run checks"}</Button>
-          {checkMessage && <p role="status" aria-live="polite" className="text-sm">{checkMessage}</p>}
+          <InputGroup><InputGroupAddon align="block-start"><InputGroupText>Test recipient</InputGroupText></InputGroupAddon><InputGroupInput aria-label="Test recipient" type="email" required value={checkRecipient} placeholder="you@example.com" disabled={testing || pending} onChange={event => setCheckRecipient(event.target.value)} /></InputGroup>
+          <Button type="submit" variant="outline" size="sm" className="self-start max-sm:min-h-11" disabled={testing || pending || !saved || !checkRecipient.trim()}>{testing ? "Running checks…" : "Run checks"}</Button>
+          {checkMessage && <p role="status" aria-live="polite" className={UI_TEXT.body}>{checkMessage}</p>}
         </SettingsGroup>
       </form>}
     </SectionShell>}

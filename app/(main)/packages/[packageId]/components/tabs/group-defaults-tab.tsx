@@ -4,15 +4,20 @@ import React from "react";
 
 import type { PackageRow } from "@/lib/types/database";
 import { Badge } from "@/components/ui/badge";
-import { DetailSection, Field, FieldGrid, TabEmpty } from "../detail-field";
-import { Card } from "@/components/ui/card";
+import {
+  DetailSection,
+  Field,
+  FieldGrid,
+  Row,
+  RowList,
+  TabEmpty,
+} from "@/components/shared/detail-field";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export default function GroupDefaultsTab({ pkg }: { pkg: PackageRow }) {
   return (
-    <div className="flex flex-col gap-5">
-      <DetailSection
-        title="Group Creation Defaults"
-      >
+    <div className={UI_STACK.page}>
+      <DetailSection title="Group Creation Defaults">
         <FieldGrid>
           <Field
             label="Default Group Capacity"
@@ -25,29 +30,24 @@ export default function GroupDefaultsTab({ pkg }: { pkg: PackageRow }) {
         </FieldGrid>
       </DetailSection>
 
-      <DetailSection
-        title="Readiness Checklist"
-      >
+      <DetailSection title="Readiness Checklist">
         {pkg.group_readiness_checklist.length === 0 ? (
           <TabEmpty title="No readiness checklist items defined" />
         ) : (
-          <div className="flex flex-col gap-2">
+          <RowList>
             {pkg.group_readiness_checklist.map((r) => (
-              <Card
-                variant="md-shadow"
+              <Row
                 key={r.id}
-                className="flex flex-row items-center justify-between px-4 py-3 text-sm"
-              >
-                <div>
-                  <p className="font-medium text-foreground">{r.label}</p>
-                  <p className="text-xs text-muted-foreground">{r.dueTiming}</p>
-                </div>
-                <Badge variant="outline" className="text-[10px]">
-                  {r.responsibleRole}
-                </Badge>
-              </Card>
+                title={r.label}
+                meta={r.dueTiming}
+                aside={
+                  <Badge variant="outline" className={UI_TEXT.micro}>
+                    {r.responsibleRole}
+                  </Badge>
+                }
+              />
             ))}
-          </div>
+          </RowList>
         )}
       </DetailSection>
     </div>

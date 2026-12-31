@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { capabilitiesForOperations } from "@/lib/access/operations-access";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { listAgencyOpenProposals } from "@/lib/data/departure-groups/departure-groups-agent";
+import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
 import { createClient } from "@/lib/supabase/server";
 
 import ApprovalsQueue from "./approvals-queue";
@@ -20,13 +21,19 @@ import ApprovalsQueue from "./approvals-queue";
 export const dynamic = "force-dynamic";
 
 export default async function ApprovalsPage() {
-  const { role, agencyId } = await getCurrentStaffRole();
+  const { role, agencyId, staffId } = await getCurrentStaffRole();
   const can = capabilitiesForOperations(role);
   if (!can.viewModule) notFound();
   if (!agencyId) notFound();
 
   const supabase = createClient(await cookies());
-  const proposals = await listAgencyOpenProposals(agencyId, supabase);
+  const allProposals = await listAgencyOpenProposals(agencyId, supabase);
+  // A role restricted to assigned groups only reads those groups' proposals.
+  let proposals = allProposals;
+  if (can.assignedGroupOnly) {
+    const assigned = new Set(staffId ? await loadAssignedGroupIds(supabase, staffId) : []);
+    proposals = allProposals.filter((p) => assigned.has(p.groupId));
+  }
 
   return <ApprovalsQueue proposals={proposals} role={role} />;
 }

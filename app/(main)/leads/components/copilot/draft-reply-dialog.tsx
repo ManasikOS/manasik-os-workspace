@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { draftCustomerReplyAction, saveReplyDraftAction, type DraftReplyResult } from "../../copilot-actions";
 import type { LeadListItem } from "../../types";
 import { ChoiceSelect, FieldLabel, SectionLabel, SourceNote, type Choice } from "./offer-parts";
+import { UI_DIALOG, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface DraftReplyDialogProps {
   lead: LeadListItem;
@@ -169,7 +170,7 @@ export default function DraftReplyDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl max-h-[88vh] overflow-y-auto">
+      <DialogContent className={cn(UI_DIALOG.scrollingXl, "sm:max-w-2xl!")}>
         <DialogHeader>
           <DialogTitle>Draft Customer Reply</DialogTitle>
           <DialogDescription>
@@ -177,72 +178,74 @@ export default function DraftReplyDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="flex flex-col gap-1">
-            <FieldLabel htmlFor="reply-purpose">Purpose</FieldLabel>
-            <ChoiceSelect
-              id="reply-purpose"
-              value={purpose}
-              choices={PURPOSES}
-              onChange={(value) => {
-                setPurpose(value);
-                setInclude(defaultIncludesFor(value));
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <FieldLabel htmlFor="reply-tone">Tone</FieldLabel>
-            <ChoiceSelect id="reply-tone" value={tone} choices={TONES} onChange={setTone} />
-          </div>
-          <div className="flex flex-col gap-1">
-            <FieldLabel htmlFor="reply-language">Language</FieldLabel>
-            <ChoiceSelect id="reply-language" value={language} choices={LANGUAGES} onChange={setLanguage} />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1.5">
-          {TOGGLES.map((toggle) => (
-            <label key={toggle.key} className="flex items-center gap-2 text-xs text-foreground">
-              <Checkbox
-                checked={include[toggle.key]}
-                onCheckedChange={(checked) => setInclude((current) => ({ ...current, [toggle.key]: checked === true }))}
+        <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className={UI_STACK.xs}>
+              <FieldLabel htmlFor="reply-purpose">Purpose</FieldLabel>
+              <ChoiceSelect
+                id="reply-purpose"
+                value={purpose}
+                choices={PURPOSES}
+                onChange={(value) => {
+                  setPurpose(value);
+                  setInclude(defaultIncludesFor(value));
+                }}
               />
-              {toggle.label}
-            </label>
-          ))}
-        </div>
-
-        {reference && (
-          <div className="rounded-md border border-border/60 p-2.5">
-            <SectionLabel>Manasik answer · internal reference</SectionLabel>
-            <p className="text-xs text-muted-foreground whitespace-pre-wrap">{reference}</p>
+            </div>
+            <div className={UI_STACK.xs}>
+              <FieldLabel htmlFor="reply-tone">Tone</FieldLabel>
+              <ChoiceSelect id="reply-tone" value={tone} choices={TONES} onChange={setTone} />
+            </div>
+            <div className={UI_STACK.xs}>
+              <FieldLabel htmlFor="reply-language">Language</FieldLabel>
+              <ChoiceSelect id="reply-language" value={language} choices={LANGUAGES} onChange={setLanguage} />
+            </div>
           </div>
-        )}
 
-        {error && <p className={cn("text-sm", TONE_TEXT.danger)}>{error}</p>}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1.5">
+            {TOGGLES.map((toggle) => (
+              <label key={toggle.key} className={`${UI_ROW.default} text-xs text-foreground`}>
+                <Checkbox
+                  checked={include[toggle.key]}
+                  onCheckedChange={(checked) => setInclude((current) => ({ ...current, [toggle.key]: checked === true }))}
+                />
+                {toggle.label}
+              </label>
+            ))}
+          </div>
 
-        <div className="flex flex-col gap-1.5">
-          {generating && (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> Manasik Copilot is drafting a reply…
-            </p>
-          )}
-          <Textarea
-            ref={textarea}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            className="min-h-56 text-sm"
-            aria-label="Reply draft"
-            disabled={generating}
-          />
-          <SourceNote source={source} />
-          {warnings.length > 0 && (
-            <div className={cn("rounded-md p-2 text-xs", TONE_STAT_CARD.warning)}>
-              {warnings.map((warning) => (
-                <p key={warning}>{warning}</p>
-              ))}
+          {reference && (
+            <div className={UI_PANEL.summary}>
+              <SectionLabel>Manasik answer · internal reference</SectionLabel>
+              <p className={`${UI_TEXT.meta} whitespace-pre-wrap`}>{reference}</p>
             </div>
           )}
+
+          {error && <p className={cn("text-sm", TONE_TEXT.danger)}>{error}</p>}
+
+          <div className={UI_STACK.field}>
+            {generating && (
+              <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
+                <Loader2 className={`${UI_ICON.md} animate-spin`} /> Manasik Copilot is drafting a reply…
+              </p>
+            )}
+            <Textarea
+              ref={textarea}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              className="min-h-56 text-sm"
+              aria-label="Reply draft"
+              disabled={generating}
+            />
+            <SourceNote source={source} />
+            {warnings.length > 0 && (
+              <div className={cn("rounded-sm p-2 text-xs", TONE_STAT_CARD.warning)}>
+                {warnings.map((warning) => (
+                  <p key={warning}>{warning}</p>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <DialogFooter>

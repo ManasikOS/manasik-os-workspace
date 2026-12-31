@@ -2,12 +2,15 @@
 
 import React from "react";
 
+import { ArrowRight, CalendarDays, Tag, UsersRound } from "lucide-react";
+
 import type { PackageRow } from "@/lib/types/database";
 import type { PackageUsageSummary } from "@/lib/data/packages/packages-repository";
-import { DetailSection, Field, FieldGrid } from "../detail-field";
-import type { PackageDetailTabId } from "../package-detail";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { DetailSection, Field, FieldGrid } from "@/components/shared/detail-field";
+import type { PackageDetailTabId } from "../package-detail";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export default function OverviewTab({
   pkg,
@@ -18,23 +21,47 @@ export default function OverviewTab({
   usage: PackageUsageSummary;
   onNavigate: (tab: PackageDetailTabId) => void;
 }) {
-  /** Makes a summary card work from the keyboard as well as the mouse. */
-  const cardButton = (tab: PackageDetailTabId) => ({
-    role: "button",
-    tabIndex: 0,
-    className: "gap-2 focus-visible:outline-2 focus-visible:outline-ring",
-    onClick: () => onNavigate(tab),
-    onKeyDown: (event: React.KeyboardEvent) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      onNavigate(tab);
-    },
-  });
+  const price = usage.fromPrices
+    .map((p) => `${p.currency} ${p.amount.toLocaleString("en-US")}`)
+    .join(" · ");
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
+      <KpiRow columns={3}>
+        <KpiCard
+          icon={<Tag className={UI_ICON.mdMuted} />}
+          title="Price from"
+          value={price || "—"}
+          desc={
+            price
+              ? `Quad occupancy · across ${usage.liveGroupCount} live departure${usage.liveGroupCount === 1 ? "" : "s"}`
+              : "Set on each departure group"
+          }
+          onSelect={() => onNavigate("groups")}
+        />
+        <KpiCard
+          icon={<UsersRound className={UI_ICON.mdMuted} />}
+          title="Departure groups"
+          value={`${usage.liveGroupCount} live`}
+          desc={`${usage.groupCount} total`}
+          onSelect={() => onNavigate("groups")}
+        />
+        <KpiCard
+          icon={<CalendarDays className={UI_ICON.mdMuted} />}
+          title="Duration"
+          value={`${pkg.days}D / ${pkg.nights}N`}
+          desc={pkg.duration}
+          onSelect={() => onNavigate("journey")}
+        />
+      </KpiRow>
+
       <DetailSection
         title="Commercial Identity"
+        act={
+          <Button variant="ghost" size="sm" onClick={() => onNavigate("pricing")}>
+            Pricing policy <ArrowRight className={UI_ICON.sm} />
+          </Button>
+        }
       >
         <FieldGrid>
           <Field label="Journey Type" value={pkg.journey_type} />
@@ -51,46 +78,11 @@ export default function OverviewTab({
         </FieldGrid>
       </DetailSection>
 
-      <DetailSection
-        title="Overview"
-      >
-        <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">
+      <DetailSection title="Overview">
+        <p className={`${UI_TEXT.body} whitespace-pre-line leading-relaxed`}>
           {pkg.description || "No overview written yet."}
         </p>
       </DetailSection>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card {...cardButton("groups")}>
-          <p className="text-xs text-muted-foreground">Price from</p>
-          <p className="text-lg font-medium tabular-nums text-foreground mt-1">
-            {usage.fromPrices.map((price) => `${price.currency} ${price.amount.toLocaleString("en-US")}`).join(" · ") || "—"}
-          </p>
-          {usage.fromPrices.length > 0 && (
-            <p className="text-[10px] text-muted-foreground mt-0.5">
-              Quad occupancy · across {usage.liveGroupCount} live departure
-              {usage.liveGroupCount === 1 ? "" : "s"}
-            </p>
-          )}
-        </Card>
-        <Card {...cardButton("groups")}>
-          <p className="text-xs text-muted-foreground">Departure groups</p>
-          <p className="text-lg font-bold tabular-nums text-foreground mt-1">
-            {usage.liveGroupCount} live · {usage.groupCount} total
-          </p>
-        </Card>
-        <Card {...cardButton("journey")}>
-          <p className="text-xs text-muted-foreground">Duration</p>
-          <p className="text-lg font-bold tabular-nums text-foreground mt-1">
-            {pkg.duration}
-          </p>
-        </Card>
-      </div>
-
-      <div className="flex justify-end">
-        <Button variant="link" size="sm" onClick={() => onNavigate("pricing")}>
-          Review full pricing details →
-        </Button>
-      </div>
     </div>
   );
 }

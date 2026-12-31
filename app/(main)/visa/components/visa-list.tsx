@@ -1,8 +1,10 @@
 "use client";
 
 import PageHeader from "@/components/shared/page-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { FilterSelect } from "@/components/data-table/filter-select";
+import { DataTable } from "@/components/data-table/data-table";
+import { FilterMenu, type FilterMenuGroup } from "@/components/data-table/filter-menu";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 import {
   DropdownMenu,
@@ -14,12 +16,11 @@ import {
 import { toast } from "@/components/ui/toast";
 import {
   CalendarCheck,
+  Check,
   ChevronDown,
   Download,
   MoreVertical,
   Plus,
-  SlidersHorizontal,
-  X,
 } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useMemo, useState } from "react";
@@ -44,7 +45,6 @@ import {
 import {
   DEFAULT_VISA_SORT,
   VISA_STATUS_LABELS,
-  activeFilterCount,
   applySavedView,
   matchesQueue,
   matchesVisaFilters,
@@ -53,9 +53,7 @@ import {
   type VisaSort,
 } from "../utils";
 import { buildVisaColumns } from "../visa-table/visa-columns";
-import { VisaDataTable } from "../visa-table/visa-data-table";
 import { visaApplicationsToSubmissionPackCsv, downloadTextFile, timestampedFilename } from "../csv";
-import AiVisaPanel from "./ai-visa-panel";
 import ApplicationSheet from "./application-sheet";
 import AssignOfficerDialog from "./assign-officer-dialog";
 import BatchDetailSheet from "./batch-detail-sheet";
@@ -72,7 +70,6 @@ const VisaList = () => {
 
   const [queue, setQueue] = useState<VisaQueue>("All Applications");
   const [savedView, setSavedView] = useState<VisaSavedView>("All");
-  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const [reviewItem, setReviewItem] = useState<VisaListItem | null>(null);
   const [assignTarget, setAssignTarget] = useState<VisaListItem | null>(null);
@@ -155,6 +152,30 @@ const VisaList = () => {
     [sort, setSort, can, router],
   );
 
+  const filterGroups: FilterMenuGroup<keyof VisaFilters>[] = [
+    { key: "groupId", label: "Departure Group", value: filters.groupId, options: groupOptions },
+    {
+      key: "visaStatus",
+      label: "Visa Status",
+      value: filters.visaStatus,
+      options: Object.entries(VISA_STATUS_LABELS).map(([value, label]) => ({ value, label })),
+    },
+    { key: "visaType", label: "Visa Type", value: filters.visaType, options: allVisaTypes().map((t) => ({ value: t, label: t })) },
+    { key: "batchId", label: "Submission Batch", value: filters.batchId, options: batchOptions },
+    {
+      key: "journeyType",
+      label: "Journey Type",
+      value: filters.journeyType,
+      options: [
+        { value: "UMRAH", label: "Umrah" },
+        { value: "HAJJ", label: "Hajj" },
+        { value: "EARLY_REGISTRATION", label: "Early Registration" },
+      ],
+    },
+    { key: "assignedTo", label: "Assigned Visa Officer", value: filters.assignedTo, options: assigneeOptions },
+    { key: "branch", label: "Branch", value: filters.branch, options: branchOptions },
+  ];
+
   const openAlert = (alert: VisaAlert) => {
     setQueue((alert.queue as VisaQueue) ?? "All Applications");
     if (alert.groupId) setFilter("groupId", alert.groupId);
@@ -182,26 +203,32 @@ const VisaList = () => {
         subTitle="Prepare, submit, track, and resolve pilgrim visa applications across active groups."
         action={
           <div className="flex items-center gap-2">
-            {can.createBatch && (
-              <Button variant="secondary" onClick={() => setCreateBatchOpen(true)}>
+            {can.createBatch ? (
+              <Button onClick={() => setCreateBatchOpen(true)}>
                 <Plus /> Create Visa Batch
               </Button>
-            )}
-            {can.recordStatusCheck && (
-              <Button
-                variant="outline_without_border"
-                onClick={() => {
-                  if (sorted.length === 0) return;
-                  setBulkStatusCheckOpen(true);
-                }}
-              >
-                <CalendarCheck /> Check Status
-              </Button>
+            ) : (
+              can.recordStatusCheck && (
+                <Button onClick={() => setBulkStatusCheckOpen(true)} disabled={sorted.length === 0}>
+                  <CalendarCheck /> Check Status
+                </Button>
+              )
             )}
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline_without_border"><MoreVertical /></Button>} />
-              <DropdownMenuContent align="end">
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="outline_without_border" aria-label="More actions">
+                    <MoreVertical />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="min-w-60">
                 <DropdownMenuLabel>More</DropdownMenuLabel>
+                {can.createBatch && can.recordStatusCheck && (
+                  <DropdownMenuItem onClick={() => setBulkStatusCheckOpen(true)} disabled={sorted.length === 0}>
+                    <CalendarCheck /> Check Status
+                  </DropdownMenuItem>
+                )}
                 {can.exportSubmissionPack && (
                   <DropdownMenuItem onClick={exportSubmissionPack}>
                     <Download /> Export Submission Pack
@@ -217,73 +244,57 @@ const VisaList = () => {
 
       <VisaAlerts alerts={alerts} onOpen={openAlert} />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
-        <div className="flex flex-col gap-4 min-w-0">
-          <SavedViewBar views={VISA_QUEUES} active={queue} onChange={setQueue} />
+      <div className="flex flex-col gap-4 min-w-0">
+        <SavedViewBar views={VISA_QUEUES} active={queue} onChange={setQueue} />
 
-          <SavedViewBar views={VISA_SAVED_VIEWS} active={savedView} onChange={setSavedView} />
-
-          {!can.readOnly && (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <FilterSelect label="Departure Group" value={filters.groupId} options={groupOptions} onChange={(v) => setFilter("groupId", v)} />
-                <FilterSelect
-                  label="Visa Status"
-                  value={filters.visaStatus}
-                  options={Object.entries(VISA_STATUS_LABELS).map(([value, label]) => ({ value, label }))}
-                  onChange={(v) => setFilter("visaStatus", v)}
-                />
-                <FilterSelect
-                  label="Visa Type"
-                  value={filters.visaType}
-                  options={allVisaTypes().map((t) => ({ value: t, label: t }))}
-                  onChange={(v) => setFilter("visaType", v)}
-                />
-                <FilterSelect label="Submission Batch" value={filters.batchId} options={batchOptions} onChange={(v) => setFilter("batchId", v)} />
-                <Button variant="outline_without_border" size="sm" className="gap-1.5 text-muted-foreground bg-transparent dark:bg-transparent shadow-none!" onClick={() => setShowMoreFilters((v) => !v)}>
-                  <SlidersHorizontal className="size-3.5" /> More Filters <ChevronDown />
-                </Button>
-                {activeFilterCount(filters) > 0 && (
-                  <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={list.clearFilters}>
-                    <X /> Clear filters
-                  </Button>
-                )}
-              </div>
-
-              {showMoreFilters && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <FilterSelect
-                    label="Journey Type"
-                    value={filters.journeyType}
-                    options={[
-                      { value: "UMRAH", label: "Umrah" },
-                      { value: "HAJJ", label: "Hajj" },
-                      { value: "EARLY_REGISTRATION", label: "Early Registration" },
-                    ]}
-                    onChange={(v) => setFilter("journeyType", v)}
-                  />
-                  <FilterSelect label="Assigned Visa Officer" value={filters.assignedTo} options={assigneeOptions} onChange={(v) => setFilter("assignedTo", v)} />
-                  <FilterSelect label="Branch" value={filters.branch} options={branchOptions} onChange={(v) => setFilter("branch", v)} />
-                </div>
-              )}
-            </>
-          )}
-
-          {queue === "By Group" ? (
-            <GroupVisaBoardView boards={groupBoards} onOpenGroup={openGroup} />
-          ) : (
-            <div
-              className={cn(
-                "transition-opacity duration-150",
-                list.isStale && "opacity-60 pointer-events-none",
-              )}
-            >
-            <VisaDataTable
+        {queue === "By Group" ? (
+          <GroupVisaBoardView boards={groupBoards} onOpenGroup={openGroup} />
+        ) : (
+          <div className={cn("transition-opacity duration-150", list.isStale && "opacity-60 pointer-events-none")}>
+            <DataTable
+              heading={<SectionHeading title="Visa Applications" />}
+              searchPlaceholder="Search pilgrim, passport, visa, or reference…"
+              getRowId={(item) => item.journeyId}
+              rowsAreButtons
+              rowAriaLabel={(item) => `Review visa application for ${item.fullName}`}
+              enableRowSelection={can.assignOfficer}
+              hidePaginationWhenFits
               columns={columns}
               data={sorted}
               search={list.search}
               onSearchChange={list.setSearch}
               onRowClick={(item) => setReviewItem(item)}
+              toolbar={
+                <div className="flex items-center gap-2">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          className={cn("h-10 gap-2 bg-background shadow-xs", savedView !== "All" && "text-primary")}
+                        >
+                          {savedView === "All" ? "Views" : savedView} <ChevronDown />
+                        </Button>
+                      }
+                    />
+                    <DropdownMenuContent align="end" className="min-w-56">
+                      {VISA_SAVED_VIEWS.map((view) => (
+                        <DropdownMenuItem key={view} onClick={() => setSavedView(view)}>
+                          <span className="flex-1">{view === "All" ? "All applications" : view}</span>
+                          <Check className={cn("size-4", savedView !== view && "invisible")} />
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  {!can.readOnly && (
+                    <FilterMenu<keyof VisaFilters>
+                      groups={filterGroups}
+                      onChange={setFilter}
+                      onClear={list.clearFilters}
+                    />
+                  )}
+                </div>
+              }
               resetPageToken={`${queue}-${savedView}-${list.resetPageToken}`}
               sort={{ field: sort.field, direction: sort.direction }}
               sortFieldByColumnId={{ pilgrim: "fullName", departureGroup: "departureDate", submitted: "submittedAt" }}
@@ -293,13 +304,8 @@ const VisaList = () => {
                   : undefined
               }
             />
-            </div>
-          )}
-        </div>
-
-        <div className="hidden xl:block">
-          <AiVisaPanel applications={applications} onOpenQueue={setQueue} />
-        </div>
+          </div>
+        )}
       </div>
 
       <ApplicationSheet item={reviewItem} open={reviewItem !== null} onClose={() => setReviewItem(null)} can={can} />

@@ -26,7 +26,8 @@ import type {
   FlightDirection,
   PilgrimDeviation,
 } from "../../../types";
-import { deviationTone, formatDate } from "../../../utils";
+import {
+  passportText, deviationTone, formatDate } from "../../../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import FlightBoardingPass, { hasRoute } from "./flight-boarding-pass";
@@ -78,7 +79,7 @@ function SummaryStat({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-baseline gap-1.5">
+    <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-1.5">
       <dt className={UI_TEXT.meta}>{label}</dt>
       <dd className={`${UI_TEXT.bodyStrong} tabular-nums`}>
         {children}
@@ -91,6 +92,7 @@ function SummaryStat({
 function exportFlightManifest(
   flights: DepartureGroupFlight[],
   manifest: DepartureGroupManifestRow[],
+  canViewPassports: boolean,
 ): void {
   const rows: string[][] = [
     [
@@ -123,7 +125,7 @@ function exportFlightManifest(
     ],
     ...manifest.map((row) => [
       row.fullName,
-      row.passportNumber ?? "Restricted",
+      passportText(row.passportNumber, canViewPassports),
       row.bookingReference,
       row.seatStatus,
       row.flightStatus,
@@ -213,6 +215,7 @@ const FlightsTab = ({
   const ticketingColumns = buildFlightTicketingColumns({
     departureGroupId: groupId,
     canManage: can.manageFlights,
+    canViewPassports: can.viewSensitiveTravellerData,
   });
 
   return (
@@ -270,16 +273,16 @@ const FlightsTab = ({
       </MountWhenOpened>
 
       {/* Totals across the flights; each flight's own detail is on its pass. */}
-      <Card className="flex-row flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3">
+      <Card className="relative gap-x-4 gap-y-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-y-3 sm:py-3">
         <h2 className="sr-only">Flight summary</h2>
         {visibleFlights.length > 0 ? (
-          <dl className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 max-sm:pr-10 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2">
             <SummaryStat label="Flights">
               {recordIds
                 ? activeFlights.filter(hasRoute).length
                 : `${activeFlights.filter(hasRoute).length} of 2`}
             </SummaryStat>
-            <SummaryStat label="Tickets">
+            <SummaryStat label="Travellers ticketed">
               <span className="inline-flex items-center gap-2">
                 {ticketed.length} / {manifest.length}
                 <ProgressBar percent={ticketedPercent} className="w-16" />
@@ -299,7 +302,7 @@ const FlightsTab = ({
           />
         )}
 
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 empty:hidden sm:ml-auto">
           {!recordIds &&
             can.manageFlights &&
             availableDirections.length > 0 && (
@@ -315,7 +318,11 @@ const FlightsTab = ({
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant={"outline_without_border"}>
+                  <Button
+                    variant={"outline_without_border"}
+                    aria-label="Flight actions"
+                    className="max-sm:absolute max-sm:top-3 max-sm:right-3"
+                  >
                     <MoreVertical />
                   </Button>
                 }
@@ -340,7 +347,11 @@ const FlightsTab = ({
                 {can.exportReports && (
                   <DropdownMenuItem
                     onClick={() =>
-                      exportFlightManifest(visibleFlights, manifest)
+                      exportFlightManifest(
+                        visibleFlights,
+                        manifest,
+                        can.viewSensitiveTravellerData,
+                      )
                     }
                   >
                     <Download /> Export Flight Manifest
@@ -439,7 +450,7 @@ const FlightsTab = ({
                     )}
                     <Badge
                       className={cn(
-                        "text-[10px]",
+                        "text-xs",
                         TONE_CLASS[deviationTone(deviation.status)],
                       )}
                     >
@@ -455,29 +466,22 @@ const FlightsTab = ({
 
       {/* Per-pilgrim flight state */}
       <DataTable
-        heading={
-          <SectionHeading
-            title="Per-pilgrim ticketing"
-            act={
-              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-                {can.manageFlights && (
-                  <Button
-                    variant="outline_without_border"
-                    size="sm"
-                    onClick={() => setBulkUploadOpen(true)}
-                  >
-                    <Upload /> Upload Tickets
-                  </Button>
-                )}
-                <span className={UI_TEXT.meta}>
-                  {exceptions.length === 0
-                    ? "No exceptions"
-                    : `${exceptions.length} needing attention`}
-                </span>
-              </div>
-            }
-          />
-        }
+        header={{
+          title: "Per-pilgrim ticketing",
+          meta:
+            exceptions.length === 0
+              ? "No exceptions"
+              : `${exceptions.length} needing attention`,
+          actions: [
+            can.manageFlights && {
+              label: "Upload Tickets",
+              icon: <Upload />,
+              variant: "outline_without_border",
+              size: "sm",
+              onSelect: () => setBulkUploadOpen(true),
+            },
+          ],
+        }}
         columns={ticketingColumns}
         data={ticketingRows}
         search={ticketSearch}

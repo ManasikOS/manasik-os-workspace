@@ -1,103 +1,168 @@
 "use client";
 
-import { FilterSelect } from "@/components/data-table/filter-select";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/tone-badge";
-import React, { useMemo, useState } from "react";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
+import Link from "next/link";
+import React, { useCallback, useDeferredValue, useEffect, useState } from "react";
 
-import { useOperations } from "../../operations-store";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { ActorChip } from "@/components/ui/copilot-mark";
+import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
+import type { ActivityEntry, ActivityPage } from "@/lib/data/operations/operations-insights-repository";
+
+import { loadOperationsActivityAction } from "../../activity-actions";
 import { ALL } from "../../types";
 import { formatDateTime } from "../../utils";
 
-import { ActorChip } from "@/components/ui/copilot-mark";
-import { displayActorName } from "@/lib/agent/identity";
-/** Cross-group high-impact activity feed. Filters run client-side over the
- *  loaded window (`activityLimit` in `operations-repository.ts`). */
+const PAGE_SIZE = 50;
+
+const COLUMNS: ColumnDef<ActivityEntry>[] = [
+  {
+    id: "activity",
+    header: header("Activity"),
+    cell: ({ row }) => (
+      <div className={`${UI_STACK.xxs} min-w-72 max-w-xl whitespace-normal`}>
+        <span className={UI_TEXT.body}>{row.original.message}</span>
+        <span className={UI_TEXT.caption}>{row.original.groupName}</span>
+      </div>
+    ),
+  },
+  {
+    id: "actor",
+    header: header("Staff"),
+    cell: ({ row }) => <ActorChip name={row.original.actorName} inline />,
+  },
+  {
+    id: "when",
+    header: header("When"),
+    cell: ({ row }) => <span className={UI_TEXT.numberMuted}>{formatDateTime(row.original.createdAt)}</span>,
+  },
+  {
+    id: "actions",
+    meta: { pin: "right" },
+    header: header(""),
+    cell: ({ row }) => (
+      <Button variant="ghost" size="sm" render={<Link href={recordHref(row.original)} />}>
+        Open record
+      </Button>
+    ),
+  },
+];
+
+const GROUP_TAB: Record<string, string> = {
+  FLIGHT: "flights",
+  ACCOMMODATION: "hotels",
+  ROOM: "hotels",
+  TRANSPORT: "transport",
+  PILGRIM: "pilgrims",
+  BOOKING: "pilgrims",
+  PAYMENT: "payments",
+  READINESS_ITEM: "readiness",
+  TASK: "readiness",
+  DOCUMENT: "documents",
+  VISA: "documents",
+};
+
+function recordHref(entry: ActivityEntry): string {
+  if (entry.entityType === "BOOKING" && entry.entityId) return `/bookings/${entry.entityId}`;
+  if (entry.entityType === "TASK") return "/operations?tab=tasks";
+  return `/departure-groups/${entry.groupId}?tab=${GROUP_TAB[entry.entityType] ?? "overview"}`;
+}
+
+/** The whole activity trail, filtered and paged on the server. */
 const ActivityTab = () => {
-  const { snapshot } = useOperations();
-  const [groupId, setGroupId] = useState(ALL);
-  const [actorName, setActorName] = useState(ALL);
-  const [highImpactOnly, setHighImpactOnly] = useState(true);
+  const { filters, setFilter, clearFilters } = useTableFilters("activity", { groupId: ALL, actorName: ALL, impact: "HIGH" });
+  const { groupId, actorName } = filters;
+  const highImpactOnly = filters.impact === "HIGH";
+  const [searchInput, setSearchInput] = useState("");
+  const search = useDeferredValue(searchInput);
+  const [page, setPage] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const [data, setData] = useState<ActivityPage | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const groupOptions = useMemo(
-    () =>
-      [
-        ...new Map(
-          snapshot.activity.map((a) => [a.groupId, a.groupName]),
-        ).entries(),
-      ].map(([value, label]) => ({ value, label })),
-    [snapshot.activity],
-  );
-  const actorOptions = useMemo(
-    () =>
-      [
-        ...new Set(snapshot.activity.map((a) => displayActorName(a.actorName))),
-      ].map((n) => ({ value: n, label: n })),
-    [snapshot.activity],
-  );
+  useEffect(() => {
+    let current = true;
+    const timer = setTimeout(async () => {
+      const result = await loadOperationsActivityAction({
+        groupId: groupId === ALL ? null : groupId,
+        actorName: actorName === ALL ? null : actorName,
+        search,
+        highImpactOnly,
+        page,
+      });
+      if (!current) return;
+      if (result.ok) setData(result.page);
+      setError(result.ok ? null : result.error);
+      // Debounce typing only: opening the tab should not wait.
+    }, search ? 250 : 0);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [groupId, actorName, search, highImpactOnly, page, attempt]);
 
-  const filtered = useMemo(
-    () =>
-      snapshot.activity.filter(
-        (a) =>
-          (groupId === ALL || a.groupId === groupId) &&
-          (actorName === ALL || displayActorName(a.actorName) === actorName) &&
-          (!highImpactOnly || a.isHighImpact),
-      ),
-    [snapshot.activity, groupId, actorName, highImpactOnly],
-  );
+  const filterBy = useCallback((apply: () => void) => {
+    apply();
+    setPage(0);
+  }, []);
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <FilterSelect
-          label="Group"
-          value={groupId}
-          options={groupOptions}
-          onChange={setGroupId}
-        />
-        <FilterSelect
-          label="Staff Owner"
-          value={actorName}
-          options={actorOptions}
-          onChange={setActorName}
-        />
-        <Button
-          variant={highImpactOnly ? "secondary" : "outline_without_border"}
-          size="sm"
-          onClick={() => setHighImpactOnly((v) => !v)}
-        >
-          {highImpactOnly ? "Showing high-impact only" : "Showing everything"}
+  if (error) {
+    return (
+      <div role="alert" className={`${UI_STACK.sm} items-center`}>
+        <EmptyState title="Activity is unavailable" description={error} />
+        <Button variant="outline_without_border" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+          Retry
         </Button>
       </div>
+    );
+  }
+  if (!data) return <p className={UI_TEXT.bodyMuted}>Loading activity…</p>;
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="No activity yet"
-          description="Nothing matches this filter."
-        />
-      ) : (
-        <div className="rounded-md bg-card/60 dark:bg-gray-950/10 border border-muted/50 backdrop-blur-lg shadow-lg p-4 flex flex-col gap-4">
-          {filtered.map((a) => (
-            <div
-              key={a.id}
-              className="flex items-start gap-3 border-b border-border/20 pb-3 last:border-0 last:pb-0"
-            >
-              <span className="text-xs text-muted-foreground tabular-nums shrink-0 w-36">
-                {formatDateTime(a.createdAt)}
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm text-foreground">
-                  <ActorChip name={a.actorName} inline /> {a.message}
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {a.groupName}
-                </p>
-              </div>
-            </div>
+  return (
+    <div className={UI_STACK.card}>
+      {data.proposals.length > 0 && (
+        <Card className="gap-2">
+          {data.proposals.map((p) => (
+            <Link key={p.id} href={`/departure-groups/${p.groupId}?tab=agent`} className={`${UI_ROW.actions} text-sm`}>
+              <ToneBadge
+                tone={p.status === "FAILED" ? "danger" : "warning"}
+                label={p.status === "FAILED" ? "Failed" : "Awaiting approval"}
+              />
+              <span className="text-foreground">{p.title}</span>
+              <span className={UI_TEXT.caption}>{p.groupName}</span>
+            </Link>
           ))}
-        </div>
+        </Card>
       )}
+
+      <DataTable
+        heading={<SectionHeading title="Activity" />}
+        columns={COLUMNS}
+        data={data.entries}
+        search={searchInput}
+        onSearchChange={(value) => filterBy(() => setSearchInput(value))}
+        searchPlaceholder="Search all activity…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "groupId", label: "Group", value: filters.groupId, options: data.groups.map((group) => ({ value: group.id, label: group.name })) },
+              { key: "actorName", label: "Staff Owner", value: filters.actorName, options: data.actors.map((name) => ({ value: name, label: name })) },
+              { key: "impact", label: "Impact", value: filters.impact, options: [{ value: "HIGH", label: "High impact only" }] },
+            ]}
+            onChange={(key, value) => filterBy(() => setFilter(key, value))}
+            onClear={() => filterBy(clearFilters)}
+          />
+        }
+        emptyMessage="No activity matches this filter."
+        serverPagination={{ pageIndex: page, pageSize: PAGE_SIZE, totalRows: data.total, onPageChange: setPage }}
+      />
     </div>
   );
 };

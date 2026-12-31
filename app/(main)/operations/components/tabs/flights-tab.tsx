@@ -1,5 +1,8 @@
 "use client";
 
+import { ToneBadge } from "@/components/ui/tone-badge";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useDeferredValue, useMemo, useState } from "react";
@@ -7,12 +10,14 @@ import React, { useDeferredValue, useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
-import { SavedViewBar } from "@/components/data-table/saved-view-bar";
-import { ToneBadge } from "@/components/ui/tone-badge";
+import SectionHeading from "@/components/shared/section-heading";
+
+import { isSupplierConfirmed } from "@/lib/data/operations/operations-status";
 
 import { useOperations } from "../../operations-store";
 import type { FlightRiskState, OperationsFlightItem } from "../../types";
 import { daysRemainingLabel, formatDateTime } from "../../utils";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const RISK_TONE: Record<
   FlightRiskState,
@@ -33,34 +38,24 @@ const RISK_LABEL: Record<FlightRiskState, string> = {
   SEATS_SHORT: "Seats Short",
 };
 
-const VIEW_LABELS = [
-  "All Flights",
-  "Flights Confirmed",
-  "Ticketing Deadline Risk",
-  "Overdue",
-  "Passenger Name Mismatch",
-  "Seats Short",
-] as const;
-type ViewLabel = (typeof VIEW_LABELS)[number];
-
-const VIEW_TO_STATE: Record<ViewLabel, "ALL" | FlightRiskState> = {
-  "All Flights": "ALL",
-  "Flights Confirmed": "OK",
-  "Ticketing Deadline Risk": "AT_RISK",
-  Overdue: "OVERDUE",
-  "Passenger Name Mismatch": "NAME_MISMATCH",
-  "Seats Short": "SEATS_SHORT",
-};
+const VIEW_OPTIONS: { value: "ANY_RISK" | "CONFIRMED" | FlightRiskState; label: string }[] = [
+  { value: "ANY_RISK", label: "Any risk" },
+  { value: "CONFIRMED", label: "Flights Confirmed" },
+  { value: "AT_RISK", label: "Ticketing Deadline Risk" },
+  { value: "OVERDUE", label: "Overdue" },
+  { value: "NAME_MISMATCH", label: "Passenger Name Mismatch" },
+  { value: "SEATS_SHORT", label: "Seats Short" },
+];
 
 /**
  * The cross-group flight risk queue. Route detail and transit legs stay on
  * the Departure Group's own Flights tab — this view is exception-only.
  */
-const FlightsTab = () => {
+const FlightsTab = ({ initialView }: { initialView: string | null }) => {
   const router = useRouter();
-  const { snapshot } = useOperations();
-  const [viewLabel, setViewLabel] = useState<ViewLabel>("All Flights");
-  const view = VIEW_TO_STATE[viewLabel];
+  const { snapshot, can } = useOperations();
+  const { filters, setFilter, clearFilters } = useTableFilters("flights", { view: initialView ?? "ALL" }, initialView !== null);
+  const view = filters.view;
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
 
@@ -68,7 +63,11 @@ const FlightsTab = () => {
     const byView =
       view === "ALL"
         ? snapshot.flights
-        : snapshot.flights.filter((f) => f.riskState === view);
+        : view === "ANY_RISK"
+          ? snapshot.flights.filter((f) => f.riskState !== "OK")
+          : view === "CONFIRMED"
+          ? snapshot.flights.filter((f) => isSupplierConfirmed({ serviceKind: "FLIGHT", status: f.status }))
+          : snapshot.flights.filter((f) => f.issues.some((issue) => issue.kind === view));
     if (!search.trim()) return byView;
     const q = search.trim().toLowerCase();
     return byView.filter(
@@ -91,11 +90,11 @@ const FlightsTab = () => {
       id: "group",
       header: header("Departure Group"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>
             {row.original.groupName}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className={UI_TEXT.caption}>
             {daysRemainingLabel(row.original.daysUntilDeparture)}
           </span>
         </div>
@@ -105,7 +104,7 @@ const FlightsTab = () => {
       id: "route",
       header: header("Route"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.originAirportCode} →{" "}
           {row.original.destinationAirportCode}
         </span>
@@ -115,11 +114,11 @@ const FlightsTab = () => {
       id: "airline",
       header: header("Airline"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.body}>
             {row.original.airline}
           </span>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className={`${UI_TEXT.caption} tabular-nums`}>
             {row.original.flightNumber ?? "—"}
           </span>
         </div>
@@ -129,7 +128,7 @@ const FlightsTab = () => {
       id: "pnr",
       header: header("PNR"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.pnr ?? "—"}
         </span>
       ),
@@ -138,7 +137,7 @@ const FlightsTab = () => {
       id: "seats",
       header: header("Seats Held / Ticketed"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.seatsHeld} held / {row.original.seatsTicketed} ticketed
         </span>
       ),
@@ -147,7 +146,7 @@ const FlightsTab = () => {
       id: "deadline",
       header: header("Ticketing Deadline"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {formatDateTime(row.original.ticketingDeadline)}
         </span>
       ),
@@ -156,36 +155,47 @@ const FlightsTab = () => {
       id: "status",
       header: header("Status"),
       cell: ({ row }) => (
-        <ToneBadge
-          tone={RISK_TONE[row.original.riskState]}
-          label={RISK_LABEL[row.original.riskState]}
-        />
+        <div className={`${UI_STACK.xs} items-start`}>
+          {!isSupplierConfirmed({ serviceKind: "FLIGHT", status: row.original.status }) && (
+            <ToneBadge tone="warning" label="Not confirmed" />
+          )}
+          {row.original.issues.map((issue) => (
+            <ToneBadge key={issue.kind} tone={RISK_TONE[issue.kind]} label={RISK_LABEL[issue.kind]} />
+          ))}
+          {row.original.issues.length === 0 &&
+            isSupplierConfirmed({ serviceKind: "FLIGHT", status: row.original.status }) && (
+              <ToneBadge tone="success" label="Confirmed" />
+            )}
+        </div>
       ),
     },
     {
       id: "issue",
       header: header("Issue"),
       cell: ({ row }) => (
-        <span className="text-xs text-muted-foreground max-w-56 block">
+        <span className={`${UI_TEXT.meta} max-w-56 block`}>
           {row.original.issueLabel ?? "—"}
         </span>
       ),
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => (
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              router.push(`/flights-tickets/${row.original.id}`);
-            }}
-          >
-            Manifest
-          </Button>
+        <div className={UI_ROW.tight}>
+          {can.viewPilgrimContactDetails && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/flights-tickets/${row.original.id}`);
+              }}
+            >
+              Manifest
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -205,18 +215,23 @@ const FlightsTab = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <SavedViewBar
-        views={VIEW_LABELS}
-        active={viewLabel}
-        onChange={setViewLabel}
-      />
+    <div className={UI_STACK.card}>
       <DataTable
+        heading={<SectionHeading title="Flights & Tickets" />}
         columns={columns}
         data={sorted}
         search={search}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search group, airline, PNR, flight number…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "view", label: "View", value: filters.view, options: VIEW_OPTIONS },
+            ]}
+            onChange={(key, value) => setFilter(key, value)}
+            onClear={clearFilters}
+          />
+        }
         resetPageToken={`${view}-${search}`}
         emptyMessage="No flights match this view."
       />

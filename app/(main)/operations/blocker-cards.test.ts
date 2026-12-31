@@ -32,10 +32,10 @@ const byId = (cards: ReturnType<typeof deriveOperationsBlockerCards>, id: string
 describe("deriveOperationsBlockerCards", () => {
   it("counts each blocker and points it at its canonical queue", () => {
     const cards = deriveOperationsBlockerCards(source());
-    expect(byId(cards, "flights")).toMatchObject({ count: 2, destination: { tab: "flights" } });
-    expect(byId(cards, "rooming")).toMatchObject({ count: 1, destination: { tab: "accommodation" } });
-    expect(byId(cards, "transport")).toMatchObject({ count: 1, destination: { tab: "transport" } });
-    expect(byId(cards, "support")).toMatchObject({ count: 1, destination: { tab: "support" } });
+    expect(byId(cards, "flights")).toMatchObject({ count: 2, destination: { tab: "flights", filter: "ANY_RISK" } });
+    expect(byId(cards, "rooming")).toMatchObject({ count: 1, destination: { tab: "accommodation", filter: "GAPS" } });
+    expect(byId(cards, "transport")).toMatchObject({ count: 1, destination: { tab: "transport", filter: "NEEDS_ATTENTION" } });
+    expect(byId(cards, "support")).toMatchObject({ count: 1, destination: { tab: "support", filter: "URGENT" } });
     expect(byId(cards, "documents")).toMatchObject({ count: 5, destination: { href: "/documents" } });
     expect(byId(cards, "visa")).toMatchObject({ count: 5, destination: { href: "/visa" } });
   });

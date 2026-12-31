@@ -80,10 +80,14 @@ function DropdownMenuItem({
   className,
   inset,
   variant = "default",
+  selected,
+  children,
   ...props
 }: MenuPrimitive.Item.Props & {
   inset?: boolean;
   variant?: "default" | "destructive";
+  /** Set on a menu that picks one value: the chosen item gets a check mark. */
+  selected?: boolean;
 }) {
   return (
     <MenuPrimitive.Item
@@ -94,8 +98,14 @@ function DropdownMenuItem({
         "group/dropdown-menu-item relative py-2 focus:bg-input/50 rounded-sm flex cursor-default items-center gap-1.5 px-1.5 text-sm outline-hidden select-none focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[variant=destructive]:*:[svg]:text-destructive",
         className,
       )}
+      {...(selected === undefined
+        ? null
+        : { role: "menuitemradio", "aria-checked": selected })}
       {...props}
-    />
+    >
+      {children}
+      {selected ? <CheckIcon aria-hidden="true" className="ml-auto" /> : null}
+    </MenuPrimitive.Item>
   );
 }
 
@@ -165,7 +175,7 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
       className={cn(
-        "relative flex cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-inpu/40 focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-input/40 focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       checked={checked}

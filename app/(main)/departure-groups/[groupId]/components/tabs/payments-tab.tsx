@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
 import { DataTable } from "@/components/data-table/data-table";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
@@ -46,7 +47,7 @@ import { TONE_TEXT } from "@/lib/ui/tone";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { buildPaymentLedgerColumns } from "./payments-columns";
-import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const loadRecordPaymentDialog = () =>
   import("../record-payment-dialog");
@@ -54,11 +55,15 @@ const RecordPaymentDialog = lazyDialog(loadRecordPaymentDialog);
 const loadSelectBookingDialog = () =>
   import("../select-booking-dialog");
 const SelectBookingDialog = lazyDialog(loadSelectBookingDialog);
+import DepartureSafetyCard from "../departure-safety-card";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
+import type { GroupFinancialSafety } from "@/lib/data/finance/group-safety";
 const loadSendReminderDialog = () =>
   import("../send-reminder-dialog");
 const SendReminderDialog = lazyDialog(loadSendReminderDialog);
 
 interface PaymentsTabProps {
+  financialSafety: GroupFinancialSafety | null;
   recordIds?: string[];
   payments: DepartureGroupPaymentSummary | null;
   /** The ledger is booking-level: money is owed by a booking, not a pilgrim. */
@@ -69,46 +74,6 @@ interface PaymentsTabProps {
   /** The group's trail, read to show when a booking was last chased. */
   activity: GroupActivityLog[];
   role: StaffRole;
-}
-
-function DepartureGroupPaymentMetric({
-  title,
-  value,
-  exact,
-  caption,
-  tone,
-  icon,
-}: {
-  title: string;
-  value: string;
-  /** The unrounded figure, shown on hover. */
-  exact?: string;
-  caption?: React.ReactNode;
-  tone?: string;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <Card className="gap-2 justify-between">
-      <div>
-        <div className={UI_ROW.icon}>
-          {icon && <div>{icon}</div>}
-          <p className={UI_TEXT.labelMuted}>{title}</p>
-        </div>
-        <p
-          title={exact}
-          className={cn(
-            "mt-2 whitespace-nowrap tabular-nums text-xl font-semibold tracking-tight xl:text-3xl",
-            tone,
-          )}
-        >
-          {value}
-        </p>
-      </div>
-      {caption && (
-        <p className={`${UI_TEXT.meta} mt-2`}>{caption}</p>
-      )}
-    </Card>
-  );
 }
 
 /**
@@ -127,6 +92,7 @@ const PaymentsTab = ({
   group,
   activity,
   role,
+  financialSafety,
 }: PaymentsTabProps) => {
   const can = useDepartureCapabilities(role);
   const [paymentBookingId, setPaymentBookingId] = useState<string | null>(null);
@@ -258,7 +224,7 @@ const PaymentsTab = ({
         )}
         {can.sendGroupCommunications && (
           <DropdownMenuItem onClick={() => setReminderBookingId(booking.id)}>
-            <MegaphoneIcon /> Send Payment Reminder
+            <MegaphoneIcon /> Draft payment reminder
           </DropdownMenuItem>
         )}
       </>
@@ -291,22 +257,22 @@ const PaymentsTab = ({
 
   return (
     <div className={UI_STACK.page}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <DepartureGroupPaymentMetric
+      <KpiRow>
+        <KpiCard
           title="Expected revenue"
           value={formatHeadlineAmount(payments.expectedRevenue, currency)}
-          exact={formatLedgerAmount(payments.expectedRevenue, currency)}
-          caption={`${liveBookings.length} live booking${
+          valueTitle={formatLedgerAmount(payments.expectedRevenue, currency)}
+          desc={`${liveBookings.length} live booking${
             liveBookings.length === 1 ? "" : "s"
           }`}
           icon={<DollarSign className={UI_ICON.mdMuted} />}
         />
-        <DepartureGroupPaymentMetric
+        <KpiCard
           title="Collected"
           value={formatHeadlineAmount(payments.collectedAmount, currency)}
-          exact={formatLedgerAmount(payments.collectedAmount, currency)}
+          valueTitle={formatLedgerAmount(payments.collectedAmount, currency)}
           // Refunds only take space when there is money to give back.
-          caption={
+          desc={
             <>
               {collectedPercent}% of expected
               {payments.refundPendingAmount > 0 && (
@@ -317,14 +283,16 @@ const PaymentsTab = ({
               )}
             </>
           }
-          tone={TONE_TEXT.success}
+          valueClassName={
+            collectedPercent >= 100 ? TONE_TEXT.success : undefined
+          }
           icon={<Ticket className={UI_ICON.mdMuted} />}
         />
-        <DepartureGroupPaymentMetric
+        <KpiCard
           title="Outstanding"
           value={formatHeadlineAmount(payments.outstandingAmount, currency)}
-          exact={formatLedgerAmount(payments.outstandingAmount, currency)}
-          caption={
+          valueTitle={formatLedgerAmount(payments.outstandingAmount, currency)}
+          desc={
             <>
               {owing} booking{owing === 1 ? "" : "s"} still owing
               {payments.overdueAmount > 0 && (
@@ -337,26 +305,28 @@ const PaymentsTab = ({
           }
           icon={<Wallet2 className={UI_ICON.mdMuted} />}
         />
-        <DepartureGroupPaymentMetric
+        <KpiCard
           title="Supplier payables"
           value={
             can.viewSupplierCosts
               ? formatHeadlineAmount(payments.supplierPayablesDue, currency)
-              : "Restricted"
+              : "Hidden"
           }
-          exact={
+          valueTitle={
             can.viewSupplierCosts
               ? formatLedgerAmount(payments.supplierPayablesDue, currency)
               : undefined
           }
-          caption={
+          desc={
             can.viewSupplierCosts
               ? "Hotels and transport"
-              : "Requires cost access"
+              : "Your role cannot see costs"
           }
           icon={<WalletCards className={UI_ICON.mdMuted} />}
         />
-      </div>
+      </KpiRow>
+
+      {financialSafety && <DepartureSafetyCard safety={financialSafety} />}
 
       {/* Readiness links — the money facts that gate departure. */}
       <Card className="gap-4">
@@ -374,7 +344,7 @@ const PaymentsTab = ({
               Deposit collected
             </span>
             <span className={UI_TEXT.figure}>
-              {depositCollected} / {liveBookings.length} bookings
+              {depositCollected} / {plural(liveBookings.length, "booking")}
             </span>
             <ProgressBar
               percent={
@@ -419,33 +389,25 @@ const PaymentsTab = ({
       </Card>
 
       <DataTable
-        heading={
-          <SectionHeading
-            title="Payment ledger"
-            act={
-              <div className={UI_ROW.actions}>
-                {can.recordPayments && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => startAction("PAYMENT")}
-                  >
-                    <Plus /> Record Payment
-                  </Button>
-                )}
-                {can.sendGroupCommunications && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => startAction("REMINDER")}
-                  >
-                    <MegaphoneIcon /> Send Reminder
-                  </Button>
-                )}
-              </div>
-            }
-          />
-        }
+        header={{
+          title: "Payment ledger",
+          actions: [
+            can.recordPayments && {
+              label: "Record Payment",
+              icon: <Plus />,
+              variant: "secondary",
+              size: "sm",
+              onSelect: () => startAction("PAYMENT"),
+            },
+            can.sendGroupCommunications && {
+              label: "Draft reminder",
+              icon: <MegaphoneIcon />,
+              variant: "ghost",
+              size: "sm",
+              onSelect: () => startAction("REMINDER"),
+            },
+          ],
+        }}
         columns={columns}
         data={matchingBookings}
         search={search}
@@ -465,13 +427,14 @@ const PaymentsTab = ({
           title={
             picking === "PAYMENT"
               ? "Record a payment for which booking?"
-              : "Send a reminder to which booking?"
+              : "Draft a reminder for which booking?"
           }
           description={`${owingBookings.length} booking${
             owingBookings.length === 1 ? " has" : "s have"
           } an outstanding balance.`}
           bookings={owingBookings}
           currency={currency}
+          overdueBookingIds={overdueBookingIds}
           open={picking !== null}
           onSelect={(id) => {
             if (picking === "PAYMENT") setPaymentBookingId(id);

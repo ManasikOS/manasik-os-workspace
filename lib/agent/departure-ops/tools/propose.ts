@@ -36,7 +36,7 @@ const KIND_REFERENCE = `Payload shape per kind:
 - ROOMS_GENERATE: { accommodationId, roomType, occupancyCapacity, count, startingRoomNumber? }
 - ROOMS_AUTO_ASSIGN: { accommodationId }
 - ROOM_SWAP_SUGGESTED: { deviationId, pilgrimId, roomId, requesterName, requesterCurrentRoomLabel, roommateName, targetRoomLabel }
-- BOOKING_SEND_REMINDER: { bookingId, kind: "PAYMENT"|"DOCUMENT", channel: "WHATSAPP"|"SMS"|"EMAIL", message, recipientName, recipientPhone }
+- BOOKING_SEND_REMINDER: { bookingId, kind: "PAYMENT"|"DOCUMENT", channel: "WHATSAPP"|"SMS"|"EMAIL", message, recipientName, recipientPhone } — approving only saves this as a draft for staff to send; nothing is transmitted
 - DOCUMENT_REWORK_REQUEST_DRAFTED: { pilgrimId, pilgrimName, documentType: "TICKET"|"VISA", issueSummary, draftMessage, taskTitle, ownerName, ownerId?, dueAt }
 - PAYMENT_PLAN_FLAG_FOR_REVIEW: { bookingId, bookingReference, contactName, overdueMilestoneCount (>=2), outstandingBalance, taskTitle, ownerName, ownerId?, dueAt }
 - GROUP_MARK_READY: {}

@@ -446,7 +446,7 @@ const applyPassportDetailsSchema = z.object({ attachmentId: z.string().uuid(), p
 /**
  * Writes the passport number and expiry a person has just confirmed to the traveller's record, so the six-month validity check
  * runs on real values. The traveller is found from the passport on the server; the values are re-checked here; and the record's
- * own updater applies its rules (an expiry before departure is refused) and keeps its own history. Nothing the model read is
+ * own updater applies its rules (an expiry on or before the return date is refused) and keeps its own history. Nothing the model read is
  * saved without this confirmation.
  */
 export async function applyPassportDetailsAction(input: unknown): Promise<ActionResult> {

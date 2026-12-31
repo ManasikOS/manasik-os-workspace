@@ -21,6 +21,7 @@ import { jsonEqual } from "@/lib/packages/change-diff";
 import { PACKAGE_LIMITS } from "@/lib/validations/packages";
 
 import type { PackageFormData } from "../types";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /** A whole number between 0 and `max` (the server's bounds), or `""` while the box is empty. */
 export function parseCount(raw: string, max: number = PACKAGE_LIMITS.maxCount): number | "" {
@@ -48,12 +49,12 @@ export function FieldLabel({ label, required }: { label: ReactNode; required?: b
 /** A control with its error message, or its hint while there is no error, underneath. */
 export function Field({ error, hint, children }: { error?: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={UI_STACK.field}>
       {children}
       {error ? (
-        <p className="text-xs text-destructive">{error}</p>
+        <p className={UI_TEXT.error}>{error}</p>
       ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className={UI_TEXT.meta}>{hint}</p>
       ) : null}
     </div>
   );
@@ -123,7 +124,7 @@ export function SelectField<T extends string>({
               {label}
               {required ? <span className="text-destructive">*</span> : null}
             </InputGroupText>
-            <ChevronDown className="ml-auto mr-2 size-3.5 text-muted-foreground" />
+            <ChevronDown className={`${UI_ICON.smMuted} ml-auto mr-2`} />
           </InputGroupAddon>
           <InputGroupInput
             readOnly
@@ -136,7 +137,7 @@ export function SelectField<T extends string>({
       </DropdownMenuTrigger>
       <DropdownMenuContent className={contentClassName}>
         {options.map((option) => (
-          <DropdownMenuItem key={option} onClick={() => onSelect(option)} className={itemClassName}>
+          <DropdownMenuItem key={option} selected={option === value} onClick={() => onSelect(option)} className={itemClassName}>
             {option}
           </DropdownMenuItem>
         ))}

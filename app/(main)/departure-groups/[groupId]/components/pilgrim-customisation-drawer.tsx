@@ -71,6 +71,8 @@ import type {
 import { ROOM_TYPE_LABELS, formatDate, formatExactCurrency } from "../../utils";
 
 import DeviationDetailView from "./customisation/deviation-detail-view";
+import { buildExceptionImpact } from "./customisation/exception-impact";
+import ExceptionImpactCard from "./customisation/exception-impact-card";
 import RequestDeviationForm from "./customisation/request-deviation-dialog";
 import { DEVIATION_BY_TYPE } from "./customisation/deviation-registry";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
@@ -79,6 +81,7 @@ import { UI_DIALOG, UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design
 interface PilgrimCustomisationDrawerProps {
   row: DepartureGroupManifestRow | null;
   departureGroupId: string;
+  allDeviations?: PilgrimDeviation[];
   role: StaffRole;
   open: boolean;
   onClose: () => void;
@@ -119,6 +122,7 @@ const DEVIATION_STATUS_STYLE: Record<PilgrimDeviation["status"], string> = {
 
 const PilgrimCustomisationDrawer = ({
   row,
+  allDeviations,
   departureGroupId,
   role,
   open,
@@ -285,7 +289,7 @@ const PilgrimCustomisationDrawer = ({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+      <Sheet open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
         <SheetContent
           side="right"
           className="sm:max-w-2xl! w-full"
@@ -313,7 +317,7 @@ const PilgrimCustomisationDrawer = ({
                 <SheetTitle className="flex items-center gap-2.5 text-lg!">
                   {row.fullName}
                   {row.hasCustomisations && (
-                    <Badge className="bg-primary/10 text-primary text-[10px]">
+                    <Badge className="bg-primary/10 text-primary text-xs">
                       <Wrench className={UI_ICON.xs} /> Customised
                     </Badge>
                   )}
@@ -355,6 +359,21 @@ const PilgrimCustomisationDrawer = ({
                       </span>
                     ))}
                   </div>
+                )}
+
+                {(row.hasCustomisations || row.deviations.length > 0) && (
+                  <ExceptionImpactCard
+                    areas={buildExceptionImpact({
+                      row: { ...row, deviations: allDeviations ?? row.deviations },
+                      flights,
+                      accommodations,
+                      transports,
+                      money: can.viewPilgrimPricing ? (amount) => formatExactCurrency(amount) : null,
+                      balance: can.viewFinance ? (amount) => formatExactCurrency(amount) : null,
+                    })}
+                    departureGroupId={departureGroupId}
+                    onNavigate={onClose}
+                  />
                 )}
 
                 {/* ── Occupancy ─────────────────────────────────────────── */}
@@ -677,7 +696,7 @@ const PilgrimCustomisationDrawer = ({
                           <div className="flex items-center gap-1.5 shrink-0">
                             <Badge
                               className={cn(
-                                "text-[10px]",
+                                "text-xs",
                                 DEVIATION_STATUS_STYLE[deviation.status],
                               )}
                             >

@@ -17,42 +17,16 @@ import { resolveCapability } from "@/lib/agent/kernel/proposals/capabilities";
 import { colomboDayKey } from "@/lib/date";
 import { daysBetween } from "@/lib/data/departure-groups/departure-groups-copy";
 import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
+import { createAdminClient, hasAdminClient } from "@/lib/supabase/admin";
+import { getGroupCopilotStatus, type GroupCopilotStatus } from "@/lib/data/departure-groups/departure-copilot-status";
 import type {
-  DepartureOpsAgencyMode,
-  DepartureOpsMode,
   ProposalDiffLine,
   ProposalEvidenceRef,
   ProposalRisk,
   ProposalStatus,
 } from "@/lib/agent/kernel/proposals/types";
-import type { FindingCategory, FindingSeverity } from "@/lib/agent/kernel/proposals/types";
 
-export interface GroupAgentState {
-  mode: DepartureOpsMode;
-  effectiveMode: DepartureOpsAgencyMode;
-  lastRunAt: string | null;
-  nextRunAt: string;
-  consecutiveNoopRuns: number;
-  suppressedUntil: string | null;
-  suppressedReason: string | null;
-}
-
-export interface GroupAgentFinding {
-  id: string;
-  severity: FindingSeverity;
-  category: FindingCategory;
-  headline: string;
-  detail: string;
-  corroboratingBlockerId: string | null;
-}
-
-export interface GroupAgentRunSummary {
-  id: string;
-  status: string;
-  createdAt: string;
-  error: string | null;
-  findings: GroupAgentFinding[];
-}
+export type { GroupAgentFinding, GroupCopilotStatus } from "@/lib/data/departure-groups/departure-copilot-status";
 
 export interface GroupAgentProposal {
   id: string;
@@ -76,8 +50,8 @@ export interface GroupAgentProposal {
 }
 
 export interface GroupAgentPanel {
-  state: GroupAgentState | null;
-  latestRun: GroupAgentRunSummary | null;
+  /** `null` only when the viewer has no agency. */
+  status: GroupCopilotStatus | null;
   openProposals: GroupAgentProposal[];
   recentDecisions: GroupAgentProposal[];
 }
@@ -119,24 +93,16 @@ export async function getGroupAgentPanel(
     bookingIds: string[];
   },
 ): Promise<GroupAgentPanel> {
-  const [{ data: stateRow }, { data: aiSettingsRow }, { data: runRows }, { data: openRows }, { data: decidedRows }, { data: bookingRows }] =
+  const [status, { data: aiSettingsRow }, { data: openRows }, { data: decidedRows }, { data: bookingRows }] =
     await Promise.all([
-      client
-        .from("departure_group_agent_state")
-        .select("mode, last_run_at, next_run_at, consecutive_noop_runs, suppressed_until, suppressed_reason")
-        .eq("departure_group_id", groupId)
-        .maybeSingle(),
+      getGroupCopilotStatus(groupId, agencyId, client, hasAdminClient() ? createAdminClient() : client, {
+        canSeeRunErrors: viewer.role === "ADMIN" || viewer.role === "CEO",
+      }),
       client
         .from("ai_settings")
-        .select("departure_ops_mode, departure_ops_high_risk_roles")
+        .select("departure_ops_high_risk_roles")
         .eq("agency_id", agencyId)
         .maybeSingle(),
-      client
-        .from("departure_ops_runs")
-        .select("id, status, created_at, error")
-        .eq("departure_group_id", groupId)
-        .order("created_at", { ascending: false })
-        .limit(1),
       client
         .from("agent_proposals")
         .select(PROPOSAL_COLUMNS)
@@ -165,55 +131,7 @@ export async function getGroupAgentPanel(
         : Promise.resolve({ data: [] }),
     ]);
 
-  const stateData = stateRow as {
-    mode: DepartureOpsMode;
-    last_run_at: string | null;
-    next_run_at: string;
-    consecutive_noop_runs: number;
-    suppressed_until: string | null;
-    suppressed_reason: string | null;
-  } | null;
-  const settings = aiSettingsRow as {
-    departure_ops_mode: DepartureOpsAgencyMode;
-    departure_ops_high_risk_roles: string[] | null;
-  } | null;
-  const agencyMode = settings?.departure_ops_mode ?? "SHADOW";
-
-  const state: GroupAgentState | null = stateData
-    ? {
-        mode: stateData.mode,
-        effectiveMode: stateData.mode === "INHERIT" ? agencyMode : (stateData.mode as DepartureOpsAgencyMode),
-        lastRunAt: stateData.last_run_at,
-        nextRunAt: stateData.next_run_at,
-        consecutiveNoopRuns: stateData.consecutive_noop_runs,
-        suppressedUntil: stateData.suppressed_until,
-        suppressedReason: stateData.suppressed_reason,
-      }
-    : null;
-
-  const latestRunRow = (runRows ?? [])[0] as { id: string; status: string; created_at: string; error: string | null } | undefined;
-  let latestRun: GroupAgentRunSummary | null = null;
-  if (latestRunRow) {
-    const { data: findingRows } = await client
-      .from("departure_group_agent_findings")
-      .select("id, severity, category, headline, detail, corroborating_blocker_id")
-      .eq("agent_run_id", latestRunRow.id)
-      .order("severity", { ascending: true });
-    latestRun = {
-      id: latestRunRow.id,
-      status: latestRunRow.status,
-      createdAt: latestRunRow.created_at,
-      error: latestRunRow.error,
-      findings: (findingRows ?? []).map((r) => ({
-        id: r.id as string,
-        severity: r.severity as FindingSeverity,
-        category: r.category as FindingCategory,
-        headline: r.headline as string,
-        detail: r.detail as string,
-        corroboratingBlockerId: r.corroborating_blocker_id as string | null,
-      })),
-    };
-  }
+  const settings = aiSettingsRow as { departure_ops_high_risk_roles: string[] | null } | null;
 
   const bookingIds = new Set(viewer.bookingIds);
   // Native booking proposals have no departure_group_id. Check their original
@@ -261,8 +179,7 @@ export async function getGroupAgentPanel(
   }));
   const riskOrder = { HIGH: 0, MEDIUM: 1, LOW: 2 };
   return {
-    state,
-    latestRun,
+    status,
     openProposals: proposals.sort((a, b) => riskOrder[a.risk] - riskOrder[b.risk] || b.createdAt.localeCompare(a.createdAt)),
     recentDecisions: (decidedRows ?? []).filter(canRead).map(toProposal),
   };

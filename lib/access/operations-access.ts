@@ -158,3 +158,18 @@ const CAPABILITIES: Record<StaffRole, OperationsCapabilities> = {
 export function capabilitiesForOperations(role: StaffRole): OperationsCapabilities {
   return CAPABILITIES[role];
 }
+
+/** Whether a role may open one Operations tab. Support cases have their own, stricter gate. */
+export function canOpenOperationsTab(can: OperationsCapabilities, tab: string): boolean {
+  switch (tab) {
+    case "overview":
+    case "readiness":
+    case "support":
+      return true;
+    case "suppliers":
+    case "activity":
+      return can.viewSupplierBoard;
+    default:
+      return can.viewSupplierBoard || can.assignedGroupOnly;
+  }
+}

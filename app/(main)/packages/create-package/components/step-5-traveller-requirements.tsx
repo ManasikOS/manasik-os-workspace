@@ -18,6 +18,7 @@ import { PACKAGE_LIMITS } from "@/lib/validations/packages";
 import { PackageFormData, DocumentRequirement } from "../types";
 import type { PackageFieldErrors } from "../schemas";
 import { RowActions, SelectField, TextField, useListEditor } from "./shared";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepTravellerRequirementsProps {
   formData: PackageFormData;
@@ -100,9 +101,9 @@ export const StepTravellerRequirements: React.FC<
   const seatRuleError = fieldErrors?.seatReservationRule?.[0];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       {/* GROUP 1: document requirements */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Document requirements</CardTitle>
           <CardDescription>
@@ -121,7 +122,7 @@ export const StepTravellerRequirements: React.FC<
           </CardAction>
         </CardHeader>
 
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className={UI_STACK.md}>
           {formData.documentRequirements.map((doc, idx) => (
             <Card variant="md-shadow" key={doc.id} className="gap-4 p-4">
               <CardHeader>
@@ -144,7 +145,7 @@ export const StepTravellerRequirements: React.FC<
                 </CardAction>
               </CardHeader>
 
-              <CardContent className="flex flex-col gap-4">
+              <CardContent className={UI_STACK.card}>
                 <TextField
                   label="Requirement Name"
                   required
@@ -169,8 +170,8 @@ export const StepTravellerRequirements: React.FC<
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
-                  <label className="flex items-center gap-2">
+                <div className={`${UI_TEXT.meta} flex flex-wrap items-center gap-x-6 gap-y-2`}>
+                  <label className={UI_ROW.default}>
                     <Switch
                       checked={doc.required}
                       onCheckedChange={(chk) =>
@@ -180,7 +181,7 @@ export const StepTravellerRequirements: React.FC<
                     Mandatory
                   </label>
 
-                  <label className="flex items-center gap-2">
+                  <label className={UI_ROW.default}>
                     <Switch
                       checked={doc.visibleInPortal}
                       onCheckedChange={(chk) =>
@@ -195,13 +196,13 @@ export const StepTravellerRequirements: React.FC<
           ))}
 
           {docListError ? (
-            <p className="text-xs text-destructive">{docListError}</p>
+            <p className={UI_TEXT.error}>{docListError}</p>
           ) : null}
         </CardContent>
       </section>
 
       {/* GROUP 2: seat reservation rule */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>
             Seat reservation rule <span className="text-destructive">*</span>
@@ -210,7 +211,7 @@ export const StepTravellerRequirements: React.FC<
             When a customer&apos;s seat on a Departure Group is secured.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2">
+        <CardContent className={UI_STACK.sm}>
           <RadioGroup
             aria-label="Seat reservation rule"
             value={formData.seatReservationRule}
@@ -233,13 +234,13 @@ export const StepTravellerRequirements: React.FC<
             ))}
           </RadioGroup>
           {seatRuleError ? (
-            <p className="text-xs text-destructive">{seatRuleError}</p>
+            <p className={UI_TEXT.error}>{seatRuleError}</p>
           ) : null}
         </CardContent>
       </section>
 
       {/* GROUP 3: communication templates */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Automated communication templates</CardTitle>
           <CardDescription>
@@ -247,7 +248,7 @@ export const StepTravellerRequirements: React.FC<
             {formData.selectedCommunicationTemplates.length} selected.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2">
+        <CardContent className={UI_STACK.sm}>
           {COMM_TEMPLATES.map((tpl) => {
             const isChecked =
               formData.selectedCommunicationTemplates.includes(tpl);

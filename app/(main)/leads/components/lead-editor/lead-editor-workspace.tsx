@@ -4,8 +4,7 @@ import { MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { HorizontalStepper } from "@/components/ui/horizontal-stepper";
+import { VerticalStepperCard } from "@/components/ui/vertical-stepper-card";
 import {
   useUnsavedChangesGuard,
   type BlockedNavigation,
@@ -22,6 +21,7 @@ import { useLeadEditorForm } from "./use-lead-editor-form";
 import { useLeadEditorStepper } from "./use-lead-editor-stepper";
 import { useLeadEditorSubmit } from "./use-lead-editor-submit";
 import { validateLeadForm } from "./validate-lead-form";
+import { UI_PANEL, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 interface LeadEditorWorkspaceProps {
   currentStaffId: string;
@@ -34,9 +34,8 @@ interface LeadEditorWorkspaceProps {
 }
 
 /**
- * The Add Lead editor: a horizontal stepper across the top, the open step
- * below it, and the actions pinned to the bottom of the screen, plus the
- * "unsaved changes" prompt.
+ * The Add Lead editor: one card with the steps down the left, the open step
+ * and its actions on the right, plus the "unsaved changes" prompt.
  *
  * Nothing is saved until the person creates the lead; there are no drafts. The
  * form lives in the browser, and leaving with edits asks first.
@@ -72,7 +71,6 @@ export function LeadEditorWorkspace({
     hasDuplicate: duplicate !== null,
     isCheckingDuplicate: lookup.status === "checking",
     errors,
-    isDirty: form.isDirty,
     submitAttempted: form.submitAttempted,
   });
 
@@ -149,9 +147,10 @@ export function LeadEditorWorkspace({
   // field, focus it. Declared after the step-change effect so this wins.
   useEffect(() => {
     if (revealCount === 0) return;
-    const firstProblem = stepContentRef.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"], [role="alert"], .text-destructive',
-    );
+    const content = stepContentRef.current;
+    const firstProblem =
+      content?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      content?.querySelector<HTMLElement>('[role="alert"]');
     if (!firstProblem) return;
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -165,7 +164,6 @@ export function LeadEditorWorkspace({
     }
   }, [revealCount]);
 
-  const currentStep = LEAD_EDITOR_STEPS[stepper.activeStep];
   const firstError = Object.values(errors)[0];
   const hint = submitting.serverError
     ? { tone: "error" as const, text: submitting.serverError }
@@ -187,46 +185,40 @@ export function LeadEditorWorkspace({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-4">
-        {/* One bar holds the stepper and the open step's title, so the form
-            starts as high as it can. */}
-        <Card className="scroll-mt-20 gap-4 py-4 w-full">
-          <HorizontalStepper
-            steps={LEAD_EDITOR_STEPS}
-            activeStep={stepper.activeStep}
-            onStepSelect={stepper.goToStep}
-            getStepState={(index) => ({
-              isLocked: stepper.isStepLocked(index),
-              lockedReason: stepper.isStepLocked(index)
-                ? "Press Continue to reach this step."
-                : undefined,
-              isCompleted: stepper.stepIsCompleted(
-                index,
-                LEAD_EDITOR_STEPS[index],
-              ),
-              hasError:
-                index !== stepper.activeStep &&
-                stepper.stepHasError(LEAD_EDITOR_STEPS[index]),
-            })}
+      <VerticalStepperCard
+        steps={LEAD_EDITOR_STEPS}
+        activeStep={stepper.activeStep}
+        onStepSelect={stepper.goToStep}
+        headingRef={stepHeadingRef}
+        getStepState={(index) => ({
+          isLocked: stepper.isStepLocked(index),
+          lockedReason: stepper.isStepLocked(index)
+            ? "Press Continue to reach this step."
+            : undefined,
+          isCompleted: stepper.stepIsCompleted(index, LEAD_EDITOR_STEPS[index]),
+          hasError:
+            index !== stepper.activeStep &&
+            !stepper.isStepLocked(index) &&
+            stepper.stepHasError(LEAD_EDITOR_STEPS[index]),
+        })}
+        footer={
+          <LeadEditorFooter
+            isWorking={submitting.submitting}
+            isFirstStep={stepper.activeStep === 0}
+            isLastStep={stepper.isLastStep}
+            hint={hint}
+            onCancel={attemptCancel}
+            onBack={stepper.goBack}
+            onContinue={attemptContinue}
+            onCreate={() => submitting.submit(false)}
+            onCreateAndAddAnother={() => submitting.submit(true)}
           />
-          <header className="flex flex-col gap-0.5 border-t border-border/50 pt-4">
-            <h2
-              ref={stepHeadingRef}
-              tabIndex={-1}
-              className="rounded-sm text-xl font-medium leading-tight tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              {currentStep.label}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {currentStep.description}
-            </p>
-          </header>
-        </Card>
-
+        }
+      >
         {emailDuplicateNotice ? (
           <div
             role="alert"
-            className="flex w-full flex-wrap items-center justify-between gap-2 rounded-md border border-border/50 bg-card p-3 text-sm"
+            className={`${UI_ROW.actions} ${UI_PANEL.summary} ${UI_TEXT.body} mb-4 justify-between`}
           >
             <span>{emailDuplicateNotice}</span>
             <Button
@@ -247,50 +239,23 @@ export function LeadEditorWorkspace({
           transition={{ duration: 0.18, ease: "easeOut" }}
           className="w-full"
         >
-          {/* The review step is already made of cards; wrapping it would nest them. */}
-          {stepper.stepId === "review" ? (
-            <LeadEditorStepContent
-              stepId={stepper.stepId}
-              form={form}
-              duplicate={duplicate}
-              duplicateCheckStatus={lookup.status}
-              visibleErrors={stepper.visibleErrors}
-              packages={packages}
-              staffOptions={staffOptions}
-            />
-          ) : (
-            <Card className="w-full">
-              <LeadEditorStepContent
-                stepId={stepper.stepId}
-                form={form}
-                duplicate={duplicate}
-                duplicateCheckStatus={lookup.status}
-                visibleErrors={stepper.visibleErrors}
-                packages={packages}
-                staffOptions={staffOptions}
-              />
-            </Card>
-          )}
+          <LeadEditorStepContent
+            stepId={stepper.stepId}
+            form={form}
+            duplicate={duplicate}
+            duplicateCheckStatus={lookup.status}
+            visibleErrors={stepper.visibleErrors}
+            packages={packages}
+            staffOptions={staffOptions}
+          />
         </motion.div>
+      </VerticalStepperCard>
 
-        <LeadEditorFooter
-          isWorking={submitting.submitting}
-          isFirstStep={stepper.activeStep === 0}
-          isLastStep={stepper.isLastStep}
-          hint={hint}
-          onCancel={attemptCancel}
-          onBack={stepper.goBack}
-          onContinue={attemptContinue}
-          onCreate={() => submitting.submit(false)}
-          onCreateAndAddAnother={() => submitting.submit(true)}
-        />
-
-        <LeadLeaveConfirmDialog
-          open={leavePromptOpen}
-          onKeepEditing={() => setLeavePromptOpen(false)}
-          onConfirmDiscard={leaveWithoutSaving}
-        />
-      </div>
+      <LeadLeaveConfirmDialog
+        open={leavePromptOpen}
+        onKeepEditing={() => setLeavePromptOpen(false)}
+        onConfirmDiscard={leaveWithoutSaving}
+      />
     </MotionConfig>
   );
 }

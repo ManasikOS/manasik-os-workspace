@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { PackageCodeState } from "../../create-package/components/step-1-commercial-identity";
 import type { PackageFieldErrors } from "../../create-package/schemas";
 import type { PackageFormData } from "../../create-package/types";
+import { UI_STACK } from "@/design-tokens";
 
 // ---------------------------------------------------------------------------
 // The seven steps of the package editor: their labels, and their content.
@@ -71,7 +72,7 @@ const stepLoaders = [
 
 function PackageEditorStepSkeleton() {
   return (
-    <div className="flex flex-col gap-4 py-2">
+    <div className={`${UI_STACK.card} py-2`}>
       <Skeleton className="h-6 w-64" />
       <Skeleton className="h-4 w-96" />
       <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">

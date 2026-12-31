@@ -155,6 +155,7 @@ export interface UpdateAccommodationInput {
   roomsReserved: number;
   mealPlan?: string | null;
   distanceDescription?: string | null;
+  /** Omitted keeps the stored cost; `null` clears it. */
   internalCost?: number | null;
   notes?: string | null;
 }
@@ -255,7 +256,7 @@ export function updateAccommodationInStore(
   accommodation.rooms_reserved = input.roomsReserved;
   accommodation.meal_plan = input.mealPlan?.trim() || null;
   accommodation.distance_description = input.distanceDescription?.trim() || null;
-  accommodation.internal_cost = input.internalCost ?? null;
+  if (input.internalCost !== undefined) accommodation.internal_cost = input.internalCost;
   accommodation.notes = input.notes?.trim() || null;
 
   const justCancelled =
@@ -678,6 +679,8 @@ export interface AutoAssignRoomsInput {
 }
 
 export interface AutoAssignRoomsResult {
+  assignedTravellers: string[];
+  skippedTravellers: { name: string; reason: string }[];
   assigned: number;
   skipped: number;
   /** Of `skipped`, how many were left over solely because their occupancy type had no free beds. */
@@ -768,6 +771,8 @@ export function autoAssignRoomsInStore(
   let assigned = 0;
   let skipped = 0;
   let typeMismatched = 0;
+  const assignedTravellers: string[] = [];
+  const skippedTravellers: { name: string; reason: string }[] = [];
 
   for (const pilgrim of pilgrims) {
     // What this traveller is actually billed/expected for — never filled
@@ -789,10 +794,15 @@ export function autoAssignRoomsInStore(
 
     if (!room) {
       skipped++;
-      if (desiredType && rooms.some((r) => hasCapacity(r) && !fitsType(r))) {
-        // Capacity exists, just not of the type this traveller needs.
-        typeMismatched++;
-      }
+      // Capacity exists, just not of the type this traveller needs.
+      const wrongType = !!desiredType && rooms.some((r) => hasCapacity(r) && !fitsType(r));
+      if (wrongType) typeMismatched++;
+      skippedTravellers.push({
+        name: pilgrim.full_name_snapshot,
+        reason: wrongType
+          ? `Needs a ${desiredType!.toLowerCase()} room; only other room types have free beds`
+          : "No free bed left in this hotel",
+      });
       continue;
     }
 
@@ -810,6 +820,7 @@ export function autoAssignRoomsInStore(
     pilgrim.room_id = room.id;
     pilgrim.room_assignment_status = "ASSIGNED";
     bookingRoom.set(pilgrim.booking_id, room.id);
+    assignedTravellers.push(pilgrim.full_name_snapshot);
     assigned++;
   }
 
@@ -832,7 +843,15 @@ export function autoAssignRoomsInStore(
     created_at: now,
   });
 
-  return { ok: true, result: { assigned, skipped, typeMismatched } };
+  // Travellers the fill never considers, so they are not silently missing from the report.
+  for (const p of data.pilgrims) {
+    if (p.departure_group_id === input.departureGroupId && isTravellingPilgrim(data, p) &&
+        p.room_assignment_status === "LOCKED" && !alreadyAssignedHere.has(p.id)) {
+      skippedTravellers.push({ name: p.full_name_snapshot, reason: "Room assignment is locked" });
+    }
+  }
+
+  return { ok: true, result: { assigned, skipped, typeMismatched, assignedTravellers, skippedTravellers } };
 }
 
 /* ── Generate rooms ───────────────────────────────────────────────────────── */

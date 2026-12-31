@@ -208,7 +208,7 @@ export default function RequestRefundDialog({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-40">
                   {REFUND_REASONS.map((r) => (
-                    <DropdownMenuItem key={r} onClick={() => setReason(r)}>
+                    <DropdownMenuItem selected={reason === r} key={r} onClick={() => setReason(r)}>
                       {REFUND_REASON_LABELS[r]}
                     </DropdownMenuItem>
                   ))}

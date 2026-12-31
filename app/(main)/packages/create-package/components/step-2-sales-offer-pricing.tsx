@@ -33,6 +33,7 @@ import {
   TextField,
   useListEditor,
 } from "./shared";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const AMOUNT_TYPES = ["Fixed Amount", "Percentage", "Remaining Balance"] as const;
 const DUE_RULES = ["On Booking", "Fixed Date", "Days Before Departure"] as const;
@@ -83,16 +84,16 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
   const cancellationError = fieldErrors?.cancellationPolicy?.[0];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       {/* GROUP 1: payment schedule (milestone builder) */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Payment schedule</CardTitle>
           <CardDescription>
             The milestones a customer pays through, in order. Start from a
             preset or build your own.
           </CardDescription>
-          <CardAction className="flex items-center gap-2">
+          <CardAction className={UI_ROW.default}>
             <Button
               type="button"
               variant="outline_without_border"
@@ -112,7 +113,7 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
           </CardAction>
         </CardHeader>
 
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className={UI_STACK.md}>
           {formData.paymentMilestones.map((m, idx) => (
             <Card variant="md-shadow" key={m.id} className="gap-4 p-4">
               <CardHeader>
@@ -135,7 +136,7 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                 </CardAction>
               </CardHeader>
 
-              <CardContent className="flex flex-col gap-4">
+              <CardContent className={UI_STACK.card}>
                 <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-4">
                   <TextField
                     label="Milestone Label"
@@ -169,7 +170,7 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                       <InputGroupInput
                         readOnly
                         value="Auto Remaining"
-                        className="bg-muted/40 text-xs text-muted-foreground"
+                        className={`${UI_TEXT.meta} bg-muted/40`}
                       />
                     ) : m.amountType === "Percentage" ? (
                       <InputGroupInput
@@ -215,10 +216,10 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                 </div>
 
                 {/* Conditional timing details & refundable */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className={`${UI_ROW.between} flex-wrap gap-3`}>
                   {m.dueRule === "Fixed Date" && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">
+                    <div className={UI_ROW.default}>
+                      <span className={UI_TEXT.meta}>
                         Fixed Due Date:
                       </span>
                       <InputGroupInput
@@ -234,8 +235,8 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                   )}
 
                   {m.dueRule === "Days Before Departure" && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">
+                    <div className={UI_ROW.default}>
+                      <span className={UI_TEXT.meta}>
                         Days Prior to Departure:
                       </span>
                       <InputGroupInput
@@ -254,8 +255,8 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
                     </div>
                   )}
 
-                  <div className="ml-auto flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
+                  <div className={`${UI_ROW.default} ml-auto`}>
+                    <span className={UI_TEXT.meta}>
                       Refundable:
                     </span>
                     <Switch
@@ -272,7 +273,7 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
           ))}
 
           {milestoneListError ? (
-            <p className="text-xs text-destructive">{milestoneListError}</p>
+            <p className={UI_TEXT.error}>{milestoneListError}</p>
           ) : null}
 
           <Button
@@ -288,14 +289,14 @@ export const StepSalesOfferPricing: React.FC<StepSalesOfferPricingProps> = ({
       </section>
 
       {/* GROUP 2: customer-facing terms */}
-      <section className="flex flex-col gap-4 border-t border-border/50 pt-5 first:border-t-0 first:pt-0">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Customer-facing terms</CardTitle>
           <CardDescription>
             Policies shown to customers alongside the payment schedule.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className={UI_STACK.card}>
           <Field error={cancellationError}>
             <TextAreaField
               label="Cancellation & Refund Policy"

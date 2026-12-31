@@ -47,7 +47,7 @@ async function requireCanManage() {
 }
 
 function revalidateItinerary(departureGroupId: string) {
-  revalidatePath("/itinerary-services");
+  revalidatePath("/operations");
   revalidatePath(`/itinerary-services/${departureGroupId}`);
 }
 

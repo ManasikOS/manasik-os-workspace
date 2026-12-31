@@ -5,6 +5,7 @@ import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ROW, UI_STACK } from "@/design-tokens";
 
 const STEP_PROBLEM_ID = "package-editor-step-problem";
 
@@ -73,7 +74,7 @@ export function PackageEditorFooter({
   return (
     <div
       className={cn(
-        "sticky bottom-0 z-20 flex flex-col gap-2 rounded-br-md px-3 py-3 @max-3xl:rounded-bl-md",
+        UI_STACK.sm, "sticky bottom-0 z-20 rounded-br-md px-3 py-3 @max-3xl:rounded-bl-md",
         "border-t border-border/50 bg-card/90 backdrop-blur-md",
         "sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:px-5",
       )}
@@ -83,7 +84,7 @@ export function PackageEditorFooter({
           id={STEP_PROBLEM_ID}
           role="status"
           className={cn(
-            "order-1 flex min-w-0 items-center gap-1.5 text-xs font-medium text-destructive sm:order-4",
+            UI_ROW.icon, "order-1 min-w-0 text-xs font-medium text-destructive sm:order-4",
             problemEdge,
           )}
         >
@@ -95,7 +96,7 @@ export function PackageEditorFooter({
       ) : null}
 
       {/* Phone: Back and the main action. Wide screens: the children join the bar directly (`contents`). */}
-      <div className="order-2 flex items-center gap-2 sm:contents">
+      <div className={`${UI_ROW.default} order-2 sm:contents`}>
         {!isFirstStep ? (
           <Button
             type="button"
@@ -139,7 +140,7 @@ export function PackageEditorFooter({
       </div>
 
       {/* Phone: Cancel, the save status and Save draft. Wide screens: they join the bar directly. */}
-      <div className="order-3 flex items-center justify-between gap-2 sm:contents">
+      <div className={`${UI_ROW.default} order-3 justify-between sm:contents`}>
         <Button
           type="button"
           variant="ghost"

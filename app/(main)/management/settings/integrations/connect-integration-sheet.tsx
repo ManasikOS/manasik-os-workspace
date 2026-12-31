@@ -20,6 +20,8 @@ import type { IntegrationConnectionRow } from "@/lib/types/settings";
 
 import { updateIntegrationNotesAction } from "../actions";
 import { Field } from "../components/field";
+import { UI_STACK } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
 
 /**
  * There is no OAuth flow behind this yet (D9) — the sheet is honest about
@@ -77,11 +79,11 @@ export function ConnectIntegrationSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-3 px-4">
+        <div className={`${UI_STACK.md} px-4`}>
           <Field label="Notes">
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={6} />
           </Field>
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          <SettingsError>{error}</SettingsError>
         </div>
 
         <SheetFooter>

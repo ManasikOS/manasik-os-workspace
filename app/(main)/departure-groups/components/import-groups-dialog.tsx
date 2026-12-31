@@ -250,7 +250,7 @@ const ImportGroupsDialog = ({
             Upload an Excel (.xlsx) or CSV file to create several groups at
             once. Each row is created from its package template exactly like the
             Create form — package defaults are copied into an independent
-            snapshot.
+            copy.
           </DialogDescription>
         </DialogHeader>
 
@@ -421,7 +421,7 @@ const ImportGroupsDialog = ({
                           <TableCell className="px-3 py-2 align-top">
                             {row.valid ? (
                               <Badge
-                                className={`${TONE_CLASS.success} border-none rounded-sm text-[10px]`}
+                                className={`${TONE_CLASS.success} border-none rounded-sm text-xs`}
                               >
                                 Ready
                               </Badge>

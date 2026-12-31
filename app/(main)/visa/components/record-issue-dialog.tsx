@@ -52,7 +52,7 @@ const RecordIssueDialog = ({ item, open, onClose }: RecordIssueDialogProps) => {
   const [fileName, setFileName] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
-  const isAmend = item?.visaId != null;
+  const isAmend = item?.visaStatus === "APPROVED";
 
   useResetOnOpen(open, item?.journeyId ?? "", () => {
     setVisaId(item?.visaId ?? "");
@@ -118,7 +118,7 @@ const RecordIssueDialog = ({ item, open, onClose }: RecordIssueDialogProps) => {
         toast.add({ title: "Could not record", description: result.error });
         return;
       }
-      toast.add({ title: isAmend ? "Visa details amended" : "Visa recorded", description: "Verification is a separate step." });
+      toast.add({ title: isAmend ? "Visa details amended" : "Visa recorded", description: "Review and approve it in the departure group." });
       router.refresh();
       onClose();
     });

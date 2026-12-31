@@ -43,7 +43,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { UsersRound, Plus } from "lucide-react";
+import { UsersRound, Plus, Layers, Radio, RefreshCw } from "lucide-react";
 
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 import type {
@@ -54,6 +54,7 @@ import type {
 import type { Tone } from "@/lib/ui/tone";
 
 import { createAudienceAction } from "../actions";
+import { UI_ICON } from "@/design-tokens";
 
 const SUBJECT_LABELS: Record<AudienceSubjectType, string> = {
   LEAD: "Leads",
@@ -127,13 +128,15 @@ export default function AudiencesListView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Audiences" value={String(audiences.length)} />
-        <KpiCard title="Dynamic segments" value={String(dynamicCount)} />
+        <KpiCard icon={<UsersRound className={UI_ICON.mdMuted} />} title="Audiences" value={String(audiences.length)} />
+        <KpiCard icon={<RefreshCw className={UI_ICON.mdMuted} />} title="Dynamic segments" value={String(dynamicCount)} />
         <KpiCard
+          icon={<Layers className={UI_ICON.mdMuted} />}
           title="Static segments"
           value={String(audiences.length - dynamicCount)}
         />
         <KpiCard
+          icon={<Radio className={UI_ICON.mdMuted} />}
           title="Total reach (sum)"
           value={String(totalReach || contactable)}
         />

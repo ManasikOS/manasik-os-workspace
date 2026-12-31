@@ -1,23 +1,26 @@
 "use client";
 
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import React, { useMemo } from "react";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
+import type { ColumnDef } from "@tanstack/react-table";
+import Link from "next/link";
+import React, { useMemo, useState } from "react";
 
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
-
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import {
   buildReadinessMatrixRows,
   readinessStatusTone,
+  type ReadinessMatrixRow,
 } from "@/lib/data/operations/operations";
 import { percentTone, TONE_TEXT } from "@/lib/ui/tone";
 
 import { useOperations } from "../../operations-store";
-import type { OperationsTabId } from "../../types";
 import { daysRemainingLabel } from "../../utils";
-
-interface GroupReadinessTabProps {
-  onNavigate: (tab: OperationsTabId, filter?: string) => void;
-}
 
 const STATUS_LABELS: Record<string, string> = {
   READY: "Ready",
@@ -27,134 +30,99 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 /**
- * The cross-group readiness matrix — separate from the detailed Readiness
- * tab inside each individual group. Every percentage is clickable into the
- * exact unresolved queue that owns it; no cell renders a number without the
- * primary blocker sentence beside the row.
+ * The cross-group readiness matrix, separate from the detailed Readiness tab inside each
+ * group. Every percentage opens the queue that owns it, and each row names its main blocker.
  */
-const GroupReadinessTab = ({ onNavigate }: GroupReadinessTabProps) => {
+const GroupReadinessTab = () => {
   const router = useRouter();
   const { snapshot } = useOperations();
+  const [search, setSearch] = useState("");
+  const { filters, setFilter, clearFilters } = useTableFilters("readiness", { status: "ALL" });
 
-  const rows = useMemo(
-    () => buildReadinessMatrixRows(snapshot.groups),
-    [snapshot.groups],
+  const rows = useMemo(() => buildReadinessMatrixRows(snapshot.groups), [snapshot.groups]);
+  const filtered = useMemo(
+    () =>
+      rows.filter(
+        (row) =>
+          (filters.status === "ALL" || row.status === filters.status) &&
+          row.groupName.toLowerCase().includes(search.trim().toLowerCase()),
+      ),
+    [rows, search, filters],
   );
 
   if (rows.length === 0) {
     return <EmptyState title="No active groups" />;
   }
 
+  const columns: ColumnDef<ReadinessMatrixRow>[] = [
+    {
+      id: "group",
+      header: header("Group"),
+      cell: ({ row }) => (
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>{row.original.groupName}</span>
+          <span className={UI_TEXT.caption}>{daysRemainingLabel(row.original.daysUntilDeparture)}</span>
+        </div>
+      ),
+    },
+    ...rows[0].cells.map((column, index): ColumnDef<ReadinessMatrixRow> => ({
+      id: column.category,
+      header: header(column.label),
+      cell: ({ row }) => {
+        const cell = row.original.cells[index];
+        if (cell.percent === null) return <span className={UI_TEXT.meta}>—</span>;
+        return (
+          <Link
+            href={cell.href}
+            onClick={(event) => event.stopPropagation()}
+            className={`text-sm font-medium tabular-nums hover:underline ${TONE_TEXT[percentTone(cell.percent)]}`}
+          >
+            {cell.percent}%
+          </Link>
+        );
+      },
+    })),
+    {
+      id: "overall",
+      header: header("Overall"),
+      cell: ({ row }) => <span className={`${UI_TEXT.figure} font-semibold`}>{row.original.overall}%</span>,
+    },
+    {
+      id: "status",
+      header: header("Status / Blocker"),
+      cell: ({ row }) => (
+        <div className={`${UI_STACK.xs} max-w-64 whitespace-normal`}>
+          <ToneBadge
+            tone={readinessStatusTone(row.original.status)}
+            label={STATUS_LABELS[row.original.status] ?? row.original.status}
+          />
+          <span className={UI_TEXT.caption}>{row.original.primaryBlocker}</span>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="rounded-md bg-card/60 dark:bg-gray-950/10 border border-muted/50 backdrop-blur-lg shadow-lg overflow-hidden">
-      <div
-        className="overflow-auto no-scrollbar w-full"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-      >
-        <table className="w-full text-left border-collapse">
-          <thead className="bg-card/70 sticky top-0 z-10 shadow-2xs">
-            <tr>
-              <th className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap text-left">
-                Group
-              </th>
-              {rows[0]?.cells.map((c) => (
-                <th
-                  key={c.category}
-                  className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap text-center"
-                >
-                  {c.label}
-                </th>
-              ))}
-              <th className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap text-center">
-                Overall
-              </th>
-              <th className="h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap">
-                Status / Blocker
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/20">
-            {rows.map((row) => (
-              <tr key={row.groupId} className="hover:bg-muted/40">
-                <td className="px-4 py-4 align-middle whitespace-nowrap">
-                  <button
-                    className="text-left"
-                    onClick={() =>
-                      router.push(`/departure-groups/${row.groupId}`)
-                    }
-                  >
-                    <p className="text-sm font-medium text-foreground hover:underline">
-                      {row.groupName}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {daysRemainingLabel(row.daysUntilDeparture)}
-                    </p>
-                  </button>
-                </td>
-                {row.cells.map((cell) => (
-                  <td
-                    key={cell.category}
-                    className="px-4 py-4 align-middle text-center"
-                  >
-                    {cell.percent === null ? (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    ) : (
-                      <button
-                        className="text-sm tabular-nums font-medium hover:underline"
-                        style={{ color: undefined }}
-                        onClick={() =>
-                          onNavigate(mapTabId(cell.tab), row.groupId)
-                        }
-                      >
-                        <span className={TONE_TEXT[percentTone(cell.percent)]}>
-                          {cell.percent}%
-                        </span>
-                      </button>
-                    )}
-                  </td>
-                ))}
-                <td className="px-4 py-4 align-middle text-center">
-                  <span className="text-sm tabular-nums font-semibold text-foreground">
-                    {row.overall}%
-                  </span>
-                </td>
-                <td className="px-4 py-5 align-middle">
-                  <div className="flex flex-col gap-1">
-                    <ToneBadge
-                      tone={readinessStatusTone(row.status)}
-                      label={STATUS_LABELS[row.status] ?? row.status}
-                      className="w-fit"
-                    />
-                    <span className="text-[11px] text-muted-foreground max-w-64">
-                      {row.primaryBlocker}
-                    </span>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <DataTable
+      heading={<SectionHeading title="Group Readiness" />}
+      columns={columns}
+      data={filtered}
+      search={search}
+      onSearchChange={setSearch}
+      searchPlaceholder="Search group…"
+      toolbar={
+        <FilterMenu
+          groups={[
+            { key: "status", label: "Status", value: filters.status, options: Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label })) },
+          ]}
+          onChange={(key, value) => setFilter(key, value)}
+          onClear={clearFilters}
+        />
+      }
+      resetPageToken={`${search}-${filters.status}`}
+      onRowClick={(row) => router.push(`/departure-groups/${row.groupId}`)}
+    />
   );
 };
-
-function mapTabId(groupTab: string): OperationsTabId {
-  switch (groupTab) {
-    case "flights":
-      return "flights";
-    case "hotels":
-      return "accommodation";
-    case "transport":
-      return "transport";
-    case "guide":
-      return "guides";
-    case "documents":
-    case "payments":
-      return "tasks";
-    default:
-      return "overview";
-  }
-}
 
 export default GroupReadinessTab;

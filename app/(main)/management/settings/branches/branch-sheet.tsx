@@ -23,6 +23,8 @@ import { saveBranchAction } from "../actions";
 import { Field } from "../components/field";
 import { SelectDropdown } from "../components/select-dropdown";
 import { InputGroupInput } from "@/components/ui/input-group";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
 
 const STATUS_OPTIONS = [
   { value: "ACTIVE", label: "Active" },
@@ -121,7 +123,7 @@ export function BranchSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-3 overflow-y-auto custom-scroll px-4">
+        <div className={`${UI_STACK.md} custom-scroll overflow-y-auto px-4`}>
           <Field label="Branch Name *" error={fieldErrors.name}>
             <InputGroupInput
               value={name}
@@ -180,14 +182,14 @@ export function BranchSheet({
             onChange={setStatus}
             options={STATUS_OPTIONS}
           />
-          <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+          <label className={`${UI_ROW.default} ${UI_TEXT.body} cursor-pointer`}>
             <Checkbox
               checked={isPrimary}
               onCheckedChange={(c) => setIsPrimary(c === true)}
             />
             Primary branch
           </label>
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          <SettingsError>{error}</SettingsError>
         </div>
 
         <SheetFooter>

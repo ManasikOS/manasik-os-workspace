@@ -13,6 +13,7 @@ import "server-only";
 
 import type { ToolCallRecord } from "@/lib/agent/kernel/telemetry";
 import type { Db } from "@/lib/data/departure-groups/departure-groups-repository";
+import type { StagedBuffer } from "@/lib/agent/departure-ops/buffer";
 import type { GuardrailViolation } from "@/lib/agent/departure-ops/guardrails";
 
 export interface DepartureOpsRunInput {
@@ -67,6 +68,25 @@ export async function recordDepartureOpsRun(db: Db, input: DepartureOpsRunInput)
 
   if (error) throw new Error(`Failed to record departure_ops_runs: ${error.message}`);
   return (data as { id: string }).id;
+}
+
+/**
+ * Keeps what a review that may not write would have done, apart from both the run's telemetry and the
+ * live findings and approval queue. A preview that cannot be saved is logged, not thrown: retrying the
+ * job would pay for the model again.
+ */
+export async function recordDepartureOpsPreview(
+  db: Db,
+  input: { agencyId: string; departureGroupId: string; runId: string; mode: string; buffer: StagedBuffer },
+): Promise<void> {
+  const { error } = await db.from("departure_ops_run_previews").insert({
+    run_id: input.runId,
+    agency_id: input.agencyId,
+    departure_group_id: input.departureGroupId,
+    mode: input.mode,
+    preview: input.buffer,
+  });
+  if (error) console.error(`Failed to record departure_ops_run_previews: ${error.message}`);
 }
 
 /** Inserts every `departure_ops_tool_calls` row for one run. No-ops on an empty list. */

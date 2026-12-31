@@ -9,6 +9,7 @@
  */
 
 import { compareBlockerUrgency } from "./attention";
+import { hasDeparted } from "./booking-intake";
 import type {
   BookingStatus,
   DepartureGroupListItem,
@@ -544,7 +545,14 @@ export function formatLedgerAmount(value: number, currency = "LKR"): string {
 }
 
 /** For headline figures: "LKR 3.32M", "LKR 450K". */
+/** A missing passport number is either withheld from this role or not on file. */
+export function passportText(number: string | null | undefined, canView: boolean): string {
+  return number ?? (canView ? "Not recorded" : "Hidden for your role");
+}
+
 export function formatHeadlineAmount(value: number, currency = "LKR"): string {
+  // A summary figure of nothing reads faster as a word than as "LKR 0".
+  if (Number(value) === 0) return "None";
   return `${currency} ${Number(value).toLocaleString("en-US", {
     notation: "compact",
     maximumFractionDigits: 2,
@@ -567,6 +575,26 @@ export function relativeTimestamp(iso: string): string {
   if (value >= startOfToday) return `Today, ${time}`;
   if (value >= startOfToday - 86_400_000) return `Yesterday, ${time}`;
   return `${DATE_FORMAT.format(date)}, ${time}`;
+}
+
+const NEXT_CHECK_GRACE_MS = 86_400_000;
+
+/**
+ * A scheduled sweep can run a little late. Past a day it has not happened, and
+ * a date in the past must not be shown as "next".
+ */
+export function nextCheckLabel(iso: string, now = Date.now()): string {
+  const at = Date.parse(iso);
+  if (!Number.isNaN(at) && at <= now) {
+    return now - at > NEXT_CHECK_GRACE_MS
+      ? `Check overdue since ${formatDate(iso)}`
+      : "Next check due now";
+  }
+  return `Next check ${relativeTimestamp(iso)}`;
+}
+
+export function isPastInstant(iso: string, now = Date.now()): boolean {
+  return Date.parse(iso) <= now;
 }
 
 export function initialsOf(name: string): string {
@@ -603,11 +631,14 @@ export function computeListKpis(
     seatsAvailable: groups
       .filter(
         (g) =>
-          g.salesStatus === "SELLING" ||
-          g.salesStatus === "LIMITED_AVAILABILITY",
+          !hasDeparted(g) &&
+          (g.salesStatus === "SELLING" ||
+            g.salesStatus === "LIMITED_AVAILABILITY"),
       )
       .reduce((sum, g) => sum + g.availableSeats, 0),
-    groupsPreparing: groups.filter((g) => g.groupStatus === "PREPARING").length,
+    groupsPreparing: groups.filter(
+      (g) => g.groupStatus === "PREPARING" && !hasDeparted(g),
+    ).length,
     departingInFourteenDays: live.filter(
       (g) => g.daysUntilDeparture >= 0 && g.daysUntilDeparture <= 14,
     ).length,
@@ -881,8 +912,9 @@ export function applySavedView(
     case "Open for Sale":
       return groups.filter(
         (g) =>
-          g.salesStatus === "SELLING" ||
-          g.salesStatus === "LIMITED_AVAILABILITY",
+          !hasDeparted(g) &&
+          (g.salesStatus === "SELLING" ||
+            g.salesStatus === "LIMITED_AVAILABILITY"),
       );
     case "Needs attention":
       return groups.filter((group) =>
@@ -891,14 +923,19 @@ export function applySavedView(
         group.primaryAction !== undefined,
       );
     case "Preparing":
-      return groups.filter((g) => g.groupStatus === "PREPARING");
+      return groups.filter(
+        (g) => g.groupStatus === "PREPARING" && !hasDeparted(g),
+      );
     case "At Risk":
       return groups.filter(
         (g) => g.readinessStatus === "AT_RISK" || g.readinessStatus === "BLOCKED",
       );
     case "Departing in 14 Days":
       return groups.filter(
-        (g) => g.daysUntilDeparture >= 0 && g.daysUntilDeparture <= 14,
+        (g) =>
+          !["CANCELLED", "COMPLETED", "CLOSED"].includes(g.groupStatus) &&
+          g.daysUntilDeparture >= 0 &&
+          g.daysUntilDeparture <= 14,
       );
     case "Ready to Depart":
       return groups.filter((g) => g.groupStatus === "READY_TO_DEPART");

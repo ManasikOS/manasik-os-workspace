@@ -425,7 +425,7 @@ function SelectDropdown({
         className="min-w-56 max-h-72 overflow-y-auto custom-scroll"
       >
         {options.map((option) => (
-          <DropdownMenuItem
+          <DropdownMenuItem selected={value === option.value}
             key={option.value}
             onClick={() => onChange(option.value)}
           >

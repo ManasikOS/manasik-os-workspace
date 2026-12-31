@@ -1,7 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  DetailSection,
+  Field,
+  FieldGrid,
+} from "@/components/shared/detail-field";
+import { UI_DIALOG, UI_ROW, UI_STACK } from "@/design-tokens";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   EmptyState,
   PermissionDenied,
@@ -17,6 +22,7 @@ import {
 } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import Link from "next/link";
 import React, { useState } from "react";
 
 import type { PilgrimCapabilities } from "@/lib/access/pilgrims-access";
@@ -25,10 +31,8 @@ import {
   markVisaReadyOrSubmittedAction,
   markVisaUnderReviewAction,
   rejectPilgrimVisaAction,
-  uploadPilgrimVisaAction,
 } from "../../../actions";
 import { VISA_STATUS_LABELS, VISA_STATUS_TONES } from "../../../utils";
-import SectionHeading from "@/components/shared/section-heading";
 
 export default function VisaTab({
   profile,
@@ -40,10 +44,7 @@ export default function VisaTab({
   const router = useRouter();
   const journey = profile.activeJourneyRaw;
   const [busy, setBusy] = useState(false);
-  const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
-  const [visaId, setVisaId] = useState("");
-  const [expiry, setExpiry] = useState("");
   const [reason, setReason] = useState("");
 
   if (!can.viewPassportAndIdentity && !can.manageVisa)
@@ -89,26 +90,6 @@ export default function VisaTab({
     refresh();
   };
 
-  const approve = async () => {
-    setBusy(true);
-    const result = await uploadPilgrimVisaAction({
-      ...base,
-      visaId,
-      expiryDate: expiry || null,
-    });
-    setBusy(false);
-    if (!result.ok)
-      return toast.add({
-        title: "Could not record visa",
-        description: result.error,
-      });
-    toast.add({ title: "Visa approved" });
-    setApproveOpen(false);
-    setVisaId("");
-    setExpiry("");
-    refresh();
-  };
-
   const reject = async () => {
     setBusy(true);
     const result = await rejectPilgrimVisaAction({
@@ -129,44 +110,33 @@ export default function VisaTab({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card className="gap-3">
-        <div className="flex items-center justify-between">
-          <SectionHeading title="Visa Status" />
+    <div className={UI_STACK.page}>
+      <DetailSection
+        title="Visa Status"
+        act={
           <ToneBadge
             tone={VISA_STATUS_TONES[journey.visa_status] ?? "neutral"}
             label={
               VISA_STATUS_LABELS[journey.visa_status] ?? journey.visa_status
             }
           />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              Visa type
-            </span>
-            {journey.journey_type}
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              Visa number
-            </span>
-            {journey.visa_status === "APPROVED" ? "On file" : "—"}
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              Submitted
-            </span>
-            {journey.visa_submitted_at ?? "Not yet"}
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">Expiry</span>
-            {journey.passport_expiry ?? "—"}
-          </div>
-        </div>
+        }
+      >
+        <FieldGrid>
+          <Field label="Visa type" value={journey.journey_type} />
+          <Field
+            label="Visa number"
+            value={journey.visa_status === "APPROVED" ? "On file" : "—"}
+          />
+          <Field
+            label="Submitted"
+            value={journey.visa_submitted_at ?? "Not yet"}
+          />
+          <Field label="Expiry" value={journey.passport_expiry ?? "—"} />
+        </FieldGrid>
 
         {can.manageVisa && (
-          <div className="flex flex-wrap gap-2 mt-2">
+          <div className={UI_ROW.actions}>
             {(journey.visa_status === "NOT_STARTED" ||
               journey.visa_status === "DOCUMENTS_PENDING" ||
               journey.visa_status === "READY_TO_SUBMIT") && (
@@ -187,8 +157,12 @@ export default function VisaTab({
             {(journey.visa_status === "SUBMITTED" ||
               journey.visa_status === "UNDER_REVIEW") && (
               <>
-                <Button size="sm" onClick={() => setApproveOpen(true)}>
-                  Mark Approved
+                <Button
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link href={`/departure-groups/${journey.departure_group_id}?tab=documents`} />}
+                >
+                  Upload & review visa
                 </Button>
                 <Button
                   size="sm"
@@ -201,44 +175,16 @@ export default function VisaTab({
             )}
           </div>
         )}
-      </Card>
-
-      <Dialog open={approveOpen} onOpenChange={setApproveOpen}>
-        <DialogContent className="max-w-md gap-4">
-          <DialogHeader>
-            <DialogTitle>Record approved visa</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3">
-            <Input
-              placeholder="Visa number"
-              value={visaId}
-              onChange={(e) => setVisaId(e.target.value)}
-            />
-            <Input
-              type="date"
-              placeholder="Expiry date"
-              value={expiry}
-              onChange={(e) => setExpiry(e.target.value)}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={approve} disabled={!visaId.trim() || busy}>
-              Mark Approved
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      </DetailSection>
 
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
-        <DialogContent className="max-w-md gap-4">
+        <DialogContent className={`${UI_DIALOG.md} gap-4`}>
           <DialogHeader>
             <DialogTitle>Request visa rework</DialogTitle>
           </DialogHeader>
-          <textarea
-            className="w-full min-h-24 rounded-md border border-border bg-transparent p-2.5 text-sm outline-none focus:ring-1 focus:ring-primary"
+          <Textarea
+            aria-label="Reason for rework"
+            className="min-h-24"
             placeholder="Why was the visa rejected?"
             value={reason}
             onChange={(e) => setReason(e.target.value)}

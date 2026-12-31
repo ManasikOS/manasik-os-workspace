@@ -158,7 +158,7 @@ function VerticalStepperItem({
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
           isActive
-            ? "bg-primary text-primary-foreground ring-4 ring-primary/15"
+            ? "bg-primary-solid text-white ring-4 ring-primary/15"
             : hasError
               ? "bg-destructive/15 text-destructive"
               : isCompleted

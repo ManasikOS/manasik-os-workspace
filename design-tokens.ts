@@ -25,10 +25,10 @@ export const UI_TEXT = {
   labelMuted: "text-xs font-medium text-muted-foreground",
   number: "text-xs tabular-nums text-foreground",
   numberMuted: "text-xs tabular-nums text-muted-foreground",
-  caption: "text-[11px] text-muted-foreground",
-  micro: "text-[10px] text-muted-foreground",
+  caption: "text-xs text-muted-foreground",
+  micro: "text-xs text-muted-foreground",
   error: "text-xs text-destructive",
-  errorCaption: "text-[11px] text-destructive",
+  errorCaption: "text-xs text-destructive",
 } as const;
 
 /** Vertical stacks, tightest first. */
@@ -57,6 +57,7 @@ export const UI_ROW = {
   split: "flex items-center justify-between gap-4",
   /** Cancel and confirm. */
   footer: "flex justify-end gap-2",
+  divider: "divide-border/40",
 } as const;
 
 export const UI_GRID = {
@@ -78,8 +79,14 @@ export const UI_ICON = {
 export const UI_DIALOG = {
   md: "max-w-md!",
   lg: "max-w-lg!",
+  /** Full width on a phone, wider from `sm:`. */
+  xl: "sm:max-w-xl!",
   /** A tall form: the body scrolls, the header and footer stay put. */
   scrolling: "sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden",
+  scrollingLg: "sm:max-w-lg! flex! max-h-[85vh] flex-col! overflow-hidden",
+  scrollingXl: "sm:max-w-xl! flex! max-h-[85vh] flex-col! overflow-hidden",
+  /** The part of a scrolling dialog between its header and footer. */
+  scrollBody: "min-h-0 flex-1 overflow-y-auto custom-scroll",
 } as const;
 
 export const UI_TABLE = {
@@ -89,6 +96,12 @@ export const UI_TABLE = {
   body: "divide-y divide-border/20",
   cell: "px-3 py-3",
   cellCompact: "px-3 py-2.5",
+} as const;
+
+/** Flat blocks that group related figures or notes inside a dialog or sheet. */
+export const UI_PANEL = {
+  summary: "rounded-sm bg-muted/40 px-3 py-2.5",
+  note: "flex items-start gap-2 rounded-sm bg-muted/40 px-3 py-2 text-xs text-muted-foreground",
 } as const;
 
 export const UI_FEEDBACK = {

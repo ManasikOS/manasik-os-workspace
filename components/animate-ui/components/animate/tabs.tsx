@@ -48,8 +48,9 @@ const MORE_CLASS =
 const OFF_ROW_CLASS = "invisible absolute top-0 left-0 pointer-events-none";
 
 /**
- * One row of tabs. Triggers that don't fit are hidden and listed in a "More"
- * menu at the right, so a tab list never wraps or scrolls.
+ * One row of tabs that never wraps. Triggers that don't fit are listed in a
+ * "More" menu at the right. On a phone the row scrolls sideways instead: a menu
+ * there would leave only one or two tabs in sight.
  */
 function TabsList({
   className,
@@ -94,7 +95,8 @@ function TabsList({
     );
 
     let fit = widths.length;
-    if (naturalWidth > container.clientWidth) {
+    const scrolls = window.matchMedia("(max-width: 639px)").matches;
+    if (!scrolls && naturalWidth > container.clientWidth) {
       let used = inset + Math.ceil(more.getBoundingClientRect().width);
       fit = 0;
       while (used + widths[fit] + gap <= container.clientWidth) {
@@ -120,6 +122,16 @@ function TabsList({
     return () => observer.disconnect();
   }, [measure]);
 
+  // A tab picked elsewhere (a link, a card) may be off the side of a phone row.
+  React.useEffect(() => {
+    const bar = barRef.current;
+    const active = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!bar || !active || bar.scrollWidth <= bar.clientWidth) return;
+    const row = bar.getBoundingClientRect();
+    const tab = active.getBoundingClientRect();
+    bar.scrollLeft += tab.left - row.left - (row.width - tab.width) / 2;
+  }, [activeValue]);
+
   const overflow = items.slice(layout.fit);
   const activeOverflows = overflow.some(
     (item) => item.props.value === activeValue,
@@ -137,7 +149,7 @@ function TabsList({
         <div
           ref={barRef}
           className={cn(
-            "relative bg-white w-fit max-w-full overflow-hidden gap-2 dark:bg-card border-[0.2px] border-muted-foreground/5 text-muted-foreground flex min-h-10 items-center rounded-sm px-1 py-1",
+            "relative bg-white w-fit max-w-full overflow-hidden max-sm:overflow-x-auto max-sm:no-scrollbar gap-2 dark:bg-card border-[0.2px] border-muted-foreground/5 text-muted-foreground flex min-h-10 items-center rounded-sm px-1 py-1",
             "shadow-xs dark:shadow-md",
             mdShadow && "shadow-xs dark:shadow-md",
             className,

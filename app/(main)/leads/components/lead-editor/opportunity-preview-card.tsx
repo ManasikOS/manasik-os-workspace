@@ -18,6 +18,7 @@ import {
 import { TONE_CLASS, TONE_STAT_CARD, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 interface OpportunityPreviewCardProps {
   packages: LeadPackageRow[];
@@ -68,19 +69,19 @@ export default function OpportunityPreviewCard({
           )}
           aria-hidden
         >
-          <TrendingUp className="size-4" />
+          <TrendingUp className={UI_ICON.md} />
         </div>
         <div className="flex flex-col min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className={`${UI_ROW.default} min-w-0`}>
             <span
               className={cn(
-                "font-semibold text-xs uppercase tracking-wide shrink-0",
+                "text-xs font-semibold shrink-0",
                 TONE_TEXT.success,
               )}
             >
               Estimated opportunity
             </span>
-            <span className="text-[11px] text-muted-foreground truncate">
+            <span className={`${UI_TEXT.caption} truncate`}>
               (
               {selected
                 ? `${selected.name} · ${ROOM_PREFERENCE_LABELS[roomPreference]}`
@@ -88,7 +89,7 @@ export default function OpportunityPreviewCard({
               )
             </span>
           </div>
-          <span className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+          <span className={`${UI_ROW.tight} ${UI_TEXT.meta} mt-0.5`}>
             <Users className={cn("size-3 shrink-0", TONE_TEXT.success)} />
             {travellers} traveller{travellers === 1 ? "" : "s"} (
             {partySizeLabel(adults, childrenCount)}) ×{" "}
@@ -108,7 +109,7 @@ export default function OpportunityPreviewCard({
         </span>
         <span
           className={cn(
-            "text-[10px] font-semibold uppercase tracking-wider",
+            "text-[11px] font-medium",
             TONE_TEXT.success,
           )}
         >

@@ -1,6 +1,15 @@
 import type { ReactNode } from "react";
-import { Card } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { cn } from "@/lib/utils";
 
+/** One card of related settings, headed one step below the tab's own title. */
 export function SettingsGroup({
   title,
   description,
@@ -11,20 +20,22 @@ export function SettingsGroup({
   children?: ReactNode;
 }) {
   return (
-    <Card className="min-w-0 gap-4 p-4 sm:px-6 sm:py-5">
-      <div className="space-y-1">
-        <h3 className="font-heading text-xl font-medium tracking-tight">{title}</h3>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
-      </div>
-      {children}
+    <Card className="min-w-0 p-4 sm:px-6 sm:py-5">
+      <CardHeader>
+        <CardTitle>
+          <h3>{title}</h3>
+        </CardTitle>
+        {description && (
+          <CardDescription className={UI_TEXT.meta}>{description}</CardDescription>
+        )}
+      </CardHeader>
+      {children && (
+        <CardContent className={cn(UI_STACK.card, "min-w-0")}>{children}</CardContent>
+      )}
     </Card>
   );
 }
 
 export function SettingsEmptyState({ children }: { children: ReactNode }) {
-  return (
-    <div className="text-sm text-muted-foreground">
-      {children}
-    </div>
-  );
+  return <p className={cn(UI_TEXT.bodyMuted, "py-2 text-center")}>{children}</p>;
 }

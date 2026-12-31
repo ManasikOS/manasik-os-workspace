@@ -129,7 +129,7 @@ const TemplateComparisonDialog = ({
         <Card className="flex-row items-start gap-2 rounded-sm bg-muted/40 px-3 py-2.5 shadow-none">
           <Lock className="size-3.5 mt-0.5 shrink-0 text-muted-foreground" />
           <p className={UI_TEXT.caption}>
-            The snapshot on the left is what this group&apos;s pilgrims bought.
+            The left column is what this group&apos;s pilgrims bought.
             It never changes when the Package Template is edited, so this view
             is a record of drift — not something to sync. Change the group
             itself if a figure is wrong.
@@ -166,7 +166,7 @@ const TemplateComparisonDialog = ({
                 snapshot.livePackagePublishedVersionId &&
                 snapshot.packageVersionId !==
                   snapshot.livePackagePublishedVersionId && (
-                  <p className={`text-[11px] ${TONE_TEXT.warning} py-1`}>
+                  <p className={`text-xs ${TONE_TEXT.warning} py-1`}>
                     The template has been republished since this group was
                     created — its content may no longer match what this
                     group&apos;s pilgrims actually booked. The frozen record on
@@ -219,7 +219,7 @@ const TemplateComparisonDialog = ({
                     }
                   />
                   {pricing.priceSource === "OVERRIDDEN" && (
-                    <p className={`text-[11px] ${TONE_TEXT.warning} py-1`}>
+                    <p className={`text-xs ${TONE_TEXT.warning} py-1`}>
                       This departure has been repriced since it was created —
                       the price shown under &quot;In this group&quot; is what it
                       sells at now, not the frozen snapshot.

@@ -6,7 +6,6 @@ import type { OperationsKpis } from "../types";
 import {
   AlertTriangle,
   ListCheck,
-  ListOrdered,
   PlaneTakeoff,
   Truck,
   User,
@@ -17,7 +16,9 @@ import { cn } from "@/lib/utils";
 
 interface OperationsMetricsProps {
   kpis: OperationsKpis;
+  activeGroupCount: number;
   readOnly: boolean;
+  canOpen: (tab: "overview" | "readiness" | "suppliers" | "tasks") => boolean;
   onOpen: (
     tab: "overview" | "readiness" | "suppliers" | "tasks",
     filter?: string,
@@ -27,7 +28,9 @@ interface OperationsMetricsProps {
 /** Six KPI cards, each a quick jump into the tab that owns the number. */
 const OperationsMetrics = ({
   kpis,
+  activeGroupCount,
   readOnly,
+  canOpen,
   onOpen,
 }: OperationsMetricsProps) => {
   const cards: {
@@ -78,15 +81,15 @@ const OperationsMetrics = ({
     {
       title: "Group Readiness Average",
       value: `${kpis.readinessAverage}%`,
-      desc: "Across active groups",
+      desc: `Average of ${activeGroupCount} active group${activeGroupCount === 1 ? "" : "s"}`,
       tab: "readiness",
       icon: <Users className="size-4 text-muted-foreground" />,
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-5">
-      {cards.map((card) =>
+    <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-3">
+      {cards.filter((card) => canOpen(card.tab)).map((card) =>
         readOnly ? (
           <KpiCard
             key={card.title}

@@ -1,12 +1,17 @@
 "use client";
 
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
+import type { ColumnDef } from "@tanstack/react-table";
 import React, { useState } from "react";
 
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { EmptyState, PersonChip, ToneBadge } from "@/components/ui/tone-badge";
-
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { readinessStatusTone } from "@/lib/data/operations/operations";
 
 import { useOperations } from "../../operations-store";
@@ -22,68 +27,115 @@ const READINESS_LABELS: Record<string, string> = {
 };
 
 /**
- * The people and day-of-travel execution layer. Run sheet generation,
- * manifest printing and emergency-contact export already exist per group on
- * `guide-operations-tab.tsx` — this board surfaces the cross-group gaps
- * (unassigned guide, missing WhatsApp group, missing emergency contact) and
- * hands off to that existing tooling rather than duplicating it.
+ * The people and day-of-travel execution layer. Run sheets, manifests and emergency-contact
+ * export already exist per group, so this board only surfaces the cross-group gaps
+ * (unassigned guide, missing WhatsApp group or emergency contact) and hands off to them.
  */
 const GuidesBriefingsTab = () => {
   const router = useRouter();
   const { snapshot, can, guideOptions } = useOperations();
   const [assignTarget, setAssignTarget] = useState<OperationsGuideBoardRow | null>(null);
+  const [search, setSearch] = useState("");
+  const { filters, setFilter, clearFilters } = useTableFilters("guides", { readiness: "ALL", guide: "ALL" });
 
   if (snapshot.guideBoard.length === 0) {
     return <EmptyState title="No active groups" />;
   }
 
+  const query = search.trim().toLowerCase();
+  const rows = snapshot.guideBoard.filter(
+    (g) =>
+      (filters.readiness === "ALL" || g.readinessStatus === filters.readiness) &&
+      (filters.guide === "ALL" || (g.primaryGuideName ? "ASSIGNED" : "UNASSIGNED") === filters.guide) &&
+      [g.groupName, g.primaryGuideName, g.backupGuideName].some((value) => value?.toLowerCase().includes(query)),
+  );
+
+  const columns: ColumnDef<OperationsGuideBoardRow>[] = [
+    {
+      id: "group",
+      header: header("Group"),
+      cell: ({ row }) => (
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>{row.original.groupName}</span>
+          <span className={UI_TEXT.caption}>
+            {daysRemainingLabel(row.original.daysUntilDeparture)} · {row.original.pilgrimCount} pilgrims
+          </span>
+        </div>
+      ),
+    },
+    { id: "primary", header: header("Primary Guide"), cell: ({ row }) => <PersonChip name={row.original.primaryGuideName} /> },
+    { id: "backup", header: header("Backup Guide"), cell: ({ row }) => <PersonChip name={row.original.backupGuideName} /> },
+    {
+      id: "whatsapp",
+      header: header("WhatsApp Group"),
+      cell: ({ row }) => (
+        <ToneBadge
+          tone={row.original.hasWhatsappGroup ? "success" : "warning"}
+          label={row.original.hasWhatsappGroup ? "Created" : "Missing"}
+        />
+      ),
+    },
+    {
+      id: "emergency",
+      header: header("Emergency Contact"),
+      cell: ({ row }) => (
+        <ToneBadge
+          tone={row.original.hasEmergencyContact ? "success" : "danger"}
+          label={row.original.hasEmergencyContact ? "Available" : "Missing"}
+        />
+      ),
+    },
+    {
+      id: "readiness",
+      header: header("Readiness"),
+      cell: ({ row }) => (
+        <ToneBadge
+          tone={readinessStatusTone(row.original.readinessStatus)}
+          label={READINESS_LABELS[row.original.readinessStatus] ?? row.original.readinessStatus}
+        />
+      ),
+    },
+    {
+      id: "actions",
+      meta: { pin: "right" },
+      header: header(""),
+      cell: ({ row }) => (
+        <div className={UI_ROW.tight} onClick={(event) => event.stopPropagation()}>
+          {can.assignGuide && (
+            <Button variant="ghost" size="sm" onClick={() => setAssignTarget(row.original)}>
+              Assign Guide
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={() => router.push(`/departure-groups/${row.original.groupId}?tab=guide`)}>
+            Open
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {snapshot.guideBoard.map((g) => (
-          <Card key={g.groupId} className="gap-3">
-            <div>
-              <p className="text-sm font-semibold text-foreground">{g.groupName}</p>
-              <p className="text-xs text-muted-foreground">
-                {daysRemainingLabel(g.daysUntilDeparture)} · {g.pilgrimCount} pilgrims
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Primary Guide</span>
-                <PersonChip name={g.primaryGuideName} />
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Backup Guide</span>
-                <PersonChip name={g.backupGuideName} />
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">WhatsApp Group</span>
-                <ToneBadge tone={g.hasWhatsappGroup ? "success" : "warning"} label={g.hasWhatsappGroup ? "Created" : "Missing"} className="px-2 py-1 text-[10px]" />
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Emergency Contact</span>
-                <ToneBadge tone={g.hasEmergencyContact ? "success" : "danger"} label={g.hasEmergencyContact ? "Available" : "Missing"} className="px-2 py-1 text-[10px]" />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <ToneBadge tone={readinessStatusTone(g.readinessStatus)} label={READINESS_LABELS[g.readinessStatus] ?? g.readinessStatus} />
-              <div className="flex items-center gap-1">
-                {can.assignGuide && (
-                  <Button variant="outline_without_border" size="sm" onClick={() => setAssignTarget(g)}>
-                    Assign Guide
-                  </Button>
-                )}
-                <Button variant="ghost" size="sm" onClick={() => router.push(`/departure-groups/${g.groupId}?tab=guide`)}>
-                  Open
-                </Button>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
+    <>
+      <DataTable
+        heading={<SectionHeading title="Guides & Briefings" />}
+        columns={columns}
+        data={rows}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search group or guide…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "readiness", label: "Readiness", value: filters.readiness, options: Object.entries(READINESS_LABELS).map(([value, label]) => ({ value, label })) },
+              { key: "guide", label: "Primary Guide", value: filters.guide, options: [{ value: "ASSIGNED", label: "Assigned" }, { value: "UNASSIGNED", label: "Unassigned" }] },
+            ]}
+            onChange={(key, value) => setFilter(key, value)}
+            onClear={clearFilters}
+          />
+        }
+        resetPageToken={`${search}-${JSON.stringify(filters)}`}
+        onRowClick={(g) => router.push(`/departure-groups/${g.groupId}?tab=guide`)}
+      />
 
       <AssignGuideDialog
         group={assignTarget}
@@ -91,7 +143,7 @@ const GuidesBriefingsTab = () => {
         open={assignTarget !== null}
         onClose={() => setAssignTarget(null)}
       />
-    </div>
+    </>
   );
 };
 

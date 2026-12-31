@@ -514,7 +514,7 @@ export const waiveDocumentSchema = z.object({
 export const updatePilgrimRecordSchema = z.object({
   id: entityId(),
   departureGroupId: entityId(),
-  passportNumber: z.string().trim().max(40).nullable().optional(),
+  passportNumber: passportNumberSchema.nullable().optional(),
   passportExpiry: isoDate.nullable().optional(),
   passportIssueCountry: z.string().trim().max(80).nullable().optional(),
   dateOfBirth: isoDate.nullable().optional(),
@@ -575,6 +575,7 @@ export const flagFlightIssueSchema = z.object({
 export const promoteWaitlistSchema = z.object({
   departureGroupId: entityId(),
   bookingId: entityId().optional(),
+  bypassReason: z.string().trim().max(500).optional(),
 });
 
 export const releaseExpiredHoldsSchema = z.object({

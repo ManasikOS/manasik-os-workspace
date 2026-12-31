@@ -4,7 +4,6 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { SettingsGroup } from "../components/settings-group";
 import { InputGroupInput } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
@@ -18,6 +17,8 @@ import { SectionShell } from "../components/section-shell";
 import { SelectDropdown } from "../components/select-dropdown";
 import { InvoiceSettingsCard, type PrefixValues } from "./invoice-settings-card";
 import { MarginVisibilityCard } from "./margin-visibility-card";
+import { CheckboxGroup } from "../components/checkbox-group";
+import { SettingsError } from "../components/settings-error";
 
 const PAYMENT_METHODS = Object.keys(PAYMENT_METHOD_LABELS);
 
@@ -91,7 +92,7 @@ export function FinanceDefaultsForm({ settings, canEdit }: { settings: AgencySet
       footer={
         canEdit && (
           <>
-            {error && <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>}
+            <SettingsError className="mr-auto">{error}</SettingsError>
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>
@@ -109,40 +110,21 @@ export function FinanceDefaultsForm({ settings, canEdit }: { settings: AgencySet
           </Field>
         </div>
 
-        <div className="mt-3">
-          <span className="text-xs font-medium text-muted-foreground">Supported Currencies</span>
-          <div className="flex flex-wrap gap-4 mt-2">
-            {CURRENCY_OPTIONS.map((currency) => (
-              <label key={currency.value} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-                <Checkbox
-                  checked={supportedCurrencies.includes(currency.value)}
-                  onCheckedChange={() => toggleCurrency(currency.value)}
-                  disabled={!canEdit}
-                />
-                {currency.value}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-3">
-          <span className="text-xs font-medium text-muted-foreground">Default Payment Methods</span>
-          <div className="flex flex-wrap gap-4 mt-2">
-            {PAYMENT_METHODS.map((method) => (
-              <label key={method} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-                <Checkbox
-                  checked={enabledPaymentMethods.includes(method)}
-                  onCheckedChange={() => togglePaymentMethod(method)}
-                  disabled={!canEdit}
-                />
-                {PAYMENT_METHOD_LABELS[method]}
-              </label>
-            ))}
-          </div>
-          {fieldErrors.enabledPaymentMethods && (
-            <p className="text-xs text-destructive mt-1">{fieldErrors.enabledPaymentMethods}</p>
-          )}
-        </div>
+        <CheckboxGroup
+          label="Supported currencies"
+          options={CURRENCY_OPTIONS.map(({ value }) => ({ value, label: value }))}
+          selected={supportedCurrencies}
+          onToggle={toggleCurrency}
+          disabled={!canEdit}
+        />
+        <CheckboxGroup
+          label="Default payment methods"
+          options={PAYMENT_METHODS.map((value) => ({ value, label: PAYMENT_METHOD_LABELS[value] }))}
+          selected={enabledPaymentMethods}
+          onToggle={togglePaymentMethod}
+          disabled={!canEdit}
+          error={fieldErrors.enabledPaymentMethods}
+        />
       </SettingsGroup>
 
       <InvoiceSettingsCard

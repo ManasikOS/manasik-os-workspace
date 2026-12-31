@@ -1,5 +1,6 @@
 "use client";
 
+import { focusFirstProblem } from "@/lib/focus-first-problem";
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -193,18 +194,7 @@ export function GroupEditorWorkspace({
   const stepContentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (revealCount === 0) return;
-    const firstProblem = stepContentRef.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"], [role="alert"], .text-destructive',
-    );
-    if (!firstProblem) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    firstProblem.scrollIntoView({
-      block: "center",
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
-    if (firstProblem.matches("input, textarea, select, button, [tabindex]")) {
-      firstProblem.focus({ preventScroll: true });
-    }
+    focusFirstProblem(stepContentRef.current);
   }, [revealCount]);
 
   const showErrors = triedSteps.has(activeStep);

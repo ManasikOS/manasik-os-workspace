@@ -4,6 +4,7 @@ import { Link2, Link2Off, Loader2 } from "lucide-react";
 import React, { useEffect, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { UI_DIALOG, UI_FEEDBACK, UI_STACK, UI_TEXT } from "@/design-tokens";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +35,8 @@ interface RecordSupplierDetailsDialogProps {
   row: OperationsSupplierRow | null;
   open: boolean;
   onClose: () => void;
+  /** Reports whether the supplier commitment kept up with the save, so the board can offer a retry. */
+  onSyncResult: (row: OperationsSupplierRow, warning: string | undefined, step: "details" | "confirm") => void;
 }
 
 /**
@@ -43,7 +46,7 @@ interface RecordSupplierDetailsDialogProps {
  * enforces the evidence rule itself, so this dialog never bypasses it even if
  * a caller tries to.
  */
-const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetailsDialogProps) => {
+const RecordSupplierDetailsDialog = ({ row, open, onClose, onSyncResult }: RecordSupplierDetailsDialogProps) => {
   const [isPending, startTransition] = useTransition();
   const [supplierName, setSupplierName] = useState("");
   const [supplierId, setSupplierId] = useState<string | null>(null);
@@ -87,6 +90,8 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetai
         return;
       }
 
+      onSyncResult(row, result.warning, "details");
+
       if (thenConfirm) {
         const confirmResult = await confirmSupplierServiceAction({
           id: row.id,
@@ -97,6 +102,8 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetai
           setError(confirmResult.error ?? "Details saved, but confirming failed.");
           return;
         }
+        // The confirm step re-runs the commitment, so its outcome replaces the save's when it fails.
+        if (confirmResult.warning) onSyncResult(row, confirmResult.warning, "confirm");
         toast.add({ title: "Supplier confirmed", description: row.serviceLabel });
       } else {
         toast.add({ title: "Supplier details recorded" });
@@ -109,7 +116,7 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetai
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Update Supplier</DialogTitle>
           <DialogDescription>
@@ -117,8 +124,8 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetai
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
+        <div className={UI_STACK.card}>
+          <div className={UI_STACK.field}>
             <DropdownMenu>
               <DropdownMenuTrigger>
                 <InputGroup>
@@ -146,12 +153,12 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetai
                   </DropdownMenuItem>
                 )}
                 {supplierOptions.length === 0 ? (
-                  <div className="px-2 py-1.5 text-xs text-muted-foreground max-w-56">
+                  <div className={`${UI_TEXT.meta} px-2 py-1.5 max-w-56`}>
                     No matching suppliers in your directory yet.
                   </div>
                 ) : (
                   supplierOptions.map((s) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={supplierId === s.id}
                       key={s.id}
                       onClick={() => {
                         setSupplierName(s.name);
@@ -183,9 +190,9 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose }: RecordSupplierDetai
             <InputGroupInput value={reference} onChange={(e) => setReference(e.target.value)} placeholder="PNR, contract or confirmation number" />
           </InputGroup>
 
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          {error && <p role="alert" className={UI_FEEDBACK.errorBanner}>{error}</p>}
           {!canConfirm && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className={UI_TEXT.caption}>
               Confirming requires both a supplier name and a reference — this cannot be marked confirmed on a bare status flip.
             </p>
           )}

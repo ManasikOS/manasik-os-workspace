@@ -11,6 +11,7 @@ import React from "react";
 import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 import PackageChangeHistoryList from "../../../components/package-change-history-list";
 import { PackageStatusBadge } from "../../../components/package-status-badges";
 
@@ -20,12 +21,12 @@ interface ActivityTabProps {
 }
 
 const ACTION_ICON: Record<PackageActivityLog["actionType"], React.ReactNode> = {
-  PUBLISHED: <Send className="size-3.5" />,
-  SALES_CLOSED: <PauseCircle className="size-3.5" />,
-  REOPENED: <PlayCircle className="size-3.5" />,
-  ARCHIVED: <Archive className="size-3.5" />,
-  RESTORED: <ArchiveRestore className="size-3.5" />,
-  CHANGE_APPLIED: <Pencil className="size-3.5" />,
+  PUBLISHED: <Send className={UI_ICON.md} />,
+  SALES_CLOSED: <PauseCircle className={UI_ICON.md} />,
+  REOPENED: <PlayCircle className={UI_ICON.md} />,
+  ARCHIVED: <Archive className={UI_ICON.md} />,
+  RESTORED: <ArchiveRestore className={UI_ICON.md} />,
+  CHANGE_APPLIED: <Pencil className={UI_ICON.md} />,
 };
 
 function relativeTimestamp(iso: string): string {
@@ -60,34 +61,35 @@ const ActivityTab = ({ activity, changeHistory }: ActivityTabProps) => {
         <div className="flex flex-col">
           {activity.map((entry, index) => (
             <div key={entry.id} className="flex gap-3">
+              {/* Timeline rail */}
               <div className="flex flex-col items-center">
-                <div className="size-7 rounded-full flex items-center justify-center shrink-0 bg-primary/10 text-primary">
+                <div className="flex size-7 shrink-0 items-center justify-center text-muted-foreground">
                   {ACTION_ICON[entry.actionType]}
                 </div>
                 {index < activity.length - 1 && (
-                  <div className="w-px flex-1 bg-border/50 my-1" />
+                  <div className="my-1 w-px flex-1 bg-border" />
                 )}
               </div>
 
-              <div className="flex-1 pb-5 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="min-w-0 flex-1 pb-5">
+                <div className={`${UI_TEXT.caption} flex flex-wrap items-center gap-x-2 gap-y-1`}>
                   {/* Relative to "now", so the server and browser text can differ by a minute. */}
-                  <span className="text-[11px] text-muted-foreground" suppressHydrationWarning>
+                  <span className="tabular-nums" suppressHydrationWarning>
                     {relativeTimestamp(entry.createdAt)}
                   </span>
                   {entry.beforeStatus && (
-                    <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <span className={UI_ROW.tight}>
                       <PackageStatusBadge value={entry.beforeStatus} />
                       {"→"}
                       <PackageStatusBadge value={entry.afterStatus} />
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-foreground mt-1">
+                <p className={`${UI_TEXT.body} mt-1`}>
                   <ActorChip name={entry.actorName} inline /> {entry.message}
                 </p>
                 {entry.reason && (
-                  <p className="text-[11px] text-muted-foreground mt-1">
+                  <p className={`${UI_TEXT.caption} mt-1`}>
                     Reason: {entry.reason}
                   </p>
                 )}

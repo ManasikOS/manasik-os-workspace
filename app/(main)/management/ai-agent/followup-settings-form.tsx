@@ -5,12 +5,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { FOLLOWUP_MAX_DELAYS, FOLLOWUP_MESSAGE_MAX_CHARS } from "@/lib/validations/followups";
 
 import { saveFollowupSettings } from "./actions";
 import type { FollowupSettingsRow, FollowupTemplateOption } from "./types";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SettingToggleList, SettingToggleRow } from "../settings/components/setting-toggle-row";
+import { SettingsGroup } from "../settings/components/settings-group";
 
 const NO_TEMPLATE = "NONE";
 
@@ -60,17 +62,13 @@ export function FollowupSettingsForm({
   }
 
   return (
-    <div className="rounded-lg border p-4 flex flex-col gap-6">
-      <div>
-        <h3 className="text-sm font-semibold">Keep customers from slipping away</h3>
-        <p className="text-xs text-muted-foreground">
-          Tell your team when a customer is waiting for a person, and gently follow up with customers who stopped replying. These settings apply to WhatsApp, Messenger and Instagram.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <h4 className="text-xs font-semibold">When a customer is waiting for your team</h4>
-        <p className="text-xs text-muted-foreground">
+    <SettingsGroup
+      title="Keep customers from slipping away"
+      description="Tell your team when a customer is waiting for a person, and gently follow up with customers who stopped replying. These settings apply to WhatsApp, Messenger and Instagram."
+    >
+      <div className={UI_STACK.md}>
+        <h4 className={UI_TEXT.emphasis}>When a customer is waiting for your team</h4>
+        <p className={UI_TEXT.meta}>
           Customers who asked for a person are counted from their first message that nobody has answered. The notification appears in the bell at the top of the page.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -85,29 +83,26 @@ export function FollowupSettingsForm({
         </div>
       </div>
 
-      <div className="border-t pt-4 flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h4 className="text-xs font-semibold">Follow up with customers who stopped replying</h4>
-            <p className="text-xs text-muted-foreground">
-              Only chats the assistant is handling get a follow-up. Once a person takes over, or the customer replies, the follow-ups stop.
-            </p>
-          </div>
-          <Switch checked={followupsEnabled} onCheckedChange={setFollowupsEnabled} disabled={!canEdit} aria-label="Send follow-ups to quiet customers" />
-        </div>
+      <div className={UI_STACK.card}>
+        <SettingToggleList>
+          <SettingToggleRow
+            label="Follow up with customers who stopped replying"
+            description="Only chats the assistant is handling get a follow-up. Once a person takes over, or the customer replies, the follow-ups stop."
+            checked={followupsEnabled}
+            onCheckedChange={setFollowupsEnabled}
+            disabled={!canEdit}
+          />
+          <SettingToggleRow
+            label="Test mode"
+            description="Records the follow-ups that would have been sent but sends nothing to customers. Keep this on until you are happy with the results."
+            checked={dryRun}
+            onCheckedChange={setDryRun}
+            disabled={!canEdit}
+          />
+        </SettingToggleList>
 
-        <label className="flex items-start gap-2 text-sm rounded-md border p-2.5">
-          <Switch checked={dryRun} onCheckedChange={setDryRun} disabled={!canEdit} aria-label="Test mode" />
-          <span>
-            <span className="font-medium">Test mode</span>
-            <span className="block text-xs text-muted-foreground">
-              Records the follow-ups that would have been sent but sends nothing to customers. Keep this on until you are happy with the results.
-            </span>
-          </span>
-        </label>
-
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium">Hours of silence before each follow-up (up to {FOLLOWUP_MAX_DELAYS})</span>
+        <div className={UI_STACK.sm}>
+          <span className={UI_TEXT.labelMuted}>Hours of silence before each follow-up (up to {FOLLOWUP_MAX_DELAYS})</span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {delays.map((delay, index) => (
               <InputGroup key={index}>
@@ -117,7 +112,7 @@ export function FollowupSettingsForm({
             ))}
           </div>
           {canEdit && (
-            <div className="flex gap-2">
+            <div className={UI_ROW.actions}>
               {delays.length < FOLLOWUP_MAX_DELAYS && (
                 <Button type="button" variant="outline" size="sm" onClick={() => setDelays((current) => [...current, String((Number(current[current.length - 1]) || 0) + 24)])}>
                   Add a follow-up
@@ -130,7 +125,7 @@ export function FollowupSettingsForm({
               )}
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             The wait is counted from the customer&apos;s last message. Each follow-up must come later than the one before. Messenger and Instagram only allow messages within 24 hours of the customer&apos;s last message, so any follow-up later than that is skipped on those channels.
           </p>
         </div>
@@ -140,34 +135,36 @@ export function FollowupSettingsForm({
           <InputGroupTextarea value={messageText} onChange={(event) => setMessageText(event.target.value)} disabled={!canEdit} rows={3} maxLength={FOLLOWUP_MESSAGE_MAX_CHARS} />
         </InputGroup>
 
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium">WhatsApp message to use after 24 hours</label>
-          <Select items={templateItems} value={templateId} onValueChange={(value) => setTemplateId(String(value))} disabled={!canEdit}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_TEMPLATE}>{templateItems[NO_TEMPLATE]}</SelectItem>
-              {templates.map((template) => (
-                <SelectItem key={template.id} value={template.id}>
-                  {template.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
+        <div className={UI_STACK.field}>
+          <InputGroup>
+            <InputGroupAddon align="block-start">WhatsApp message to use after 24 hours</InputGroupAddon>
+            <Select items={templateItems} value={templateId} onValueChange={(value) => setTemplateId(String(value))} disabled={!canEdit}>
+              <SelectTrigger className="w-full" aria-label="WhatsApp message to use after 24 hours">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_TEMPLATE}>{templateItems[NO_TEMPLATE]}</SelectItem>
+                {templates.map((template) => (
+                  <SelectItem key={template.id} value={template.id}>
+                    {template.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </InputGroup>
+          <p className={UI_TEXT.meta}>
             After 24 hours WhatsApp only lets you send an approved template message, which the customer may be charged for on your account. Only approved templates with at most one variable are listed; the variable is filled with the customer&apos;s first name.
           </p>
         </div>
       </div>
 
       {canEdit && (
-        <div>
-          <Button onClick={save} disabled={submitting}>
-            {submitting ? "Saving…" : "Save changes"}
+        <div className={UI_ROW.footer}>
+          <Button size="sm" onClick={save} disabled={submitting}>
+            {submitting ? "Saving…" : "Save follow-up settings"}
           </Button>
         </div>
       )}
-    </div>
+    </SettingsGroup>
   );
 }

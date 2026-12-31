@@ -15,10 +15,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
+import { canOpenOperationsTab } from "@/lib/access/operations-access";
+import { TONE_CLASS } from "@/lib/ui/tone";
+import { cn } from "@/lib/utils";
 import { Download, MoreVertical, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   computeOperationsKpis,
@@ -52,10 +55,24 @@ import TransportTab from "./tabs/transport-tab";
 import GuidesBriefingsTab from "./tabs/guides-briefings-tab";
 import GroupReadinessTab from "./tabs/group-readiness-tab";
 import ActivityTab from "./tabs/activity-tab";
+import InTripTab from "./tabs/in-trip-tab";
 import { UnacknowledgedOperationsHandoffs } from "./unacknowledged-handoffs";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
+
+/**
+ * Every tab reads the snapshot already on screen, so switching only rewrites the URL.
+ * A router navigation would rebuild the whole snapshot on the server first.
+ * (`useSearchParams` follows the native History API.)
+ */
+function showTab(tab: OperationsTabId) {
+  const href = operationsWorkspaceHref(tab);
+  // A new history entry per tab, so Back returns to the one before.
+  if (href !== window.location.pathname + window.location.search) window.history.pushState(null, "", href);
+}
 
 const OperationsControlCenter = () => {
-  const { snapshot, can, handoffs, supportCases, canManageSupportCases } = useOperations();
+  const { snapshot, can, handoffs, supportCases, canManageSupportCases, copilot } = useOperations();
+  const pendingApprovals = copilot?.groups.reduce((sum, g) => sum + g.pendingApprovals, 0) ?? 0;
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -72,23 +89,33 @@ const OperationsControlCenter = () => {
   // A viewer without support access never receives the cases, so a shared
   // `?tab=support` link lands them on Overview rather than an empty tab.
   const hasSupportCases = supportCases !== null;
-  const tab: OperationsTabId =
-    requestedTab === "support" && !hasSupportCases ? "overview" : requestedTab;
   const visibleTabs = OPERATIONS_TABS.filter(
-    (entry) => entry.id !== "support" || hasSupportCases,
+    (entry) => canOpenOperationsTab(can, entry.id) && (entry.id !== "support" || hasSupportCases),
   );
+  const tab: OperationsTabId = visibleTabs.some((entry) => entry.id === requestedTab)
+    ? requestedTab
+    : "overview";
   const [pendingFilter, setPendingFilter] = useState<string | null>(null);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [addSupplierOpen, setAddSupplierOpen] = useState(false);
 
+  // A jump's filter applies to that jump only, not to a later Back or Forward.
+  useEffect(() => {
+    const forget = () => setPendingFilter(null);
+    window.addEventListener("popstate", forget);
+    return () => window.removeEventListener("popstate", forget);
+  }, []);
+
+  const canOpen = (next: OperationsTabId) => visibleTabs.some((entry) => entry.id === next);
+
   const goToTab = useCallback(
     (next: OperationsTabId, filter?: string) => {
-      router.replace(operationsWorkspaceHref(next), { scroll: false });
+      showTab(next);
       setPendingFilter(filter ?? null);
       if (typeof window !== "undefined")
         window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [router],
+    [],
   );
 
   const kpis = useMemo(() => computeOperationsKpis(snapshot), [snapshot]);
@@ -112,6 +139,8 @@ const OperationsControlCenter = () => {
     switch (tab) {
       case "overview":
         return <OverviewTab onNavigate={goToTab} />;
+      case "in-trip":
+        return <InTripTab />;
       case "tasks":
         return (
           <TasksTab
@@ -122,19 +151,19 @@ const OperationsControlCenter = () => {
       case "suppliers":
         return <SupplierConfirmationsTab />;
       case "flights":
-        return <FlightsTab />;
+        return <FlightsTab initialView={pendingFilter} />;
       case "accommodation":
-        return <AccommodationRoomingTab view={view} />;
+        return <AccommodationRoomingTab view={view} initialRooming={pendingFilter} />;
       case "transport":
-        return <TransportTab />;
+        return <TransportTab initialView={pendingFilter} />;
       case "support":
         return supportCases ? (
-          <SupportCasesQueue requests={supportCases} canManage={canManageSupportCases} />
+          <SupportCasesQueue requests={supportCases} canManage={canManageSupportCases} initialPriority={pendingFilter} />
         ) : null;
       case "guides":
         return <GuidesBriefingsTab />;
       case "readiness":
-        return <GroupReadinessTab onNavigate={goToTab} />;
+        return <GroupReadinessTab />;
       case "activity":
         return <ActivityTab />;
       default:
@@ -152,36 +181,48 @@ const OperationsControlCenter = () => {
         title="Operations Control Center"
         subTitle="Track supplier confirmations, travel readiness, staff tasks, and critical group risks."
         action={
-          <div className="flex items-center gap-2">
-            <Button variant="outline_without_border" render={<Link href="/operations/approvals" />}>
-              <Sparkles /> AI Approvals
-            </Button>
-            {can.createTask && (
-              <Button
-                variant="secondary"
-                onClick={() => setCreateTaskOpen(true)}
-              >
+          <div className={UI_ROW.default}>
+            {can.createTask ? (
+              <Button onClick={() => setCreateTaskOpen(true)}>
                 <Plus /> Create Task
               </Button>
-            )}
-            {can.addSupplierBooking && (
-              <Button
-                variant="outline_without_border"
-                onClick={() => setAddSupplierOpen(true)}
-              >
-                <Plus /> Add Supplier Booking
-              </Button>
+            ) : (
+              can.addSupplierBooking && (
+                <Button onClick={() => setAddSupplierOpen(true)}>
+                  <Plus /> Add Supplier Booking
+                </Button>
+              )
             )}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline_without_border">
+                  <Button
+                    variant="outline_without_border"
+                    className="relative"
+                    aria-label={pendingApprovals > 0 ? `More actions, ${pendingApprovals} AI approvals waiting` : "More actions"}
+                  >
                     <MoreVertical />
+                    {pendingApprovals > 0 && (
+                      <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary-solid" />
+                    )}
                   </Button>
                 }
               />
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-60">
                 <DropdownMenuLabel>More</DropdownMenuLabel>
+                <DropdownMenuItem render={<Link href="/operations/approvals" />}>
+                  <Sparkles /> AI Approvals
+                  {pendingApprovals > 0 && (
+                    <span className="ml-auto rounded-full bg-primary-solid px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                      {pendingApprovals}
+                    </span>
+                  )}
+                </DropdownMenuItem>
+                {can.createTask && can.addSupplierBooking && (
+                  <DropdownMenuItem onClick={() => setAddSupplierOpen(true)}>
+                    <Plus /> Add Supplier Booking
+                  </DropdownMenuItem>
+                )}
                 {can.exportOperationsReport && (
                   <DropdownMenuItem onClick={exportReport}>
                     <Download /> Export Operations Report
@@ -193,17 +234,32 @@ const OperationsControlCenter = () => {
         }
       />
 
-      <OperationsMetrics kpis={kpis} readOnly={can.readOnly} onOpen={goToTab} />
-      <OperationsAlerts alerts={alerts} onOpenTab={goToTab} />
-      <UnacknowledgedOperationsHandoffs handoffs={handoffs} canAcknowledge={can.acknowledgeInboxHandoff} />
+      {/* The summary belongs to Overview; on a queue tab the work starts right under the header. */}
+      {tab === "overview" && (
+        <OperationsMetrics kpis={kpis} activeGroupCount={snapshot.groups.length} readOnly={can.readOnly} canOpen={canOpen} onOpen={goToTab} />
+      )}
+      {snapshot.loadWarnings.length > 0 && (
+        <div role="alert" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-md p-3", TONE_CLASS.warning)}>
+          <p className={UI_TEXT.body}>
+            Could not load: {snapshot.loadWarnings.join(", ")}. These lists are unavailable, not empty.
+          </p>
+          <Button variant="outline_without_border" size="sm" onClick={() => router.refresh()}>
+            Retry
+          </Button>
+        </div>
+      )}
+      {tab === "overview" && (
+        <>
+          <OperationsAlerts alerts={alerts} />
+          <UnacknowledgedOperationsHandoffs handoffs={handoffs} canAcknowledge={can.acknowledgeInboxHandoff} />
+        </>
+      )}
 
-      <div className="mt-2">
+      <div className={cn(tab === "overview" && "mt-2")}>
         <Tabs
           value={tab}
           onValueChange={(next) => {
-            router.replace(operationsWorkspaceHref(next as OperationsTabId), {
-              scroll: false,
-            });
+            showTab(next as OperationsTabId);
             setPendingFilter(null);
           }}
         >

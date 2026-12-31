@@ -563,7 +563,7 @@ function TaskNote({ text }: { text: string }) {
   const thread = text.match(INBOX_BACK_LINK);
   const note = (thread ? text.replace(thread[0], "") : text).trim();
   return (
-    <div className="flex max-w-90 items-center gap-2 text-[11px] text-muted-foreground">
+    <div className="flex max-w-90 items-center gap-2 text-xs text-muted-foreground">
       {note && <p className="truncate">{note}</p>}
       {thread && (
         <Link

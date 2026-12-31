@@ -23,13 +23,16 @@ export interface BlockerCardSource {
   now: number;
 }
 
-export type BlockerCardDestination = { tab: OperationsTabId } | { href: string };
+/** `filter` preselects the queue's own filter, so the rows shown are the rows counted. */
+export type BlockerCardDestination = { tab: OperationsTabId; filter?: string } | { href: string };
 
 export interface OperationsBlockerCard {
   id: "support" | "flights" | "rooming" | "transport" | "documents" | "visa";
   label: string;
   hint: string;
   count: number;
+  /** What following the card lets staff do. */
+  action: string;
   destination: BlockerCardDestination;
 }
 
@@ -41,40 +44,45 @@ export function deriveOperationsBlockerCards(input: BlockerCardSource): Operatio
   if (input.supportCases) {
     cards.push({
       id: "support",
+      action: "Open cases",
       label: "Urgent support cases",
       hint: "Urgent cases still open or in progress",
       count: summariseSupportCases(input.supportCases, input.now).urgentUnresolved,
-      destination: { tab: "support" },
+      destination: { tab: "support", filter: "URGENT" },
     });
   }
 
   cards.push(
     {
       id: "flights",
+      action: "Check flights",
       label: "Flights at risk",
       hint: "Deadline, seat or passenger-name problems",
       count: input.flights.filter((flight) => flight.riskState !== "OK").length,
-      destination: { tab: "flights" },
+      destination: { tab: "flights", filter: "ANY_RISK" },
     },
     {
       id: "rooming",
+      action: "Assign rooms",
       label: "Stays with rooming gaps",
       hint: "Hotel stays where rooms are not fully assigned",
       count: input.accommodations.filter((stay) => stay.roomingTone !== "success").length,
-      destination: { tab: "accommodation" },
+      destination: { tab: "accommodation", filter: "GAPS" },
     },
     {
       id: "transport",
+      action: "Review routes",
       label: "Transport with warnings",
       hint: "Missing driver, capacity or pickup problems",
       count: input.transports.filter((movement) => movement.warnings.length > 0).length,
-      destination: { tab: "transport" },
+      destination: { tab: "transport", filter: "NEEDS_ATTENTION" },
     },
   );
 
   if (input.canOpenDocuments) {
     cards.push({
       id: "documents",
+      action: "Open documents",
       label: "Missing documents",
       hint: "Open the Documents workspace to review them",
       count: sum(input.groups.map((group) => group.documentsMissingCount)),
@@ -85,6 +93,7 @@ export function deriveOperationsBlockerCards(input: BlockerCardSource): Operatio
   if (input.canOpenVisa) {
     cards.push({
       id: "visa",
+      action: "Open queue",
       label: "Visas pending",
       hint: "Open Visa Operations to progress them",
       count: sum(input.groups.map((group) => group.visaPendingCount)),

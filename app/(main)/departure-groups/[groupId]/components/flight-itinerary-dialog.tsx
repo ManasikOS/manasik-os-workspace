@@ -168,7 +168,7 @@ const FlightItineraryDialog = ({
                     <p className={UI_TEXT.meta}>
                       {segment.airline} {segment.flightNumber}
                     </p>
-                    <div className="flex items-center gap-3 mt-1 text-[11px] text-foreground tabular-nums">
+                    <div className="flex items-center gap-3 mt-1 text-xs text-foreground tabular-nums">
                       <span>
                         Dep {formatTime(segment.departureAt)} ·{" "}
                         {formatDate(segment.departureAt)}
@@ -188,7 +188,7 @@ const FlightItineraryDialog = ({
                     </div>
                     <div className="flex-1 pb-4 -mt-2">
                       <span
-                        className={`text-[11px] rounded-sm px-2 py-1 inline-block ${TONE_CLASS.warning}`}
+                        className={`text-xs rounded-sm px-2 py-1 inline-block ${TONE_CLASS.warning}`}
                       >
                         Layover at {segment.destinationCode} ·{" "}
                         {formatDuration(

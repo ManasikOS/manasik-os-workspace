@@ -18,6 +18,7 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   deviationGrid2Cls,
   deviationGrid3Cls,
@@ -96,7 +97,7 @@ const ExtraNightsDialog = ({
       : null;
 
   const autoSummary = detail
-    ? `${detail.nights} extra night(s) in ${detail.city}, ${detail.side.toLowerCase()} group dates`
+    ? `${detail.nights} extra night${detail.nights === 1 ? "" : "s"} in ${detail.city.charAt(0)}${detail.city.slice(1).toLowerCase()} · ${detail.side.toLowerCase()} group dates`
     : "";
 
   const { submit, isPending } = useDeviationSubmit({
@@ -132,6 +133,7 @@ const ExtraNightsDialog = ({
               min={1}
               placeholder="Nights"
               value={nights}
+              className="tabular-nums"
               onChange={(e) => setNights(e.target.value)}
             />
           </InputGroup>
@@ -187,6 +189,7 @@ const ExtraNightsDialog = ({
         }
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary, nightsNum >= 1 ? nightsNum : 1)}
       />
     </>
   );
@@ -194,7 +197,7 @@ const ExtraNightsDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-lg! flex! max-h-[85vh] flex-col! overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>Extra Nights</DialogTitle>

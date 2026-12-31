@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Banknote, CircleCheck, TriangleAlert, Wallet } from "lucide-react";
 
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +31,7 @@ import {
   formatExactCurrency,
   formatPercent,
 } from "../../utils";
+import { UI_ICON } from "@/design-tokens";
 
 export default function FinanceTab() {
   const { finance, nowIso, can } = useReports();
@@ -75,10 +76,11 @@ export default function FinanceTab() {
   return (
     <div className="flex flex-col gap-6">
       <KpiRow>
-        <KpiCard title="Expected customer payments" value={expectedLabel} />
-        <KpiCard title="Collected" value={collectedLabel} />
-        <KpiCard title="Outstanding" value={outstandingLabel} />
+        <KpiCard icon={<Banknote className={UI_ICON.mdMuted} />} title="Expected customer payments" value={expectedLabel} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Collected" value={collectedLabel} />
+        <KpiCard icon={<Wallet className={UI_ICON.mdMuted} />} title="Outstanding" value={outstandingLabel} />
         <KpiCard
+          icon={<TriangleAlert className={UI_ICON.mdMuted} />}
           title="Overdue"
           value={overdueLabel}
           desc={`Collection rate: ${collections.collectionRatePercent === null ? "Multiple currencies" : formatPercent(collections.collectionRatePercent)}`}
@@ -230,47 +232,25 @@ export default function FinanceTab() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Link href="/finance?view=payables" className="block">
-          <Card className="hover:bg-muted/40 transition-colors">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm text-muted-foreground">
-                  Supplier Payables Due
-                </h2>
-                <p className="text-3xl mt-2 font-bold tabular-nums">
-                  {supplierPayablesDueLabel}
-                </p>
-              </div>
-              <ArrowUpRight className="size-5 text-muted-foreground" />
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Open in Payments & Invoices
-            </p>
-          </Card>
+        <Link href="/finance?view=payables" className="block [&>div]:transition-colors [&>div]:hover:bg-muted/40">
+          <KpiCard
+            icon={<ArrowUpRight className={UI_ICON.mdMuted} />}
+            title="Supplier Payables Due"
+            value={supplierPayablesDueLabel}
+            desc={"Open in Payments & Invoices"}
+          />
         </Link>
 
         <Link
           href="/finance?view=receivables&subview=adjustments"
-          className="block"
+          className="block [&>div]:transition-colors [&>div]:hover:bg-muted/40"
         >
-          <Card className="hover:bg-muted/40 transition-colors">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm text-muted-foreground">
-                  Refunds Pending
-                </h2>
-                <p className="text-3xl mt-2 font-bold tabular-nums">
-                  {formatTotals(refundsPending.amountByCurrency ?? {}, formatCurrency)}
-                </p>
-              </div>
-              <ArrowUpRight className="size-5 text-muted-foreground" />
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {finance.refundsPending.count} request
-              {finance.refundsPending.count === 1 ? "" : "s"} — Open in Payments
-              & Invoices
-            </p>
-          </Card>
+          <KpiCard
+            icon={<ArrowUpRight className={UI_ICON.mdMuted} />}
+            title="Refunds Pending"
+            value={formatTotals(refundsPending.amountByCurrency ?? {}, formatCurrency)}
+            desc={`${finance.refundsPending.count} request${finance.refundsPending.count === 1 ? "" : "s"} — Open in Payments & Invoices`}
+          />
         </Link>
       </div>
     </div>

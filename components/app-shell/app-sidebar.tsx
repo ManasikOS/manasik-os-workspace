@@ -9,6 +9,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import {
@@ -43,6 +44,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useState, useTransition, type ComponentProps } from "react";
+import { forgetEverything } from "@/lib/session-memory";
 import { signOutAction } from "@/app/(auth)/actions";
 import { AgencySwitcher } from "@/components/app-shell/agency-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -104,7 +106,9 @@ export function AppSidebar({
   const [vaultOpen, setVaultOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
+  // The phone's slide-over closes once something in it is chosen; desktop's sidebar does not use this.
+  const { setOpenMobile } = useSidebar();
   const [signingOut, startSignOut] = useTransition();
   const canViewSettings = capabilitiesForSettings(role).viewModule;
 
@@ -300,6 +304,7 @@ export function AppSidebar({
     }))
     .filter((section) => section.link.length > 0);
   return (
+    <>
     <Sidebar collapsible="icon" className="gap-0 py-0 h-full">
       <SidebarHeader className="overflow-hidden">
         {/* <Logo className="w-20 h-auto group-data-[collapsible=icon]:hidden" /> */}
@@ -337,6 +342,7 @@ export function AppSidebar({
                 <DropdownMenuItem
                   key={url}
                   render={<Link href={url} prefetch={false} />}
+                  onClick={() => setOpenMobile(false)}
                 >
                   <Icon size={10} /> {title}
                 </DropdownMenuItem>
@@ -347,13 +353,13 @@ export function AppSidebar({
                 <Moon3 size={10} /> Theme
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <DropdownMenuItem onClick={() => setTheme("light")}>
+                <DropdownMenuItem selected={theme === "light"} onClick={() => setTheme("light")}>
                   <Sun size={10} /> Light
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setTheme("dark")}>
+                <DropdownMenuItem selected={theme === "dark"} onClick={() => setTheme("dark")}>
                   <Moon size={10} /> Dark
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setTheme("system")}>
+                <DropdownMenuItem selected={theme === "system"} onClick={() => setTheme("system")}>
                   <Sun size={10} /> System
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
@@ -362,6 +368,7 @@ export function AppSidebar({
             {canViewSettings && (
               <DropdownMenuItem
                 onClick={() => {
+                  setOpenMobile(false);
                   setHasOpenedSettings(true);
                   setSettingsOpen(true);
                 }}
@@ -372,7 +379,10 @@ export function AppSidebar({
             <DropdownMenuItem
               disabled={signingOut}
               closeOnClick={false}
-              onClick={() => startSignOut(() => signOutAction())}
+              onClick={() => {
+                forgetEverything();
+                startSignOut(() => signOutAction());
+              }}
             >
               {signingOut ? (
                 <Loader2Icon size={10} className="animate-spin" />
@@ -383,6 +393,9 @@ export function AppSidebar({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+      </SidebarFooter>
+    </Sidebar>
+      {/* Outside the sidebar: a phone unmounts its contents when it closes. */}
         {hasOpenedSettings && (
           <SettingsDialog
             open={settingsOpen}
@@ -393,8 +406,7 @@ export function AppSidebar({
         {vaultOpen && (
           <VaultDialog open={vaultOpen} onOpenChange={setVaultOpen} role={role} mode="manage" />
         )}
-      </SidebarFooter>
-    </Sidebar>
+    </>
   );
 }
 
@@ -513,6 +525,7 @@ function SidebarNavItemIcon({ icon: Icon }: { icon: LucideIcon }) {
 
 function NavItem({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
   const isActive = !item.onClick && (pathname === item.url || pathname.startsWith(`${item.url}/`));
   // useLinkStatus() only works nested under next/link's <Link> — a dialog-trigger item never navigates, so it gets a plain icon.
   const Icon = item.icon;
@@ -537,12 +550,16 @@ function NavItem({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   const button = item.onClick ? (
     <SidebarMenuButton
       className="h-12 gap-3 rounded-sm transition-colors hover:bg-primary/10"
-      onClick={item.onClick}
+      onClick={() => {
+        setOpenMobile(false);
+        item.onClick?.();
+      }}
     >
       <span className="flex w-full flex-row items-center justify-between gap-3 text-lg">{inner}</span>
     </SidebarMenuButton>
   ) : (
     <SidebarMenuButton
+      onClick={() => setOpenMobile(false)}
       className={cn(
         "h-12 gap-3 rounded-sm transition-colors",
         isActive ? "bg-primary/15 dark:bg-primary/5" : "hover:bg-primary/10",

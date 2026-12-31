@@ -66,6 +66,35 @@
     --table-scroll-direction: 1;
   }
 
+  /* The header copy moves as one piece, so `position: sticky` cannot hold a
+     pinned heading. It runs the opposite way instead, staying at the right edge.
+     Pinned columns must be the last ones. */
+  .headerTrack:dir(ltr) .pinnedHeading {
+    position: relative;
+    right: auto;
+    animation: hold-column 1ms linear both;
+    animation-timeline: --data-table-x;
+  }
+
+  .headerTrack:dir(ltr) .pinnedHeadingStart {
+    position: relative;
+    left: auto;
+    z-index: 1;
+    background: var(--card);
+    animation: hold-column-start 1ms linear both;
+    animation-timeline: --data-table-x;
+  }
+
+  @keyframes hold-column-start {
+    from { transform: translateX(0); }
+    to { transform: translateX(max(0px, var(--table-width) - 100cqw)); }
+  }
+
+  @keyframes hold-column {
+    from { transform: translateX(calc(-1 * max(0px, var(--table-width) - 100cqw))); }
+    to { transform: translateX(0); }
+  }
+
   @keyframes follow-columns {
     from { transform: translateX(0); }
     to {

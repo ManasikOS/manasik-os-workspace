@@ -245,15 +245,15 @@ async function getReferencePrefixes(db: Db): Promise<{ invoice: string; receipt:
 
 /* ── Reads ────────────────────────────────────────────────────────────────── */
 
-export async function loadFinanceReceivables(db: Db, can: FinanceCapabilities): Promise<FinanceReceivableRow[]> {
-  const { data, error } = await fetchAllRows((from, to) =>
-    db
-      .from("finance_receivable_rows")
-      .select("*")
+export async function loadFinanceReceivables(db: Db, can: FinanceCapabilities, groupId?: string): Promise<FinanceReceivableRow[]> {
+  const { data, error } = await fetchAllRows((from, to) => {
+    let query = db.from("finance_receivable_rows").select("*");
+    if (groupId) query = query.eq("departure_group_id", groupId);
+    return query
       .order("next_milestone_due_at", { ascending: true, nullsFirst: false })
       .order("booking_id")
-      .range(from, to),
-  );
+      .range(from, to);
+  });
   if (error) throw new FinancePersistenceError("finance_receivable_rows", "select", error);
   return (data as FinanceReceivableRow[]).map((row) => stripReceivable(row, can));
 }
@@ -373,15 +373,16 @@ export async function listInvoiceActivity(db: Db, invoiceId: string): Promise<In
 export async function loadFinanceSupplierPayables(
   db: Db,
   can: FinanceCapabilities,
+  groupId?: string,
 ): Promise<FinanceSupplierPayableRow[]> {
-  const { data, error } = await fetchAllRows((from, to) =>
-    db
-      .from("finance_supplier_payable_rows")
-      .select("*")
+  const { data, error } = await fetchAllRows((from, to) => {
+    let query = db.from("finance_supplier_payable_rows").select("*");
+    if (groupId) query = query.eq("departure_group_id", groupId);
+    return query
       .order("payment_due_at", { ascending: true, nullsFirst: false })
       .order("commitment_id")
-      .range(from, to),
-  );
+      .range(from, to);
+  });
   if (error) throw new FinancePersistenceError("finance_supplier_payable_rows", "select", error);
   return (data as FinanceSupplierPayableRow[]).map((row) => stripSupplierPayable(row, can));
 }

@@ -6,6 +6,7 @@ import { useProgressRouter } from "@/hooks/use-progress-router";
 import { INITIAL_PACKAGE_FORM_DATA } from "../../create-package/types";
 import type { PackageEditSnapshot } from "../../package-edit-snapshot";
 import { PackageEditorWorkspace } from "./package-editor-workspace";
+import { UI_STACK } from "@/design-tokens";
 
 interface PackageEditorScreenProps {
   mode: "create" | "edit";
@@ -34,7 +35,7 @@ export default function PackageEditorScreen({
       : "New package";
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-4 pb-6">
+    <div className={`${UI_STACK.card} mx-auto w-full pb-6`}>
       <PageHeader
         title={mode === "edit" ? "Edit package" : "Create package"}
         subTitle={

@@ -38,6 +38,7 @@ import {
 import { useLeads } from "../../leads-store";
 import type { LeadListItem } from "../../types";
 import { BulletList, SectionLabel, StrategyBlock } from "./offer-parts";
+import { UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 type Ready = Extract<BuildOffersResult, { ok: true }>;
 
@@ -149,15 +150,15 @@ export default function BuildOfferSheet({
       <SheetContent className="data-[side=right]:sm:max-w-lg w-full">
         <SheetHeader className="gap-1">
           <SheetTitle>Build Best Offer</SheetTitle>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             {lead.name} · {lead.reference}
           </p>
         </SheetHeader>
 
-        <div className="flex flex-col gap-4 px-4 pb-6 overflow-y-auto custom-scroll">
+        <div className={`${UI_STACK.card} px-4 pb-6 overflow-y-auto custom-scroll`}>
           {phase === "prompt" && (
-            <div className="flex flex-col gap-3">
-              <p className="text-sm text-foreground">
+            <div className={UI_STACK.md}>
+              <p className={UI_TEXT.body}>
                 Analyse the enquiry first or continue using current lead
                 details.
               </p>
@@ -175,14 +176,14 @@ export default function BuildOfferSheet({
           )}
 
           {phase === "loading" && (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> Manasik Copilot is
+            <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
+              <Loader2 className={`${UI_ICON.md} animate-spin`} /> Manasik Copilot is
               comparing live departure groups…
             </p>
           )}
 
           {phase === "error" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               <p className={cn("text-sm", TONE_TEXT.danger)}>{error}</p>
               <Button
                 variant="outline"
@@ -195,13 +196,13 @@ export default function BuildOfferSheet({
           )}
 
           {phase === "ready" && data && !offer && data.result.noMatch && (
-            <div className="flex flex-col gap-3">
-              <p className="text-sm font-semibold text-foreground">
+            <div className={UI_STACK.md}>
+              <p className={UI_TEXT.emphasis}>
                 No viable offer found.
               </p>
-              <div className="flex flex-col gap-1">
+              <div className={UI_STACK.xs}>
                 <SectionLabel>Reason</SectionLabel>
-                <p className="text-sm text-foreground">
+                <p className={UI_TEXT.body}>
                   {data.result.noMatch.reason}
                 </p>
               </div>
@@ -311,27 +312,27 @@ function OfferView({
     offer.roomType !== undefined && offer.roomType !== lead.roomPreference;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-md border border-border/60 p-3">
+    <div className={UI_STACK.card}>
+      <div className={`${UI_STACK.md} ${UI_PANEL.summary}`}>
         <SectionLabel>Recommended offer</SectionLabel>
         <div>
           <p className="text-base font-semibold text-foreground">
             {offer.groupName}
           </p>
-          <p className="text-sm text-foreground">
+          <p className={UI_TEXT.body}>
             {formatDateRange(
               String(offer.departureDate),
               String(offer.returnDate),
             )}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             {offer.packageName} · {offer.availableSeats} seats available
           </p>
         </div>
 
-        <div className="flex flex-col gap-0.5">
+        <div className={UI_STACK.xxs}>
           <SectionLabel>Suggested configuration</SectionLabel>
-          <p className="text-sm text-foreground">
+          <p className={UI_TEXT.body}>
             {travellersLabel(offer.adults, offer.children, offer.infants)}
             {offer.roomType ? ` · ${OCCUPANCY_LABELS[offer.roomType]}` : ""}
             {offer.roomTypeAssumed && (
@@ -343,26 +344,26 @@ function OfferView({
           </p>
         </div>
 
-        <div className="flex flex-col gap-0.5">
+        <div className={UI_STACK.xxs}>
           <SectionLabel>Price</SectionLabel>
-          <p className="text-sm text-foreground tabular-nums">
+          <p className={UI_TEXT.figure}>
             {simplePricing
               ? `${money(offer.pricePerPerson)} × ${payers}`
               : `${money(offer.pricePerPerson)} per adult`}
           </p>
-          <p className="text-sm font-semibold text-foreground tabular-nums">
+          <p className={`${UI_TEXT.emphasis} tabular-nums`}>
             Total: {money(offer.totalPrice)}
           </p>
         </div>
 
         {offer.depositPerPerson !== undefined &&
           offer.totalDeposit !== undefined && (
-            <div className="flex flex-col gap-0.5">
+            <div className={UI_STACK.xxs}>
               <SectionLabel>Deposit</SectionLabel>
-              <p className="text-sm text-foreground tabular-nums">
+              <p className={UI_TEXT.figure}>
                 {money(offer.depositPerPerson)} × {payers}
               </p>
-              <p className="text-sm font-semibold text-foreground tabular-nums">
+              <p className={`${UI_TEXT.emphasis} tabular-nums`}>
                 Total deposit: {money(offer.totalDeposit)}
               </p>
             </div>
@@ -373,7 +374,7 @@ function OfferView({
         <BulletList title="Still to confirm" items={offer.missingInformation} />
 
         {roomDiffers && offer.roomType && (
-          <label className="flex items-center gap-2 text-sm text-foreground">
+          <label className={`${UI_ROW.default} ${UI_TEXT.body}`}>
             <Checkbox
               checked={applyRoom}
               onCheckedChange={(checked) => onApplyRoomChange(checked === true)}
@@ -387,7 +388,7 @@ function OfferView({
       </div>
 
       {data.strategy && (
-        <div className="flex flex-col gap-2">
+        <div className={UI_STACK.sm}>
           <Button
             variant="ghost"
             size="sm"
@@ -400,7 +401,7 @@ function OfferView({
         </div>
       )}
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className={UI_TEXT.caption}>
         {data.usedIntent
           ? "Matched on the applied travel intent"
           : "Matched on current lead details"}{" "}

@@ -23,6 +23,7 @@ import {
   listGroupIdsWithExpiredSeatHolds,
   releaseGroupExpiredSeatHolds,
 } from "@/lib/data/departure-groups/departure-groups";
+import { recordSeatHoldSweep } from "@/lib/data/departure-groups/seat-hold-sweeps";
 import type { GroupActor } from "@/lib/types/departure-groups";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -69,6 +70,12 @@ export async function GET(request: NextRequest) {
       });
     }
   }
+
+  await recordSeatHoldSweep(db, {
+    releasedBookings,
+    releasedSeats,
+    failedGroupIds: failures.map((failure) => failure.groupId),
+  });
 
   return NextResponse.json(
     { groupsChecked: groupIds.length, releasedBookings, releasedSeats, failures },

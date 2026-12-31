@@ -24,6 +24,7 @@ import {
   type LeadSort,
   type LeadSortField,
 } from "../utils";
+import { UI_ICON, UI_ROW } from "@/design-tokens";
 
 interface LeadTableSortingProps {
   sort: LeadSort;
@@ -64,7 +65,7 @@ const LeadTableSorting = ({ sort, onChange }: LeadTableSortingProps) => {
     sort.direction === "asc" ? active.ascLabel : active.descLabel;
 
   return (
-    <div className="flex gap-1 items-center">
+    <div className={UI_ROW.tight}>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -89,7 +90,7 @@ const LeadTableSorting = ({ sort, onChange }: LeadTableSortingProps) => {
             >
               <span className="flex-1">{option.label}</span>
               {option.field === sort.field && (
-                <Check className="size-3.5 text-primary" />
+                <Check className={`${UI_ICON.sm} text-primary`} />
               )}
             </DropdownMenuItem>
           ))}
@@ -102,7 +103,7 @@ const LeadTableSorting = ({ sort, onChange }: LeadTableSortingProps) => {
             <ArrowUpNarrowWide />
             <span className="flex-1">{active.ascLabel}</span>
             {sort.direction === "asc" && (
-              <Check className="size-3.5 text-primary" />
+              <Check className={`${UI_ICON.sm} text-primary`} />
             )}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -111,7 +112,7 @@ const LeadTableSorting = ({ sort, onChange }: LeadTableSortingProps) => {
             <ArrowDownNarrowWide />
             <span className="flex-1">{active.descLabel}</span>
             {sort.direction === "desc" && (
-              <Check className="size-3.5 text-primary" />
+              <Check className={`${UI_ICON.sm} text-primary`} />
             )}
           </DropdownMenuItem>
 
@@ -135,9 +136,9 @@ const LeadTableSorting = ({ sort, onChange }: LeadTableSortingProps) => {
         aria-label={`Change sort order — currently ${directionLabel}`}
       >
         {sort.direction === "asc" ? (
-          <ArrowUpNarrowWide className="size-4 text-muted-foreground" />
+          <ArrowUpNarrowWide className={UI_ICON.mdMuted} />
         ) : (
-          <ArrowDownNarrowWide className="size-4 text-muted-foreground" />
+          <ArrowDownNarrowWide className={UI_ICON.mdMuted} />
         )}
       </Button>
     </div>

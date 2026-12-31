@@ -338,7 +338,7 @@ export async function recordIssueAction(input: unknown): Promise<ActionResult> {
   });
 
   await logEvent(supabase, parsed.data.id, parsed.data.departureGroupId, isAmend ? "ISSUE_AMENDED" : "ISSUE_RECORDED", {
-    to_status: "APPROVED",
+    to_status: "UNDER_REVIEW",
     note: isAmend ? `Amended from ${before.visaId ?? "—"} / ${before.expiry ?? "—"}` : parsed.data.issueNote ?? null,
     evidence_path: parsed.data.filePath ?? null,
   });

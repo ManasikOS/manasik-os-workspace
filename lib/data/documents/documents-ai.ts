@@ -26,6 +26,7 @@ import {
   type Db,
 } from "@/lib/data/documents/documents-repository";
 import { AI_EXTRACTION_SUPPORTED, DOCUMENT_TYPE_LABELS } from "@/lib/data/documents/documents-copy";
+import { confidencePercent } from "@/lib/data/documents/documents";
 import type { AiRecommendedAction, AiVerdict, DocumentAiCheck, DocumentType } from "@/lib/types/documents";
 // Phase 0 (P0.1): this module used to open its own Anthropic client and
 // duplicate `MODEL_ID`/`isAiConfigured()` — it now shares the one lazy
@@ -124,7 +125,7 @@ fields where the type supports it, and recommend a next action for a human revie
 
 You are assistive only. A staff member makes the final verification decision — you never verify a
 document yourself. Be conservative: when uncertain, prefer MANUAL_REVIEW or REQUEST_BETTER_COPY over
-VERIFY, and give confidence scores that reflect genuine uncertainty rather than defaulting high.
+VERIFY, and give confidence scores from 0 to 100 that reflect genuine uncertainty rather than defaulting high.
 
 Supported document types for field extraction: ${[...AI_EXTRACTION_SUPPORTED]
     .map((t) => `${t} (${DOCUMENT_TYPE_LABELS[t]})`)
@@ -268,12 +269,12 @@ export async function analyseDocument(
     const result = JSON.parse(textBlock.text) as AnalysisResult;
 
     const verdict = deriveOverallVerdict(result);
-    const confidence = clampConfidence(result.overall_confidence);
+    const confidence = confidencePercent(result.overall_confidence);
 
     await updateAiAnalysis(db, analysis.id, {
       status: "COMPLETE",
       detected_type: result.detected_type,
-      type_confidence: clampConfidence(result.type_confidence),
+      type_confidence: confidencePercent(result.type_confidence),
       verdict,
       confidence,
       recommended_action: result.recommended_action,
@@ -314,9 +315,4 @@ function deriveOverallVerdict(result: AnalysisResult): AiVerdict {
     return "WARNING";
   }
   return "PASS";
-}
-
-function clampConfidence(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.min(100, Math.max(0, Math.round(value * 100) / 100));
 }

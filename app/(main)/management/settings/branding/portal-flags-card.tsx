@@ -5,7 +5,8 @@ import {
 import type { PortalFlags } from "@/lib/types/settings";
 
 import { SettingsGroup } from "../components/settings-group";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
+import { UI_PANEL, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export function PortalFlagsCard({
   flags,
@@ -18,8 +19,7 @@ export function PortalFlagsCard({
 }) {
   return (
     <SettingsGroup title="Portal visibility" description="Choose which details can be included in the pilgrim portal.">
-
-      <div className="flex flex-col gap-1">
+      <SettingToggleList>
         {(Object.keys(PORTAL_FLAG_LABELS) as (keyof PortalFlags)[]).map(
           (key) => (
             <SettingToggleRow
@@ -31,15 +31,13 @@ export function PortalFlagsCard({
             />
           ),
         )}
-      </div>
+      </SettingToggleList>
 
-      <div className="mt-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          Never exposed to the portal
-        </span>
-        <ul className="mt-1.5 flex flex-col gap-1 text-xs text-muted-foreground">
+      <div className={`${UI_PANEL.summary} ${UI_STACK.field}`}>
+        <span className={UI_TEXT.labelMuted}>Never exposed to the portal</span>
+        <ul className={`${UI_STACK.xs} ${UI_TEXT.meta} list-disc pl-4`}>
           {PORTAL_FORBIDDEN_FIELDS.map((field) => (
-            <li key={field}>· {field}</li>
+            <li key={field}>{field}</li>
           ))}
         </ul>
       </div>

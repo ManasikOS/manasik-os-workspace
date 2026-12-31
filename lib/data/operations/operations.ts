@@ -11,10 +11,10 @@
  */
 
 import {
-  MAX_CRITICAL_ALERTS,
   READINESS_MATRIX_COLUMNS,
 } from "@/lib/data/operations/operations-copy";
 import { colomboDayKey } from "@/lib/date";
+import { isSupplierPending } from "@/lib/data/operations/operations-status";
 import type { Tone } from "@/lib/ui/tone";
 import type {
   OperationsBlocker,
@@ -40,9 +40,7 @@ export function computeOperationsKpis(snapshot: OperationsSnapshot): OperationsK
       (g.readinessStatus === "AT_RISK" && g.daysUntilDeparture <= 14),
   ).length;
 
-  const supplierConfirmationsPending = snapshot.supplierRows.filter(
-    (r) => r.status === "NOT_REQUESTED" || r.status === "REQUESTED",
-  ).length;
+  const supplierConfirmationsPending = snapshot.supplierRows.filter(isSupplierPending).length;
 
   const tasksDueToday = snapshot.tasks.filter(
     (t) => t.status !== "COMPLETE" && colomboDayKey(t.dueAt) <= today,
@@ -74,18 +72,18 @@ export function computeOperationsKpis(snapshot: OperationsSnapshot): OperationsK
 /**
  * Flattens every group's blockers into one feed, re-weights severity by
  * proximity to departure (a blocker on a group departing in 7 days reads
- * differently than the same blocker at 60 days), and caps the result — "only
- * show serious operational blockers here, not every low-priority task."
+ * differently than the same blocker at 60 days). Returns the whole queue,
+ * overdue first; the card shows the top few and opens the rest on request.
  */
 export function deriveOperationsAlerts(groups: OperationsGroupSummary[]): OperationsBlocker[] {
   const all = groups.flatMap((g) => g.blockers);
   return [...all]
     .sort((a, b) => {
+      if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
       if (a.urgency !== b.urgency) return a.urgency === "CRITICAL" ? -1 : 1;
       if (a.daysUntilDeparture !== b.daysUntilDeparture) return a.daysUntilDeparture - b.daysUntilDeparture;
       return a.severity === b.severity ? 0 : a.severity === "CRITICAL" ? -1 : 1;
-    })
-    .slice(0, MAX_CRITICAL_ALERTS);
+    });
 }
 
 /* ── Task priority ────────────────────────────────────────────────────────── */
@@ -106,10 +104,11 @@ const CATEGORY_URGENCY: Record<string, number> = {
  * doubles as the default sort (mirrors `scoreVisaApplication`).
  */
 export function scoreTaskPriority(task: OperationsTaskItem, nowIso: string): number {
+  if (task.status === "COMPLETE") return 0;
   const now = Date.parse(nowIso);
   const due = Date.parse(task.dueAt);
   const daysToDue = (due - now) / 86_400_000;
-  const overdue = task.status === "OVERDUE" || (task.status !== "COMPLETE" && due < now);
+  const overdue = task.status === "OVERDUE" || due < now;
 
   let score = CATEGORY_URGENCY[task.category] ?? 1;
   score += Math.max(0, 14 - task.daysUntilDeparture) / 14; // closer departure, higher score
@@ -176,6 +175,8 @@ export interface ReadinessMatrixCell {
   percent: number | null;
   status: string | null;
   tab: string;
+  /** The exact records behind the cell: the matching alert, else the group's tab. */
+  href: string;
 }
 
 export interface ReadinessMatrixRow {
@@ -211,6 +212,9 @@ export function buildReadinessMatrixRows(groups: OperationsGroupSummary[]): Read
           percent: cell ? cell.percent : null,
           status: cell ? cell.status : null,
           tab: CATEGORY_TAB[key] ?? "readiness",
+          href:
+            g.blockers.find((b) => b.tab === (CATEGORY_TAB[key] ?? "readiness"))?.href ??
+            `/departure-groups/${g.id}?tab=${CATEGORY_TAB[key] ?? "readiness"}`,
         };
       });
       return {
@@ -221,7 +225,7 @@ export function buildReadinessMatrixRows(groups: OperationsGroupSummary[]): Read
         cells,
         overall: g.readinessScore,
         status: g.readinessStatus,
-        primaryBlocker: g.blockers[0]?.message ?? "All clear",
+        primaryBlocker: g.blockers[0]?.title ?? "All clear",
       };
     })
     .sort((a, b) => a.daysUntilDeparture - b.daysUntilDeparture);

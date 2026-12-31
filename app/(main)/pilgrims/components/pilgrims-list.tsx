@@ -30,6 +30,7 @@ import React, { useMemo, useState } from "react";
 import { useFilteredRows } from "@/hooks/use-filtered-rows";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { UI_ICON } from "@/design-tokens";
 
 import { computePilgrimKpis } from "@/lib/data/pilgrims/pilgrims";
 import { usePilgrims } from "../pilgrims-store";
@@ -170,7 +171,7 @@ const PilgrimsList = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full flex-col gap-8 pb-10">
       <PageHeader
         breadcrumb={[
           { title: "Home", link: "/dashboard" },
@@ -179,7 +180,7 @@ const PilgrimsList = () => {
         title="Pilgrims"
         subTitle="Manage traveller records, documents, visas, payments, and journey readiness."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             {can.createPilgrim && (
               <Button onClick={() => setAddOpen(true)}>
                 <Plus /> Add Pilgrim
@@ -188,7 +189,11 @@ const PilgrimsList = () => {
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline_without_border">
+                  <Button
+                    variant="outline_without_border"
+                    size="icon"
+                    aria-label="More actions"
+                  >
                     <MoreVertical />
                   </Button>
                 }
@@ -218,7 +223,7 @@ const PilgrimsList = () => {
 
       <KpiRow>
         <KpiCard
-          icon={<Users className="size-4 text-muted-foreground" />}
+          icon={<Users className={UI_ICON.mdMuted} />}
           title="Active Pilgrims"
           value={String(kpis.activePilgrims)}
           desc="Across active Hajj and Umrah groups"
@@ -226,7 +231,7 @@ const PilgrimsList = () => {
           selected={quickFilter === null}
         />
         <KpiCard
-          icon={<FileWarning className={cn("size-4", TONE_TEXT.warning)} />}
+          icon={<FileWarning className={cn(UI_ICON.md, TONE_TEXT.warning)} />}
           title="Documents Pending"
           value={String(kpis.documentsPending)}
           desc="Requires action"
@@ -239,7 +244,7 @@ const PilgrimsList = () => {
         />
         <KpiCard
           title="Visa Issues"
-          icon={<TicketX className="size-4 text-destructive" />}
+          icon={<TicketX className={cn(UI_ICON.md, TONE_TEXT.danger)} />}
           value={String(kpis.visaIssues)}
           desc="Pending, rejected, or rework required"
           onSelect={() =>
@@ -249,7 +254,7 @@ const PilgrimsList = () => {
         />
         <KpiCard
           title="Payment Attention"
-          icon={<DollarSign className="size-4 text-muted-foreground" />}
+          icon={<DollarSign className={UI_ICON.mdMuted} />}
           value={String(kpis.paymentAttention)}
           desc="Overdue or below threshold"
           onSelect={() =>

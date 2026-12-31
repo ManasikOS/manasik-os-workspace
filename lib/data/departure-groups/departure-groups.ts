@@ -215,9 +215,12 @@ import {
   rejectPilgrimDocumentInStore,
   rejectPilgrimVisaInStore,
   submitPilgrimDocumentInStore,
+  isSystemChecked,
   syncGroupDerivedState,
   updatePilgrimRecordInStore,
   uploadPilgrimVisaInStore,
+  approvePilgrimVisaInStore,
+  type ApproveVisaInput,
   verifyPilgrimDocumentInStore,
   waivePilgrimDocumentInStore,
   type DocumentOutcome,
@@ -1369,7 +1372,7 @@ const VISA_PENDING_STATES = new Set([
   "REWORK_REQUIRED",
 ]);
 
-const DEADLINE_WARNING_WINDOW_MS = 7 * 86_400_000;
+export const DEADLINE_WARNING_WINDOW_MS = 7 * 86_400_000;
 
 export function buildBlockers(
   group: DepartureGroupRow,
@@ -1415,6 +1418,40 @@ export function buildBlockers(
   const pilgrims = allPilgrims.filter(
     (pilgrim) => pilgrim.departure_group_id === group.id && isTravellingPilgrim(store, pilgrim),
   );
+
+  // The go or no-go date for the minimum group size: warned as it nears, overdue once it has passed.
+  if (!group.archived && ["PLANNING", "PREPARING", "READY_TO_DEPART"].includes(group.group_status) &&
+      group.minimum_size_decision_date) {
+    const decisionAt = colomboDayBounds(group.minimum_size_decision_date).end.toISOString();
+    const bookings = store.bookings.filter((booking) => booking.departure_group_id === group.id);
+    const seatsIn = (statuses: string[]) => bookings
+      .filter((booking) => statuses.includes(booking.booking_status))
+      .reduce((sum, booking) => sum + booking.traveller_count, 0);
+    const confirmed = seatsIn(["CONFIRMED"]);
+    const held = seatsIn(["HELD", "DEPOSIT_PENDING"]);
+    if (confirmed < group.minimum_group_size && inWarningWindow(decisionAt)) {
+      const missed = Date.parse(decisionAt) <= now;
+      add({
+        id: "minimum-size-decision",
+        severity: "CRITICAL",
+        title: missed ? "Minimum-size decision date missed" : "Minimum-size decision due",
+        message: confirmed + " of " + group.minimum_group_size + " travellers confirmed" +
+          (held > 0 ? ", " + held + " held or awaiting deposit" : ""),
+        actionLabel: "Review bookings",
+        tab: "pilgrims",
+        recordIds: [],
+        affectedCount: group.minimum_group_size - confirmed,
+        dueAt: decisionAt,
+        owner: group.operations_owner_name,
+        deadline: {
+          source: "Minimum-size decision date",
+          nextStep: "Decide whether this departure goes ahead, then confirm held bookings or move the decision date.",
+          affectedLabel: (group.minimum_group_size - confirmed) + " more confirmed travellers needed",
+        },
+      });
+    }
+  }
+
   const travellerImpact = (rows: DepartureGroupPilgrimRow[]) => ({
     affectedLabel: rows.length + (rows.length === 1 ? " traveller" : " travellers"),
     travellerIds: rows.map((row) => row.id),
@@ -1731,6 +1768,8 @@ export function buildBlockers(
       id: "readiness-" + item.id,
       severity: item.required || item.status === "BLOCKED" ? "CRITICAL" : "WARNING",
       message: item.label + (item.status === "BLOCKED" ? " is blocked" : " is still open"),
+      title: item.label.replace(/\s*\(\d+%\)/, "").replace(/\s+(verified|confirmed|completed?)$/i, "") +
+        (item.status === "BLOCKED" ? " blocked" : " outstanding"),
       domain: item.responsible_role,
       actionLabel: "Open requirement",
       tab: "readiness",
@@ -2185,6 +2224,7 @@ export const getDepartureGroupDetail = cache(
           required: d.required,
           requiredByStage: d.required_by_stage,
           verifiedByRole: d.verified_by_role,
+          systemChecked: isSystemChecked(d),
           status: d.status,
           filePath: d.file_path,
           fileName: d.file_name,
@@ -2266,6 +2306,8 @@ export const getDepartureGroupDetail = cache(
       outstandingBalance: can.viewFinance ? b.outstanding_balance : 0,
       nextDueAt: b.next_due_at,
       seatHoldExpiresAt: b.seat_hold_expires_at,
+      holdReleasedAt: b.hold_released_at,
+      waitlistPosition: b.waitlist_position,
       bookedAt: b.booked_at,
       createdAt: b.created_at,
       payerPilgrimId: b.payer_pilgrim_id ?? null,
@@ -4053,6 +4095,7 @@ export async function analyseGroupPilgrimVisa(
     recordVisaAiResultInStore(data2, {
       departureGroupId,
       pilgrimId,
+      filePath: pilgrim.visa_file_path!,
       status: result.ok ? "COMPLETE" : "FAILED",
       extracted: result.extracted,
       issues: result.issues,
@@ -4418,6 +4461,7 @@ export function releaseGroupExpiredSeatHolds(
 export function promoteGroupWaitlistBooking(input: {
   departureGroupId: string;
   bookingId?: string;
+  bypassReason?: string;
 }): Promise<PromoteWaitlistOutcome> {
   return mutate([input.departureGroupId], (data, actor) =>
     promoteWaitlistBookingInStore(data, input, actor),
@@ -4692,8 +4736,27 @@ export async function uploadGroupPilgrimVisa(
 ): Promise<VisaDecisionOutcome> {
   const fileCheck = await checkAttachedFile(input.filePath);
   if (!fileCheck.ok) return { ok: false, error: fileCheck.error };
-  return mutate([input.departureGroupId], (data, actor) =>
+  const outcome = await mutate([input.departureGroupId], (data, actor) =>
     uploadPilgrimVisaInStore(data, input, actor),
+  );
+  // Run here so every upload screen gets the check. A failure leaves the visa
+  // unapprovable until the check is run again from the review dialog.
+  if (outcome.ok) {
+    try {
+      await analyseGroupPilgrimVisa(input.departureGroupId, input.id);
+    } catch (error) {
+      console.error("AI visa check failed after upload", error);
+    }
+  }
+  return outcome;
+}
+
+/** A person approving an uploaded, AI-checked visa. */
+export function approveGroupPilgrimVisa(
+  input: ApproveVisaInput,
+): Promise<VisaDecisionOutcome> {
+  return mutate([input.departureGroupId], (data, actor) =>
+    approvePilgrimVisaInStore(data, input, actor),
   );
 }
 

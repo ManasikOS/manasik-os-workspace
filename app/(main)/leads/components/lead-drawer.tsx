@@ -83,6 +83,7 @@ import SetFollowUpDialog from "./set-follow-up-dialog";
 import { JourneyBadge } from "../leads-table/leads-columns";
 
 import { ActorChip } from "@/components/ui/copilot-mark";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 interface LeadDrawerProps {
   /** `null` closes the drawer; the sheet is mounted once by the list page. */
   lead: LeadListItem | null;
@@ -121,7 +122,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
       {copied ? (
         <Check className={cn("size-3.5", TONE_TEXT.success)} />
       ) : (
-        <Copy className="size-3.5 text-muted-foreground" />
+        <Copy className={UI_ICON.smMuted} />
       )}
     </Button>
   );
@@ -143,18 +144,18 @@ function DrawerSection({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-4 border-t border-border/60 pt-6"
+      className={`${UI_STACK.card} border-t border-border/60 pt-6`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3
             id={headingId}
-            className="text-sm font-semibold tracking-tight text-foreground"
+            className={`${UI_TEXT.emphasis} tracking-tight`}
           >
             {title}
           </h3>
           {description && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className={`${UI_TEXT.meta} mt-0.5`}>
               {description}
             </p>
           )}
@@ -179,18 +180,18 @@ function Callout({
   return (
     <div
       className={cn(
-        "flex flex-col gap-1 rounded-md px-4 py-3.5",
+        `${UI_STACK.xs} rounded-sm px-4 py-3.5`,
         TONE_STAT_CARD[tone],
       )}
     >
-      <p className="text-xs font-medium text-muted-foreground">{title}</p>
+      <p className={UI_TEXT.labelMuted}>{title}</p>
       {children}
     </div>
   );
 }
 
 function DetailList({ children }: { children: React.ReactNode }) {
-  return <dl className="flex flex-col gap-3">{children}</dl>;
+  return <dl className={UI_STACK.md}>{children}</dl>;
 }
 
 function DetailRow({
@@ -343,14 +344,14 @@ const LeadDrawer = ({
                     <SheetTitle className="text-xl font-semibold tracking-tight text-balance">
                       {lead.name}
                     </SheetTitle>
-                    <div className="mt-0.5 flex items-center gap-0.5 text-xs text-muted-foreground tabular-nums">
+                    <div className={`${UI_TEXT.numberMuted} mt-0.5 flex items-center gap-0.5`}>
                       {lead.reference}
                       <CopyButton value={lead.reference} label="lead ID" />
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className={`${UI_ROW.icon} flex-wrap`}>
                   <ToneBadge
                     tone={STAGE_TONES[lead.stage]}
                     icon={
@@ -373,7 +374,7 @@ const LeadDrawer = ({
                     <ToneBadge tone="warning" label="Quota waitlist" />
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className={UI_TEXT.meta}>
                   Owned by{" "}
                   <span className="text-foreground">{lead.assignedToName}</span>{" "}
                   · via {SOURCE_LABELS[lead.source]}
@@ -382,7 +383,7 @@ const LeadDrawer = ({
 
               <div className="flex-1 overflow-y-auto custom-scroll flex flex-col gap-6 px-6 pt-5 pb-10">
                 {/* Quick actions — WhatsApp leads since it is the agency's primary channel. */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className={UI_ROW.actions}>
                   {/* A lead from Messenger/Instagram has no number until the customer gives one. */}
                   {lead.mobileRaw && (
                     <>
@@ -451,10 +452,10 @@ const LeadDrawer = ({
                     }
                     title="Next follow-up"
                   >
-                    <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                    <p className={`${UI_TEXT.bodyStrong} ${UI_ROW.icon}`}>
                       {lead.followUpStatus === "OVERDUE" && (
                         <AlertCircle
-                          className="size-4 shrink-0 text-destructive"
+                          className={`${UI_ICON.md} shrink-0 text-destructive`}
                           aria-hidden
                         />
                       )}
@@ -463,7 +464,7 @@ const LeadDrawer = ({
                         lead.daysUntilFollowUp,
                       )}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className={UI_TEXT.meta}>
                       {lead.followUpType
                         ? FOLLOW_UP_TYPE_LABELS[lead.followUpType]
                         : "Nothing scheduled"}
@@ -478,7 +479,7 @@ const LeadDrawer = ({
                     </p>
 
                     {lead.followUpStatus === "OVERDUE" && (
-                      <div className="mt-2 flex items-center gap-2">
+                      <div className={`${UI_ROW.default} mt-2`}>
                         <PendingActionButton
                           size="sm"
                           variant="secondary"
@@ -511,13 +512,13 @@ const LeadDrawer = ({
 
                 {lead.stage === "LOST" && (
                   <Callout tone="danger" title="Marked lost">
-                    <p className="text-sm text-foreground">
+                    <p className={UI_TEXT.body}>
                       {lead.lostReason
                         ? LOST_REASON_LABELS[lead.lostReason]
                         : "No reason recorded"}
                     </p>
                     {lead.lostNote && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className={UI_TEXT.meta}>
                         {lead.lostNote}
                       </p>
                     )}
@@ -526,7 +527,7 @@ const LeadDrawer = ({
 
                 {canConvert && (
                   <Callout tone="success" title="Ready to convert">
-                    <p className="text-sm text-foreground">
+                    <p className={UI_TEXT.body}>
                       A departure group is selected. Create the booking to hold{" "}
                       {lead.partySize} seat{lead.partySize === 1 ? "" : "s"}.
                     </p>
@@ -542,7 +543,7 @@ const LeadDrawer = ({
 
                 {lead.bookingId && (
                   <Callout tone="success" title="Booked">
-                    <p className="text-sm text-foreground">
+                    <p className={UI_TEXT.body}>
                       This lead converted to a booking. See Departure Groups for
                       the pilgrim and payment record.
                     </p>
@@ -564,7 +565,7 @@ const LeadDrawer = ({
                     <DetailRow label="Travellers">
                       <span className="inline-flex items-center gap-1.5">
                         <Users
-                          className="size-3.5 text-muted-foreground"
+                          className={UI_ICON.smMuted}
                           aria-hidden
                         />
                         {partySizeLabel(lead.adults, lead.children)}
@@ -584,7 +585,7 @@ const LeadDrawer = ({
                             TONE_TEXT.success,
                           )}
                         >
-                          <TrendingUp className="size-3.5" aria-hidden />
+                          <TrendingUp className={UI_ICON.sm} aria-hidden />
                           {formatExactLKR(lead.estimatedValueLkr)}
                         </span>
                       </DetailRow>
@@ -601,7 +602,7 @@ const LeadDrawer = ({
                         <Search /> Find available groups
                       </Button>
                       {lead.selectedDepartureGroupId && (
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <span className={`${UI_ROW.tight} ${UI_TEXT.meta}`}>
                           <Check
                             className={cn("size-3.5", TONE_TEXT.success)}
                             aria-hidden
@@ -649,7 +650,7 @@ const LeadDrawer = ({
                     <DetailRow label="City">
                       <span className="inline-flex items-center gap-1.5">
                         <MapPin
-                          className="size-3.5 text-muted-foreground"
+                          className={UI_ICON.smMuted}
                           aria-hidden
                         />
                         {lead.city}
@@ -688,13 +689,13 @@ const LeadDrawer = ({
 
                 {can.viewQuotes && lead.quotes.length > 0 && (
                   <DrawerSection title="Quotes">
-                    <ol className="flex flex-col gap-3">
+                    <ol className={UI_STACK.md}>
                       {lead.quotes.map((quote) => (
                         <li
                           key={quote.id}
-                          className="flex items-center justify-between gap-3 text-sm"
+                          className={`${UI_ROW.between} gap-3 text-sm`}
                         >
-                          <span className="flex min-w-0 items-center gap-2">
+                          <span className={`${UI_ROW.default} min-w-0`}>
                             <span className="tabular-nums text-foreground">
                               {quote.reference}
                             </span>
@@ -707,7 +708,7 @@ const LeadDrawer = ({
                             <span className="block tabular-nums text-foreground">
                               {formatExactLKR(quote.totalLkr)}
                             </span>
-                            <span className="block text-xs text-muted-foreground">
+                            <span className={`${UI_TEXT.meta} block`}>
                               Valid until {formatDateTime(quote.validUntil)}
                             </span>
                           </span>
@@ -771,17 +772,17 @@ const LeadDrawer = ({
                   description="Visible to staff only — never shown to the customer."
                 >
                   {lead.notes.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className={UI_TEXT.bodyMuted}>
                       No notes yet.
                     </p>
                   ) : (
-                    <ol className="flex flex-col gap-4">
+                    <ol className={UI_STACK.card}>
                       {lead.notes.map((note) => (
                         <li key={note.id} className="text-sm">
                           <p className="whitespace-pre-wrap text-foreground">
                             {note.body}
                           </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
+                          <p className={`${UI_TEXT.meta} mt-1`}>
                             {note.authorName} · {formatDateTime(note.createdAt)}
                           </p>
                         </li>
@@ -789,7 +790,7 @@ const LeadDrawer = ({
                     </ol>
                   )}
                   {can.addNote && (
-                    <div className="flex flex-col gap-2">
+                    <div className={UI_STACK.sm}>
                       <InputGroup className="h-20">
                         <InputGroupTextarea
                           rows={2}
@@ -826,9 +827,9 @@ const LeadDrawer = ({
                                 size="sm"
                                 className="-ml-2 gap-1.5"
                               >
-                                <UserCheck className="size-3.5" aria-hidden />
+                                <UserCheck className={UI_ICON.sm} aria-hidden />
                                 {lead.assignedToName}
-                                <ChevronDown className="size-3.5" aria-hidden />
+                                <ChevronDown className={UI_ICON.sm} aria-hidden />
                               </Button>
                             }
                           />
@@ -871,7 +872,7 @@ const LeadDrawer = ({
 
                 {/* Campaign attribution */}
                 <DrawerSection title="Campaign attribution">
-                  <div className="flex flex-col gap-2">
+                  <div className={UI_STACK.sm}>
                     <Select
                       value={lead.campaignId ?? "NONE"}
                       onValueChange={(value) =>
@@ -895,7 +896,7 @@ const LeadDrawer = ({
                         className="h-9 text-sm"
                         aria-label="Campaign"
                       >
-                        <SelectValue placeholder="No campaign" />
+                        <SelectValue>{() => campaignOptions.find((c) => c.id === lead.campaignId)?.name ?? "No campaign"}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="NONE">No campaign</SelectItem>
@@ -931,7 +932,7 @@ const LeadDrawer = ({
                           className="h-9 text-sm"
                           aria-label="Attribution certainty"
                         >
-                          <SelectValue />
+                          <SelectValue>{() => ({ UNKNOWN: "Unknown certainty", DIRECT: "Direct", ASSISTED: "Assisted" })[lead.attributionType]}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="UNKNOWN">
@@ -948,21 +949,21 @@ const LeadDrawer = ({
                 {/* Activity trail */}
                 <DrawerSection title="Activity">
                   {lead.activity.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className={UI_TEXT.bodyMuted}>
                       Nothing recorded yet.
                     </p>
                   ) : (
-                    <ol className="flex flex-col gap-4 border-l border-border/60 pl-5">
+                    <ol className={`${UI_STACK.card} border-l border-border/60 pl-5`}>
                       {lead.activity.map((entry) => (
                         <li key={entry.id} className="relative">
                           <span
                             className="absolute -left-[1.6875rem] top-1.5 size-1.5 rounded-full bg-muted-foreground/40 ring-4 ring-card"
                             aria-hidden
                           />
-                          <p className="text-sm text-foreground">
+                          <p className={UI_TEXT.body}>
                             {entry.message}
                           </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
+                          <p className={`${UI_TEXT.meta} mt-0.5`}>
                             <ActorChip name={entry.actorName} inline /> ·{" "}
                             {formatDateTime(entry.createdAt)}
                           </p>

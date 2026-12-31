@@ -1,7 +1,7 @@
 /**
  * Staff review of what the model read from a passport photo, before it touches a traveller's record. The read values only
  * pre-fill the form; nothing is saved until a person confirms the number and the expiry date, and the record's own
- * rules (for example an expiry before departure is refused) still apply on the server.
+ * rules (for example an expiry on or before the return date is refused) still apply on the server.
  */
 
 export interface PassportFormValues {
