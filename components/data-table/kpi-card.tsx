@@ -33,7 +33,7 @@ export function KpiCard({
       className={cn(
         "gap-0 h-full max-sm:px-3 max-sm:py-3",
         onSelect && "transition-colors group-hover/kpi:bg-muted/50",
-        selected && "ring-2 ring-primary",
+        selected && "ring-1 ring-primary/10 bg-primary/5!",
       )}
     >
       <div className="flex gap-2 items-center">
@@ -42,7 +42,10 @@ export function KpiCard({
       </div>{" "}
       <p
         title={valueTitle}
-        className={cn("mt-2 text-2xl tabular-nums font-semibold tracking-tight", valueClassName)}
+        className={cn(
+          "mt-2 text-2xl tabular-nums font-semibold tracking-tight",
+          valueClassName,
+        )}
       >
         {value}
       </p>
@@ -88,7 +91,11 @@ export function KpiRow({
 
   return (
     <div
-      className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", desktopColumns, className)}
+      className={cn(
+        "grid grid-cols-1 gap-4 sm:grid-cols-2",
+        desktopColumns,
+        className,
+      )}
     >
       {children}
     </div>
