@@ -70,7 +70,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: #10b981;
+  --primary: #047857; 
   --primary-solid: #047857;
   --primary-ink: #047857;
   --primary-hover: #0da271;
@@ -79,7 +79,7 @@
   --primary-foreground: oklch(0.985 0 0);
   /* A cool slate, not a second green — badges/buttons using `secondary`
      read as "muted emphasis" rather than "a slightly different brand
-     green" sitting next to `primary`. */
+     green" sitting next to `primary`.10b981 */
   --secondary: #0F172A;
   --secondary-hover: #0F172A;
   --secondary-light: #F8FAFC;
@@ -139,7 +139,7 @@
   /* Same hues as light mode, pulled back a step in saturation/lightness —
      the light-mode hex values read as neon against a dark ground rather
      than as a controlled dark palette. */
-  --primary: #1FAE7E;
+  --primary: #047857; 
   --primary-solid: #047857;
   --primary-ink: #34d399;
   --primary-foreground: oklch(0.205 0 0);

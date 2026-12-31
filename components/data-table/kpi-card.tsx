@@ -31,7 +31,7 @@ export function KpiCard({
   const card = (
     <Card
       className={cn(
-        "gap-0 h-full max-sm:px-3 max-sm:py-3",
+        "gap-0 h-full ",
         onSelect && "transition-colors group-hover/kpi:bg-muted/50",
         selected && "ring-1 ring-primary/10 bg-primary/5!",
       )}
