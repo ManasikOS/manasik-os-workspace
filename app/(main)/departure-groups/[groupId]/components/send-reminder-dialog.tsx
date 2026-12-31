@@ -36,7 +36,7 @@ import type {
 } from "../../types";
 import {
   formatDate,
-  formatExactCurrency,
+  formatLedgerAmount,
   relativeTimestamp,
 } from "../../utils";
 import {
@@ -84,6 +84,22 @@ const ACTION_TYPE: Record<ReminderKind, string> = {
 };
 
 /**
+ * Marks a run as right-to-left in plain text (Unicode RLI ... PDI). The draft
+ * lives in a textarea and is pasted into other apps, so markup cannot carry it.
+ */
+const rtl = (text: string) => `\u2067${text}\u2069`;
+
+const GREETING = rtl("السلام عليكم ورحمة الله وبركاته");
+const CLOSING = rtl("جزاك الله خيرا");
+
+/** How the note tells the operator to send the draft, per channel. */
+const SEND_FROM: Record<Channel, string> = {
+  WHATSAPP: "from WhatsApp",
+  SMS: "as an SMS from your phone",
+  EMAIL: "from your email",
+};
+
+/**
  * Composes a payment or document reminder draft for a booking.
  *
  * Nothing is transmitted: no messaging gateway is wired into this codebase, so
@@ -93,9 +109,9 @@ const ACTION_TYPE: Record<ReminderKind, string> = {
  * draft reads back, so the next person does not chase them twice in a day.
  */
 const SendReminderDialog = ({
-  kind,
-  booking,
-  travellers,
+  kind: kindProp,
+  booking: bookingProp,
+  travellers: travellersProp,
   group,
   activity,
   role,
@@ -111,6 +127,26 @@ const SendReminderDialog = ({
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Callers clear the booking and kind in the same render that closes the
+  // dialog, so hold on to what was on screen until it has animated out.
+  const live = {
+    kind: kindProp,
+    booking: bookingProp,
+    travellers: travellersProp,
+  };
+  const [held, setHeld] = useState(live);
+  // Rows are compared one by one: callers build a new array on every render.
+  if (
+    open &&
+    (held.kind !== kindProp ||
+      held.booking !== bookingProp ||
+      held.travellers.length !== travellersProp.length ||
+      held.travellers.some((row, index) => row !== travellersProp[index]))
+  ) {
+    setHeld(live);
+  }
+  const { kind, booking, travellers } = open ? live : held;
+
   const outstandingTravellers = useMemo(
     () =>
       travellers.filter(
@@ -123,15 +159,15 @@ const SendReminderDialog = ({
   const draft = useMemo(() => {
     if (!booking || !kind) return "";
 
-    const opening = `السلام عليكم ورحمة الله وبركاته ${booking.primaryContactName},\n\nA gentle reminder from Royal Fathima Travels regarding your booking ${booking.bookingReference} for ${group.groupName}, departing ${formatDate(group.departureDate)}.`;
+    const opening = `${GREETING} ${booking.primaryContactName},\n\nA gentle reminder from Royal Fathima Travels regarding your booking ${booking.bookingReference} for ${group.groupName}, departing ${formatDate(group.departureDate)}.`;
 
     if (kind === "PAYMENT") {
       const amount = can.viewFinance
-        ? ` An amount of ${formatExactCurrency(booking.outstandingBalance, currency)} is still outstanding${
+        ? `An amount of ${formatLedgerAmount(booking.outstandingBalance, currency)} is still outstanding${
             booking.nextDueAt ? `, due by ${formatDate(booking.nextDueAt)}` : ""
           }.`
-        : " There is still a balance outstanding on your booking.";
-      return `${opening}\n\n${amount} Please contact us to arrange your payment so your seats stay confirmed. \nجزاك الله خيرا`;
+        : "There is still a balance outstanding on your booking.";
+      return `${opening}\n\n${amount} Please contact us to arrange your payment so your seats stay confirmed.\n\n${CLOSING}`;
     }
 
     const lines = outstandingTravellers
@@ -140,7 +176,7 @@ const SendReminderDialog = ({
           `- ${row.fullName}: ${row.documentsCompleted} of ${row.documentsRequired} documents received`,
       )
       .join("\n");
-    return `${opening} \n\n The following documents are still needed:\n${lines}\n\nPlease send the remaining documents so we can proceed with the visa applications.\nجزاك الله خيرا`;
+    return `${opening}\n\nThe following documents are still needed:\n${lines}\n\nPlease send the remaining documents so we can proceed with the visa applications.\n\n${CLOSING}`;
   }, [booking, kind, group, can.viewFinance, currency, outstandingTravellers]);
 
   const [message, setMessage] = useState(draft);
@@ -246,7 +282,7 @@ const SendReminderDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
+        <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody} pr-2 pb-2`}>
           {nothingToChase ? (
             <p className={UI_TEXT.bodyMuted}>
               {isPayment
@@ -255,7 +291,7 @@ const SendReminderDialog = ({
             </p>
           ) : (
             <>
-              <div className={`${UI_PANEL.summary} ${UI_STACK.xs}`}>
+              <div className="divide-y divide-border/60 border-y border-border/60 tabular-nums *:py-2">
                 {isPayment ? (
                   can.viewFinance &&
                   booking && (
@@ -264,7 +300,7 @@ const SendReminderDialog = ({
                         Outstanding balance
                       </span>
                       <span className="text-xs font-semibold tabular-nums text-destructive">
-                        {formatExactCurrency(
+                        {formatLedgerAmount(
                           booking.outstandingBalance,
                           currency,
                         )}
@@ -316,16 +352,14 @@ const SendReminderDialog = ({
 
               <div className={UI_STACK.field}>
                 <InputGroup>
-                  <InputGroupAddon
-                    align={"block-start"}
-                    className="justify-between flex w-full flex-row"
-                  >
-                    <InputGroupText className="justify-between w-full">
+                  <InputGroupAddon align="block-start">
+                    <InputGroupText className="w-full justify-between pb-0">
                       <p>Message</p>
                       <Button
                         type="button"
                         variant="ghost"
                         size="xs"
+                        className="-mr-1.5"
                         onClick={copyDraft}
                       >
                         {copied ? <Check /> : <Copy />}
@@ -349,10 +383,9 @@ const SendReminderDialog = ({
               <div className={UI_PANEL.note}>
                 <Info className={UI_ICON.lead} />
                 <span>
-                  Saving does not send anything. Copy the draft and send it from
-                  your own{" "}
-                  {CHANNELS.find((entry) => entry.value === channel)?.label}. The
-                  saved draft is recorded on this group&apos;s activity trail.
+                  Saving does not send anything. Copy the draft and send it{" "}
+                  {SEND_FROM[channel]}. The saved draft is recorded on this
+                  group&apos;s activity trail.
                 </span>
               </div>
             </>

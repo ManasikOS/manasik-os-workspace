@@ -483,6 +483,8 @@ export interface PilgrimDocument {
   required: boolean;
   requiredByStage: DocumentStage;
   verifiedByRole: ResponsibleRole;
+  /** Decided from data already held, so it cannot be uploaded or ticked. */
+  systemChecked: boolean;
   status: DocumentStatus;
   /** Object path in the private bucket; exchanged for a signed URL on demand. */
   filePath: string | null;

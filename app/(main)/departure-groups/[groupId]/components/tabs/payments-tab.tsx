@@ -439,6 +439,7 @@ const PaymentsTab = ({
           } an outstanding balance.`}
           bookings={owingBookings}
           currency={currency}
+          overdueBookingIds={overdueBookingIds}
           open={picking !== null}
           onSelect={(id) => {
             if (picking === "PAYMENT") setPaymentBookingId(id);

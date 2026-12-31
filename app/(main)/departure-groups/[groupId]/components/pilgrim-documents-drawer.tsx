@@ -2,7 +2,7 @@
 
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
@@ -20,11 +25,9 @@ import {
 import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
-  BadgeCheck,
   Ban,
-  ExternalLink,
   Loader2,
-  Upload,
+  MoreHorizontal,
   XCircle,
 } from "lucide-react";
 import React, { useState, useTransition } from "react";
@@ -47,16 +50,15 @@ import {
 } from "../../document-storage";
 import type { DepartureGroupManifestRow, PilgrimDocument } from "../../types";
 import { DOCUMENT_STAGE_LABELS, formatDate } from "../../utils";
-import { Card } from "@/components/ui/card";
 import SectionHeading from "@/components/shared/section-heading";
-import { DatePicker, DateTimePicker } from "@/components/shared/date-time-picker";
+import { DatePicker } from "@/components/shared/date-time-picker";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
-import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface PilgrimDocumentsDrawerProps {
   row: DepartureGroupManifestRow | null;
@@ -78,7 +80,7 @@ interface PilgrimDocumentsDrawerProps {
  * was proved with and, when refused, the reason.
  */
 const PilgrimDocumentsDrawer = ({
-  row,
+  row: rowProp,
   departureGroupId,
   role,
   open,
@@ -91,6 +93,15 @@ const PilgrimDocumentsDrawer = ({
   const [reason, setReason] = useState("");
   const [waiving, setWaiving] = useState(false);
 
+  // The caller clears the row in the same render that closes the dialog, so hold
+  // on to the last one until it has animated out.
+  const [heldRow, setHeldRow] = useState(rowProp);
+  if (open && heldRow !== rowProp) setHeldRow(rowProp);
+  const row = open ? rowProp : heldRow;
+
+  const [passportNumber, setPassportNumber] = useState(
+    row?.passportNumber ?? "",
+  );
   const [passportExpiry, setPassportExpiry] = useState(
     row?.passportExpiry ?? "",
   );
@@ -110,6 +121,7 @@ const PilgrimDocumentsDrawer = ({
     setRejecting(null);
     setReason("");
     setWaiving(false);
+    setPassportNumber(row?.passportNumber ?? "");
     setPassportExpiry(row?.passportExpiry ?? "");
     setContactName(row?.emergencyContactName ?? "");
     setContactPhone(row?.emergencyContactPhone ?? "");
@@ -267,18 +279,24 @@ const PilgrimDocumentsDrawer = ({
     );
   };
 
+  // Only edited fields are sent, so an older value that no longer passes
+  // validation cannot block a fix to a different one.
+  const changed = (value: string, saved: string | null | undefined) =>
+    value.trim() === (saved ?? "") ? undefined : value.trim() || null;
+  const edits = {
+    passportNumber: changed(passportNumber, row?.passportNumber),
+    passportExpiry: changed(passportExpiry, row?.passportExpiry),
+    emergencyContactName: changed(contactName, row?.emergencyContactName),
+    emergencyContactPhone: changed(contactPhone, row?.emergencyContactPhone),
+  };
+  const dirty = Object.values(edits).some((value) => value !== undefined);
+
   const saveRecord = () => {
-    if (!row) return;
+    if (!row || !dirty) return;
     run(
       "record",
       () =>
-        updatePilgrimRecordAction({
-          id: row.id,
-          departureGroupId,
-          passportExpiry: passportExpiry || null,
-          emergencyContactName: contactName || null,
-          emergencyContactPhone: contactPhone || null,
-        }),
+        updatePilgrimRecordAction({ id: row.id, departureGroupId, ...edits }),
       "Traveller record updated",
     );
   };
@@ -291,6 +309,25 @@ const PilgrimDocumentsDrawer = ({
     "BEFORE_FINAL_PAYMENT",
     "BEFORE_DEPARTURE",
   ] as const;
+
+  // One line at the top; each refusal's full reason sits on its own row.
+  const rejected =
+    row?.documents.filter((d) => d.status === "REJECTED") ?? [];
+  const passportIssue = row?.passportValidityIssue ?? null;
+  const summary = [
+    rejected.length > 0 &&
+      `${rejected.length} item${rejected.length === 1 ? "" : "s"} rejected`,
+    passportIssue &&
+      (!rejected.some((d) => d.rejectionReason === passportIssue)
+        ? passportIssue
+        : !row?.passportNumber
+          ? "No passport number on file"
+          : !row.passportExpiry
+            ? "No passport expiry on file"
+            : "Passport validity problem"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <>
@@ -311,22 +348,41 @@ const PilgrimDocumentsDrawer = ({
             <div className={`${UI_STACK.card} max-h-[70vh] overflow-y-auto custom-scroll pr-1`}>
               <ProgressBar percent={row.documentCompletionPercent} />
 
-              {row.passportValidityIssue && (
-                <div className="flex items-start gap-2.5 rounded-md bg-destructive/10 p-3">
-                  <AlertTriangle className="size-4 shrink-0 text-destructive mt-0.5" />
-                  <p className={UI_TEXT.error}>
-                    {row.passportValidityIssue}
-                  </p>
-                </div>
+              {summary && (
+                <p className={`${UI_TEXT.error} flex items-center gap-2`}>
+                  <AlertTriangle className="size-4 shrink-0" />
+                  {summary}
+                </p>
               )}
 
               {/* The traveller facts three of the requirements are checked
                 against. Filling these in clears those requirements rather than
                 asking anyone to assert them. */}
               {can.viewSensitiveTravellerData && can.manageDocumentsAndVisa && (
-                <Card className={`${UI_STACK.md} min-h-fit bg-transparent`}>
-                  <SectionHeading title=" Traveller record" />
-                  <div className="grid gap-3 sm:grid-cols-3">
+                <form
+                  className={`${UI_STACK.md} shrink-0 border-b border-border/60 pb-4`}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    saveRecord();
+                  }}
+                >
+                  <SectionHeading title="Traveller record" />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <InputGroup>
+                      <InputGroupAddon align={"block-start"}>
+                        <InputGroupText>Passport number</InputGroupText>
+                      </InputGroupAddon>
+                      <InputGroupInput
+                        aria-label="Passport number"
+                        value={passportNumber}
+                        onChange={(e) => setPassportNumber(e.target.value)}
+                        maxLength={20}
+                        autoComplete="off"
+                        className="tabular-nums"
+                        placeholder="N1234567"
+                      />
+                    </InputGroup>
+
                     <DatePicker
                       label={"Passport expiry"}
                       value={passportExpiry}
@@ -338,7 +394,7 @@ const PilgrimDocumentsDrawer = ({
                         <InputGroupText>Contact Name</InputGroupText>
                       </InputGroupAddon>
                       <InputGroupInput
-                        id="contact-name"
+                        aria-label="Contact Name"
                         value={contactName}
                         onChange={(e) => setContactName(e.target.value)}
                         placeholder="Mohamed"
@@ -350,7 +406,7 @@ const PilgrimDocumentsDrawer = ({
                         <InputGroupText>Contact Phone</InputGroupText>
                       </InputGroupAddon>
                       <InputGroupInput
-                        id="contact-phone"
+                        aria-label="Contact Phone"
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
                         placeholder="+94 …"
@@ -359,9 +415,8 @@ const PilgrimDocumentsDrawer = ({
                   </div>
                   <div className="justify-end w-full flex">
                     <Button
-                      variant="secondary"
-                      onClick={saveRecord}
-                      disabled={isPending && busyId === "record"}
+                      type="submit"
+                      disabled={!dirty || (isPending && busyId === "record")}
                     >
                       {isPending && busyId === "record" && (
                         <Loader2 className="animate-spin" />
@@ -369,7 +424,7 @@ const PilgrimDocumentsDrawer = ({
                       Save traveller record
                     </Button>
                   </div>
-                </Card>
+                </form>
               )}
 
               {row.documents.length === 0 ? (
@@ -387,6 +442,7 @@ const PilgrimDocumentsDrawer = ({
                   return (
                     <div key={stage} className={UI_STACK.sm}>
                       <SectionHeading title={DOCUMENT_STAGE_LABELS[stage]} />
+                      <ul className="divide-y divide-border/60 border-y border-border/60">
                       {documents.map((document) => (
                         <DocumentRow
                           key={document.id}
@@ -418,6 +474,7 @@ const PilgrimDocumentsDrawer = ({
                           }}
                         />
                       ))}
+                      </ul>
                     </div>
                   );
                 })
@@ -513,25 +570,37 @@ function DocumentRow({
     can.manageDocumentsAndVisa &&
     (role === "ADMIN" || role === document.verifiedByRole);
 
+  const mayUpload =
+    can.manageDocumentsAndVisa &&
+    can.viewSensitiveTravellerData &&
+    !document.systemChecked &&
+    document.status !== "NOT_APPLICABLE";
+  const mayReject =
+    mayVerify &&
+    document.status !== "NOT_SUBMITTED" &&
+    document.status !== "NOT_APPLICABLE";
+  const mayWaive = mayVerify && document.status !== "NOT_APPLICABLE";
+
   return (
-    <Card
+    <li
       className={cn(
-        "flex flex-row shadow-xs bg-transparent items-center gap-3 rounded-md border border-border/40 px-4 py-3",
-        document.status === "REJECTED" && "border-destructive/40",
+        "flex flex-col gap-2 border-l-2 border-l-transparent py-2.5 pl-3 sm:flex-row sm:items-center sm:gap-3",
+        document.status === "REJECTED" && "border-l-destructive/60",
       )}
     >
       <div className="min-w-0 flex-1">
         <p className={`${UI_TEXT.body} truncate`}>{document.name}</p>
         <p className={UI_TEXT.caption}>
-          {document.category} · verified by{" "}
-          {ROLE_LABELS[document.verifiedByRole as StaffRole] ??
-            document.verifiedByRole}
+          {document.category} ·{" "}
+          {document.systemChecked
+            ? "checked automatically"
+            : `verified by ${ROLE_LABELS[document.verifiedByRole as StaffRole] ?? document.verifiedByRole}`}
           {document.verifiedAt && document.status === "VERIFIED"
             ? ` · ${document.verifiedByName ?? "Staff"} on ${formatDate(document.verifiedAt)}`
             : ""}
         </p>
         {document.status === "REJECTED" && document.rejectionReason && (
-          <p className={`${UI_TEXT.errorCaption} mt-0.5`}>
+          <p className={`${UI_TEXT.errorCaption} mt-0.5 tabular-nums`}>
             {document.rejectionReason}
           </p>
         )}
@@ -544,79 +613,76 @@ function DocumentRow({
 
       <DocumentStatusBadge value={document.status} />
 
-      <div className={UI_ROW.tight}>
+      <div className={`${UI_ROW.tight} shrink-0 sm:min-w-44 sm:justify-end`}>
         {document.filePath && can.viewSensitiveTravellerData && (
-          <Button variant="ghost" size="xs" title="Open file" onClick={onOpen}>
-            <ExternalLink />
+          <Button variant="ghost" size="xs" onClick={onOpen}>
+            View
           </Button>
         )}
 
-        {can.manageDocumentsAndVisa &&
-          can.viewSensitiveTravellerData &&
-          document.status !== "NOT_APPLICABLE" && (
-            <label
-              className={cn(
-                "inline-flex items-center justify-center rounded-md px-2 h-7 cursor-pointer hover:bg-muted/60",
-                busy && "pointer-events-none opacity-50",
-              )}
-              title="Upload file"
-            >
-              {busy ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Upload className={UI_ICON.sm} />
-              )}
-              <input
-                type="file"
-                className="sr-only"
-                accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  // Reset so re-picking the same file fires change again.
-                  e.target.value = "";
-                  if (file) onUpload(file);
-                }}
-              />
-            </label>
-          )}
-
-        {mayVerify && document.status !== "VERIFIED" && (
-          <Button
-            variant="ghost"
-            size="xs"
-            title="Verify"
-            disabled={busy}
-            onClick={onVerify}
+        {mayUpload && (
+          <label
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "xs" }),
+              "cursor-pointer focus-within:ring-2 focus-within:ring-primary",
+              busy && "pointer-events-none opacity-50",
+            )}
           >
-            <BadgeCheck />
-          </Button>
+            {busy && <Loader2 className="animate-spin" />}
+            Upload
+            <input
+              type="file"
+              className="sr-only"
+              aria-label={`Upload ${document.name}`}
+              accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                // Reset so re-picking the same file fires change again.
+                e.target.value = "";
+                if (file) onUpload(file);
+              }}
+            />
+          </label>
         )}
+
         {mayVerify &&
-          document.status !== "NOT_SUBMITTED" &&
-          document.status !== "NOT_APPLICABLE" && (
-            <Button
-              variant="ghost"
-              size="xs"
-              title="Reject"
-              disabled={busy}
-              onClick={onReject}
-            >
-              <XCircle />
-            </Button>
-          )}
-        {mayVerify && document.status !== "NOT_APPLICABLE" && (
-          <Button
-            variant="ghost"
-            size="xs"
-            title="Not applicable"
-            disabled={busy}
-            onClick={onWaive}
-          >
-            <Ban />
+          !document.systemChecked &&
+          document.status !== "VERIFIED" && (
+          <Button variant="ghost" size="xs" disabled={busy} onClick={onVerify}>
+            Verify
           </Button>
+        )}
+
+        {(mayReject || mayWaive) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  disabled={busy}
+                  aria-label={`More actions for ${document.name}`}
+                >
+                  <MoreHorizontal />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end" className="min-w-48">
+              {mayReject && (
+                <DropdownMenuItem onClick={onReject}>
+                  <XCircle /> Reject
+                </DropdownMenuItem>
+              )}
+              {mayWaive && (
+                <DropdownMenuItem onClick={onWaive}>
+                  <Ban /> Waive (not applicable)
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
-    </Card>
+    </li>
   );
 }
 

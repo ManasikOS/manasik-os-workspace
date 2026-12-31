@@ -127,12 +127,18 @@ const DERIVABLE_KEYWORDS: [RegExp, DerivableRule][] = [
 ];
 
 function derivableRuleFor(
-  document: DepartureGroupPilgrimDocumentRow,
+  document: Pick<DepartureGroupPilgrimDocumentRow, "name">,
 ): DerivableRule | null {
   for (const [pattern, rule] of DERIVABLE_KEYWORDS) {
     if (pattern.test(document.name)) return rule;
   }
   return null;
+}
+
+export function isSystemChecked(
+  document: Pick<DepartureGroupPilgrimDocumentRow, "name">,
+): boolean {
+  return derivableRuleFor(document) !== null;
 }
 
 /**
@@ -189,16 +195,15 @@ export function evaluateDerivableDocuments(
         // The deposit is a per-person figure on the group's CURRENT price
         // (never the frozen snapshot — a reprice must move this gate too);
         // the booking pays it for everyone it carries.
-        const perPerson =
-          groupPrice(pricingRow, snapshot?.pricing_snapshot).advanceDeposit ??
-          0;
+        const price = groupPrice(pricingRow, snapshot?.pricing_snapshot);
+        const perPerson = price.advanceDeposit ?? 0;
         const due = perPerson * booking.traveller_count;
         verdict =
           booking.amount_paid >= due
             ? { ok: true }
             : {
                 ok: false,
-                reason: `Deposit of ${due.toLocaleString("en-US")} not yet met — ${booking.amount_paid.toLocaleString("en-US")} received.`,
+                reason: `${price.currency} ${due.toLocaleString("en-US")} required · ${price.currency} ${booking.amount_paid.toLocaleString("en-US")} received.`,
               };
         break;
       }
