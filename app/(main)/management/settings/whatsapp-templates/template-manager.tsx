@@ -25,6 +25,7 @@ import { SectionShell } from "../components/section-shell";
 import { SettingsEmptyState } from "../components/settings-group";
 import { SettingsTableCell } from "../components/settings-table-cell";
 import { createWhatsAppTemplate, deleteWhatsAppTemplate, syncTemplatesFromMeta } from "./actions";
+import { UI_DIALOG, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 const STATUS_TONE: Record<string, Tone> = {
   APPROVED: "success",
@@ -113,12 +114,12 @@ export function TemplateManager({
           {canEdit && (
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>
               <DialogTrigger render={<Button size="sm" variant="default">New template</Button>} />
-              <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+              <DialogContent className={UI_DIALOG.scrollingLg}>
                 <DialogHeader>
                   <DialogTitle>New WhatsApp template</DialogTitle>
                   <DialogDescription>Submitted directly to Meta. Approval usually takes a few minutes to a day.</DialogDescription>
                 </DialogHeader>
-                <div className="flex flex-col gap-3">
+                <div className={`${UI_DIALOG.scrollBody} ${UI_STACK.md} *:shrink-0`}>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <InputGroup>
                       <InputGroupAddon align="block-start"><InputGroupText>Name</InputGroupText></InputGroupAddon>
@@ -151,7 +152,7 @@ export function TemplateManager({
                       rows={4}
                     />
                   </InputGroup>
-                  <p className="text-[11px] text-muted-foreground">Use <code>{"{{1}}"}</code>, <code>{"{{2}}"}</code>… for variables filled in at send time.</p>
+                  <p className={UI_TEXT.caption}>Use <code>{"{{1}}"}</code>, <code>{"{{2}}"}</code>… for variables filled in at send time.</p>
                   <InputGroup>
                     <InputGroupAddon align="block-start"><InputGroupText>Footer (optional)</InputGroupText></InputGroupAddon>
                     <InputGroupInput id="wat-footer" aria-label="Template footer" value={footerText} onChange={(e) => setFooterText(e.target.value)} placeholder="Royal Al-Fathima Travels" />
@@ -167,37 +168,37 @@ export function TemplateManager({
           )}
       </>}
     >
-      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+      {message && <p role="status" className={UI_TEXT.bodyMuted}>{message}</p>}
 
       {templates.length === 0 ? (
         <Card><SettingsEmptyState>No WhatsApp templates yet.</SettingsEmptyState></Card>
       ) : (
         <DataTableSurface rowCount={templates.length}>
         <Table role="table" aria-label="WhatsApp templates" className="block @4xl/settings:table">
-          <TableHeader role="rowgroup" className="sr-only @4xl/settings:not-sr-only @4xl/settings:table-header-group [&_th]:text-xs [&_th]:text-muted-foreground">
-            <TableRow role="row" className="hover:bg-transparent">
-              <TableHead role="columnheader">Name</TableHead>
-              <TableHead role="columnheader">Language</TableHead>
-              <TableHead role="columnheader">Category</TableHead>
-              <TableHead role="columnheader">Status</TableHead>
-              {canEdit && <TableHead role="columnheader" className="text-right">Actions</TableHead>}
+          <TableHeader role="rowgroup" className="sr-only @4xl/settings:not-sr-only @4xl/settings:table-header-group">
+            <TableRow role="row" className={UI_TABLE.headerRow}>
+              <TableHead role="columnheader" className={UI_TABLE.head}>Name</TableHead>
+              <TableHead role="columnheader" className={UI_TABLE.head}>Language</TableHead>
+              <TableHead role="columnheader" className={UI_TABLE.head}>Category</TableHead>
+              <TableHead role="columnheader" className={UI_TABLE.head}>Status</TableHead>
+              {canEdit && <TableHead role="columnheader" className={`${UI_TABLE.head} text-right`}>Actions</TableHead>}
             </TableRow>
           </TableHeader>
-          <TableBody role="rowgroup" className="block divide-y divide-border/30 @4xl/settings:table-row-group">
+          <TableBody role="rowgroup" className={`block ${UI_TABLE.body} @4xl/settings:table-row-group`}>
             {templates.map((t) => (
               <TableRow key={t.id} role="row" className="grid grid-cols-2 py-1 @4xl/settings:table-row @4xl/settings:py-0">
-                <SettingsTableCell className="col-span-2 -order-1 font-medium">{t.name}</SettingsTableCell>
-                <SettingsTableCell label="Language">{t.language}</SettingsTableCell>
-                <SettingsTableCell label="Category">{displayLabel(t.category)}</SettingsTableCell>
-                <SettingsTableCell label="Status">
+                <SettingsTableCell className={`${UI_TABLE.cellCompact} ${UI_TEXT.bodyStrong} col-span-2 -order-1`}>{t.name}</SettingsTableCell>
+                <SettingsTableCell label="Language" className={`${UI_TABLE.cellCompact} ${UI_TEXT.meta}`}>{t.language}</SettingsTableCell>
+                <SettingsTableCell label="Category" className={`${UI_TABLE.cellCompact} ${UI_TEXT.meta}`}>{displayLabel(t.category)}</SettingsTableCell>
+                <SettingsTableCell label="Status" className={UI_TABLE.cellCompact}>
                   <ToneBadge tone={STATUS_TONE[t.status] ?? "neutral"} label={displayLabel(t.status)} />
                   {t.status === "REJECTED" && t.rejected_reason && (
-                    <p className="text-[11px] text-destructive mt-1">{t.rejected_reason}</p>
+                    <p className={`${UI_TEXT.errorCaption} mt-1`}>{t.rejected_reason}</p>
                   )}
                 </SettingsTableCell>
                 {canEdit && (
-                  <SettingsTableCell className="col-span-2 text-left @4xl/settings:text-right">
-                    <Button size="sm" variant="ghost" className="min-h-11" aria-label={`Delete ${t.name}`} disabled={busy} onClick={() => handleDelete(t)}>
+                  <SettingsTableCell className={`${UI_TABLE.cellCompact} col-span-2 text-left @4xl/settings:text-right`}>
+                    <Button size="sm" variant="ghost" className="max-sm:min-h-11" aria-label={`Delete ${t.name}`} disabled={busy} onClick={() => handleDelete(t)}>
                       Delete
                     </Button>
                   </SettingsTableCell>

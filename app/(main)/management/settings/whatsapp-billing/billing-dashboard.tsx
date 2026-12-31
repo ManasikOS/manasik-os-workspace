@@ -18,6 +18,7 @@ import type { BillingSummary } from "@/lib/data/whatsapp/whatsapp-billing-view";
 import { cn } from "@/lib/utils";
 
 import { saveBillingBudget } from "./actions";
+import { UI_ICON, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 const chartConfig = {
   cost: { label: "Cost", color: "var(--primary)" },
@@ -78,7 +79,7 @@ export function BillingDashboard({
     || summary.aiConversationCount > 0 || summary.metaVsAttributedVariance !== null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={UI_STACK.page}>
       {hasUsage ? (
         <KpiRow columns={summary.metaVsAttributedVariance === null ? 2 : 3}>
           <KpiCard
@@ -87,13 +88,13 @@ export function BillingDashboard({
             desc={budget?.monthly_budget && budgetPercent !== null
               ? budgetPercent + "% of " + formatMoney(budget.monthly_budget, budget.currency) + " budget"
               : "See WhatsApp Manager for final charges."}
-            icon={<MessageCircle className="size-4 text-muted-foreground" aria-hidden="true" />}
+            icon={<MessageCircle className={UI_ICON.mdMuted} aria-hidden="true" />}
           />
           <KpiCard
             title="AI agent costs"
             value={formatMoney(summary.aiCostUsd, "USD")}
             desc={<>{summary.aiConversationCount} {summary.aiConversationCount === 1 ? "conversation" : "conversations"} this month</>}
-            icon={<Bot className="size-4 text-muted-foreground" aria-hidden="true" />}
+            icon={<Bot className={UI_ICON.mdMuted} aria-hidden="true" />}
           />
           {summary.metaVsAttributedVariance !== null && (
             <KpiCard
@@ -104,7 +105,7 @@ export function BillingDashboard({
                 : summary.metaVsAttributedVariance < -0.01
                   ? "The CRM recorded higher spend than Meta reported."
                   : "Meta and CRM totals agree."}
-              icon={<Scale className="size-4 text-muted-foreground" aria-hidden="true" />}
+              icon={<Scale className={UI_ICON.mdMuted} aria-hidden="true" />}
             />
           )}
         </KpiRow>
@@ -141,12 +142,12 @@ export function BillingDashboard({
           )}>
             {breakdowns.map(({ title, rows }) => (
               <div key={title} className="min-w-0">
-                <h4 className="mb-2 text-sm font-medium">{title}</h4>
-                <dl className="space-y-2">
+                <h4 className={`${UI_TEXT.labelMuted} mb-2`}>{title}</h4>
+                <dl className="divide-y divide-border/20">
                   {rows.slice(0, 8).map(({ category, cost, volume }) => (
-                    <div key={category} className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                      <dt className="wrap-anywhere">{category}</dt>
-                      <dd className="text-muted-foreground">{formatMoney(cost, summary.currency)} · {volume} msgs</dd>
+                    <div key={category} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+                      <dt className={`${UI_TEXT.body} wrap-anywhere`}>{category}</dt>
+                      <dd className={UI_TEXT.numberMuted}>{formatMoney(cost, summary.currency)} · {volume} msgs</dd>
                     </div>
                   ))}
                 </dl>
@@ -161,22 +162,22 @@ export function BillingDashboard({
         <SettingsGroup title="Volume tiers">
           <Table>
             <TableHeader>
-              <TableRow className="border-0! hover:bg-transparent">
-                <TableHead>Category</TableHead>
-                <TableHead>Region</TableHead>
-                <TableHead>Range</TableHead>
-                <TableHead>Effective</TableHead>
+              <TableRow className={UI_TABLE.headerRow}>
+                <TableHead className={UI_TABLE.headCompact}>Category</TableHead>
+                <TableHead className={UI_TABLE.headCompact}>Region</TableHead>
+                <TableHead className={UI_TABLE.headCompact}>Range</TableHead>
+                <TableHead className={UI_TABLE.headCompact}>Effective</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className={UI_TABLE.body}>
               {tiers.map((t) => (
                 <TableRow key={t.id} className="border-0">
-                  <TableCell>{t.pricing_category}</TableCell>
-                  <TableCell>{t.region || "—"}</TableCell>
-                  <TableCell>
+                  <TableCell className={UI_TABLE.cellCompact}>{t.pricing_category}</TableCell>
+                  <TableCell className={UI_TABLE.cellCompact}>{t.region || "—"}</TableCell>
+                  <TableCell className={`${UI_TABLE.cellCompact} tabular-nums`}>
                     {t.tier_lower ?? "?"}–{t.tier_upper ?? "?"}
                   </TableCell>
-                  <TableCell>{t.effective_month ?? "—"}</TableCell>
+                  <TableCell className={`${UI_TABLE.cellCompact} tabular-nums`}>{t.effective_month ?? "—"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -187,7 +188,7 @@ export function BillingDashboard({
       {/* Budget */}
       <SettingsGroup title="Monthly budget and alerts">
         {canEditBudget ? (
-          <div className="flex flex-col gap-3 max-w-sm">
+          <div className={`${UI_STACK.md} max-w-sm`}>
             <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
               <Field label="Monthly budget">
                 <InputGroupInput inputMode="decimal" placeholder="e.g. 500" value={monthlyBudget} onChange={(e) => setMonthlyBudget(e.target.value)} />
@@ -203,13 +204,13 @@ export function BillingDashboard({
               onCheckedChange={setBlockAt100}
               disabled={busy}
             />
-            <Button size="sm" disabled={busy} onClick={handleSaveBudget} className="min-h-11 self-start">
+            <Button size="sm" disabled={busy} onClick={handleSaveBudget} className="self-start max-sm:min-h-11">
               {busy ? "Saving…" : "Save budget"}
             </Button>
-            {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+            {message && <p role="status" className={UI_TEXT.bodyMuted}>{message}</p>}
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             {budget?.monthly_budget ? `Alerting at ${formatMoney(budget.monthly_budget, budget.currency)}/month.` : "No budget set."}
           </p>
         )}

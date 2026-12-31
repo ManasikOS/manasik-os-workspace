@@ -4,7 +4,6 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/toast";
 import {
   COUNTRY_OPTIONS,
@@ -23,6 +22,8 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { CheckboxGroup } from "../components/checkbox-group";
+import { SettingsError } from "../components/settings-error";
 
 export function OrganisationForm({
   settings,
@@ -104,9 +105,7 @@ export function OrganisationForm({
       footer={
         canEdit && (
           <>
-            {error && (
-              <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>
-            )}
+            <SettingsError className="mr-auto">{error}</SettingsError>
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>
@@ -173,31 +172,14 @@ export function OrganisationForm({
             disabled={!canEdit}
           />
         </div>
-        <div className="mt-3">
-          <span className="text-xs font-medium text-muted-foreground">
-            Supported Staff Languages
-          </span>
-          <div className="flex flex-wrap gap-4 mt-2">
-            {LANGUAGE_OPTIONS.map((lang) => (
-              <label
-                key={lang.value}
-                className="flex items-center gap-2 text-sm text-foreground cursor-pointer"
-              >
-                <Checkbox
-                  checked={supportedLanguages.includes(lang.value)}
-                  onCheckedChange={() => toggleLanguage(lang.value)}
-                  disabled={!canEdit}
-                />
-                {lang.label}
-              </label>
-            ))}
-          </div>
-          {fieldErrors.supportedLanguages && (
-            <p className="text-xs text-destructive mt-1">
-              {fieldErrors.supportedLanguages}
-            </p>
-          )}
-        </div>
+        <CheckboxGroup
+          label="Supported staff languages"
+          options={LANGUAGE_OPTIONS}
+          selected={supportedLanguages}
+          onToggle={toggleLanguage}
+          disabled={!canEdit}
+          error={fieldErrors.supportedLanguages}
+        />
       </SettingsGroup>
 
       <SettingsGroup title="Contact">
@@ -219,15 +201,13 @@ export function OrganisationForm({
             />
           </Field>
         </div>
-        <div className="mt-3">
-          <Field label="Office Address">
-            <InputGroupTextarea
-              value={officeAddress}
-              onChange={(e) => setOfficeAddress(e.target.value)}
-              disabled={!canEdit}
-            />
-          </Field>
-        </div>
+        <Field label="Office Address">
+          <InputGroupTextarea
+            value={officeAddress}
+            onChange={(e) => setOfficeAddress(e.target.value)}
+            disabled={!canEdit}
+          />
+        </Field>
       </SettingsGroup>
     </SectionShell>
   );

@@ -5,7 +5,7 @@ import {
 
 import { Field } from "../components/field";
 import { SelectDropdown } from "../components/select-dropdown";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 import { SettingsGroup } from "../components/settings-group";
 import { InputGroupInput } from "@/components/ui/input-group";
 
@@ -98,7 +98,7 @@ export function GroupDefaultsCard({
           label="Default Sales Status"
         />
       </div>
-      <div className="mt-2">
+      <SettingToggleList>
         <SettingToggleRow
           label="Enable waitlists by default"
           checked={value.waitlistsEnabledByDefault}
@@ -107,7 +107,7 @@ export function GroupDefaultsCard({
           }
           disabled={!canEdit}
         />
-      </div>
+      </SettingToggleList>
     </SettingsGroup>
   );
 }

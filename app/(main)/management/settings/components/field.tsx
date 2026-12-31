@@ -3,6 +3,7 @@ import {
   InputGroupAddon,
   InputGroupText,
 } from "@/components/ui/input-group";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 import { cloneElement, isValidElement, useId, type AriaAttributes, type ReactNode } from "react";
 
 /** Label + control, same composition as every other module's form fields. */
@@ -22,7 +23,7 @@ export function Field({
   const message = error || hint;
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className={`${UI_STACK.field} min-w-0`}>
       <InputGroup>
         <InputGroupAddon align="block-start">
           <InputGroupText id={labelId}>{label}</InputGroupText>
@@ -36,7 +37,7 @@ export function Field({
           : children}
       </InputGroup>
       {message && (
-        <p id={descriptionId} className={error ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+        <p id={descriptionId} className={error ? UI_TEXT.error : UI_TEXT.meta}>
           {message}
         </p>
       )}

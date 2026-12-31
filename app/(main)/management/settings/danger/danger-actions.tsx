@@ -15,6 +15,7 @@ import {
 } from "../actions";
 import { RESET_AGENCY_DATA_PHRASE } from "@/lib/validations/settings";
 import { ConfirmDangerDialog } from "./confirm-danger-dialog";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface BranchOption {
   id: string;
@@ -43,11 +44,11 @@ export function DangerActions({
   const selectedBranch = branches.find((b) => b.id === branchId);
 
   return (
-    <Card className="gap-0 divide-y divide-border/40">
+    <Card className="gap-0 divide-y divide-border/20 py-1">
       <section className="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-base font-medium">Archive Branch</h3>
-          <span className="text-xs text-muted-foreground">
+        <div className={UI_STACK.xs}>
+          <h3 className={UI_TEXT.emphasis}>Archive Branch</h3>
+          <span className={UI_TEXT.meta}>
             Stops new bookings from this branch.
           </span>
           {branches.length > 0 && (
@@ -67,7 +68,7 @@ export function DangerActions({
         <Button
           variant="destructive"
           size="sm"
-          className="min-h-11 w-full sm:w-auto"
+          className="w-full max-sm:min-h-11 sm:w-auto"
           disabled={!selectedBranch}
           onClick={() => setPending("ARCHIVE_BRANCH")}
         >
@@ -76,9 +77,9 @@ export function DangerActions({
       </section>
 
       <section className="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-base font-medium">Deactivate Agency Portal</h3>
-          <span className="text-xs text-muted-foreground">
+        <div className={UI_STACK.xs}>
+          <h3 className={UI_TEXT.emphasis}>Deactivate Agency Portal</h3>
+          <span className={UI_TEXT.meta}>
             {portalActive
               ? "Pilgrims cannot access the portal once this is off."
               : "The portal is currently deactivated."}
@@ -87,7 +88,7 @@ export function DangerActions({
         <Button
           variant={portalActive ? "destructive" : "default"}
           size="sm"
-          className="min-h-11 w-full sm:w-auto"
+          className="w-full max-sm:min-h-11 sm:w-auto"
           onClick={() => setPending("TOGGLE_PORTAL")}
         >
           {portalActive ? "Deactivate Portal" : "Reactivate Portal"}
@@ -95,16 +96,16 @@ export function DangerActions({
       </section>
 
       <section className="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-base font-medium">Export All Agency Data</h3>
-          <span className="text-xs text-muted-foreground">
+        <div className={UI_STACK.xs}>
+          <h3 className={UI_TEXT.emphasis}>Export All Agency Data</h3>
+          <span className={UI_TEXT.meta}>
             Request an administrator-reviewed export of agency records.
           </span>
         </div>
         <Button
           variant="outline"
           size="sm"
-          className="min-h-11 w-full sm:w-auto"
+          className="w-full max-sm:min-h-11 sm:w-auto"
           onClick={() => setPending("EXPORT_ALL")}
         >
           Request Export
@@ -112,9 +113,9 @@ export function DangerActions({
       </section>
 
       <section className="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-base font-medium">Reset agency data</h3>
-          <span className="text-xs text-muted-foreground max-w-md">
+        <div className={UI_STACK.xs}>
+          <h3 className={UI_TEXT.emphasis}>Reset agency data</h3>
+          <span className={`${UI_TEXT.meta} max-w-md`}>
             {isDev
               ? "Permanently deletes every package, departure group, pilgrim, booking, payment, supplier, lead, visa record and activity log for this agency — as if the software were freshly installed. Staff logins, agency settings, branches and templates are kept. There is no undo."
               : "Available in development and demo environments."}
@@ -123,7 +124,7 @@ export function DangerActions({
         <Button
           variant="destructive"
           size="sm"
-          className="min-h-11 w-full sm:w-auto"
+          className="w-full max-sm:min-h-11 sm:w-auto"
           disabled={!isDev}
           onClick={() => setPending("RESET_ALL_DATA")}
         >

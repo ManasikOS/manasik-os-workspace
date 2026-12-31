@@ -2,9 +2,10 @@ import { CRITICAL_FLAG_LABELS } from "@/lib/data/settings/settings-copy";
 import type { CriticalFlags } from "@/lib/types/settings";
 
 import { Field } from "../components/field";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 import { SettingsGroup } from "../components/settings-group";
 import { InputGroupInput } from "@/components/ui/input-group";
+import { UI_TEXT } from "@/design-tokens";
 
 
 export function ReadinessThresholdsCard({
@@ -56,9 +57,9 @@ export function ReadinessThresholdsCard({
             />
         </Field>
       </div>
-      <p className="text-sm text-muted-foreground">Groups below {atRiskThreshold}% are marked blocked.</p>
+      <p className={UI_TEXT.meta}>Groups below {atRiskThreshold}% are marked blocked.</p>
 
-      <div className="flex flex-col gap-1 mt-3">
+      <SettingToggleList>
         {(Object.keys(CRITICAL_FLAG_LABELS) as (keyof CriticalFlags)[]).map(
           (key) => (
             <SettingToggleRow
@@ -70,7 +71,7 @@ export function ReadinessThresholdsCard({
             />
           ),
         )}
-      </div>
+      </SettingToggleList>
     </SettingsGroup>
   );
 }

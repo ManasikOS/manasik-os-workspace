@@ -3,16 +3,16 @@
 import { useState, useTransition } from "react";
 import { ShieldAlert } from "lucide-react";
 
-import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { runWithLoadingToast } from "@/components/ui/toast";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { cn } from "@/lib/utils";
 import { TONE_CLASS } from "@/lib/ui/tone";
 
 import { updatePackageApprovalPolicyAction } from "../actions";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
+import { UI_ICON, UI_PANEL, UI_ROW, UI_TEXT } from "@/design-tokens";
+import { SettingsGroup } from "../components/settings-group";
 
 /**
  * Settings → Operations → Package change approval (TASK-043).
@@ -53,14 +53,11 @@ export function PackageApprovalPolicyCard({
     });
 
   return (
-    <Card className="gap-3 px-5 py-5">
-      <SectionHeading title="Package change approval" />
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        When someone changes a package that is already on sale, they see what will change and must say why. These switches decide whether an administrator
-        must also approve the change before it takes effect. Display-only changes, such as the package name or wording, never need approval.
-      </p>
-
-      <div className="flex flex-col divide-y divide-border/20">
+    <SettingsGroup
+      title="Package change approval"
+      description="When someone changes a package that is already on sale, they see what will change and must say why. These switches decide whether an administrator must also approve the change before it takes effect. Display-only changes, such as the package name or wording, never need approval."
+    >
+      <SettingToggleList>
         <SettingToggleRow
           label="Require approval for payment and contract changes"
           description="Payment milestones, payment terms, cancellation policy, late-payment policy and the price-change disclaimer. These become the payment schedule and terms of every new departure group."
@@ -75,11 +72,11 @@ export function PackageApprovalPolicyCard({
           onCheckedChange={setOperations}
           disabled={!canEdit || isPending}
         />
-      </div>
+      </SettingToggleList>
 
       {loosening ? (
-        <div className={cn("flex items-start gap-2 rounded-sm px-3 py-2 text-xs", TONE_CLASS.warning)}>
-          <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
+        <div className={cn(UI_PANEL.note, TONE_CLASS.warning)}>
+          <ShieldAlert aria-hidden="true" className={UI_ICON.lead} />
           <span>
             With approval off, these changes take effect as soon as the person confirms them. They are still recorded with their name and reason.
           </span>
@@ -87,8 +84,8 @@ export function PackageApprovalPolicyCard({
       ) : null}
 
       {(money || operations) && approverCount < 2 ? (
-        <div className={cn("flex items-start gap-2 rounded-sm px-3 py-2 text-xs", TONE_CLASS.info)}>
-          <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
+        <div className={cn(UI_PANEL.note, TONE_CLASS.info)}>
+          <ShieldAlert aria-hidden="true" className={UI_ICON.lead} />
           <span>
             {approverCount === 0
               ? "Nobody can approve changes right now."
@@ -99,14 +96,14 @@ export function PackageApprovalPolicyCard({
       ) : null}
 
       {canEdit ? (
-        <div className="flex justify-end">
-          <Button disabled={!dirty || isPending} onClick={save}>
+        <div className={UI_ROW.footer}>
+          <Button size="sm" disabled={!dirty || isPending} onClick={save}>
             {isPending ? "Saving…" : "Save policy"}
           </Button>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">Only an administrator can change this policy.</p>
+        <p className={UI_TEXT.meta}>Only an administrator can change this policy.</p>
       )}
-    </Card>
+    </SettingsGroup>
   );
 }

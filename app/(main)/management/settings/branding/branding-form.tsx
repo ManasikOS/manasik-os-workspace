@@ -17,6 +17,8 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
 
 export function BrandingForm({
   settings,
@@ -92,9 +94,7 @@ export function BrandingForm({
       footer={
         canEdit && (
           <>
-            {error && (
-              <p role="alert" className="mr-auto text-sm text-destructive">{error}</p>
-            )}
+            <SettingsError className="mr-auto">{error}</SettingsError>
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>
@@ -103,11 +103,9 @@ export function BrandingForm({
       }
     >
       <SettingsGroup title="Identity">
-        <div className="mt-3">
-          <span className="text-xs font-medium text-muted-foreground">
-            Agency Logo
-          </span>
-          <div className="mt-1.5">
+        <div className={UI_STACK.field}>
+          <span className={UI_TEXT.labelMuted}>Agency logo</span>
+          <div>
             <LogoUpload
               logoUrl={currentLogoUrl}
               canEdit={canEdit}
@@ -119,7 +117,7 @@ export function BrandingForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3 mt-4">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <Field
             label="Portal Primary Colour"
             error={fieldErrors.portalPrimaryColour}
@@ -131,7 +129,7 @@ export function BrandingForm({
                 value={primaryColour}
                 onChange={(e) => setPrimaryColour(e.target.value)}
                 disabled={!canEdit}
-                className="size-8 rounded border border-input bg-transparent cursor-pointer disabled:cursor-not-allowed"
+                className="size-8 shrink-0 rounded-sm border border-input bg-transparent cursor-pointer disabled:cursor-not-allowed"
               />
               <InputGroupInput
                 aria-label="Portal primary colour"
@@ -152,7 +150,7 @@ export function BrandingForm({
                 value={secondaryColour || "#000000"}
                 onChange={(e) => setSecondaryColour(e.target.value)}
                 disabled={!canEdit}
-                className="size-8 rounded border border-input bg-transparent cursor-pointer disabled:cursor-not-allowed"
+                className="size-8 shrink-0 rounded-sm border border-input bg-transparent cursor-pointer disabled:cursor-not-allowed"
               />
               <InputGroupInput
                 aria-label="Portal secondary colour"
@@ -164,7 +162,7 @@ export function BrandingForm({
           </Field>
         </div>
 
-        <div className="mt-3">
+        <div>
           <Field label="Portal Welcome Message">
             <InputGroupTextarea
               value={welcomeMessage}
@@ -210,7 +208,7 @@ export function BrandingForm({
           </Field>
         </div>
 
-        <div className="mt-3">
+        <div>
           <Field label="Invoice Footer">
             <InputGroupTextarea
               value={invoiceFooter}

@@ -54,6 +54,8 @@ import {
   getDataSectionData,
   getDangerSectionData,
 } from "../dialog-actions";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SettingsError } from "./settings-error";
 
 const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
   organisation: Building2,
@@ -268,11 +270,16 @@ function SettingsSectionSkeleton({ section }: { section: SettingsSectionId }) {
     <SectionShell section={section}>
       <div role="status">
         <span className="sr-only">Loading settings</span>
-        <div className="grid gap-3 @xl/settings:grid-cols-2" aria-hidden="true">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
+        <div className={UI_STACK.page} aria-hidden="true">
+          {[0, 1].map((card) => (
+            <Card key={card}>
+              <Skeleton className="h-5 w-40" />
+              <div className="grid gap-3 @xl/settings:grid-cols-2">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            </Card>
+          ))}
         </div>
       </div>
     </SectionShell>
@@ -299,7 +306,7 @@ function renderSection(
       );
     case "branches":
       return (
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className={`${UI_STACK.page} min-w-0`}>
           <BranchList
             branches={data.branches as never}
             managers={data.managers as never}
@@ -399,7 +406,7 @@ function renderSection(
       );
     case "security":
       return (
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className={`${UI_STACK.page} min-w-0`}>
           <SecurityForm
             settings={data.settings as never}
             canEdit={data.canEdit as boolean}
@@ -414,8 +421,8 @@ function renderSection(
     case "data":
       return (
         <SectionShell section="data">
-          <section className="flex min-w-0 flex-col gap-4">
-            <h3 className="font-heading text-xl font-medium tracking-tight">Audit log</h3>
+          <section className={`${UI_STACK.md} min-w-0`}>
+            <h3 className="font-heading text-base font-medium">Audit log</h3>
             <AuditLogTable rows={data.auditRows as never} />
           </section>
           <ExportCard auditLogRows={data.auditRows as never} />
@@ -520,7 +527,7 @@ export function SettingsDialog({
         showCloseButton={false}
         className="top-[10px] left-[10px] flex h-[calc(100dvh-20px)] w-[calc(100%-20px)] max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-lg border border-border/60 bg-card p-0 pt-[max(0px,calc(env(safe-area-inset-top)-10px))] pb-[max(0px,calc(env(safe-area-inset-bottom)-10px))] backdrop-blur-none [--ring:var(--foreground)] data-open:animate-none data-closed:animate-none sm:max-w-none [&_button.bg-primary]:text-sidebar-primary dark:[&_button.bg-primary]:text-primary-foreground [&_button.text-primary]:text-foreground"
       >
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border/60 px-4 py-2 sm:px-6">
+        <header className={`${UI_ROW.split} shrink-0 border-b border-border/30 px-4 py-2 sm:px-6`}>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription className="sr-only">
             Agency preferences and connected services.
@@ -595,7 +602,7 @@ export function SettingsDialog({
                 >
                   <div
                     aria-hidden="true"
-                    className="px-3 pb-1 pt-1 text-xs font-medium text-muted-foreground"
+                    className={`${UI_TEXT.labelMuted} px-2.5 py-1`}
                   >
                     {group.label}
                   </div>
@@ -610,7 +617,7 @@ export function SettingsDialog({
                       onFocus={() => preloadSettingsSectionCode(id)}
                       aria-current={id === activeSection ? "true" : undefined}
                       className={cn(
-                        "h-auto min-h-10 w-full justify-start gap-2 whitespace-normal rounded-md px-2.5 py-2 text-left font-normal hover:bg-primary/10",
+                        "h-auto min-h-9 w-full justify-start gap-2 whitespace-normal rounded-sm px-2.5 py-2 text-left font-normal hover:bg-primary/10",
                         id === activeSection &&
                           "bg-primary/15 font-medium text-foreground hover:bg-primary/15",
                         id === "danger" &&
@@ -642,24 +649,25 @@ export function SettingsDialog({
               <SettingsSectionSkeleton section={activeSection} />
             ) : entry.status === "denied" ? (
               <SectionShell section={activeSection}>
-                  <Card>
-                    <p role="status">Your role does not have access to this section.</p>
-                  </Card>
+                <Card>
+                  <p role="status" className={UI_TEXT.bodyMuted}>
+                    Your role does not have access to this section.
+                  </p>
+                </Card>
               </SectionShell>
             ) : entry.status === "error" ? (
               <SectionShell section={activeSection}>
-                <Card className="flex-row flex-wrap items-center justify-between gap-3">
-                  <p role="alert" className="text-sm">
-                    Couldn’t load these settings.
-                  </p>
+                <div className={UI_STACK.md}>
+                  <SettingsError>Couldn’t load these settings.</SettingsError>
                   <Button
                     variant="outline"
                     size="sm"
+                    className="self-start"
                     onClick={retryActiveSettingsSection}
                   >
                     Try again
                   </Button>
-                </Card>
+                </div>
               </SectionShell>
             ) : (
               <Suspense

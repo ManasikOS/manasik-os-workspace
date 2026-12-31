@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 
 import { createAgencyLogoUploadUrl } from "./logo-storage";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export function LogoUpload({
   logoUrl,
@@ -53,15 +54,15 @@ export function LogoUpload({
   };
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="flex size-16 items-center justify-center rounded-lg border border-border/40 bg-muted/30 overflow-hidden shrink-0">
+    <div className={UI_ROW.split + " justify-start"}>
+      <div className="flex size-16 items-center justify-center rounded-sm bg-muted/40 overflow-hidden shrink-0">
         {preview ? (
           <Image src={preview} alt="Agency logo" width={64} height={64} className="object-contain size-full" />
         ) : (
-          <ImageOff className="size-5 text-muted-foreground" />
+          <ImageOff aria-hidden="true" className={UI_ICON.mdMuted} />
         )}
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className={UI_STACK.field}>
         <input
           ref={inputRef}
           type="file"
@@ -79,9 +80,9 @@ export function LogoUpload({
           disabled={!canEdit || uploading}
           onClick={() => inputRef.current?.click()}
         >
-          {uploading ? <Loader2 className="animate-spin" /> : <Upload className="size-3.5" />} Upload Logo
+          {uploading ? <Loader2 className="animate-spin" /> : <Upload className={UI_ICON.sm} />} Upload Logo
         </Button>
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        {error && <p role="alert" className={UI_TEXT.error}>{error}</p>}
       </div>
     </div>
   );

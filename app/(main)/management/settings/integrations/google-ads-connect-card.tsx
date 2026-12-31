@@ -14,6 +14,7 @@ import { ToneBadge } from "@/components/ui/tone-badge";
 import type { Tone } from "@/lib/ui/tone";
 
 import { disconnectGoogleAdsAction } from "./ads-actions";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const STATUS_TONE: Record<string, Tone> = {
   NOT_CONNECTED: "neutral",
@@ -61,23 +62,23 @@ export function GoogleAdsConnectCard({
   };
 
   return (
-    <Card className="gap-3">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-foreground">Google Ads</span>
+    <Card className="min-w-0 gap-3 p-4 sm:px-6 sm:py-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="font-heading text-base font-medium">Google Ads</h3>
         <ToneBadge tone={STATUS_TONE[status]} label={STATUS_LABEL[status]} />
       </div>
 
-      <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+      <div className={`${UI_STACK.xs} ${UI_TEXT.meta} wrap-anywhere`}>
         {customerId && <span>Customer account: {accountName ?? customerId}</span>}
         {lastSyncedAt && <span>Last spend sync: {new Date(lastSyncedAt).toLocaleString()}</span>}
-        {lastError && <span className="text-destructive">{lastError}</span>}
+        {lastError && <span className={UI_TEXT.error}>{lastError}</span>}
         {!configured && (
           <span>Set GOOGLE_ADS_CLIENT_ID / GOOGLE_ADS_CLIENT_SECRET / GOOGLE_ADS_DEVELOPER_TOKEN to enable this connection.</span>
         )}
       </div>
 
       {canEdit && (
-        <div className="flex gap-2">
+        <div className={`${UI_ROW.actions} mt-auto`}>
           {status === "CONNECTED" ? (
             <Button variant="secondary" size="sm" onClick={disconnect} disabled={disconnecting}>
               {disconnecting ? "Disconnecting…" : "Disconnect"}

@@ -1,7 +1,9 @@
 import type React from "react";
-import PageHeader from "@/components/shared/page-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { Card } from "@/components/ui/card";
+import { UI_ROW, UI_STACK } from "@/design-tokens";
 import { SETTINGS_SECTION_LABELS, type SettingsSectionId } from "@/lib/access/settings-access";
+import { cn } from "@/lib/utils";
 
 const descriptions: Record<SettingsSectionId, string> = {
   organisation: "Agency details used in customer communications and documents.",
@@ -21,13 +23,24 @@ const descriptions: Record<SettingsSectionId, string> = {
 };
 
 type SectionHeadingProps =
-  | { section: SettingsSectionId; title?: never; description?: never }
-  | { section?: never; title: string; description?: string };
+  | { section: SettingsSectionId; title?: never; description?: never; bare?: never }
+  | {
+      section?: never;
+      title: string;
+      description?: string;
+      /** Heading over its own cards, rather than one card around the content. */
+      bare?: boolean;
+    };
 
+/**
+ * One settings tab (`section`), or a named block within a tab (`title`). Both
+ * carry the same heading a Departure Groups tab does.
+ */
 export function SectionShell({
   section,
   title,
   description,
+  bare,
   children,
   footer,
   action,
@@ -36,43 +49,32 @@ export function SectionShell({
   footer?: React.ReactNode;
   action?: React.ReactNode;
 }) {
-  const actions = action && <div className="flex shrink-0 flex-wrap items-center gap-2 [&_button]:min-h-11">{action}</div>;
-  const footerContent = footer && (
-    <div className="flex flex-wrap items-center justify-end gap-3 [&_button]:min-h-11">
+  const controls = (action || footer) && (
+    <div className={cn(UI_ROW.actions, "justify-end sm:flex-nowrap max-sm:[&_button]:min-h-11")}>
+      {action}
       {footer}
     </div>
   );
+  const heading = (
+    <SectionHeading
+      title={section ? SETTINGS_SECTION_LABELS[section] : title}
+      description={section ? descriptions[section] : description}
+      act={controls || undefined}
+    />
+  );
 
-  if (!section) {
+  if (!section && !bare) {
     return (
       <Card className="@container/settings min-w-0 p-4 sm:px-6 sm:py-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="font-heading text-xl font-medium tracking-tight">{title}</h3>
-            {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
-          </div>
-          {actions}
-        </div>
+        {heading}
         {children}
-        {footerContent}
       </Card>
     );
   }
 
   return (
-    <section className="@container/settings flex min-w-0 flex-col gap-6">
-      <PageHeader
-        title={SETTINGS_SECTION_LABELS[section]}
-        subTitle={descriptions[section]}
-        action={
-          (actions || footerContent) && (
-            <div className="flex flex-wrap items-center gap-3">
-              {actions}
-              {footerContent}
-            </div>
-          )
-        }
-      />
+    <section className={cn(UI_STACK.page, "@container/settings min-w-0")}>
+      {heading}
       {children}
     </section>
   );

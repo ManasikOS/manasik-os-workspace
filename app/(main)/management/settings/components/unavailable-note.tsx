@@ -1,4 +1,5 @@
 import { Info } from "lucide-react";
+import { UI_ICON, UI_PANEL } from "@/design-tokens";
 
 /**
  * Inline reason shown next to a read-only field whose enforcement is not
@@ -8,8 +9,8 @@ import { Info } from "lucide-react";
  */
 export function UnavailableNote({ reason }: { reason: string }) {
   return (
-    <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-      <Info className="size-3.5 shrink-0 mt-0.5" />
+    <p className={UI_PANEL.note}>
+      <Info aria-hidden="true" className={UI_ICON.lead} />
       <span>{reason}</span>
     </p>
   );

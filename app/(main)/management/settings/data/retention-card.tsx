@@ -12,7 +12,9 @@ import type { AgencySettingsRow } from "@/lib/types/settings";
 import { updateRetentionSettingsAction } from "../actions";
 import { Field } from "../components/field";
 import { SelectDropdown } from "../components/select-dropdown";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
+import { UI_ROW } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
 
 const PERIOD_OPTIONS = RETENTION_PERIOD_OPTIONS.map((o) => ({ value: String(o.value), label: o.label }));
 
@@ -49,11 +51,10 @@ export function RetentionCard({ settings, canEdit }: { settings: AgencySettingsR
   };
 
   return (
-    <SettingsGroup title="Data retention">
-      <p className="text-xs text-muted-foreground mt-1">
-        These periods govern core business records. Inbox messages, media and AI audit data use the separate nightly policy below.
-      </p>
-
+    <SettingsGroup
+      title="Data retention"
+      description="These periods govern core business records. Inbox messages, media and AI audit data follow a separate nightly policy."
+    >
       <div className="grid grid-cols-1 @3xl/settings:grid-cols-3 gap-3">
         <Field label="Document retention period">
           <SelectDropdown
@@ -81,7 +82,7 @@ export function RetentionCard({ settings, canEdit }: { settings: AgencySettingsR
         </Field>
       </div>
 
-      <div className="flex flex-col gap-1 mt-3">
+      <SettingToggleList>
         <SettingToggleRow
           label="Keep immutable finance audit history"
           checked={immutableFinanceHistory}
@@ -94,11 +95,11 @@ export function RetentionCard({ settings, canEdit }: { settings: AgencySettingsR
           onCheckedChange={setKeepDocumentVerificationHistory}
           disabled={!canEdit}
         />
-      </div>
+      </SettingToggleList>
 
+      <SettingsError>{error}</SettingsError>
       {canEdit && (
-        <div className="flex items-center justify-end gap-3 mt-3">
-          {error && <p className="text-xs text-destructive mr-auto">{error}</p>}
+        <div className={UI_ROW.footer}>
           <Button size="sm" onClick={save} disabled={submitting}>
             {submitting && <Loader2 className="animate-spin" />} Save Changes
           </Button>

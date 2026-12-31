@@ -18,6 +18,7 @@ import { InboxSlaForm } from "./inbox-sla-form";
 import { SignalReviewCard } from "./signal-review-card";
 import { OperationalDefaultsForm } from "./operational-defaults-form";
 import { PackageApprovalPolicyCard } from "./package-approval-policy-card";
+import { UI_STACK } from "@/design-tokens";
 
 /**
  * Departure group defaults, readiness thresholds and document/visa defaults
@@ -57,7 +58,7 @@ export default async function OperationsSettingsPage() {
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className={`${UI_STACK.page} @container/settings`}>
       <OperationalDefaultsForm settings={settings} canEdit={can.editOperations} />
       {agencyId && (
         <PackageApprovalPolicyCard

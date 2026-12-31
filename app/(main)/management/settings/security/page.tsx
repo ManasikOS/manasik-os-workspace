@@ -8,6 +8,7 @@ import { PermissionDenied } from "@/components/ui/tone-badge";
 
 import { SecurityForm } from "./security-form";
 import { SessionsCard } from "./sessions-card";
+import { UI_STACK } from "@/design-tokens";
 
 /**
  * Admin-only. See the Settings plan §5.8 / F6 — password policy, 2FA
@@ -29,7 +30,7 @@ export default async function SecuritySettingsPage() {
   const [settings, staff] = await Promise.all([getAgencySettings(supabase), listStaffForSessionsCard(supabase)]);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className={`${UI_STACK.page} @container/settings`}>
       <SecurityForm settings={settings} canEdit={can.editSecurity} />
       <SessionsCard staff={staff} currentStaffId={staffId} canManage={can.editSecurity} />
     </div>

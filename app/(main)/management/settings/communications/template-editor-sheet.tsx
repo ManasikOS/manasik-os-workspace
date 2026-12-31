@@ -33,6 +33,9 @@ import { saveMessageTemplateAction } from "../actions";
 import { Field } from "../components/field";
 import { SelectDropdown } from "../components/select-dropdown";
 import { TemplatePreview } from "./template-preview";
+import { UI_GRID, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { CheckboxGroup } from "../components/checkbox-group";
+import { SettingsError } from "../components/settings-error";
 
 const CATEGORY_OPTIONS = Object.entries(TEMPLATE_CATEGORY_LABELS).map(
   ([value, label]) => ({ value, label }),
@@ -150,7 +153,7 @@ export function TemplateEditorSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-3 px-4">
+        <div className={`${UI_STACK.md} px-4`}>
           <Field label="Template Name">
             <InputGroupInput
               value={name}
@@ -159,35 +162,29 @@ export function TemplateEditorSheet({
             />
           </Field>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Category">
-              <SelectDropdown
-                label="Category"
-                value={category}
-                onChange={setCategory}
-                options={CATEGORY_OPTIONS}
-                disabled={!isCreate}
-              />
-            </Field>
-            <Field label="Channel">
-              <SelectDropdown
-                label="Channel"
-                value={channel}
-                onChange={setChannel}
-                options={CHANNEL_OPTIONS}
-                disabled={!isCreate || Boolean(fixedChannel)}
-              />
-            </Field>
+          <div className={UI_GRID.form}>
+            <SelectDropdown
+              label="Category"
+              value={category}
+              onChange={setCategory}
+              options={CATEGORY_OPTIONS}
+              disabled={!isCreate}
+            />
+            <SelectDropdown
+              label="Channel"
+              value={channel}
+              onChange={setChannel}
+              options={CHANNEL_OPTIONS}
+              disabled={!isCreate || Boolean(fixedChannel)}
+            />
           </div>
 
-          <Field label="Audience">
-            <SelectDropdown
-              label="Audience"
-              value={audience}
-              onChange={setAudience}
-              options={AUDIENCE_OPTIONS}
-            />
-          </Field>
+          <SelectDropdown
+            label="Audience"
+            value={audience}
+            onChange={setAudience}
+            options={AUDIENCE_OPTIONS}
+          />
 
           {channel === "EMAIL" && (
             <Field label="Subject">
@@ -206,11 +203,9 @@ export function TemplateEditorSheet({
             />
           </Field>
 
-          <div>
-            <span className="text-xs font-medium text-muted-foreground">
-              Insert variable
-            </span>
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
+          <div className={UI_STACK.field}>
+            <span className={UI_TEXT.labelMuted}>Insert variable</span>
+            <div className="flex flex-wrap gap-1.5">
               {TEMPLATE_VARIABLES.map((token) => (
                 <Button
                   key={token}
@@ -237,28 +232,15 @@ export function TemplateEditorSheet({
           {showPreview && <TemplatePreview body={body} />}
 
           {!scopedRole && (
-            <div>
-              <span className="text-xs font-medium text-muted-foreground">
-                Assigned roles (blank = everyone)
-              </span>
-              <div className="flex flex-wrap gap-3 mt-2">
-                {STAFF_ROLES.map((role) => (
-                  <label
-                    key={role}
-                    className="flex items-center gap-2 text-sm text-foreground cursor-pointer"
-                  >
-                    <Checkbox
-                      checked={assignedRoles.includes(role)}
-                      onCheckedChange={() => toggleRole(role)}
-                    />
-                    {ROLE_LABELS[role]}
-                  </label>
-                ))}
-              </div>
-            </div>
+            <CheckboxGroup
+              label="Assigned roles (blank = everyone)"
+              options={STAFF_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+              selected={assignedRoles}
+              onToggle={(role) => toggleRole(role as StaffRole)}
+            />
           )}
 
-          <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+          <label className={`${UI_ROW.default} ${UI_TEXT.body} cursor-pointer`}>
             <Checkbox
               checked={isActive}
               onCheckedChange={(c) => setIsActive(c === true)}
@@ -266,7 +248,7 @@ export function TemplateEditorSheet({
             Active
           </label>
 
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          <SettingsError>{error}</SettingsError>
         </div>
 
         <SheetFooter>

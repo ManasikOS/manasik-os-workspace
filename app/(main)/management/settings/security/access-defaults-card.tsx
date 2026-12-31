@@ -6,7 +6,7 @@ import type { AccessRestrictionFlags } from "@/lib/types/settings";
 
 import { Field } from "../components/field";
 import { SelectDropdown } from "../components/select-dropdown";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 
 const ROLE_OPTIONS = STAFF_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
@@ -52,7 +52,7 @@ export function AccessDefaultsCard({
         </Field>
       </div>
 
-      <div className="flex flex-col gap-1 mt-2">
+      <SettingToggleList>
         <SettingToggleRow
           label="New account approval required"
           checked={value.requireAccountApproval}
@@ -74,7 +74,7 @@ export function AccessDefaultsCard({
             disabled={!canEdit}
           />
         ))}
-      </div>
+      </SettingToggleList>
     </SettingsGroup>
   );
 }
