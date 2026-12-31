@@ -27,6 +27,7 @@ import {
   CheckCheck,
   FileText,
   GitCompare,
+  Map as MapIcon,
   Lock,
   LockOpen,
   MoreVertical,
@@ -587,6 +588,11 @@ const DepartureGroupDetailView = ({
                     )}
                     <DropdownMenuItem onClick={() => setCompareOpen(true)}>
                       <GitCompare /> Compare with Package Template
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      render={<Link href={`/itinerary-services/${group.id}`} />}
+                    >
+                      <MapIcon /> Itinerary & Vouchers
                     </DropdownMenuItem>
                     {canCreateBrochure && (
                       <DropdownMenuItem
