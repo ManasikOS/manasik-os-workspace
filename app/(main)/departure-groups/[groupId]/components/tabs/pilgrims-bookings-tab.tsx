@@ -590,7 +590,7 @@ const PilgrimsBookingsTab = ({
         onSearchChange={setSearch}
         searchPlaceholder="Search pilgrim, booking reference, family..."
         toolbar={
-          <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-4">
+          <div className="grid gap-1 text-xs text-muted-foreground max-sm:w-full sm:grid-cols-3 sm:gap-4">
             <span>
               <strong className="text-foreground">{manifest.length}</strong>{" "}
               pilgrims

@@ -411,8 +411,8 @@ export function DataTable<TData>({
             {heading}
           </div>
         )}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 pb-3 border-b border-border/40">
-          <div className="relative flex-1 max-w-lg">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 border-b border-border/40">
+          <div className="relative min-w-48 flex-1 max-w-lg">
             <SearchInput
               onChange={(e) => {
                 onSearchChange(e);
