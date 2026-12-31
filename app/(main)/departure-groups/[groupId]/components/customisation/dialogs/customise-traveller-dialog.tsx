@@ -1,15 +1,16 @@
 "use client";
 
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { cn } from "@/lib/utils";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 
 import type {
@@ -30,7 +31,9 @@ import {
   entriesForFamily,
 } from "../deviation-registry";
 import AddChargeDialog from "../../add-charge-dialog";
-import ChangeRoomPreferenceDialog from "../../change-room-preference-dialog";
+import ChangeRoomPreferenceDialog, {
+  type RoomChangeDraft,
+} from "../../change-room-preference-dialog";
 import AssistanceDialog from "./assistance-dialog";
 import CabinUpgradeDialog from "./cabin-upgrade-dialog";
 import DocumentRequirementDialog from "./document-requirement-dialog";
@@ -48,7 +51,9 @@ import PrivateTransferDialog from "./private-transfer-dialog";
 import RoommateRequestDialog from "./roommate-request-dialog";
 import SeatPreferenceDialog from "./seat-preference-dialog";
 import ServiceAddonDialog from "./service-addon-dialog";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { ImpactContext } from "./impact-rail";
+import { useDiscardGuard } from "@/components/shared/discard-guard";
 
 type CustomiseTab = DeviationType | "ROOM_PREFERENCE" | "ADD_CHARGE";
 
@@ -95,6 +100,9 @@ interface CustomiseTravellerDialogProps {
   manifest: DepartureGroupManifestRow[];
   pricing: DepartureGroupPricing;
   role: StaffRole;
+  /** Opens on Room preference with this selection already made. */
+  roomDraft?: RoomChangeDraft;
+  onRoomSaved?: (bookingId: string, message: string) => void;
 }
 
 const CustomiseTravellerDialog = ({
@@ -112,7 +120,10 @@ const CustomiseTravellerDialog = ({
   manifest,
   pricing,
   role,
+  roomDraft,
+  onRoomSaved,
 }: CustomiseTravellerDialogProps) => {
+  const saving = useRef(false);
   const [activeFamily, setActiveFamily] = useState<DeviationFamily>(
     FAMILY_ORDER[0],
   );
@@ -123,15 +134,38 @@ const CustomiseTravellerDialog = ({
   // Reset to the first family/tab whenever the dialog opens for a traveller.
   // Adjusting during render (rather than in an effect) avoids the extra
   // committed frame that would flash the previous traveller's selection.
+  // Set by typing or choosing anything in the open form.
+  const [touched, setTouched] = useState(false);
+  const { attempt, prompt } = useDiscardGuard({
+    isDirty: open && touched,
+    onDiscard: () => {
+      setTouched(false);
+      onClose();
+    },
+  });
+
+  // Dropped once another form is chosen, so discarding it really discards it.
+  const [draft, setDraft] = useState<RoomChangeDraft | undefined>(undefined);
   const openKey = open ? (row?.id ?? "") : null;
-  const [lastOpenKey, setLastOpenKey] = useState<string | null>(openKey);
+  // Starts as closed, so a sheet mounted already open is set up too.
+  const [lastOpenKey, setLastOpenKey] = useState<string | null>(null);
   if (openKey !== lastOpenKey) {
     setLastOpenKey(openKey);
+    // A carried selection is already an unsaved change.
+    setTouched(openKey !== null && roomDraft !== undefined);
     if (openKey !== null) {
-      setActiveFamily(FAMILY_ORDER[0]);
-      setSelectedTab(tabsForFamily(FAMILY_ORDER[0])[0]?.key ?? null);
+      setDraft(roomDraft);
+      setActiveFamily(roomDraft ? "accommodation" : FAMILY_ORDER[0]);
+      setSelectedTab(
+        roomDraft
+          ? "ROOM_PREFERENCE"
+          : (tabsForFamily(FAMILY_ORDER[0])[0]?.key ?? null),
+      );
     }
   }
+
+  const can = useDepartureCapabilities(role);
+  const [impactTarget, setImpactTarget] = useState<HTMLElement | null>(null);
 
   const tabs = tabsForFamily(activeFamily);
 
@@ -147,17 +181,40 @@ const CustomiseTravellerDialog = ({
 
   if (!row) return null;
 
-  const switchFamily = (family: DeviationFamily) => {
-    setActiveFamily(family);
-    const familyTabs = tabsForFamily(family);
-    setSelectedTab(familyTabs[0]?.key ?? null);
+  // Changes already raised for this traveller that are still waiting on someone.
+  const pendingByFamily = new Map<DeviationFamily, number>();
+  for (const deviation of row.deviations) {
+    if (deviation.status !== "REQUESTED" && deviation.status !== "APPROVED") {
+      continue;
+    }
+    const family =
+      DEVIATION_BY_TYPE[deviation.deviationType]?.family ?? "accommodation";
+    pendingByFamily.set(family, (pendingByFamily.get(family) ?? 0) + 1);
+  }
+
+  // Another form replaces this one, so leaving it asks the same question.
+  const show = (family: DeviationFamily, next: CustomiseTab | null) => {
+    if (family === activeFamily && next === selectedTab) return;
+    attempt(() => {
+      setTouched(false);
+      setDraft(undefined);
+      setActiveFamily(family);
+      setSelectedTab(next);
+    });
+  };
+  const switchFamily = (family: DeviationFamily) =>
+    show(family, tabsForFamily(family)[0]?.key ?? null);
+  // A form reports success through `onClose`, which must not ask.
+  const saved = () => {
+    setTouched(false);
+    onClose();
   };
 
   const common = {
     row,
     departureGroupId,
     open,
-    onClose,
+    onClose: saved,
     embedded: true as const,
   };
 
@@ -216,8 +273,11 @@ const CustomiseTravellerDialog = ({
             pricing={pricing}
             role={role}
             open={open}
-            onClose={onClose}
+            onClose={saved}
             embedded
+            draft={draft}
+            onBusyChange={(next) => (saving.current = next)}
+            onSaved={onRoomSaved}
           />
         );
       case "ADD_CHARGE":
@@ -226,7 +286,7 @@ const CustomiseTravellerDialog = ({
             row={row}
             departureGroupId={departureGroupId}
             open={open}
-            onClose={onClose}
+            onClose={saved}
             addons={addons}
             embedded
           />
@@ -246,61 +306,100 @@ const CustomiseTravellerDialog = ({
           : "";
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="flex! h-[90vh] max-h-[90vh] flex-col! gap-0 overflow-hidden! [--dialog-pad:0px] sm:h-[85vh] sm:max-w-5xl!">
-        <DialogHeader className="shrink-0 px-4 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-6">
-          <DialogTitle className="pr-8">
-            Customize Traveller
-          </DialogTitle>
-          <DialogDescription className="truncate">
-            {row.fullName}
-            {tabLabel ? ` · ${tabLabel}` : ""}
-          </DialogDescription>
-        </DialogHeader>
-
-        <Separator />
+    <Sheet guardTyping={false}
+      open={open}
+      onOpenChange={(next) => !next && !saving.current && attempt()}
+    >
+      <SheetContent
+        onInputCapture={() => setTouched(true)}
+        // Pickers, toggles and option cards change the form without an input event.
+        onClickCapture={(event) => {
+          if (
+            (event.target as HTMLElement).closest(
+              '[role="checkbox"], [role="option"], [aria-pressed]',
+            )
+          ) {
+            setTouched(true);
+          }
+        }}
+        className="gap-0 overflow-hidden data-[side=right]:w-full data-[side=right]:sm:max-w-[880px] data-[side=right]:xl:max-w-[1140px]">
+        {prompt}
+        <SheetHeader className={`${UI_STACK.sm} shrink-0 px-5`}>
+          <SheetTitle className="pr-10">Customize Traveller</SheetTitle>
+          <SheetDescription
+            render={<div />}
+            className={`${UI_ROW.actions} pr-10`}
+          >
+            <Badge variant="outline" className="max-w-full">
+              <span className="truncate">
+                {row.fullName} · {row.bookingReference}
+              </span>
+            </Badge>
+            <Badge variant="outline" className="max-w-full bg-primary/10 text-primary">
+              <span className="truncate">
+                {activeFamilyMeta.label}
+                {tabLabel ? ` · ${tabLabel}` : ""}
+              </span>
+            </Badge>
+          </SheetDescription>
+        </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
-          {/* ── Left sidebar: family navigation ── */}
-          <nav className="custom-scroll flex shrink-0 gap-1 overflow-x-auto border-b border-border/60 p-2 md:w-48 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:border-r md:border-b-0 md:p-3">
+          {/* ── Left rail: domain navigation ── */}
+          <nav
+            aria-label="Customisation domains"
+            className="custom-scroll flex shrink-0 gap-1 overflow-x-auto border-b border-border/40 bg-muted/20 p-2 md:w-48 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:border-r md:border-b-0 md:p-3"
+          >
             {FAMILY_ORDER.map((family) => {
               const meta = DEVIATION_FAMILY_META[family];
               const isActive = family === activeFamily;
+              const pending = pendingByFamily.get(family);
               return (
                 <button
                   key={family}
                   type="button"
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => switchFamily(family)}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors md:w-full",
+                    UI_ROW.default,
+                    "shrink-0 rounded-sm px-3 py-2 text-left whitespace-nowrap transition-colors md:w-full",
                     isActive
-                      ? "bg-primary/10 dark:bg-primary/20 text-primary font-medium"
-                      : "text-muted-foreground hover:text-foreground hover:bg-input/50",
+                      ? `${UI_TEXT.bodyStrong} bg-primary/10 text-primary dark:bg-primary/20`
+                      : `${UI_TEXT.bodyMuted} hover:bg-input/50 hover:text-foreground`,
                   )}
                 >
-                  <meta.Icon className="size-4 shrink-0" />
+                  <meta.Icon className={`${UI_ICON.md} shrink-0`} />
                   {meta.label}
+                  {pending ? (
+                    <span
+                      className={`${UI_TEXT.micro} ${UI_ICON.md} ml-auto flex shrink-0 items-center justify-center rounded-full bg-muted tabular-nums`}
+                      title={`${pending} pending`}
+                    >
+                      {pending}
+                      <span className="sr-only"> pending</span>
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
           </nav>
 
-          {/* ── Right content: tabs for types + embedded form ── */}
-          <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-            {/* Type tabs within the active family */}
-            <div className="custom-scroll flex shrink-0 gap-1 overflow-x-auto border-b border-border/60 px-2 sm:px-4">
+          {/* ── Main column: sub-tabs, then the form with its own footer ── */}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="custom-scroll flex shrink-0 gap-1 overflow-x-auto border-b border-border/40 px-2.5">
               {tabs.map((tab) => {
                 const isActive = selectedTab === tab.key;
                 return (
                   <button
                     key={tab.key}
                     type="button"
-                    onClick={() => setSelectedTab(tab.key)}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => show(activeFamily, tab.key)}
                     className={cn(
-                      "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors",
+                      "-mb-px shrink-0 border-b-2 px-2.5 py-2.5 whitespace-nowrap transition-colors",
                       isActive
-                        ? "border-primary text-foreground font-medium"
-                        : "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
+                        ? `${UI_TEXT.bodyStrong} border-primary`
+                        : `${UI_TEXT.bodyMuted} border-transparent hover:border-border hover:text-foreground`,
                     )}
                   >
                     {tab.label}
@@ -309,23 +408,39 @@ const CustomiseTravellerDialog = ({
               })}
             </div>
 
-            {/* Form content area */}
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4">
-              {selectedTab ? (
-                renderTabContent()
-              ) : (
-                <div className={`${UI_STACK.sm} items-center justify-center flex-1 text-center py-8`}>
-                  <activeFamilyMeta.Icon className="size-10 text-muted-foreground/40" />
-                  <p className={UI_TEXT.bodyMuted}>
-                    Select a customisation type above to get started
-                  </p>
-                </div>
-              )}
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-5 pt-5">
+              <ImpactContext
+                value={{
+                  target: impactTarget,
+                  booking,
+                  currency: pricing.currency || "LKR",
+                  showFinance: can.viewFinance,
+                  cancel: () => attempt(),
+                }}
+              >
+                {selectedTab ? (
+                  renderTabContent()
+                ) : (
+                  <div className={`${UI_STACK.sm} items-center justify-center flex-1 text-center py-8`}>
+                    <activeFamilyMeta.Icon className="size-10 text-muted-foreground/40" />
+                    <p className={UI_TEXT.bodyMuted}>
+                      Select a customisation type above to get started
+                    </p>
+                  </div>
+                )}
+              </ImpactContext>
             </div>
           </div>
+
+          {/* ── Impact rail: filled by the open form ── */}
+          <aside
+            ref={setImpactTarget}
+            aria-label="Booking and price impact"
+            className="custom-scroll hidden w-64 shrink-0 overflow-y-auto border-l border-border/40 p-4 xl:block"
+          />
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 };
 

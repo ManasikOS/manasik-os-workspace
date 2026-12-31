@@ -251,6 +251,7 @@ export function HeaderGlobalSearch({
       </Button>
 
       <Dialog
+        guardTyping={false}
         open={isOpen}
         onOpenChange={(nextOpen) =>
           nextOpen ? setIsOpen(true) : closeAndReset()

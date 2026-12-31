@@ -333,7 +333,7 @@ const RolesPermissionsSheet = ({
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start">
                         {BASE_ROLES.map((b) => (
-                          <DropdownMenuItem
+                          <DropdownMenuItem selected={newRoleBase === b}
                             key={b}
                             onClick={() => setNewRoleBase(b)}
                           >

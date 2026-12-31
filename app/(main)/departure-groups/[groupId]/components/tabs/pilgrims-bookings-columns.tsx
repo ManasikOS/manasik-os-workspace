@@ -196,9 +196,12 @@ export function buildDeparturePilgrimColumns({
 export function buildDepartureBookingColumns({
   showFinance,
   renderActions,
+  renderOccupancy,
 }: {
   showFinance: boolean;
   renderActions: (booking: DepartureGroupBooking) => ReactNode;
+  /** Replaces the plain occupancy label, e.g. with a quick-change control. */
+  renderOccupancy?: (booking: DepartureGroupBooking) => ReactNode;
 }): ColumnDef<DepartureGroupBooking>[] {
   const financeColumns: ColumnDef<DepartureGroupBooking>[] = showFinance
     ? [
@@ -253,8 +256,10 @@ export function buildDepartureBookingColumns({
     },
     {
       id: "occupancy",
-      header: header("Occupancy"),
-      cell: ({ row }) => ROOM_TYPE_LABELS[row.original.roomOccupancyPreference],
+      header: header("Room preference"),
+      cell: ({ row }) =>
+        renderOccupancy?.(row.original) ??
+        ROOM_TYPE_LABELS[row.original.roomOccupancyPreference],
     },
     ...financeColumns,
     {

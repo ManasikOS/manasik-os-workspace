@@ -118,7 +118,7 @@ const GenerateRoomsDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Generate Rooms</DialogTitle>
@@ -145,7 +145,7 @@ const GenerateRoomsDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-40">
                   {ROOM_TYPES.map((option) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={roomType === option}
                       key={option}
                       onClick={() => {
                         setRoomType(option);

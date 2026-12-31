@@ -148,7 +148,7 @@ export function InboxVoiceMessagePlayer({
         type="button"
         onClick={togglePlayback}
         aria-label={playing ? "Pause voice message" : "Play voice message"}
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline_without_border-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-primary/80"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-solid text-white transition-colors hover:bg-primary-solid/90 focus-visible:outline_without_border-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-primary-solid/80"
       >
         {playing ? (
           <Pause className="size-4 fill-current" aria-hidden="true" />

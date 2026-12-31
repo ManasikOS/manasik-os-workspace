@@ -691,7 +691,7 @@ const AddEditFlightSheet = ({
       destinationCode.trim().toUpperCase();
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <SheetContent className="min-w-[calc(100vw-20rem)] gap-0">
         <SheetHeader>
           <SheetTitle>{isEdit ? "Edit Flight" : "Add Flight"}</SheetTitle>
@@ -763,7 +763,7 @@ const AddEditFlightSheet = ({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="min-w-40">
                           {availableDirections.map((option) => (
-                            <DropdownMenuItem
+                            <DropdownMenuItem selected={direction === option}
                               key={option}
                               onClick={() => setDirection(option)}
                             >
@@ -788,7 +788,7 @@ const AddEditFlightSheet = ({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="min-w-40">
                       {availableStatuses.map((option) => (
-                        <DropdownMenuItem
+                        <DropdownMenuItem selected={status === option}
                           key={option}
                           onClick={() => setStatus(option)}
                         >
@@ -989,7 +989,7 @@ const AddEditFlightSheet = ({
                     {/* Origin node */}
                     <div className="flex items-start gap-3">
                       <div className="flex flex-col items-center">
-                        <div className="size-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 ring-4 ring-primary/10">
+                        <div className="size-8 rounded-full bg-primary-solid text-white flex items-center justify-center shrink-0 ring-4 ring-primary/10">
                           <PlaneTakeoff className={UI_ICON.md} />
                         </div>
                         <div
@@ -1032,7 +1032,7 @@ const AddEditFlightSheet = ({
                               {journey.inAirMinutes !== null && (
                                 <Badge
                                   variant="outline"
-                                  className="text-[10px] tabular-nums ml-auto"
+                                  className="text-xs tabular-nums ml-auto"
                                 >
                                   {formatDuration(journey.inAirMinutes)}
                                 </Badge>
@@ -1310,7 +1310,7 @@ const AddEditFlightSheet = ({
 
                     {/* Destination node */}
                     <div className="flex items-start gap-3">
-                      <div className="size-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 ring-4 ring-primary/10">
+                      <div className="size-8 rounded-full bg-primary-solid text-white flex items-center justify-center shrink-0 ring-4 ring-primary/10">
                         <PlaneLanding className={UI_ICON.md} />
                       </div>
                       <div className="flex-1">
@@ -1461,7 +1461,7 @@ const AddEditFlightSheet = ({
                           </div>
                         ) : (
                           supplierOptions.map((s) => (
-                            <DropdownMenuItem
+                            <DropdownMenuItem selected={supplierId === s.id}
                               key={s.id}
                               onClick={() => {
                                 setSupplierName(s.name);
@@ -1482,7 +1482,7 @@ const AddEditFlightSheet = ({
                         href="/suppliers"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] text-primary hover:underline"
+                        className="text-xs text-primary hover:underline"
                       >
                         Add a ticketing agent to your Supplier Directory →
                       </a>
@@ -1528,7 +1528,7 @@ const AddEditFlightSheet = ({
         </div>
 
         <SheetFooter className="flex flex-row gap-2 justify-end">
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           {!noDirectionsLeft && (

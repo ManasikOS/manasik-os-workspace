@@ -289,7 +289,7 @@ const PilgrimCustomisationDrawer = ({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+      <Sheet open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
         <SheetContent
           side="right"
           className="sm:max-w-2xl! w-full"
@@ -317,7 +317,7 @@ const PilgrimCustomisationDrawer = ({
                 <SheetTitle className="flex items-center gap-2.5 text-lg!">
                   {row.fullName}
                   {row.hasCustomisations && (
-                    <Badge className="bg-primary/10 text-primary text-[10px]">
+                    <Badge className="bg-primary/10 text-primary text-xs">
                       <Wrench className={UI_ICON.xs} /> Customised
                     </Badge>
                   )}
@@ -696,7 +696,7 @@ const PilgrimCustomisationDrawer = ({
                           <div className="flex items-center gap-1.5 shrink-0">
                             <Badge
                               className={cn(
-                                "text-[10px]",
+                                "text-xs",
                                 DEVIATION_STATUS_STYLE[deviation.status],
                               )}
                             >

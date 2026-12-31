@@ -271,7 +271,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
         {margin.breakEvenHeadcount !== null &&
         capacity > 0 &&
         margin.breakEvenHeadcount > capacity ? (
-          <p className={cn("text-[11px]", TONE_TEXT.warning)}>
+          <p className={cn("text-xs", TONE_TEXT.warning)}>
             Break-even needs more seats than this group&apos;s capacity (
             {capacity}). This departure cannot cover its fixed cost even if it
             sells out.

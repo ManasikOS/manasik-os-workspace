@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
 } from "lucide-react";
+import { bookingIntake } from "../../booking-intake";
 import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
 import type { DepartureGroupListItem } from "../../types";
 import type { GroupRowActions } from "./groups-columns";
@@ -68,6 +69,7 @@ export function GroupActionMenuItems({
   slots,
 }: GroupActionMenuItemsProps) {
   const { MenuItem, MenuSeparator } = slots;
+  const intake = bookingIntake(group);
 
   return (
     <>
@@ -85,8 +87,11 @@ export function GroupActionMenuItems({
         </MenuItem>
       )}
       {can.addBookings && (
-        <MenuItem onClick={() => actions.onAddBooking(group)}>
-          <Plus /> Add Booking
+        <MenuItem
+          disabled={intake.kind === "closed"}
+          onClick={() => actions.onAddBooking(group)}
+        >
+          <Plus /> {intake.label}
         </MenuItem>
       )}
       <MenuSeparator />

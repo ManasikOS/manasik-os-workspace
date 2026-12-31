@@ -208,7 +208,7 @@ const ReadinessItemDrawer = ({
     );
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <SheetContent
         side="right"
         className="data-[side=right]:sm:max-w-md w-full p-0 gap-0"
@@ -318,7 +318,7 @@ const ReadinessItemDrawer = ({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="min-w-48">
                       {STATUS_OPTIONS.map((option) => (
-                        <DropdownMenuItem
+                        <DropdownMenuItem selected={status === option}
                           key={option}
                           onClick={() => setStatus(option)}
                         >
@@ -405,7 +405,7 @@ const ReadinessItemDrawer = ({
                 <CalendarClock className="size-3.5 text-muted-foreground mt-0.5 shrink-0" />
                 <p className={UI_TEXT.meta}>
                   {item.sourceTemplateRequirementId
-                    ? "Copied from the package snapshot when this group was created."
+                    ? "Copied from the package when this group was created."
                     : "Added manually to this group."}
                   {item.completedAt &&
                     ` Marked complete on ${formatDate(item.completedAt)}.`}

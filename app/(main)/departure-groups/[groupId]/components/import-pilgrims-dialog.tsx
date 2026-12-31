@@ -501,7 +501,7 @@ const ImportPilgrimsDialog = ({
                           <TableCell className="px-3 py-2 align-top">
                             {row.valid ? (
                               <Badge
-                                className={`${TONE_CLASS.success} border-none rounded-sm text-[10px]`}
+                                className={`${TONE_CLASS.success} border-none rounded-sm text-xs`}
                               >
                                 Ready
                               </Badge>

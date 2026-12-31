@@ -242,7 +242,7 @@ const MoveBookingDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="flex! h-[calc(100vh-5rem)] flex-col! gap-4 overflow-hidden sm:max-w-2xl!">
         <DialogHeader>
           <DialogTitle>Move to Another Group</DialogTitle>
@@ -409,7 +409,7 @@ const MoveBookingDialog = ({
                   </li>
                   <li>
                     Document requirements rebase onto {target.groupName}&apos;s
-                    package snapshot; completed documents are kept.
+                    package; completed documents are kept.
                   </li>
                   {can.viewFinance && (
                     <li>
@@ -423,7 +423,7 @@ const MoveBookingDialog = ({
                   <Card className={`${UI_STACK.md} rounded-sm p-4`}>
                     {!rateAvailable ? (
                       <p className={UI_TEXT.caption}>
-                        {target.groupName} has no snapshot rate for{" "}
+                        {target.groupName} has no saved rate for{" "}
                         {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}{" "}
                         occupancy — the booking keeps its current rate.
                       </p>
@@ -594,7 +594,7 @@ const MoveBookingDialog = ({
             )}
           </div>
           <div className={UI_ROW.default}>
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose} disabled={isPending}>
               Cancel
             </Button>
             {step === 2 && (
@@ -633,9 +633,9 @@ function StepChip({
     >
       <span
         className={cn(
-          "size-5 rounded-full text-[10px] font-semibold flex items-center justify-center",
+          "size-5 rounded-full text-xs font-semibold flex items-center justify-center",
           active
-            ? "bg-primary text-white"
+            ? "bg-primary-solid text-white"
             : done
               ? TONE_CLASS.success
               : "bg-muted text-muted-foreground",

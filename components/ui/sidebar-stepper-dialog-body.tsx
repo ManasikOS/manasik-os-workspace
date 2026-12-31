@@ -116,7 +116,7 @@ function SidebarStepperNavItem({
           isLocked
             ? "bg-muted text-muted-foreground/50"
             : isActive
-              ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30 ring-4 ring-primary/15"
+              ? "bg-primary-solid text-white shadow-sm shadow-primary/30 ring-4 ring-primary/15"
               : isCompleted
                 ? "bg-primary/20 text-primary"
                 : hasError

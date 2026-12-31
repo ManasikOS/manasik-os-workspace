@@ -25,10 +25,10 @@ export const UI_TEXT = {
   labelMuted: "text-xs font-medium text-muted-foreground",
   number: "text-xs tabular-nums text-foreground",
   numberMuted: "text-xs tabular-nums text-muted-foreground",
-  caption: "text-[11px] text-muted-foreground",
-  micro: "text-[10px] text-muted-foreground",
+  caption: "text-xs text-muted-foreground",
+  micro: "text-xs text-muted-foreground",
   error: "text-xs text-destructive",
-  errorCaption: "text-[11px] text-destructive",
+  errorCaption: "text-xs text-destructive",
 } as const;
 
 /** Vertical stacks, tightest first. */
@@ -57,6 +57,7 @@ export const UI_ROW = {
   split: "flex items-center justify-between gap-4",
   /** Cancel and confirm. */
   footer: "flex justify-end gap-2",
+  divider: "divide-border/40",
 } as const;
 
 export const UI_GRID = {
@@ -100,7 +101,7 @@ export const UI_TABLE = {
 /** Flat blocks that group related figures or notes inside a dialog or sheet. */
 export const UI_PANEL = {
   summary: "rounded-sm bg-muted/40 px-3 py-2.5",
-  note: "flex items-start gap-2 rounded-sm bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground",
+  note: "flex items-start gap-2 rounded-sm bg-muted/40 px-3 py-2 text-xs text-muted-foreground",
 } as const;
 
 export const UI_FEEDBACK = {

@@ -5,13 +5,86 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import {
+  useDismissGuard,
+  type DismissGuardProps,
+} from "@/components/ui/dismiss-guard";
 import { useEnterTransition } from "@/components/ui/use-enter-transition";
 import { XIcon } from "lucide-react";
 
-function Dialog({ open, ...props }: DialogPrimitive.Root.Props) {
+const DialogInputContext = React.createContext<
+  ((event: React.FormEvent) => void) | undefined
+>(undefined);
+
+function Dialog({
+  open,
+  onOpenChange,
+  busy,
+  guardTyping,
+  children,
+  ...props
+}: Omit<DialogPrimitive.Root.Props, "children"> &
+  DismissGuardProps & { children?: React.ReactNode }) {
   const shownOpen = useEnterTransition(open);
+  const guard = useDismissGuard({ open, busy, guardTyping, onOpenChange });
+  // Uncontrolled dialogs keep their own state, so a discard has to close them.
+  const actions = React.useRef<DialogPrimitive.Root.Actions>(null);
   return (
-    <DialogPrimitive.Root data-slot="dialog" {...props} open={shownOpen} />
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      {...props}
+      actionsRef={actions}
+      open={shownOpen}
+      onOpenChange={guard.handleOpenChange}
+    >
+      <DialogInputContext.Provider value={guard.onInput}>
+        {children}
+      </DialogInputContext.Provider>
+      <DiscardPrompt
+        open={guard.asking}
+        onKeep={guard.keep}
+        onDiscard={() => {
+          guard.discard();
+          if (open === undefined) actions.current?.close();
+        }}
+      />
+    </DialogPrimitive.Root>
+  );
+}
+
+/** Built on the primitive so it is not itself guarded. */
+function DiscardPrompt({
+  open,
+  onKeep,
+  onDiscard,
+}: {
+  open: boolean;
+  onKeep: () => void;
+  onDiscard: () => void;
+}) {
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={(next) => !next && onKeep()}>
+      {/* Opens over another dialog, which gets no second backdrop. */}
+      <DialogContent
+        className="ring-1 ring-foreground/15 shadow-2xl sm:max-w-md"
+        showCloseButton={false}
+      >
+        <DialogHeader>
+          <DialogTitle>Discard what you typed?</DialogTitle>
+          <DialogDescription>
+            It has not been saved and will be lost.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline_without_border" onClick={onKeep}>
+            Keep editing
+          </Button>
+          <Button variant="destructive" onClick={onDiscard}>
+            Discard
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </DialogPrimitive.Root>
   );
 }
 
@@ -51,11 +124,13 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
 }) {
+  const onInput = React.useContext(DialogInputContext);
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        onInput={onInput}
         className={cn(
           "fixed top-1/2 left-1/2 [--dialog-pad:--spacing(6)] p-(--dialog-pad) z-50 ring ring-muted-foreground/5! rounded-md  bg-card/97 backdrop-blur-3xl grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 text-sm text-popover-foreground duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
@@ -159,6 +234,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DiscardPrompt,
   DialogClose,
   DialogContent,
   DialogDescription,

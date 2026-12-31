@@ -209,18 +209,18 @@ const BulkUploadTicketsDialog = ({
                       </span>
                     )}
                     {(entry.status === "uploading" || entry.status === "matching") && (
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1 shrink-0">
+                      <span className="text-xs text-muted-foreground flex items-center gap-1 shrink-0">
                         <Loader2 className="size-3 animate-spin" />
                         {entry.status === "uploading" ? "Uploading…" : "Manasik Copilot is reading this ticket…"}
                       </span>
                     )}
                     {entry.status === "failed" && (
-                      <span className="text-[10px] text-destructive flex items-center gap-1 shrink-0">
+                      <span className="text-xs text-destructive flex items-center gap-1 shrink-0">
                         <TriangleAlert className={UI_ICON.xs} /> Failed
                       </span>
                     )}
                     {entry.status === "done" && entry.matched.length > 0 && (
-                      <span className={`text-[10px] ${TONE_TEXT.success} flex items-center gap-1 shrink-0`}>
+                      <span className={`text-xs ${TONE_TEXT.success} flex items-center gap-1 shrink-0`}>
                         <CheckCircle2 className={UI_ICON.xs} /> Filed
                       </span>
                     )}
@@ -234,18 +234,18 @@ const BulkUploadTicketsDialog = ({
                     <div className={UI_STACK.xs}>
                       {entry.matched.map((m) => (
                         <div key={m.fullName} className={UI_ROW.icon}>
-                          <span className="text-[11px] text-foreground">
+                          <span className="text-xs text-foreground">
                             → {m.fullName}
                           </span>
                           {m.issueCount > 0 && (
-                            <Badge className={`${TONE_CLASS.warning} text-[10px]`}>
+                            <Badge className={`${TONE_CLASS.warning} text-xs`}>
                               <AlertTriangle className="size-2.5" /> {m.issueCount}
                             </Badge>
                           )}
                         </div>
                       ))}
                       {entry.unmatchedNames.length > 0 && (
-                        <p className={`text-[11px] ${TONE_TEXT.warning}`}>
+                        <p className={`text-xs ${TONE_TEXT.warning}`}>
                           Couldn&apos;t place: {entry.unmatchedNames.join(", ")} — use
                           that pilgrim&apos;s own Upload Ticket button.
                         </p>

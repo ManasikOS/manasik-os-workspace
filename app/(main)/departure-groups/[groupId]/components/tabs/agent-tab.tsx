@@ -28,7 +28,7 @@ import type { GroupAgentPanel, GroupAgentProposal } from "@/lib/data/departure-g
 import { setGroupAgentSuppressionAction } from "../../../agent-proposal-actions";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import { proposalStatusTone, riskTone, severityTone } from "../../../components/agent-tone";
-import { formatDateTime, relativeTimestamp } from "../../../utils";
+import { formatDateTime, isPastInstant, relativeTimestamp } from "../../../utils";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
@@ -192,7 +192,7 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
             />
             <StatusFact
               label="Next eligible review"
-              value={status.nextEligibleAt ? formatDateTime(status.nextEligibleAt) : status.blockedBy ? "Not scheduled" : "Next scheduled sweep"}
+              value={status.nextEligibleAt ? (isPastInstant(status.nextEligibleAt) ? "Due now" : formatDateTime(status.nextEligibleAt)) : status.blockedBy ? "Not scheduled" : "Next scheduled sweep"}
               note={status.quietRuns > 0 ? `${status.quietRuns} quiet ${status.quietRuns === 1 ? "check" : "checks"} in a row` : undefined}
             />
           </dl>

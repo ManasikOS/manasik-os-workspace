@@ -129,7 +129,7 @@ const MarkTicketsIssuedDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Mark Tickets Issued</DialogTitle>
@@ -161,7 +161,7 @@ const MarkTicketsIssuedDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-64">
                   {eligible.map((f) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={flightId === f.id}
                       key={f.id}
                       onClick={() => setFlightId(f.id)}
                     >

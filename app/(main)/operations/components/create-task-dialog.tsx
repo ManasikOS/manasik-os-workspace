@@ -174,7 +174,7 @@ const CreateTaskDialog = ({
               className="min-w-72 max-h-72 overflow-y-auto custom-scroll"
             >
               {snapshot.groups.map((g) => (
-                <DropdownMenuItem key={g.id} onClick={() => setGroupId(g.id)}>
+                <DropdownMenuItem selected={groupId === g.id} key={g.id} onClick={() => setGroupId(g.id)}>
                   {g.groupName} ({g.groupCode})
                 </DropdownMenuItem>
               ))}
@@ -242,7 +242,7 @@ const CreateTaskDialog = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-44">
               {CATEGORIES.map((option) => (
-                <DropdownMenuItem
+                <DropdownMenuItem selected={category === option}
                   key={option}
                   onClick={() => setCategory(option)}
                 >

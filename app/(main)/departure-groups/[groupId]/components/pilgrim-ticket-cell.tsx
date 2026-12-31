@@ -182,7 +182,7 @@ const PilgrimTicketCell = ({
         </>
       )}
       {isReviewing && (
-        <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+        <span className="text-xs text-muted-foreground flex items-center gap-1">
           <Loader2 className="size-3 animate-spin" /> Reviewing…
         </span>
       )}
@@ -190,7 +190,7 @@ const PilgrimTicketCell = ({
         <Badge
           variant="outline"
           className={cn(
-            "text-[10px] tabular-nums",
+            "text-xs tabular-nums",
             pnrMismatch
               ? cn(TONE_BADGE_BORDER.warning, TONE_TEXT.warning)
               : "text-muted-foreground",
@@ -206,14 +206,14 @@ const PilgrimTicketCell = ({
       )}
       {row.ticketAiStatus === "COMPLETE" && criticalOrWarning.length > 0 && (
         <Badge
-          className={cn(TONE_CLASS.warning, "text-[10px]")}
+          className={cn(TONE_CLASS.warning, "text-xs")}
           title={criticalOrWarning.map((i) => i.message).join(" · ")}
         >
           <AlertTriangle className={UI_ICON.xs} /> {criticalOrWarning.length}
         </Badge>
       )}
       {row.ticketAiStatus === "COMPLETE" && criticalOrWarning.length === 0 && (
-        <Badge className={cn(TONE_CLASS.success, "text-[10px]")}>
+        <Badge className={cn(TONE_CLASS.success, "text-xs")}>
           AI clear
         </Badge>
       )}

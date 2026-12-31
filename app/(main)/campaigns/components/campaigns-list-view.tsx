@@ -762,7 +762,7 @@ function LabeledDropdown({
         </DropdownMenuTrigger>
         <DropdownMenuContent className="max-h-64 overflow-y-auto">
           {items.map((item) => (
-            <DropdownMenuItem key={item.key} onClick={() => onSelect(item.key)}>
+            <DropdownMenuItem key={item.key} selected={item.label === value} onClick={() => onSelect(item.key)}>
               {item.label}
             </DropdownMenuItem>
           ))}

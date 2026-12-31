@@ -137,7 +137,7 @@ export function SelectField<T extends string>({
       </DropdownMenuTrigger>
       <DropdownMenuContent className={contentClassName}>
         {options.map((option) => (
-          <DropdownMenuItem key={option} onClick={() => onSelect(option)} className={itemClassName}>
+          <DropdownMenuItem key={option} selected={option === value} onClick={() => onSelect(option)} className={itemClassName}>
             {option}
           </DropdownMenuItem>
         ))}

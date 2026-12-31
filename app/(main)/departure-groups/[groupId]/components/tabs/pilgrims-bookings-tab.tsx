@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, useEffect, useRef } from "react";
 import {
   ArrowRightLeft,
   ArrowUpFromLine,
@@ -67,10 +67,18 @@ import {
   buildDeparturePilgrimColumns,
   DepartureCustomisationCountBadge,
 } from "./pilgrims-bookings-columns";
+import {
+  MealPlanPopover,
+  RoomPreferencePopover,
+} from "./booking-quick-changes";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { type ReminderKind } from "../send-reminder-dialog";
+import type { RoomChangeDraft } from "../change-room-preference-dialog";
 import { lazyDialog } from "@/lib/lazy-dialog";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { useRemembered } from "@/lib/session-memory";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { cn } from "@/lib/utils";
+import { TONE_CLASS } from "@/lib/ui/tone";
 
 const loadCancelBookingDialog = () =>
   import("../cancel-booking-dialog");
@@ -142,10 +150,14 @@ const PilgrimsBookingsTab = ({
   const canInvoice = capabilitiesForFinance(role).createInvoices;
   const router = useRouter();
   const [isSeatPending, startSeatTransition] = useTransition();
-  const [search, setSearch] = useState("");
-  const [bookingSearch, setBookingSearch] = useState("");
+  const [search, setSearch] = useRemembered(`${group.id}:pilgrims:search`, "");
+  const [bookingSearch, setBookingSearch] = useRemembered(
+    `${group.id}:bookings:search`,
+    "",
+  );
   const [paymentBookingId, setPaymentBookingId] = useState<string | null>(null);
   const [moveBookingId, setMoveBookingId] = useState<string | null>(null);
+  const [roomDraft, setRoomDraft] = useState<RoomChangeDraft>();
   const [customiseTravellerId, setCustomiseTravellerId] = useState<
     string | null
   >(null);
@@ -436,6 +448,16 @@ const PilgrimsBookingsTab = ({
     </DropdownMenu>
   );
   const bookingActions = (booking: DepartureGroupBooking) => (
+    <div className={`${UI_ROW.tight} justify-end`}>
+      {can.manageTravellerCustomisations &&
+        booking.bookingStatus !== "CANCELLED" && (
+          <MealPlanPopover
+            booking={booking}
+            travellers={travellersOf(booking.id)}
+            departureGroupId={group.id}
+            accommodations={accommodations}
+          />
+        )}
     <DropdownMenu>
       <DropdownMenuTrigger
         onClick={(event) => event.stopPropagation()}
@@ -456,6 +478,7 @@ const PilgrimsBookingsTab = ({
         {renderBookingMenuItems(booking, DROPDOWN_SLOTS)}
       </DropdownMenuContent>
     </DropdownMenu>
+    </div>
   );
 
   const pilgrimColumns = buildDeparturePilgrimColumns({
@@ -489,9 +512,61 @@ const PilgrimsBookingsTab = ({
       );
     },
   });
+  const [roomSaved, setRoomSaved] = useState<{
+    bookingId: string;
+    message: string;
+  } | null>(null);
+  const onRoomSaved = (bookingId: string, message: string) =>
+    setRoomSaved({ bookingId, message });
+  const roomSavedRef = useRef<HTMLParagraphElement>(null);
+  // Back to the row that changed, or to the message if it left this view. The
+  // table redraws as the saved data arrives, which drops focus, so it is put
+  // back for a short while, and only when nothing else has taken it.
+  useEffect(() => {
+    if (!roomSaved) return;
+    const until = Date.now() + 3000;
+    const timer = setInterval(() => {
+      if (Date.now() > until) clearInterval(timer);
+      const focused = document.activeElement;
+      if (focused && focused !== document.body) return;
+      const control = [
+        ...document.querySelectorAll<HTMLElement>(
+          `[data-room-booking="${roomSaved.bookingId}"]`,
+        ),
+      ].find((element) => element.offsetParent !== null);
+      (control ?? roomSavedRef.current)?.focus();
+    }, 200);
+    return () => clearInterval(timer);
+  }, [roomSaved]);
+
+  // The full sheet is per traveller; any one of the booking's opens its form.
+  const reviewRoomChange = (bookingId: string) => {
+    const traveller = manifest.find(
+      (row) => row.bookingId === bookingId && row.seatStatus !== "CANCELLED",
+    );
+    if (!traveller) return undefined;
+    return (draft: RoomChangeDraft) => {
+      setRoomDraft(draft);
+      setCustomiseTravellerId(traveller.id);
+    };
+  };
+
   const bookingColumns = buildDepartureBookingColumns({
     showFinance: can.viewFinance,
     renderActions: bookingActions,
+    renderOccupancy: can.manageRooming
+      ? (booking) =>
+          booking.bookingStatus === "CANCELLED" ? undefined : (
+            <RoomPreferencePopover
+              booking={booking}
+              travellers={travellersOf(booking.id)}
+              pricing={pricing}
+              role={role}
+              onReviewFullImpact={reviewRoomChange(booking.id)}
+              onSaved={onRoomSaved}
+            />
+          )
+      : undefined,
   });
 
   return (
@@ -559,6 +634,7 @@ const PilgrimsBookingsTab = ({
         }
         onRowClick={(pilgrim) => openBooking(pilgrim.bookingId)}
         getRowId={(pilgrim) => pilgrim.id}
+        memoryKey={`${group.id}:pilgrims`}
         rowsAreButtons
         rowAriaLabel={(pilgrim) =>
           `Open booking ${pilgrim.bookingReference} for ${pilgrim.fullName}`
@@ -570,6 +646,16 @@ const PilgrimsBookingsTab = ({
 
       <SeatHoldPanel bookings={bookings} sweep={seatHoldSweep} now={mountedAt} />
 
+      {roomSaved && (
+        <p
+          ref={roomSavedRef}
+          role="status"
+          tabIndex={-1}
+          className={cn("mx-4 rounded-sm px-3 py-2 text-xs", TONE_CLASS.success)}
+        >
+          {roomSaved.message}
+        </p>
+      )}
       <DataTable
         heading={
           <SectionHeading
@@ -620,6 +706,7 @@ const PilgrimsBookingsTab = ({
         }
         onRowClick={(booking) => openBooking(booking.id)}
         getRowId={(booking) => booking.id}
+        memoryKey={`${group.id}:bookings`}
         rowsAreButtons
         rowAriaLabel={(booking) => `Open booking ${booking.bookingReference}`}
         contextMenuContents={(booking) =>
@@ -677,7 +764,12 @@ const PilgrimsBookingsTab = ({
             }
             departureGroupId={group.id}
             open={customiseTravellerId !== null}
-            onClose={() => setCustomiseTravellerId(null)}
+            onClose={() => {
+              setCustomiseTravellerId(null);
+              setRoomDraft(undefined);
+            }}
+            roomDraft={roomDraft}
+            onRoomSaved={onRoomSaved}
             flights={flights}
             accommodations={accommodations}
             transports={transports}

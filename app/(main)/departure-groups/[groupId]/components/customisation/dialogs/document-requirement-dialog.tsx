@@ -17,6 +17,7 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
@@ -120,7 +121,7 @@ const DocumentRequirementDialog = ({
 
           <DropdownMenuContent>
             {STAGES.map((s, index) => (
-              <DropdownMenuItem
+              <DropdownMenuItem selected={stage === s.value}
                 key={index}
                 onClick={() => setStage(s.value)}
                 className="cursor-pointer"
@@ -140,6 +141,7 @@ const DocumentRequirementDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -147,7 +149,7 @@ const DocumentRequirementDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Document Requirement</DialogTitle>

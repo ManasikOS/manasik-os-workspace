@@ -18,6 +18,7 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   deviationGrid2Cls,
   useDeviationCommonFields,
@@ -192,6 +193,7 @@ const HotelUpgradeDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -199,7 +201,7 @@ const HotelUpgradeDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-lg! flex! max-h-[85vh] flex-col! overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>Different Hotel</DialogTitle>

@@ -200,7 +200,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
             />
           </div>
           <div className={UI_STACK.xxs}>
-            <span className={UI_TEXT.meta}>Blockers</span>
+            <span className={UI_TEXT.meta}>Blocked or at risk</span>
             <span
               className={cn(
                 "text-2xl font-bold tabular-nums",
@@ -254,7 +254,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
           act={
             <span className={UI_TEXT.meta}>
               {items.length} requirement{items.length === 1 ? "" : "s"} copied
-              from the package snapshot
+              from the package
             </span>
           }
         />
@@ -364,7 +364,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
                       <div className={UI_STACK.xs}>
                         <ReadinessItemStatusBadge value={item.status} />
                         {item.autoSourceHint && (
-                          <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+                          <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
                             <Lock className={UI_ICON.xs} /> Tracked from{" "}
                             {item.autoSourceHint}
                           </span>

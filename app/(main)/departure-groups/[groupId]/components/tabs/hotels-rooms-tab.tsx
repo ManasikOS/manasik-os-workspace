@@ -198,7 +198,7 @@ function HotelRow({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className={UI_TEXT.bodyStrong}>
-            {city} · {accommodation.hotelName || "Hotel TBD"}
+            {city} · {accommodation.hotelName || "No hotel yet"}
           </h3>
           <SupplierStatusBadge value={accommodation.status} />
         </div>
@@ -922,7 +922,7 @@ const HotelsRoomsTab = ({
                     )}
                     <DeviationStatusBadge
                       value={deviation.status}
-                      className="text-[10px] px-2 py-1"
+                      className="text-xs px-2 py-1"
                     />
                   </div>
                 </div>

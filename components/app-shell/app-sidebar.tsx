@@ -43,6 +43,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useState, useTransition, type ComponentProps } from "react";
+import { forgetEverything } from "@/lib/session-memory";
 import { signOutAction } from "@/app/(auth)/actions";
 import { AgencySwitcher } from "@/components/app-shell/agency-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -104,7 +105,7 @@ export function AppSidebar({
   const [vaultOpen, setVaultOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [signingOut, startSignOut] = useTransition();
   const canViewSettings = capabilitiesForSettings(role).viewModule;
 
@@ -347,13 +348,13 @@ export function AppSidebar({
                 <Moon3 size={10} /> Theme
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <DropdownMenuItem onClick={() => setTheme("light")}>
+                <DropdownMenuItem selected={theme === "light"} onClick={() => setTheme("light")}>
                   <Sun size={10} /> Light
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setTheme("dark")}>
+                <DropdownMenuItem selected={theme === "dark"} onClick={() => setTheme("dark")}>
                   <Moon size={10} /> Dark
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setTheme("system")}>
+                <DropdownMenuItem selected={theme === "system"} onClick={() => setTheme("system")}>
                   <Sun size={10} /> System
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
@@ -372,7 +373,10 @@ export function AppSidebar({
             <DropdownMenuItem
               disabled={signingOut}
               closeOnClick={false}
-              onClick={() => startSignOut(() => signOutAction())}
+              onClick={() => {
+                forgetEverything();
+                startSignOut(() => signOutAction());
+              }}
             >
               {signingOut ? (
                 <Loader2Icon size={10} className="animate-spin" />

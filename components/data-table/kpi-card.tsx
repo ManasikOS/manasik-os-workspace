@@ -29,7 +29,13 @@ export function KpiCard({
   selected,
 }: KpiCardProps) {
   const card = (
-    <Card className={cn("gap-0 h-full")}>
+    <Card
+      className={cn(
+        "gap-0 h-full max-sm:px-3 max-sm:py-3",
+        onSelect && "transition-colors group-hover/kpi:bg-muted/50",
+        selected && "ring-2 ring-primary",
+      )}
+    >
       <div className="flex gap-2 items-center">
         {icon && <div>{icon}</div>}
         <p className="text-xs font-medium text-muted-foreground">{title}</p>
@@ -54,7 +60,7 @@ export function KpiCard({
     <button
       type="button"
       onClick={onSelect}
-      className="text-left w-full"
+      className="group/kpi w-full rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring"
       aria-pressed={selected}
     >
       {card}

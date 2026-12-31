@@ -104,6 +104,7 @@ const SelectBookingDialog = ({
               </InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
+            data-no-guard
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search name, reference or phone…"

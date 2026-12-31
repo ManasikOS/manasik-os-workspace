@@ -53,11 +53,11 @@ export default function DepartureSafetyCard({ safety }: { safety: GroupFinancial
         </div>
         <div>
           <dt className={UI_TEXT.caption}>Supplier due before departure</dt>
-          <dd className={UI_TEXT.figure}>{payableTiming ? money(payableTiming.dueBeforeDeparture) : "Not calculated"}</dd>
+          <dd className={UI_TEXT.figure}>{!payableTiming ? "Not calculated" : Number(payableTiming.dueBeforeDeparture) === 0 ? "None" : money(payableTiming.dueBeforeDeparture)}</dd>
         </div>
         <div>
           <dt className={UI_TEXT.caption}>Still to collect</dt>
-          <dd className={UI_TEXT.figure}>{collectionCoverage ? money(collectionCoverage.outstanding) : "Not calculated"}</dd>
+          <dd className={UI_TEXT.figure}>{!collectionCoverage ? "Not calculated" : Number(collectionCoverage.outstanding) === 0 ? "None" : money(collectionCoverage.outstanding)}</dd>
         </div>
       </dl>
 

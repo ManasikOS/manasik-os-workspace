@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Badge } from "@/components/ui/badge";
@@ -108,6 +109,7 @@ function RouteRow({
   transport,
   canManage,
   confirming,
+  next,
   onConfigure,
   onReference,
   onUpload,
@@ -116,6 +118,8 @@ function RouteRow({
   transport: DepartureGroupTransport;
   canManage: boolean;
   confirming: boolean;
+  /** The first route still to arrange; its button is the one that stands out. */
+  next: boolean;
   onConfigure: () => void;
   onReference: () => void;
   onUpload: () => void;
@@ -123,7 +127,7 @@ function RouteRow({
 }) {
   const vehicle = [
     VEHICLE_LABELS[transport.vehicleType],
-    transport.vehicleCapacity ? `${transport.vehicleCapacity} seats` : null,
+    transport.vehicleCapacity ? plural(transport.vehicleCapacity, "seat") : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -149,7 +153,11 @@ function RouteRow({
           <SupplierStatusBadge value={transport.status} />
           {canManage && (
             <>
-              <Button variant="secondary" size="sm" onClick={onConfigure}>
+              <Button
+                variant={next ? "secondary" : "ghost"}
+                size="sm"
+                onClick={onConfigure}
+              >
                 Configure
               </Button>
               <DropdownMenu>
@@ -193,8 +201,9 @@ function RouteRow({
       <details className="group/route mt-1">
         <summary className={`${UI_TEXT.meta} cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden`}>
           <span className={UI_ROW.tight}>
-            {vehicle} · {transport.supplierName ?? "Supplier TBD"} ·{" "}
-            {transport.driverName ?? "Driver TBD"}
+            {[vehicle, transport.supplierName, transport.driverName]
+              .filter(Boolean)
+              .join(" · ")}
             <ChevronDown
               aria-hidden="true"
               className="size-3.5 shrink-0 transition-transform group-open/route:rotate-180"
@@ -314,6 +323,9 @@ const TransportTab = ({
     (transport) =>
       transport.status === "CONFIRMED" || transport.status === "COMPLETED",
   ).length;
+  const unrequested = visibleRoutes.filter(
+    (route) => route.status === "NOT_REQUESTED",
+  );
 
   const markConfirmed = (transport: DepartureGroupTransport) => {
     setConfirmingId(transport.id);
@@ -389,7 +401,9 @@ const TransportTab = ({
         />
         <p className={UI_TEXT.meta}>
           <strong className="tabular-nums text-foreground">{confirmed}</strong>{" "}
-          of {transports.length} routes confirmed. Routes are copied from the
+          of {transports.length} routes confirmed.
+          {unrequested.length > 0 && ` ${unrequested.length} not requested yet.`}{" "}
+          Routes are copied from the
           Package Template and belong to this group once created.
         </p>
 
@@ -407,6 +421,7 @@ const TransportTab = ({
                 transport={transport}
                 canManage={can.manageTransport}
                 confirming={isConfirming && confirmingId === transport.id}
+                next={unrequested[0]?.id === transport.id}
                 onConfigure={() =>
                   setTransportDialog({ mode: "edit", transport })
                 }
@@ -474,7 +489,7 @@ const TransportTab = ({
                       />
                     )}
                     <Badge
-                      className={`text-[10px] ${
+                      className={`text-xs ${
                         deviation.status === "REQUESTED"
                           ? TONE_CLASS.warning
                           : deviation.status === "APPROVED"

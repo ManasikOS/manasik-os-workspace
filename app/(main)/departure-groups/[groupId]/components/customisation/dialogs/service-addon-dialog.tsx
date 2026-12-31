@@ -7,14 +7,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { SelectMenu } from "@/app/(main)/departure-groups/components/add-booking-sheet";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import React, { useState } from "react";
 
@@ -25,6 +24,7 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   deviationGrid2Cls,
   useDeviationCommonFields,
@@ -111,37 +111,46 @@ const ServiceAddonDialog = ({
     <>
       <div className={deviationFieldsCls}>
         {addons.length > 0 ? (
-          <Select value={addonId} onValueChange={(value) => selectAddon(value as string)}>
-            <SelectTrigger className="w-full text-xs">
-              <SelectValue placeholder="Select add-on" />
-            </SelectTrigger>
-            <SelectContent>
-              {addons.map((a) => (
-                <SelectItem key={a.id} value={a.id} className="text-xs">
-                  {a.name}{" "}
-                  {a.defaultAmount != null ? `(${a.defaultAmount} LKR)` : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SelectMenu
+            label="Add-on"
+            value={addonId}
+            onChange={selectAddon}
+            options={addons.map((a) => ({
+              value: a.id,
+              label:
+                a.defaultAmount != null
+                  ? `${a.name} (${a.defaultAmount} LKR)`
+                  : a.name,
+            }))}
+          />
         ) : (
           <p className={UI_TEXT.meta}>
             No add-ons configured. Type a description below.
           </p>
         )}
         <div className={deviationGrid2Cls}>
-          <Input
-            type="number"
-            min={1}
-            placeholder="Quantity"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-          />
-          <Input
-            placeholder="Note (optional)"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
+          <InputGroup>
+            <InputGroupAddon align={"block-start"}>
+              <InputGroupText>Quantity</InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput
+              type="number"
+              min={1}
+              className="tabular-nums"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+            />
+          </InputGroup>
+          <InputGroup>
+            <InputGroupAddon align={"block-start"}>
+              <InputGroupText>Note (optional)</InputGroupText>
+            </InputGroupAddon>
+            <InputGroupInput
+              placeholder="e.g. Aisle wheelchair"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </InputGroup>
         </div>
 
         <DeviationCommonFields
@@ -158,6 +167,7 @@ const ServiceAddonDialog = ({
         onSubmit={() => submit(detail, common, autoSummary, detail.quantity)}
         disabled={isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary, detail.quantity)}
       />
     </>
   );
@@ -165,7 +175,7 @@ const ServiceAddonDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Service Add-on</DialogTitle>

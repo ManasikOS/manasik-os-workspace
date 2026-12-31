@@ -14,6 +14,7 @@ import type { DepartureGroupManifestRow } from "../../../../types";
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
@@ -114,7 +115,7 @@ const AssistanceDialog = ({
 
           <DropdownMenuContent>
             {ASSISTANCE_TYPES.map((t) => (
-              <DropdownMenuItem
+              <DropdownMenuItem selected={assistanceType === t}
                 key={t}
                 onClick={() =>
                   setAssistanceType(t as (typeof ASSISTANCE_TYPES)[number])
@@ -148,6 +149,7 @@ const AssistanceDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -155,7 +157,7 @@ const AssistanceDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Assistance / Accessibility</DialogTitle>

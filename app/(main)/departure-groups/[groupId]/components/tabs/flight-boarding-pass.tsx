@@ -14,7 +14,7 @@ import styles from "./flight-boarding-pass.module.css";
 import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const LABEL_CLASS =
-  "text-[10px] font-medium uppercase tracking-wider text-muted-foreground";
+  "text-xs font-medium uppercase tracking-wider text-muted-foreground";
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -231,8 +231,19 @@ export default function FlightBoardingPass({
               value={formatDate(flight.ticketingDeadline)}
             />
             <Field label="Seats held" value={flight.seatsHeld} />
-            <Field label="Seat capacity" value={flight.seatCapacity} />
+            <Field
+              label="Seat capacity"
+              value={flight.seatCapacity || "Not set"}
+            />
           </div>
+
+          {flight.status === "CONFIRMED" && flight.seatCapacity === 0 && (
+            <p
+              className={cn("rounded-sm px-3 py-2 text-xs", TONE_CLASS.warning)}
+            >
+              Marked confirmed, but no seats are recorded for this flight.
+            </p>
+          )}
 
           {flight.notes && (
             <p
@@ -319,8 +330,12 @@ export default function FlightBoardingPass({
         <div className="grid grid-cols-2 gap-4">
           <Field label="Cabin class" value={flight.cabinClass} />
           <Field
-            label="Tickets issued"
-            value={`${flight.seatsTicketed} / ${flight.seatCapacity}`}
+            label="Seats ticketed"
+            value={
+              flight.seatCapacity
+                ? `${flight.seatsTicketed} / ${flight.seatCapacity}`
+                : flight.seatsTicketed
+            }
           />
         </div>
       </div>

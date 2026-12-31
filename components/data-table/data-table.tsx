@@ -34,6 +34,7 @@ import {
   ContextMenuTrigger,
 } from "../ui/context-menu";
 import { cn } from "@/lib/utils";
+import { useRemembered } from "@/lib/session-memory";
 import styles from "./data-table.module.css";
 
 /**
@@ -57,20 +58,25 @@ function columnLabel<TData>(column: ColumnDef<TData>): string | null {
 
 /**
  * `meta: { align: "right" }` lines a column's heading and cells up on the right;
- * `meta: { pin: "right" }` keeps it in view while a wide table scrolls sideways.
+ * `meta: { pin: "left" | "right" }` keeps it in view while a wide table scrolls
+ * sideways. Left-pinned columns must be the first ones, right-pinned the last.
  * `meta.className` is applied last; a second pinned column uses it to offset
  * itself by the width of the one to its right.
  */
 const columnClass = <TData,>(column: ColumnDef<TData>) => {
   const meta = column.meta as
-    | { align?: "right"; pin?: "right"; className?: string }
+    | { align?: "right"; pin?: "left" | "right"; className?: string }
     | undefined;
   return cn(
     meta?.align === "right" && "text-right",
     meta?.pin === "right" && "md:sticky md:right-0 md:z-10 md:bg-card",
+    meta?.pin === "left" && "md:sticky md:left-0 md:z-10 md:bg-card md:shadow-[1px_0_0_var(--border)]",
     meta?.className,
   );
 };
+
+const pinSide = <TData,>(column: ColumnDef<TData>) =>
+  (column.meta as { pin?: "left" | "right" } | undefined)?.pin;
 
 export interface DataTableSort {
   field: string;
@@ -91,6 +97,11 @@ interface DataTableProps<TData> {
   emptyMessage?: string;
   onRowClick?: (row: TData) => void;
   getRowId?: (row: TData) => string;
+  /**
+   * Set to find the page again after leaving the screen, with the row last
+   * opened marked. Needs `getRowId`.
+   */
+  memoryKey?: string;
   /**
    * Change this to send the table back to page one — used when a filter,
    * saved view, or sort changes, since the current page number no longer
@@ -147,6 +158,7 @@ export function DataTable<TData>({
   emptyMessage,
   onRowClick,
   getRowId,
+  memoryKey,
   resetPageToken,
   sort,
   sortFieldByColumnId,
@@ -158,7 +170,14 @@ export function DataTable<TData>({
   serverPagination,
   hidePaginationWhenFits = false,
 }: DataTableProps<TData>) {
-  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
+  const [pagination, setPagination] = useRemembered(
+    memoryKey && `${memoryKey}:page`,
+    { pageIndex: 0, pageSize: 10 },
+  );
+  const [openedRowId, setOpenedRowId] = useRemembered<string | null>(
+    memoryKey && `${memoryKey}:row`,
+    null,
+  );
   const pageState = serverPagination
     ? { pageIndex: serverPagination.pageIndex, pageSize: serverPagination.pageSize }
     : pagination;
@@ -198,6 +217,13 @@ export function DataTable<TData>({
     getPaginationRowModel: getPaginationRowModel(),
     getRowId: getRowId ? (row) => getRowId(row) : undefined,
   });
+
+  const openRow = onRowClick
+    ? (row: TData, id: string) => {
+        if (memoryKey) setOpenedRowId(id);
+        onRowClick(row);
+      }
+    : undefined;
 
   const leafColumns = table.getVisibleLeafColumns();
   const columnIds = JSON.stringify(leafColumns.map((column) => column.id));
@@ -286,8 +312,11 @@ export function DataTable<TData>({
                 "h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap",
                 columnClass(header.column.columnDef),
                 !semantic &&
-                  (header.column.columnDef.meta as { pin?: "right" } | undefined)?.pin &&
+                  pinSide(header.column.columnDef) === "right" &&
                   styles.pinnedHeading,
+                !semantic &&
+                  pinSide(header.column.columnDef) === "left" &&
+                  styles.pinnedHeadingStart,
               )}
             >
               {!header.isPlaceholder &&
@@ -403,8 +432,11 @@ export function DataTable<TData>({
             const cells = row
               .getVisibleCells()
               .filter((cell) => cell.column.id !== "select");
-            const [primary, ...rest] = cells;
+            const [primary, ...others] = cells;
             if (!primary) return null;
+            // The row menu sits in the card's corner, not on a line of its own.
+            const menu = others.find((cell) => cell.column.id === "actions");
+            const rest = others.filter((cell) => cell !== menu);
 
             return (
               <div
@@ -412,7 +444,7 @@ export function DataTable<TData>({
                 role={onRowClick ? "button" : undefined}
                 tabIndex={onRowClick ? 0 : undefined}
                 onClick={
-                  onRowClick ? () => onRowClick(row.original) : undefined
+                  openRow ? () => openRow(row.original, row.id) : undefined
                 }
                 onKeyDown={
                   onRowClick
@@ -421,17 +453,23 @@ export function DataTable<TData>({
                         // Keys pressed on a link or menu button inside the card are its own.
                         if (event.target !== event.currentTarget) return;
                         event.preventDefault();
-                        onRowClick(row.original);
+                        openRow?.(row.original, row.id);
                       }
                     : undefined
                 }
                 className={cn(
-                  "flex flex-col gap-2.5 px-4 py-4",
+                  "relative flex flex-col gap-2.5 px-4 py-4",
+                  row.id === openedRowId && "bg-muted/60",
                   onRowClick &&
                     "cursor-pointer hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring transition-colors",
                 )}
               >
-                <div className="text-sm font-medium text-foreground">
+                {menu && (
+                  <div className="absolute top-2 right-2">
+                    {flexRender(menu.column.columnDef.cell, menu.getContext())}
+                  </div>
+                )}
+                <div className={cn("text-sm font-medium text-foreground", menu && "pr-10")}>
                   {flexRender(
                     primary.column.columnDef.cell,
                     primary.getContext(),
@@ -441,6 +479,22 @@ export function DataTable<TData>({
                   <div className="flex flex-col gap-1.5">
                     {rest.map((cell) => {
                       const label = columnLabel(cell.column.columnDef);
+                      // Long content reads better across the whole card.
+                      const stacked = (
+                        cell.column.columnDef.meta as
+                          | { mobile?: "stack" }
+                          | undefined
+                      )?.mobile === "stack";
+                      if (stacked) {
+                        return (
+                          <div key={cell.id} className="text-xs text-foreground">
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )}
+                          </div>
+                        );
+                      }
                       return (
                         <div
                           key={cell.id}
@@ -535,7 +589,7 @@ export function DataTable<TData>({
                         // menu inside it handles its own keys.
                         if (event.target !== event.currentTarget) return;
                         event.preventDefault();
-                        onRowClick?.(row.original);
+                        openRow?.(row.original, row.id);
                       },
                     }
                   : {};
@@ -554,14 +608,18 @@ export function DataTable<TData>({
                             rowsAreButtons &&
                               "data-[state=selected]:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                           )}
+                          aria-current={
+                            row.id === openedRowId ? "true" : undefined
+                          }
                           data-state={
-                            enableRowSelection && row.getIsSelected()
+                            row.id === openedRowId ||
+                            (enableRowSelection && row.getIsSelected())
                               ? "selected"
                               : undefined
                           }
                           onClick={
                             onRowClick
-                              ? () => onRowClick(row.original)
+                              ? () => openRow?.(row.original, row.id)
                               : undefined
                           }
                           {...rowProps}
@@ -640,7 +698,7 @@ export function DataTable<TData>({
               className="w-20 p-1 space-y-1"
             >
               {[5, 10, 20, 50, 100].map((size) => (
-                <DropdownMenuItem
+                <DropdownMenuItem selected={table.getState().pagination.pageSize === size}
                   key={size}
                   onClick={() =>
                     setPagination({ pageIndex: 0, pageSize: size })

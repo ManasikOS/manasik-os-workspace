@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
@@ -28,6 +34,7 @@ import { toast } from "@/components/ui/toast";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
+  ChevronDown,
   AlertTriangle,
   CheckCircle2,
   ChevronRight,
@@ -60,7 +67,8 @@ import type {
   GroupActivityLog,
   PilgrimVisaStatus,
 } from "../../../types";
-import { formatDate } from "../../../utils";
+import {
+  passportText, formatDate } from "../../../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { lazyDialog } from "@/lib/lazy-dialog";
@@ -307,7 +315,7 @@ const DocumentsVisaTab = ({
       ],
       ...rows.map((row) => [
         row.fullName,
-        row.passportNumber ?? "Restricted",
+        passportText(row.passportNumber, can.viewSensitiveTravellerData),
         row.bookingReference,
         String(row.documentsCompleted),
         String(row.documentsRequired),
@@ -462,29 +470,33 @@ const DocumentsVisaTab = ({
                   <MegaphoneIcon /> Draft document reminder
                 </Button>
               )}
-              {can.manageDocumentsAndVisa && (
-                <>
-                  <Button
-                    variant="outline_without_border"
-                    onClick={() => setSubmittedDialogOpen(true)}
-                  >
-                    <Send /> Mark Application Submitted
-                  </Button>
-                  <Button
-                    variant="outline_without_border"
-                    onClick={() => setUploadVisaOpen(true)}
-                  >
-                    <Upload /> Upload Visa
-                  </Button>
-                </>
-              )}
-              {can.exportReports && (
-                <Button
-                  variant="outline_without_border"
-                  onClick={exportVisaBatch}
-                >
-                  <Download /> Export Visa Batch
-                </Button>
+              {(can.manageDocumentsAndVisa || can.exportReports) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button variant="outline_without_border">
+                        Visa actions <ChevronDown />
+                      </Button>
+                    }
+                  />
+                  <DropdownMenuContent align="end" className="min-w-56">
+                    {can.manageDocumentsAndVisa && (
+                      <>
+                        <DropdownMenuItem onClick={() => setSubmittedDialogOpen(true)}>
+                          <Send /> Mark Application Submitted
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setUploadVisaOpen(true)}>
+                          <Upload /> Upload Visa
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    {can.exportReports && (
+                      <DropdownMenuItem onClick={exportVisaBatch}>
+                        <Download /> Export Visa Batch
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
           }
@@ -527,7 +539,7 @@ const DocumentsVisaTab = ({
           </div>
           <div className={UI_STACK.field}>
             <span className={UI_TEXT.meta}>
-              Snapshot requirements
+              Documents required
             </span>
             <span className={UI_TEXT.figure}>
               {manifest.length === 0
@@ -539,7 +551,7 @@ const DocumentsVisaTab = ({
                     } per pilgrim`}
             </span>
             <span className={UI_TEXT.caption}>
-              Frozen from {snapshot.packageName || "the package template"}
+              Copied from {snapshot.packageName || "the package template"}
             </span>
           </div>
         </div>
@@ -610,7 +622,7 @@ const DocumentsVisaTab = ({
                       {row.fullName}
                     </TableCell>
                     <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2.5`}>
-                      {row.passportNumber ?? "Restricted"}
+                      {passportText(row.passportNumber, can.viewSensitiveTravellerData)}
                     </TableCell>
                     <TableCell className={UI_TABLE.cellCompact}>
                       <div className={`${UI_STACK.xs} min-w-24`}>
@@ -663,7 +675,7 @@ const DocumentsVisaTab = ({
                         {row.visaAiStatus === "COMPLETE" &&
                           (row.visaAiIssues?.length ?? 0) > 0 && (
                             <Badge
-                              className={cn(TONE_CLASS.warning, "text-[10px]")}
+                              className={cn(TONE_CLASS.warning, "text-xs")}
                               title={row
                                 .visaAiIssues!.map((i) => i.message)
                                 .join(" · ")}

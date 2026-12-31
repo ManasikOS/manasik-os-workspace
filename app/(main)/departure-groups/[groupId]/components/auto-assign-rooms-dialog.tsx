@@ -115,7 +115,7 @@ const AutoAssignRoomsDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>
@@ -135,7 +135,7 @@ const AutoAssignRoomsDialog = ({
           </p>
         ) : (
           <div className={UI_STACK.md}>
-            <ul className="flex flex-col gap-1.5 text-[11px] text-muted-foreground">
+            <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
               <li>
                 <strong className="tabular-nums text-foreground">
                   {unassigned.length}

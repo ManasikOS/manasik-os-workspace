@@ -129,7 +129,9 @@ export default async function MainLayout({
               id="layout-scroll"
               className="overflow-y-auto flex-1 custom-scroll bg-white dark:bg-background"
             >
-              <div className={`min-h-full px-10 pb-5 pt-6 ${WORKSPACE_BACKGROUND}`}>
+              <div
+                className={`min-h-full px-5 lg:px-10 pb-5 pt-6 ${WORKSPACE_BACKGROUND}`}
+              >
                 {children}
               </div>
             </div>

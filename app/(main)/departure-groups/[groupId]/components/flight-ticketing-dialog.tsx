@@ -115,7 +115,7 @@ const FlightTicketingDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Upload Ticket / PNR</DialogTitle>
@@ -147,7 +147,7 @@ const FlightTicketingDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-64">
                   {eligible.map((f) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={flightId === f.id}
                       key={f.id}
                       onClick={() => setFlightId(f.id)}
                     >
@@ -194,7 +194,7 @@ const FlightTicketingDialog = ({
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           {eligible.length > 0 && (

@@ -18,12 +18,13 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
 } from "./common";
 import { InputGroupInput } from "@/components/ui/input-group";
-import { UI_DIALOG, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_DIALOG, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface LandOnlyDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -87,7 +88,7 @@ const LandOnlyDialog = ({
               Which group flight(s) does this replace?
             </p>
             {flights.map((f) => (
-              <label key={f.id} className="flex items-center gap-2 text-sm">
+              <label key={f.id} className={`${UI_ROW.default} ${UI_TEXT.body}`}>
                 <Checkbox
                   checked={flightIds.includes(f.id)}
                   onCheckedChange={(checked) =>
@@ -118,6 +119,7 @@ const LandOnlyDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -125,7 +127,7 @@ const LandOnlyDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Land Only</DialogTitle>

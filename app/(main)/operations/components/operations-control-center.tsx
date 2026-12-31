@@ -185,7 +185,7 @@ const OperationsControlCenter = () => {
             <Button variant="outline_without_border" render={<Link href="/operations/approvals" />}>
               <Sparkles /> AI Approvals
               {pendingApprovals > 0 && (
-                <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold tabular-nums text-primary-foreground">
+                <span className="rounded-full bg-primary-solid px-1.5 text-[11px] font-semibold tabular-nums text-white">
                   {pendingApprovals}
                 </span>
               )}

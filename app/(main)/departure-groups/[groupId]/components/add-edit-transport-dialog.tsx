@@ -280,7 +280,7 @@ const AddEditTransportSheet = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-40">
                   {STATUSES.map((option) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={status === option}
                       key={option}
                       onClick={() => setStatus(option)}
                     >
@@ -358,14 +358,13 @@ const AddEditTransportSheet = ({
                     </div>
                   ) : (
                     supplierOptions.map((s) => (
-                      <DropdownMenuItem
+                      <DropdownMenuItem selected={supplierId === s.id}
                         key={s.id}
                         onClick={() => {
                           setSupplierName(s.name);
                           setSupplierId(s.id);
                         }}
                       >
-                        {supplierId === s.id && <Link2 className={UI_ICON.sm} />}
                         {s.name}
                       </DropdownMenuItem>
                     ))
@@ -377,7 +376,7 @@ const AddEditTransportSheet = ({
                   href="/suppliers"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] text-primary hover:underline"
+                  className="text-xs text-primary hover:underline"
                 >
                   Add a transport company to your Supplier Directory →
                 </a>
@@ -411,7 +410,7 @@ const AddEditTransportSheet = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-40">
                   {VEHICLE_TYPES.map((option) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={vehicleType === option}
                       key={option}
                       onClick={() => setVehicleType(option)}
                     >

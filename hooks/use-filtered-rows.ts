@@ -6,6 +6,7 @@ import {
   ALL_FILTER_VALUE,
   type FilterOption,
 } from "@/components/data-table/filter-select";
+import { useRemembered } from "@/lib/session-memory";
 
 /**
  * The filtering engine behind every list screen's data table.
@@ -115,6 +116,8 @@ export interface UseFilteredRowsOptions<
   /** The all-`ALL_FILTER` baseline. Also defines which filter keys exist. */
   emptyFilters: TFilters;
   initialSort: TSort;
+  /** Set to find the search and filters again after leaving the screen. */
+  memoryKey?: string;
   /**
    * The strings a free-text search should look through for one row. Nullish
    * entries are skipped, so `row.guideName ?? ""` is unnecessary — just pass
@@ -198,6 +201,7 @@ export function useFilteredRows<TRow, TFilters extends object, TSort>({
   rows,
   emptyFilters,
   initialSort,
+  memoryKey,
   searchFields,
   searchPredicate,
   matches,
@@ -208,8 +212,14 @@ export function useFilteredRows<TRow, TFilters extends object, TSort>({
   TFilters,
   TSort
 > {
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<TFilters>(emptyFilters);
+  const [search, setSearch] = useRemembered(
+    memoryKey && `${memoryKey}:search`,
+    "",
+  );
+  const [filters, setFilters] = useRemembered<TFilters>(
+    memoryKey && `${memoryKey}:filters`,
+    emptyFilters,
+  );
   const [sort, setSort] = useState<TSort>(initialSort);
 
   // The whole reason typing stays smooth: the input renders `search` now, the
@@ -219,14 +229,14 @@ export function useFilteredRows<TRow, TFilters extends object, TSort>({
 
   const setFilter = useCallback((key: keyof TFilters, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
-  }, []);
+  }, [setFilters]);
 
   const clearFilters = useCallback(() => {
     setFilters(emptyFilters);
     // A cleared filter bar that leaves stale text in the search box reads as
     // broken — "I cleared everything and still see three rows."
     setSearch("");
-  }, [emptyFilters]);
+  }, [emptyFilters, setFilters, setSearch]);
 
   const filteredRows = useMemo(() => {
     const query = deferredSearch.trim();

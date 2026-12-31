@@ -93,7 +93,7 @@ const RequestReworkDialog = ({ item, open, onClose, onDone }: RequestReworkDialo
           <DropdownMenuTrigger render={<Button variant="outline_without_border" className="justify-start">Reason: {REWORK_REASON_LABELS[reasonCode]}</Button>} />
           <DropdownMenuContent align="start">
             {REASON_CODES.map((code) => (
-              <DropdownMenuItem key={code} onClick={() => setReason(code)}>
+              <DropdownMenuItem selected={reasonCode === code} key={code} onClick={() => setReason(code)}>
                 {REWORK_REASON_LABELS[code]}
               </DropdownMenuItem>
             ))}

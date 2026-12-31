@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
 import { DataTable } from "@/components/data-table/data-table";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
@@ -282,7 +283,9 @@ const PaymentsTab = ({
               )}
             </>
           }
-          valueClassName={TONE_TEXT.success}
+          valueClassName={
+            collectedPercent >= 100 ? TONE_TEXT.success : undefined
+          }
           icon={<Ticket className={UI_ICON.mdMuted} />}
         />
         <KpiCard
@@ -307,7 +310,7 @@ const PaymentsTab = ({
           value={
             can.viewSupplierCosts
               ? formatHeadlineAmount(payments.supplierPayablesDue, currency)
-              : "Restricted"
+              : "Hidden"
           }
           valueTitle={
             can.viewSupplierCosts
@@ -317,7 +320,7 @@ const PaymentsTab = ({
           desc={
             can.viewSupplierCosts
               ? "Hotels and transport"
-              : "Requires cost access"
+              : "Your role cannot see costs"
           }
           icon={<WalletCards className={UI_ICON.mdMuted} />}
         />
@@ -341,7 +344,7 @@ const PaymentsTab = ({
               Deposit collected
             </span>
             <span className={UI_TEXT.figure}>
-              {depositCollected} / {liveBookings.length} bookings
+              {depositCollected} / {plural(liveBookings.length, "booking")}
             </span>
             <ProgressBar
               percent={

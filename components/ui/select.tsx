@@ -1,31 +1,133 @@
 "use client";
 
 import * as React from "react";
-import { Select as SelectPrimitive } from "@base-ui/react/select";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 /**
- * A styled Base UI Select — the fixed-options counterpart to Combobox
- * (components/ui/combobox.tsx). Use this instead of a bare native <select>
- * so keyboard nav, focus ring and open/closed animation all match the rest
- * of the form primitives; reach for Combobox instead when the list is long
- * enough to need type-ahead search.
+ * A one-of-many field, built on the dropdown menu so every list in the product
+ * opens and behaves the same way, with a check mark on the chosen value.
  */
 
-const Select = SelectPrimitive.Root;
-const SelectGroup = SelectPrimitive.Group;
-const SelectValue = SelectPrimitive.Value;
+type Items =
+  | ReadonlyArray<{ value: unknown; label: React.ReactNode }>
+  | Record<string, React.ReactNode>;
+
+const SelectContext = React.createContext<{
+  value: unknown;
+  select: (value: unknown) => void;
+  label: React.ReactNode;
+} | null>(null);
+
+function useSelect() {
+  const context = React.useContext(SelectContext);
+  if (!context) throw new Error("Select parts must be inside <Select>.");
+  return context;
+}
+
+/** The menu is unmounted while closed, so labels are read from the elements. */
+function labelFromChildren(
+  children: React.ReactNode,
+  value: unknown,
+): React.ReactNode {
+  for (const child of React.Children.toArray(children)) {
+    if (!React.isValidElement<{ value?: unknown; children?: React.ReactNode }>(child)) {
+      continue;
+    }
+    if (child.type === SelectItem) {
+      if (child.props.value === value) return child.props.children;
+      continue;
+    }
+    const found = labelFromChildren(child.props.children, value);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+function labelFromItems(items: Items, value: unknown): React.ReactNode {
+  return Array.isArray(items)
+    ? items.find((item) => item.value === value)?.label
+    : (items as Record<string, React.ReactNode>)[String(value)];
+}
+
+function Select({
+  items,
+  value: controlled,
+  defaultValue = null,
+  onValueChange,
+  disabled,
+  children,
+}: {
+  items?: Items;
+  value?: unknown;
+  defaultValue?: unknown;
+  // Callers narrow this to their own union, so it cannot be `unknown`.
+  onValueChange?: (value: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
+  const value = controlled === undefined ? uncontrolled : controlled;
+  const select = (next: unknown) => {
+    if (next === value) return;
+    setUncontrolled(next);
+    onValueChange?.(next);
+  };
+  const label =
+    (items && labelFromItems(items, value)) ??
+    labelFromChildren(children, value);
+
+  return (
+    <SelectContext value={{ value, select, label }}>
+      <DropdownMenu disabled={disabled}>{children}</DropdownMenu>
+    </SelectContext>
+  );
+}
+
+function SelectValue({
+  placeholder,
+  children,
+  className,
+}: {
+  placeholder?: React.ReactNode;
+  children?: React.ReactNode | ((value: any) => React.ReactNode); // eslint-disable-line @typescript-eslint/no-explicit-any
+  className?: string;
+}) {
+  const { value, label } = useSelect();
+  const empty = value === null || value === undefined || value === "";
+  return (
+    <span
+      data-slot="select-value"
+      data-placeholder={empty ? "" : undefined}
+      className={className}
+    >
+      {typeof children === "function"
+        ? children(value)
+        : (children ?? label ?? (empty ? placeholder : String(value)))}
+    </span>
+  );
+}
 
 function SelectTrigger({
   className,
   children,
   size = "default",
   ...props
-}: SelectPrimitive.Trigger.Props & { size?: "default" | "sm" }) {
+}: React.ComponentProps<typeof DropdownMenuTrigger> & {
+  size?: "default" | "sm";
+}) {
   return (
-    <SelectPrimitive.Trigger
+    <DropdownMenuTrigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
@@ -35,84 +137,46 @@ function SelectTrigger({
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon>
-        <ChevronDownIcon className="size-4 text-muted-foreground" />
-      </SelectPrimitive.Icon>
-    </SelectPrimitive.Trigger>
+      <ChevronDownIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+    </DropdownMenuTrigger>
   );
 }
 
 function SelectContent({
   className,
   children,
-  side = "bottom",
   sideOffset = 6,
-  align = "start",
-  alignOffset = 0,
   ...props
-}: SelectPrimitive.Popup.Props &
-  Pick<
-    SelectPrimitive.Positioner.Props,
-    "side" | "align" | "sideOffset" | "alignOffset"
-  >) {
+}: React.ComponentProps<typeof DropdownMenuContent>) {
+  const { value, select } = useSelect();
   return (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Positioner
-        side={side}
-        sideOffset={sideOffset}
-        align={align}
-        alignOffset={alignOffset}
-        className="isolate z-50"
-      >
-        <SelectPrimitive.Popup
-          data-slot="select-content"
-          className={cn(
-            "bg-card/70 dark:bg-card/90 backdrop-blur-3xl rounded-sm ring-muted-foreground/5! ring-1 p-1 flex flex-col relative max-h-(--available-height) min-w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) overflow-hidden text-popover-foreground shadow-md duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            className,
-          )}
-          {...props}
-        >
-          <SelectPrimitive.List className="no-scrollbar max-h-72 scroll-py-1 overflow-y-auto overscroll-contain p-1">
-            {children}
-          </SelectPrimitive.List>
-        </SelectPrimitive.Popup>
-      </SelectPrimitive.Positioner>
-    </SelectPrimitive.Portal>
+    <DropdownMenuContent
+      data-slot="select-content"
+      sideOffset={sideOffset}
+      className={cn("max-h-72 min-w-(--anchor-width)", className)}
+      {...props}
+    >
+      <DropdownMenuRadioGroup value={value} onValueChange={select}>
+        {children}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuContent>
   );
 }
 
-function SelectGroupLabel({
-  className,
-  ...props
-}: SelectPrimitive.GroupLabel.Props) {
-  return (
-    <SelectPrimitive.GroupLabel
-      data-slot="select-group-label"
-      className={cn("px-2 py-1.5 text-xs text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
+const SelectGroup = DropdownMenuGroup;
+const SelectGroupLabel = DropdownMenuLabel;
 
 function SelectItem({
   className,
-  children,
   ...props
-}: SelectPrimitive.Item.Props) {
+}: React.ComponentProps<typeof DropdownMenuRadioItem>) {
   return (
-    <SelectPrimitive.Item
+    <DropdownMenuRadioItem
       data-slot="select-item"
-      className={cn(
-        "relative flex w-full cursor-default hover:bg-input focus:bg-input items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-highlighted:bg-input/40 data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
+      closeOnClick
+      className={cn("py-2", className)}
       {...props}
-    >
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
-        <CheckIcon className="size-3.5" />
-      </SelectPrimitive.ItemIndicator>
-    </SelectPrimitive.Item>
+    />
   );
 }
 

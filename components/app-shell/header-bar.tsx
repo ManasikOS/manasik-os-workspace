@@ -35,14 +35,14 @@ const HeaderBar = ({
         <Image
           src={Logo}
           alt="Manasik OS"
-          className="dark:hidden"
+          className="h-auto max-sm:w-24 dark:hidden"
           width={140}
           height={140}
         />
         <Image
           src={DarkModeLogo}
           alt="Manasik OS"
-          className="hidden dark:block"
+          className="hidden h-auto max-sm:w-24 dark:block"
           width={140}
           height={140}
         />

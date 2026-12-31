@@ -202,7 +202,7 @@ const AssignRoomDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
           <DialogTitle>Assign Rooms Manually</DialogTitle>
@@ -273,7 +273,7 @@ const AssignRoomDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-72 max-h-64">
                   {assignable.map((row) => (
-                    <DropdownMenuItem key={row.id} onClick={() => setPilgrimId(row.id)}>
+                    <DropdownMenuItem selected={pilgrimId === row.id} key={row.id} onClick={() => setPilgrimId(row.id)}>
                       {row.fullName}{" "}
                       <span className={`${UI_TEXT.caption} ml-1`}>
                         {row.roomAssignments.length > 0
@@ -304,7 +304,7 @@ const AssignRoomDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-72 max-h-64">
                   {roomOptions.map((room) => (
-                    <DropdownMenuItem key={room.id} onClick={() => setRoomId(room.id)}>
+                    <DropdownMenuItem selected={roomId === room.id} key={room.id} onClick={() => setRoomId(room.id)}>
                       {room.label}
                     </DropdownMenuItem>
                   ))}
@@ -356,7 +356,7 @@ const AssignRoomDialog = ({
             </span>
             {justAssigned.map((line, i) => (
               <div key={i} className="flex items-center gap-2 text-xs text-foreground">
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {i + 1}
                 </Badge>
                 {line}

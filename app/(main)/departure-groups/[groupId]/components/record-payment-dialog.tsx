@@ -9,12 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { SelectMenu } from "@/components/shared/form-field";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { recordPaymentSchema } from "@/lib/validations/departure-groups";
@@ -147,7 +142,7 @@ const RecordPaymentDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.xl}>
         <DialogHeader>
           <DialogTitle>Record Payment</DialogTitle>
@@ -201,47 +196,38 @@ const RecordPaymentDialog = ({
                     />
                   </ButtonGroup>
                 </InputGroup>
-                <DropdownMenu>
-                  <DropdownMenuTrigger>
-                    <InputGroup className="cursor-pointer">
-                      <InputGroupAddon align={"block-start"}>
-                        <InputGroupText>Method</InputGroupText>
-                      </InputGroupAddon>
-                      <InputGroupInput
-                        className="cursor-pointer"
-                        readOnly
-                        value={METHOD_LABELS[method]}
-                      />
-                    </InputGroup>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="min-w-48">
-                    {METHODS.map((option) => (
-                      <DropdownMenuItem
-                        key={option}
-                        onClick={() => setMethod(option)}
-                      >
-                        {METHOD_LABELS[option]}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <InputGroup>
+                  <InputGroupAddon align={"block-start"}>
+                    <InputGroupText>Method</InputGroupText>
+                  </InputGroupAddon>
+                  <SelectMenu
+                    label="Payment method"
+                    value={method}
+                    options={METHODS.map((option) => ({
+                      value: option,
+                      label: METHOD_LABELS[option],
+                    }))}
+                    onChange={(next) => setMethod(next as PaymentMethod)}
+                  />
+                </InputGroup>
               </div>
-              {/* <div className={UI_ROW.default}>
+              <div className={UI_ROW.split}>
+                <span className={UI_TEXT.meta}>
+                  Paid so far: {formatExactCurrency(booking?.amountPaid ?? 0, currency)}
+                  {" of "}
+                  {formatExactCurrency(booking?.totalBookingValue ?? 0, currency)}
+                </span>
                 <Button
                   variant="ghost"
                   size="xs"
-                  onClick={() => setAmount(outstanding)}
+                  onClick={() => {
+                    setAmount(outstanding);
+                    setError(null);
+                  }}
                 >
                   Full balance
                 </Button>
-                {booking && booking.packagePricePerPerson > 0 && (
-                  <span className={UI_TEXT.caption}>
-                    Paid so far:{" "}
-                    {formatExactCurrency(booking.amountPaid, currency)} of{" "}
-                    {formatExactCurrency(booking.totalBookingValue, currency)}
-                  </span>
-                )}
-              </div> */}
+              </div>
             </div>
 
             <InputGroup className="overflow-hidden">
@@ -267,7 +253,7 @@ const RecordPaymentDialog = ({
             </div>
 
             {error && (
-              <div className={UI_FEEDBACK.errorBanner}>
+              <div role="alert" className={UI_FEEDBACK.errorBanner}>
                 <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
@@ -276,7 +262,7 @@ const RecordPaymentDialog = ({
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button

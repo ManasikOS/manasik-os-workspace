@@ -1079,7 +1079,7 @@ export default function RequestDeviationForm({
                 </div>
               ) : (
                 <p className={UI_TEXT.meta}>
-                  No itinerary items in the package snapshot.
+                  No itinerary items in this group&apos;s package.
                 </p>
               )}
               <Input

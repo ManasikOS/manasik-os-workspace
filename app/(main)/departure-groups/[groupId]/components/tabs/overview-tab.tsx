@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import {
   ProgressBar,
   SupplierStatusBadge,
 } from "../../../components/status-badges";
+import { hasDeparted } from "../../../booking-intake";
 import type {
   DepartureGroupBlocker,
   DepartureGroupOverview,
@@ -42,6 +44,7 @@ import {
   percentTone,
   readinessTone,
   relativeTimestamp,
+  nextCheckLabel,
 } from "../../../utils";
 import { TONE_BAR, TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 
@@ -193,7 +196,7 @@ function ActionQueueRow({
         <span className={`${UI_TEXT.bodyStrong} min-w-0 sm:truncate`}>
           {blocker.title ?? blocker.message}
         </span>
-        <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+        <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
           {domain === "OPERATIONS" ? "OPS" : domain}
         </span>
         {deadline && (
@@ -283,7 +286,8 @@ const OverviewTab = ({
   const visibleActions = showAllActions ? blockers : blockers.slice(0, 5);
   const travellerNames = new Map(manifest.map((row) => [row.id, row.fullName]));
   // The same issues the queue marks critical, so the two never disagree.
-  // `readiness.blockerCount` only covers stuck checklist items.
+  // `readiness.blockerCount` only covers stuck checklist items, so the
+  // Readiness tab names it "Blocked or at risk" rather than "blockers".
   const criticalCount = blockers.filter(
     (blocker) => blocker.severity === "CRITICAL",
   ).length;
@@ -390,7 +394,7 @@ const OverviewTab = ({
                 ? "Copilot reviewed " + relativeTimestamp(agentState.lastRunAt)
                 : "Copilot review pending"}
               {agentState.nextRunAt &&
-                " · Next check " + relativeTimestamp(agentState.nextRunAt)}
+                " · " + nextCheckLabel(agentState.nextRunAt)}
             </p>
           )}
         </div>
@@ -415,10 +419,14 @@ const OverviewTab = ({
               <button
                 type="button"
                 className="text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                onClick={() => onNavigate("readiness")}
+                onClick={() =>
+                  document
+                    .getElementById("action-queue")
+                    ?.scrollIntoView({ block: "start" })
+                }
               >
-                {criticalCount} blocker
-                {criticalCount === 1 ? "" : "s"} ·{" "}
+                {criticalCount} critical{" "}
+                {criticalCount === 1 ? "issue" : "issues"} ·{" "}
                 {readiness.dueTodayCount} due today
               </button>
             </div>
@@ -429,8 +437,8 @@ const OverviewTab = ({
           title="Departure countdown"
           value={
             group.daysUntilDeparture >= 0
-              ? `${group.daysUntilDeparture} days`
-              : "Departed"
+              ? plural(group.daysUntilDeparture, "day")
+              : `${plural(-group.daysUntilDeparture, "day")} ago`
           }
           desc={formatDate(group.departureDate)}
           valueClassName={
@@ -453,7 +461,7 @@ const OverviewTab = ({
               {group.heldSeats > 0
                 ? ` · ${group.heldSeats} seat${group.heldSeats === 1 ? "" : "s"} on hold`
                 : ""}{" "}
-              · {group.availableSeats} available
+              {hasDeparted(group) ? "" : ` · ${group.availableSeats} available`}
             </button>
           }
         />
@@ -480,7 +488,7 @@ const OverviewTab = ({
             value={
               costing.breakEvenHeadcount === null
                 ? "—"
-                : `${costing.breakEvenHeadcount} seats`
+                : plural(costing.breakEvenHeadcount, "seat")
             }
             desc={
               costing.breakEvenHeadcount === null
@@ -536,7 +544,8 @@ const OverviewTab = ({
         </div>
       )}
 
-      {overview.forecasts && (
+      {/* A forecast of a departure that has already happened has nothing to say. */}
+      {overview.forecasts && group.daysUntilDeparture >= 0 && (
         <DepartureForecastCards
           forecasts={overview.forecasts}
           onEditDecision={onEditDecision}
@@ -657,7 +666,7 @@ const OverviewTab = ({
         {/* Snapshot provenance */}
         <Card className="gap-3">
           <SectionHeading
-            title="Package snapshot"
+            title="Package as booked"
             act={<CalendarClock className={UI_ICON.mdMuted} />}
           />
           <p className={UI_TEXT.bodyStrong}>

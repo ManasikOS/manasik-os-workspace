@@ -29,7 +29,6 @@ import {
   documentTone,
   flightTone,
   groupStatusTone,
-  journeyTone,
   paymentTone,
   percentTone,
   pilgrimFlightTone,
@@ -64,9 +63,9 @@ import type {
 import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
- * One badge shape for the whole module, matching the Leads pipeline badges:
- * soft tinted background, no border, small rounded corners. The label is always
- * rendered, so the state reads correctly without relying on colour.
+ * One badge shape for the whole module. Only a state that needs attention
+ * (warning or danger) is tinted; every other state is plain text, so the tinted
+ * ones stand out. The label is always rendered.
  */
 function ToneBadge({
   tone,
@@ -77,11 +76,12 @@ function ToneBadge({
   label: string;
   className?: string;
 }) {
+  const flagged = tone === "warning" || tone === "danger";
   return (
     <Badge
       className={cn(
         "inline-flex items-center gap-1.5 px-3 py-3 rounded-sm text-sm font-medium border-none",
-        TONE_CLASS[tone],
+        flagged ? TONE_CLASS[tone] : "justify-start bg-transparent px-0 text-foreground",
         className,
       )}
     >
@@ -92,7 +92,7 @@ function ToneBadge({
 
 export function JourneyTypeBadge({ value }: { value: GroupJourneyType }) {
   return (
-    <ToneBadge tone={journeyTone(value)} label={JOURNEY_TYPE_LABELS[value]} />
+    <ToneBadge tone="neutral" label={JOURNEY_TYPE_LABELS[value]} />
   );
 }
 
@@ -109,6 +109,10 @@ export function GroupStatusBadge({ value }: { value: DepartureGroupStatus }) {
       label={GROUP_STATUS_LABELS[value]}
     />
   );
+}
+
+export function DepartureNotRecordedBadge() {
+  return <ToneBadge tone="warning" label="Departure not recorded" />;
 }
 
 export function ReadinessStatusBadge({

@@ -18,12 +18,13 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   deviationGrid2Cls,
   useDeviationCommonFields,
   useDeviationSubmit,
 } from "./common";
-import { SelectMenu } from "@/app/(main)/departure-groups/components/add-booking-sheet";
+import { SegmentedControl } from "@/app/(main)/leads/components/lead-editor/segmented-control";
 import {
   InputGroup,
   InputGroupAddon,
@@ -31,7 +32,7 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { DateTimePicker } from "@/components/shared/date-time-picker";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
 
 interface OwnFlightDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -119,23 +120,25 @@ const OwnFlightDialog = ({
   const body = (
     <>
       <div className={deviationFieldsCls}>
-        <SelectMenu
+        <SegmentedControl
+          label="Direction"
           value={direction}
-          onChange={(e) => setDirection(e)}
+          onChange={setDirection}
           options={[
             { label: "Outbound", value: "OUTBOUND" },
             { label: "Return", value: "RETURN" },
             { label: "Both", value: "BOTH" },
           ]}
-          label="Direction"
         />
         {flights.length > 0 && (
-          <div className={UI_STACK.xs}>
-            <p className={UI_TEXT.meta}>
-              Replaces which group flight(s)?
-            </p>
+          <div
+            role="group"
+            aria-label="Replaces which group flight(s)?"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2"
+          >
+            <p className={UI_TEXT.meta}>Replaces which group flight(s)?</p>
             {flights.map((f) => (
-              <label key={f.id} className="flex items-center gap-2 text-sm">
+              <label key={f.id} className={`${UI_ROW.default} ${UI_TEXT.body}`}>
                 <Checkbox
                   checked={flightIds.includes(f.id)}
                   onCheckedChange={(checked) =>
@@ -199,7 +202,7 @@ const OwnFlightDialog = ({
             placeholder="Pick arrival date"
           />
         </div>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className={`${UI_ROW.default} ${UI_TEXT.meta}`}>
           <Checkbox
             checked={arrivesWithGroup}
             onCheckedChange={(v) => setArrivesWithGroup(v === true)}
@@ -216,6 +219,7 @@ const OwnFlightDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -223,7 +227,7 @@ const OwnFlightDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-lg! flex! max-h-[85vh] flex-col! overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>Own Flight</DialogTitle>

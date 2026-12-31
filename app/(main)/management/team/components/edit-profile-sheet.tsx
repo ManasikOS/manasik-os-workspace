@@ -199,7 +199,7 @@ export default function EditProfileSheet({
                   className="min-w-56 max-h-72 overflow-y-auto custom-scroll"
                 >
                   {branchOptions.map((b) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={branchId === b.id}
                       key={b.id}
                       onClick={() => setBranchId(b.id)}
                     >
@@ -228,7 +228,7 @@ export default function EditProfileSheet({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
                 {EMPLOYMENT_TYPES.map((v) => (
-                  <DropdownMenuItem
+                  <DropdownMenuItem selected={employmentType === v}
                     key={v}
                     onClick={() => setEmploymentType(v)}
                   >

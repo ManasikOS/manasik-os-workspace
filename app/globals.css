@@ -48,6 +48,10 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  /* The brand green is 2.5:1 against white. Fills and bars keep it; anything
+     carrying white text uses the solid green, and green text uses the ink. */
+  --color-primary-solid: var(--primary-solid);
+  --text-color-primary: var(--primary-ink);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -67,6 +71,8 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   --primary: #10b981;
+  --primary-solid: #047857;
+  --primary-ink: #047857;
   --primary-hover: #0da271;
   --primary-light: #E8F9E5;
 
@@ -134,6 +140,8 @@
      the light-mode hex values read as neon against a dark ground rather
      than as a controlled dark palette. */
   --primary: #1FAE7E;
+  --primary-solid: #047857;
+  --primary-ink: #34d399;
   --primary-foreground: oklch(0.205 0 0);
   --primary-hover: #29C591;
   --primary-light: #16342A;
@@ -339,5 +347,16 @@
   .success-pulse-badge,
   .success-pulse-echo {
     animation: none;
+  }
+}
+
+/* Overlays appear in place for anyone who asks for less motion. Spinners and
+   progress keep moving, since they say work is happening. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot$="-content"],
+  [data-slot$="-overlay"],
+  [data-slot^="toast"] {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

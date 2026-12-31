@@ -26,6 +26,7 @@ const SearchInput = ({ value, onChange, placeholder, id, ariaKeyShortcuts }: Sea
       </InputGroupAddon>
       <InputGroupInput
         id={id}
+        data-no-guard
         aria-keyshortcuts={ariaKeyShortcuts}
         aria-label={placeholder}
         value={value}

@@ -3,12 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -27,9 +21,12 @@ import {
   type DepartureGroupFieldErrors,
 } from "@/lib/validations/departure-groups";
 import { Loader2, TriangleAlert, Users } from "lucide-react";
-import React, { useMemo, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
+import { useDiscardGuard } from "@/components/shared/discard-guard";
+import { focusFirstProblem } from "@/lib/focus-first-problem";
 import { createGroupBookingAction } from "../actions";
+import { bookingIntake } from "../booking-intake";
 import type {
   BookingStatus,
   DepartureGroupListItem,
@@ -47,6 +44,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { SelectMenu as Picker } from "@/components/shared/form-field";
 import SectionHeading from "@/components/shared/section-heading";
 import {
   CURRENCY_LABELS,
@@ -175,8 +173,9 @@ const AddBookingSheet = ({
 
   // Money is what confirms a booking, and nothing is paid yet, so it starts as
   // deposit pending. Typing an amount received moves it to confirmed.
+  const intake = bookingIntake(group);
   const startingStatus: BookingStatus =
-    group.salesStatus === "WAITLIST" ? "WAITLIST" : "DEPOSIT_PENDING";
+    intake.kind === "waitlist" ? "WAITLIST" : "DEPOSIT_PENDING";
   // Nothing is counted as paid until someone types what was actually received.
   const startingAmountPaid = "0";
 
@@ -278,6 +277,36 @@ const AddBookingSheet = ({
     });
   };
 
+  // Only what someone typed or chose counts, so a price refreshing underneath
+  // never asks to discard an untouched form.
+  const isDirty =
+    open &&
+    (form.primaryContactName !== "" ||
+      form.primaryContactPhoneNumber !== "" ||
+      form.primaryContactPassportNumber !== "" ||
+      form.travellerCount !== "1" ||
+      form.amountPaid !== startingAmountPaid ||
+      form.roomOccupancyPreference !== "QUAD" ||
+      additional.length > 0);
+
+  const close = () => {
+    onOpenChange(false);
+    reset();
+  };
+  const { attempt, prompt } = useDiscardGuard({ isDirty, onDiscard: close });
+  const dismiss = () => {
+    // A save in flight cannot be dismissed; its outcome has to be seen.
+    if (!isPending) attempt();
+  };
+
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [refusals, setRefusals] = useState(0);
+  useEffect(() => {
+    if (refusals > 0) {
+      focusFirstProblem(bodyRef.current, '[data-problem], [role="alert"]');
+    }
+  }, [refusals]);
+
   // The sheet stays mounted once opened, so re-seed on each open to pick up
   // group pricing and sales status edited since.
   useResetOnOpen(open, group.id, reset);
@@ -335,6 +364,22 @@ const AddBookingSheet = ({
     pricePerPerson > 0 &&
     !hasTravellerErrors;
 
+  // What the greyed submit button says when it is pointed at.
+  const missing = [
+    form.primaryContactName.trim().length < 2 && "the contact's name",
+    form.primaryContactPhoneNumber.trim().length < 1 && "a phone number",
+    pricePerPerson <= 0 && "a price per person",
+    hasTravellerErrors && "every traveller's name",
+  ].filter(Boolean);
+  const blockedReason =
+    intake.kind === "closed"
+      ? intake.reason
+      : exceedsCapacity
+        ? "The party is larger than the seats left."
+        : isFormComplete
+          ? undefined
+          : `Still needed: ${missing.join(", ")}.`;
+
   /**
    * Full traveller list: primary contact first, then the additional rows.
    * `pricePerPerson` is only sent as a per-traveller override for a
@@ -367,10 +412,11 @@ const AddBookingSheet = ({
   const submit = () => {
     setSubmitted(true);
     setFormError(null);
+    const refuse = () => setRefusals((count) => count + 1);
 
     if (hasTravellerErrors) {
       setFormError("Enter a name for every traveller.");
-
+      refuse();
       return;
     }
 
@@ -392,7 +438,7 @@ const AddBookingSheet = ({
     if (!parsed.success) {
       setErrors(toDepartureGroupFieldErrors(parsed.error));
       setFormError("Check the highlighted fields and try again.");
-
+      refuse();
       return;
     }
 
@@ -414,6 +460,7 @@ const AddBookingSheet = ({
       if (!result.ok) {
         setFormError(result.error);
         if (result.fieldErrors) setErrors(result.fieldErrors);
+        refuse();
         return;
       }
 
@@ -433,12 +480,9 @@ const AddBookingSheet = ({
     : group.availableSeats;
 
   return (
-    <Sheet
+    <Sheet guardTyping={false}
       open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) reset();
-      }}
+      onOpenChange={(next) => (next ? onOpenChange(true) : dismiss())}
     >
       <SheetContent
         side="right"
@@ -455,11 +499,25 @@ const AddBookingSheet = ({
             <span className="tabular-nums text-foreground">
               {group.availableSeats}
             </span>{" "}
-            of {group.capacity} seats available
+            of {group.capacity} {group.capacity === 1 ? "seat" : "seats"} available
           </div>
         </SheetHeader>
 
-        <div className={`${UI_STACK.card} flex-1 overflow-y-auto custom-scroll px-4 py-4`}>
+        {prompt}
+        <div ref={bodyRef} className={`${UI_STACK.card} flex-1 overflow-y-auto custom-scroll px-4 py-4`}>
+          {intake.kind !== "open" && (
+            <div
+              role="status"
+              className={cn(
+                "flex items-start gap-2 rounded-sm px-3 py-2 text-xs",
+                TONE_CLASS.warning,
+              )}
+            >
+              <TriangleAlert className={UI_ICON.lead} />
+              <span>{intake.reason}</span>
+            </div>
+          )}
+
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <SectionHeading
@@ -566,10 +624,12 @@ const AddBookingSheet = ({
               value={form.bookingStatus}
               options={BOOKING_STATUS_CHOICES.filter(
                 (choice) =>
-                  can.recordPayments ||
-                  choice.value === "HELD" ||
-                  choice.value === "DEPOSIT_PENDING" ||
-                  choice.value === "WAITLIST",
+                  intake.kind === "waitlist"
+                    ? choice.value === "WAITLIST"
+                    : can.recordPayments ||
+                      choice.value === "HELD" ||
+                      choice.value === "DEPOSIT_PENDING" ||
+                      choice.value === "WAITLIST",
               ).map((choice) => ({
                 value: choice.value,
                 label: choice.label,
@@ -741,7 +801,6 @@ const AddBookingSheet = ({
               label="Outstanding balance"
               value={formatExactCurrency(outstanding, pricing.currency)}
               mono
-              tone={outstanding > 0 ? "text-destructive" : undefined}
             />
             <SummaryRow
               label={consumesSeats ? "Seats left after booking" : "Seats left"}
@@ -773,7 +832,7 @@ const AddBookingSheet = ({
           )}
 
           {formError && !exceedsCapacity && (
-            <div className={UI_FEEDBACK.errorBanner}>
+            <div role="alert" className={UI_FEEDBACK.errorBanner}>
               <TriangleAlert className={UI_ICON.lead} />
               <span>{formError}</span>
             </div>
@@ -781,21 +840,16 @@ const AddBookingSheet = ({
         </div>
 
         <SheetFooter>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              onOpenChange(false);
-              reset();
-            }}
-          >
+          <Button variant="ghost" disabled={isPending} onClick={dismiss}>
             Cancel
           </Button>
           <Button
-            disabled={isPending || !isFormComplete || exceedsCapacity}
+            disabled={isPending}
+            disabledReason={isPending ? undefined : blockedReason}
             onClick={submit}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Add Booking
+            {intake.label}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -819,7 +873,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className={UI_STACK.field}>
+    <div className={UI_STACK.field} data-problem={error ? "" : undefined}>
       <InputGroup className={cn("text-start items-start", className)}>
         <InputGroupAddon align={"block-start"}>
           <InputGroupText>
@@ -839,6 +893,7 @@ function Field({
   );
 }
 
+/** The labelled form of the shared picker, used across the booking dialogs. */
 export function SelectMenu({
   value,
   options,
@@ -850,42 +905,13 @@ export function SelectMenu({
   onChange: (value: string) => void;
   label: string;
 }) {
-  const selected = options.find((option) => option.value === value);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-      // render={
-      //   <Button
-      //     variant="outline_without_border"
-      //     className="justify-between w-full font-normal"
-      //   >
-      //     {selected?.label ?? "Select..."}
-      //     <ChevronDown />
-      //   </Button>
-      // }
-      >
-        <InputGroup className="cursor-pointer">
-          <InputGroupAddon align={"block-start"}>
-            <InputGroupText>{label}</InputGroupText>
-          </InputGroupAddon>
-          <InputGroupInput
-            value={selected?.label ?? "Select..."}
-            className="cursor-pointer"
-            readOnly
-          />
-        </InputGroup>{" "}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-48">
-        {options.map((option) => (
-          <DropdownMenuItem
-            key={option.value}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <InputGroup>
+      <InputGroupAddon align="block-start">
+        <InputGroupText>{label}</InputGroupText>
+      </InputGroupAddon>
+      <Picker value={value} options={options} onChange={onChange} label={label} />
+    </InputGroup>
   );
 }
 

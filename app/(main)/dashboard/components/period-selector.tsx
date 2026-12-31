@@ -43,7 +43,7 @@ export default function PeriodSelector({ period }: { period: DashboardPeriod }) 
       />
       <DropdownMenuContent align="end">
         {DASHBOARD_PERIODS.map((p) => (
-          <DropdownMenuItem key={p} onClick={() => selectPeriod(p)}>
+          <DropdownMenuItem selected={p === period} key={p} onClick={() => selectPeriod(p)}>
             {dashboardPeriodLabel(p)}
           </DropdownMenuItem>
         ))}

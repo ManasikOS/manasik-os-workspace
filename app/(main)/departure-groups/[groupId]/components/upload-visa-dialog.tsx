@@ -164,7 +164,7 @@ const UploadVisaDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Upload Visa</DialogTitle>
@@ -194,7 +194,7 @@ const UploadVisaDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-64">
                   {eligible.map((row) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={pilgrimId === row.id}
                       key={row.id}
                       onClick={() => setPilgrimId(row.id)}
                     >

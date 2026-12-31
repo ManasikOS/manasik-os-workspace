@@ -525,7 +525,7 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="top-[10px] left-[10px] flex h-[calc(100dvh-20px)] w-[calc(100%-20px)] max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-lg border border-border/60 bg-card p-0 pt-[max(0px,calc(env(safe-area-inset-top)-10px))] pb-[max(0px,calc(env(safe-area-inset-bottom)-10px))] backdrop-blur-none [--ring:var(--foreground)] data-open:animate-none data-closed:animate-none sm:max-w-none [&_button.bg-primary]:text-sidebar-primary dark:[&_button.bg-primary]:text-primary-foreground [&_button.text-primary]:text-foreground"
+        className="top-[10px] left-[10px] flex h-[calc(100dvh-20px)] w-[calc(100%-20px)] max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-lg border border-border/60 bg-card p-0 pt-[max(0px,calc(env(safe-area-inset-top)-10px))] pb-[max(0px,calc(env(safe-area-inset-bottom)-10px))] backdrop-blur-none [--ring:var(--foreground)] data-open:animate-none data-closed:animate-none sm:max-w-none [&_button.bg-primary-solid]:text-sidebar-primary dark:[&_button.bg-primary-solid]:text-primary-foreground [&_button.text-primary]:text-foreground"
       >
         <header className={`${UI_ROW.split} shrink-0 border-b border-border/30 px-4 py-2 sm:px-6`}>
           <DialogTitle>Settings</DialogTitle>

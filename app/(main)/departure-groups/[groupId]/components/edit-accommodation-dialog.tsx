@@ -34,8 +34,7 @@ import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import {
   ChevronDownIcon,
   Loader2,
-  TriangleAlert,
-  Link2,
+  TriangleAlert,
   Link2Off,
 } from "lucide-react";
 
@@ -322,7 +321,7 @@ const EditAccommodationSheet = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-40">
                   {CITY_OPTIONS.map((option) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={city === option}
                       key={option}
                       onClick={() => setCity(option)}
                     >
@@ -400,14 +399,13 @@ const EditAccommodationSheet = ({
                     </div>
                   ) : (
                     supplierOptions.map((s) => (
-                      <DropdownMenuItem
+                      <DropdownMenuItem selected={supplierId === s.id}
                         key={s.id}
                         onClick={() => {
                           setSupplierName(s.name);
                           setSupplierId(s.id);
                         }}
                       >
-                        {supplierId === s.id && <Link2 className={UI_ICON.sm} />}
                         {s.name}
                       </DropdownMenuItem>
                     ))
@@ -419,7 +417,7 @@ const EditAccommodationSheet = ({
                   href="/suppliers"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] text-primary hover:underline"
+                  className="text-xs text-primary hover:underline"
                 >
                   Add a hotel to your Supplier Directory →
                 </a>

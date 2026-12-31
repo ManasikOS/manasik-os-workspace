@@ -1,5 +1,6 @@
 "use client";
 
+import { toastSalesClosed } from "../../components/undo-close-sales";
 import type { GroupFinancialSafety } from "@/lib/data/finance/group-safety";
 import PageHeader from "@/components/shared/page-header";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
@@ -40,11 +41,13 @@ import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import React, { useCallback, useState, useTransition } from "react";
+import React, { useCallback, useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { TONE_STAT_CARD, TONE_TEXT } from "@/lib/ui/tone";
+import { DepartureNotRecordedBadge } from "../../components/status-badges";
 import ConfirmActionDialog, {
+  type GroupActionOutcome,
   type PendingGroupAction,
 } from "../../components/confirm-action-dialog";
 import {
@@ -69,6 +72,14 @@ import {
 } from "../../actions";
 import { createDepartureGroupBrochureAction } from "../brochure-actions";
 import OverviewTab from "./tabs/overview-tab";
+import { restoreScroll, scrollPosition } from "@/lib/restore-scroll";
+import { recall, remember } from "@/lib/session-memory";
+import {
+  bookingIntake,
+  departureNotRecorded,
+  hasDeparted,
+} from "../../booking-intake";
+import BookingIssueStrip from "./booking-issue-strip";
 import MountWhenOpened from "../../components/mount-when-opened";
 import type { GroupAgentPanel } from "@/lib/data/departure-groups/departure-groups-agent";
 import { Card } from "@/components/ui/card";
@@ -166,7 +177,6 @@ const DepartureGroupDetailView = ({
   const canCreateBrochure = capabilitiesForVault(role).manageVault;
   const { group } = detail;
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const [isGeneratingBrochure, setIsGeneratingBrochure] = useState(false);
 
   const handleCreateBrochure = useCallback(async () => {
@@ -205,6 +215,23 @@ const DepartureGroupDetailView = ({
     blockerId,
   );
   const recordIds = focusedBlocker?.recordIds;
+  // Followed from a queue, but someone has dealt with it since.
+  const issueResolved =
+    blockerId !== null &&
+    !detail.overview.blockers.some((blocker) => blocker.id === blockerId);
+  // Only this blocker names customisations. The others on the Pilgrims tab
+  // (the minimum-size decision) are about every booking.
+  const deviationIds =
+    focusedBlocker?.id === "unarranged-deviations" ? recordIds : undefined;
+  const affectedBookings = deviationIds
+    ? new Set(
+        detail.manifest
+          .filter((pilgrim) =>
+            pilgrim.deviations.some((d) => deviationIds.includes(d.id)),
+          )
+          .map((pilgrim) => pilgrim.bookingId),
+      ).size
+    : undefined;
   const [pending, setPending] = useState<PendingGroupAction | null>(null);
   const [addBookingOpen, setAddBookingOpen] = useState(
     initialAddBooking && can.addBookings,
@@ -214,36 +241,31 @@ const DepartureGroupDetailView = ({
 
   const openAddBooking = () => setAddBookingOpen(true);
 
-  const goToTab = useCallback(
-    (next: DepartureGroupTabId) => {
-      if (!visibleTabs.includes(next)) return;
-      window.history.pushState(null, "", "?tab=" + next);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    },
-    [visibleTabs],
-  );
+  // Left to the compiler to memoise.
+  const goToTab = (next: DepartureGroupTabId) => {
+    if (!visibleTabs.includes(next)) return;
+    remember(`${group.id}:scroll:${tab}`, scrollPosition());
+    window.history.pushState(null, "", "?tab=" + next);
+    // Back to where they were on that tab, once its content has rendered.
+    restoreScroll(recall<number>(`${group.id}:scroll:${next}`) ?? 0);
+    };
 
   /**
    * Persists a group-level decision. Archive has its own action; the rest go
    * through the lifecycle action, which cascades into bookings when cancelling.
    */
-  const runGroupAction = (action: PendingGroupAction) => {
-    startTransition(async () => {
+  const runGroupAction = async (
+    action: PendingGroupAction,
+  ): Promise<GroupActionOutcome> => {
       if (action.type === "ARCHIVE") {
         const result = await archiveDepartureGroupAction(group.id);
-        if (!result.ok) {
-          toast.add({
-            title: "Could not archive group",
-            description: result.error,
-          });
-          return;
-        }
+        if (!result.ok) return { ok: false, error: result.error };
         toast.add({
           title: "Group archived",
           description: `${result.groupName} moved to archived groups.`,
         });
         router.push("/departure-groups");
-        return;
+        return { ok: true };
       }
 
       const result = await setGroupLifecycleAction({
@@ -251,15 +273,16 @@ const DepartureGroupDetailView = ({
         action: action.type,
         ...(action.type === "CANCEL"
           ? { reason: action.reason?.trim() || "Departure group cancelled." }
-          : {}),
+          : action.reason
+            ? { reason: action.reason }
+            : {}),
       });
 
-      if (!result.ok) {
-        toast.add({
-          title: "Could not update group",
-          description: result.error,
-        });
-        return;
+      if (!result.ok) return { ok: false, error: result.error };
+
+      if (action.type === "CLOSE_SALES") {
+        toastSalesClosed(group.id, result.groupName);
+        return { ok: true };
       }
 
       toast.add({
@@ -270,15 +293,17 @@ const DepartureGroupDetailView = ({
               ? "Marked ready to depart"
               : action.type === "REOPEN_SALES"
                 ? "Sales reopened"
+                : action.type === "MARK_DEPARTED"
+                  ? "Departure recorded"
                 : "Sales closed",
         description:
           action.type === "CANCEL"
             ? `${result.groupName}: ${result.cancelledBookings} booking${
                 result.cancelledBookings === 1 ? "" : "s"
-              } withdrawn.`
+              } withdrawn. Still to do: cancel each supplier booking and settle pending refunds. Both are noted on the Activity tab.`
             : result.groupName,
       });
-    });
+      return { ok: true };
   };
 
   const tabs = DEPARTURE_GROUP_TABS.filter((entry) =>
@@ -286,7 +311,15 @@ const DepartureGroupDetailView = ({
   );
 
   const salesClosed = group.salesStatus === "SALES_CLOSED";
+  const intake = bookingIntake(group);
   const isCancelled = group.groupStatus === "CANCELLED";
+  const unrecorded = departureNotRecorded(group);
+  const recordDeparture = () =>
+    setPending({
+      type: "MARK_DEPARTED",
+      group,
+      departureOverride: group.groupStatus !== "READY_TO_DEPART",
+    });
 
   const renderTab = () => {
     switch (tab) {
@@ -323,7 +356,7 @@ const DepartureGroupDetailView = ({
         return (
           <PilgrimsBookingsTab
             seatHoldSweep={seatHoldSweep}
-            deviationIds={recordIds}
+            deviationIds={deviationIds}
             manifest={detail.manifest}
             bookings={detail.bookings}
             group={group}
@@ -518,10 +551,22 @@ const DepartureGroupDetailView = ({
             }
             action={
               <div className="flex items-center gap-3">
-                {can.addBookings && !isCancelled && (
-                  <Button variant="default" onClick={openAddBooking}>
-                    <Plus /> Add Booking
+                {unrecorded && can.editGroupDetails ? (
+                  <Button variant="default" onClick={recordDeparture}>
+                    <PlaneTakeoff /> Record departure
                   </Button>
+                ) : (
+                  can.addBookings &&
+                  (intake.kind === "closed" ? (
+                    <Button variant="outline" disabledReason={intake.reason}>
+                      <Lock /> {intake.label}
+                      <span className="sr-only">. {intake.reason}</span>
+                    </Button>
+                  ) : (
+                    <Button variant="default" onClick={openAddBooking}>
+                      <Plus /> {intake.label}
+                    </Button>
+                  ))
                 )}
                 <DropdownMenu>
                   <DropdownMenuTrigger
@@ -559,7 +604,6 @@ const DepartureGroupDetailView = ({
                         <DropdownMenuSeparator />
                         {salesClosed ? (
                           <DropdownMenuItem
-                            disabled={isPending}
                             onClick={() =>
                               setPending({ type: "REOPEN_SALES", group })
                             }
@@ -568,7 +612,6 @@ const DepartureGroupDetailView = ({
                           </DropdownMenuItem>
                         ) : (
                           <DropdownMenuItem
-                            disabled={isPending}
                             onClick={() =>
                               setPending({ type: "CLOSE_SALES", group })
                             }
@@ -581,32 +624,27 @@ const DepartureGroupDetailView = ({
                             group is actually at is offered, so the menu reads
                             as the next thing to do rather than a list of
                             states. */}
-                        {group.groupStatus !== "READY_TO_DEPART" &&
+                        {!unrecorded &&
+                          group.groupStatus !== "READY_TO_DEPART" &&
                           group.groupStatus !== "DEPARTED" &&
                           group.groupStatus !== "COMPLETED" &&
                           group.groupStatus !== "CLOSED" && (
                             <DropdownMenuItem
-                              disabled={isPending}
-                              onClick={() =>
+                                onClick={() =>
                                 setPending({ type: "MARK_READY", group })
                               }
                             >
                               <ShieldCheck /> Mark Ready to Depart
                             </DropdownMenuItem>
                           )}
-                        {group.groupStatus === "READY_TO_DEPART" && (
-                          <DropdownMenuItem
-                            disabled={isPending}
-                            onClick={() =>
-                              setPending({ type: "MARK_DEPARTED", group })
-                            }
-                          >
+                        {(group.groupStatus === "READY_TO_DEPART" ||
+                          unrecorded) && (
+                          <DropdownMenuItem onClick={recordDeparture}>
                             <PlaneTakeoff /> Record Departure
                           </DropdownMenuItem>
                         )}
                         {group.groupStatus === "DEPARTED" && (
                           <DropdownMenuItem
-                            disabled={isPending}
                             onClick={() =>
                               setPending({ type: "MARK_COMPLETED", group })
                             }
@@ -616,7 +654,6 @@ const DepartureGroupDetailView = ({
                         )}
                         {group.groupStatus === "COMPLETED" && (
                           <DropdownMenuItem
-                            disabled={isPending}
                             onClick={() =>
                               setPending({ type: "CLOSE_GROUP", group })
                             }
@@ -632,16 +669,20 @@ const DepartureGroupDetailView = ({
                         {!isCancelled && (
                           <DropdownMenuItem
                             variant="destructive"
-                            disabled={isPending}
                             onClick={() =>
-                              setPending({ type: "CANCEL", group })
+                              setPending({
+                                type: "CANCEL",
+                                group,
+                                affectedBookings: detail.bookings.filter(
+                                  (b) => b.bookingStatus !== "CANCELLED",
+                                ).length,
+                              })
                             }
                           >
                             <Ban /> Cancel Group
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem
-                          disabled={isPending}
                           onClick={() => setPending({ type: "ARCHIVE", group })}
                         >
                           <Archive /> Archive Group
@@ -658,8 +699,14 @@ const DepartureGroupDetailView = ({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
             <div className={UI_ROW.actions}>
               <JourneyTypeBadge value={group.journeyType} />
-              <SalesStatusBadge value={group.salesStatus} />
-              <GroupStatusBadge value={group.groupStatus} />
+              {!hasDeparted(group) && (
+                <SalesStatusBadge value={group.salesStatus} />
+              )}
+              {departureNotRecorded(group) ? (
+                <DepartureNotRecordedBadge />
+              ) : (
+                <GroupStatusBadge value={group.groupStatus} />
+              )}
               <ReadinessStatusBadge value={group.readinessStatus} />
             </div>
 
@@ -695,9 +742,12 @@ const DepartureGroupDetailView = ({
                 / <span className="tabular-nums">{group.capacity}</span>{" "}
                 capacity
               </span>
-              <span className="tabular-nums">
-                {group.availableSeats} seats available
-              </span>
+              {!hasDeparted(group) && (
+                <span className="tabular-nums">
+                  {group.availableSeats}{" "}
+                  {group.availableSeats === 1 ? "seat" : "seats"} available
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -712,7 +762,15 @@ const DepartureGroupDetailView = ({
               className="w-full"
             >
               {tabs.map((entry) => (
-                <TabsTrigger key={entry.id} value={entry.id}>
+                <TabsTrigger
+                  key={entry.id}
+                  value={entry.id}
+                  id={`group-tab-${entry.id}`}
+                  // Only the selected tab has a panel to point at.
+                  aria-controls={
+                    entry.id === tab ? "group-tabpanel" : undefined
+                  }
+                >
                   {entry.label}
                 </TabsTrigger>
               ))}
@@ -721,8 +779,32 @@ const DepartureGroupDetailView = ({
 
           {/* Only the active tab is mounted — ten operational tabs is too much
             work to render eagerly. */}
-          <div className="mt-6 min-h-100 space-y-4">
-            {blockerId && (
+          <div
+            id="group-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`group-tab-${tab}`}
+            className="mt-6 min-h-100 space-y-4"
+          >
+            {issueResolved ? (
+              <BookingIssueStrip
+                issue="This issue was resolved"
+                showAllBookings={tab === "pilgrims"}
+              />
+            ) : (
+              focusedBlocker &&
+              tab === "pilgrims" && (
+                <BookingIssueStrip
+                  issue={focusedBlocker.title ?? focusedBlocker.message}
+                  affected={
+                    affectedBookings === undefined
+                      ? focusedBlocker.deadline?.affectedLabel
+                      : `${affectedBookings} booking${affectedBookings === 1 ? "" : "s"} affected`
+                  }
+                  showAllBookings
+                />
+              )
+            )}
+            {focusedBlocker && tab !== "pilgrims" && (
               <Card
                 variant="md-shadow"
                 aria-label="Action queue selection"
@@ -733,10 +815,7 @@ const DepartureGroupDetailView = ({
               >
                 <div>
                   <p className={UI_TEXT.meta}>Action queue</p>
-                  <p className="text-sm font-medium">
-                    {focusedBlocker?.message ??
-                      "This issue is no longer in the action queue."}
-                  </p>
+                  <p className="text-sm font-medium">{focusedBlocker.message}</p>
                   {focusedBlocker?.deadline && focusedBlocker.dueAt && (
                     <p className={`${UI_TEXT.meta} mt-1`}>
                       {focusedBlocker.deadline.source} ·{" "}
@@ -769,11 +848,7 @@ const DepartureGroupDetailView = ({
                 </div>
               </Card>
             )}
-            {(!blockerId || focusedBlocker) && (
-              <div key={tab + ":" + (focusedBlocker?.id ?? "")}>
-                {renderTab()}
-              </div>
-            )}
+            <div key={tab + ":" + (focusedBlocker?.id ?? "")}>{renderTab()}</div>
           </div>
         </div>
       </div>

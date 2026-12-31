@@ -90,7 +90,7 @@ const AssignGuideDialog = ({ group, guideOptions, open, onClose }: AssignGuideDi
           <DropdownMenuContent align="start" className="min-w-64 max-h-72 overflow-y-auto custom-scroll">
             {guideOptions.length === 0 && <DropdownMenuItem disabled>No active guides on record</DropdownMenuItem>}
             {guideOptions.map((guide) => (
-              <DropdownMenuItem key={guide.id} onClick={() => setStaffId(guide.id)}>
+              <DropdownMenuItem selected={staffId === guide.id} key={guide.id} onClick={() => setStaffId(guide.id)}>
                 {guide.fullName}
               </DropdownMenuItem>
             ))}

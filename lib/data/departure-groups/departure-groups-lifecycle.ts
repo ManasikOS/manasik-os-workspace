@@ -726,10 +726,20 @@ export function setGroupLifecycleInStore(
       ) {
         return { ok: false, error: "This group has already returned." };
       }
-      if (group.group_status !== "READY_TO_DEPART") {
+      // A group that has already flown can no longer finish its checklist, so
+      // it may be recorded without being ready, as long as someone says why.
+      const unready = group.group_status !== "READY_TO_DEPART";
+      const overrideReason = input.reason?.trim() ?? "";
+      if (unready && today(now) <= group.departure_date) {
         return {
           ok: false,
           error: "Mark the group ready to depart before recording the departure.",
+        };
+      }
+      if (unready && overrideReason.length < 3) {
+        return {
+          ok: false,
+          error: "Give a reason for recording this departure without the group being ready.",
         };
       }
       // Recording a departure that has not happened yet would put travellers in
@@ -778,7 +788,7 @@ export function setGroupLifecycleInStore(
         waitlistClosed > 0
           ? ` ${waitlistClosed} waitlisted booking${waitlistClosed === 1 ? "" : "s"} closed.`
           : ""
-      }`;
+      }${unready ? ` Recorded after the departure date without being marked ready. Reason: ${overrideReason}` : ""}`;
       break;
     }
 

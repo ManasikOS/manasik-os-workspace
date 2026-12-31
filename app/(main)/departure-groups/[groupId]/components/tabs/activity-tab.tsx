@@ -237,7 +237,7 @@ const ActivityTab = ({
                       <Badge
                         className={cn(
                           TONE_CLASS.warning,
-                          "rounded-sm border-none text-[10px]",
+                          "rounded-sm border-none text-xs",
                         )}
                       >
                         High impact

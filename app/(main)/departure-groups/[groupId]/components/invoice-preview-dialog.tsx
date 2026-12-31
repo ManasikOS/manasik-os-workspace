@@ -276,7 +276,7 @@ const InvoicePreviewDialog = ({
   if (!booking) return null;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
           <DialogTitle>Generate Invoice</DialogTitle>
@@ -346,7 +346,7 @@ const InvoicePreviewDialog = ({
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             {generated ? "Close" : "Cancel"}
           </Button>
           {generated ? (

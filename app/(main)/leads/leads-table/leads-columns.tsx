@@ -200,6 +200,7 @@ export function buildLeadColumns(
               {SELECTABLE_STAGES.map((stage) => (
                 <DropdownMenuItem
                   key={stage}
+                  selected={stage === lead.stage}
                   disabled={stage === lead.stage}
                   onClick={() => actions.onChangeStage(lead, stage)}
                 >

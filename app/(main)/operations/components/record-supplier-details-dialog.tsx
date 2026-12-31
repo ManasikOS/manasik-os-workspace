@@ -158,7 +158,7 @@ const RecordSupplierDetailsDialog = ({ row, open, onClose, onSyncResult }: Recor
                   </div>
                 ) : (
                   supplierOptions.map((s) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={supplierId === s.id}
                       key={s.id}
                       onClick={() => {
                         setSupplierName(s.name);

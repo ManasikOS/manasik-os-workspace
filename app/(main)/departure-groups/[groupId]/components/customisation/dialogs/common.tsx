@@ -6,7 +6,7 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import React, { useState, useTransition } from "react";
+import React, { useContext, useState, useTransition } from "react";
 
 import { requestPilgrimCustomisationAction } from "../../../../actions";
 import type {
@@ -22,11 +22,12 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
-import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { UI_GRID, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import CommitConsequence from "./commit-consequence";
+import { ImpactContext, ImpactPanel } from "./impact-rail";
 
 /**
  * The scrollable field column of an embedded deviation form. `flex-1 min-h-0`
@@ -35,14 +36,52 @@ import { UI_STACK, UI_TEXT } from "@/design-tokens";
  * the clipped region.
  */
 export const deviationFieldsCls =
-  "custom-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto pr-0.5";
+  `${UI_STACK.card} custom-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-5 *:shrink-0 *:grow-0`;
+
+/** Full-bleed, non-scrolling action bar for a form embedded in the sheet. */
+export const embeddedFooterCls =
+  "-mx-5 mb-0 rounded-none border-t border-border/40 px-5 py-4";
 
 /** Two-column grid that collapses to one column on narrow viewports. */
-export const deviationGrid2Cls = "grid grid-cols-1 gap-2 sm:grid-cols-2";
+export const deviationGrid2Cls = cn(UI_GRID.form, "grid-cols-1 sm:grid-cols-2");
 
 /** Three-column grid that collapses to one column on narrow viewports. */
-export const deviationGrid3Cls =
-  "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3";
+export const deviationGrid3Cls = cn(
+  UI_GRID.form,
+  "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+);
+
+type Consequence = { who: string; what: string; money: string };
+
+/**
+ * What submitting a deviation form does. Every one is a request: nothing on the
+ * booking, the charge included, changes until somebody approves it.
+ */
+export function deviationConsequence(
+  pilgrim: DepartureGroupManifestRow,
+  common: DeviationCommonFields,
+  autoSummary: string,
+  chargeQuantity = 1,
+): Consequence {
+  const charge = pairedChargeTotal(common, chargeQuantity);
+  return {
+    who: `${pilgrim.fullName} only`,
+    what: common.summary.trim() || autoSummary,
+    money: charge
+      ? `Requests ${CURRENT_CURRENCY} ${charge.toLocaleString("en-US")} more. Nothing changes until approved.`
+      : "No money change. Takes effect when approved.",
+  };
+}
+
+/** Zero unless the form has both a label and an amount, as on submit. */
+function pairedChargeTotal(
+  common: DeviationCommonFields,
+  chargeQuantity: number,
+): number {
+  return common.addCharge && common.chargeLabel.trim() && common.chargeAmount
+    ? Math.abs(Number(common.chargeAmount)) * Math.max(chargeQuantity, 1)
+    : 0;
+}
 
 /**
  * The actionable footer every deviation form ends with. `DialogFooter` bleeds
@@ -56,6 +95,7 @@ export function DeviationFormFooter({
   disabled,
   isPending,
   submitLabel = "Create customisation",
+  consequence,
 }: {
   embedded?: boolean;
   onClose: () => void;
@@ -63,17 +103,26 @@ export function DeviationFormFooter({
   disabled?: boolean;
   isPending?: boolean;
   submitLabel?: string;
+  consequence?: Consequence;
 }) {
+  const cancel = useContext(ImpactContext)?.cancel ?? onClose;
   return (
     <DialogFooter
       className={cn(
         "shrink-0",
-        embedded && "mx-0 mb-0 border-t border-border/60 px-0 pt-3 pb-0",
+        embedded && embeddedFooterCls,
       )}
     >
+      {consequence && (
+        // `order-last` puts it above the buttons when the footer stacks.
+        <CommitConsequence
+          {...consequence}
+          className="order-last sm:order-first sm:mr-auto sm:self-center"
+        />
+      )}
       <Button
         variant="ghost"
-        onClick={onClose}
+        onClick={cancel}
         disabled={isPending}
         className="w-full sm:w-auto"
       >
@@ -155,6 +204,8 @@ export function DeviationCommonFields({
   autoSummary,
   chargeQuantity = 1,
   chargeQuantityLabel,
+  previewSummary = false,
+  notesLead,
 }: {
   common: DeviationCommonFields;
   autoSummary: string;
@@ -167,36 +218,67 @@ export function DeviationCommonFields({
   chargeQuantity?: number;
   /** e.g. "nights" or "pax" — shown next to the multiplier when quantity > 1. */
   chargeQuantityLabel?: string;
+  /** Show the summary as a quiet preview line with an Edit toggle. */
+  previewSummary?: boolean;
+  /** Type-specific optional notes, grouped with the internal notes. */
+  notesLead?: React.ReactNode;
 }) {
+  const [editingSummary, setEditingSummary] = useState(false);
+  const summary = common.summary || autoSummary;
+  // Mirrors `useDeviationSubmit`: without both a label and an amount no charge
+  // is created, so the impact must not promise one.
+  const charge = pairedChargeTotal(common, chargeQuantity);
+
   return (
     <>
-      <InputGroup>
-        <InputGroupAddon align={"block-start"}>
-          <InputGroupText>Summary (auto-generated, editable)</InputGroupText>
-        </InputGroupAddon>
-        <InputGroupInput
-          placeholder="Brief description for the manifest"
-          value={common.summary || autoSummary}
-          onChange={(e) => common.setSummary(e.target.value)}
-        />
-      </InputGroup>
+      <ImpactPanel charge={charge} onApproval note={summary} />
 
-      <Card className="px-4 py-3 shadow-xs bg-card/10 min-h-fit">
-        <InputGroupAddon align={"block-start"}>
+      {previewSummary && !editingSummary ? (
+        <div className={UI_ROW.split}>
+          <p className={UI_TEXT.meta}>
+            {summary || "The summary appears once the change is filled in."}
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-label="Edit summary"
+            onClick={() => setEditingSummary(true)}
+          >
+            Edit
+          </Button>
+        </div>
+      ) : (
+        <InputGroup>
+          <InputGroupAddon align={"block-start"}>
+            <InputGroupText>Summary (auto-generated, editable)</InputGroupText>
+          </InputGroupAddon>
+          <InputGroupInput
+            autoFocus={previewSummary}
+            aria-label="Summary"
+            placeholder="Brief description for the manifest"
+            value={summary}
+            onChange={(e) => common.setSummary(e.target.value)}
+          />
+        </InputGroup>
+      )}
+
+      <div className={UI_STACK.sm}>
+        <label className={`${UI_ROW.default} ${UI_TEXT.body}`}>
           <Checkbox
             checked={common.addCharge}
             onCheckedChange={(v) => common.setAddCharge(v === true)}
           />
           Add a charge for this
-        </InputGroupAddon>
+        </label>
         {common.addCharge && (
-          <div className={UI_STACK.card}>
+          <div className={`${UI_STACK.md} border-l border-border pl-4`}>
             <InputGroupInput
               placeholder="Charge label"
               value={common.chargeLabel}
               onChange={(e) => common.setChargeLabel(e.target.value)}
             />
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className={deviationGrid2Cls}>
               <ButtonGroup>
                 <InputGroupInput
                   value={CURRENT_CURRENCY}
@@ -205,7 +287,7 @@ export function DeviationCommonFields({
                 />
 
                 <CurrencyInput
-                  className="flex-5"
+                  className="flex-5 tabular-nums"
                   placeholder="Amount (LKR)"
                   value={
                     common.chargeAmount === ""
@@ -223,7 +305,7 @@ export function DeviationCommonFields({
               />
             </div>
             {chargeQuantity > 1 && common.chargeAmount && (
-              <p className={UI_TEXT.meta}>
+              <p className={`${UI_TEXT.meta} tabular-nums`}>
                 × {chargeQuantity}
                 {chargeQuantityLabel ? ` ${chargeQuantityLabel}` : ""} — total{" "}
                 {CURRENT_CURRENCY}{" "}
@@ -234,15 +316,17 @@ export function DeviationCommonFields({
             )}
           </div>
         )}
-      </Card>
+      </div>
 
-      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+      <label className={`${UI_ROW.default} ${UI_TEXT.meta}`}>
         <Checkbox
           checked={common.blocksDeparture}
           onCheckedChange={(v) => common.setBlocksDeparture(v === true)}
         />
         Must be resolved before the group can depart
       </label>
+
+      {notesLead}
 
       <InputGroupTextarea
         rows={2}
