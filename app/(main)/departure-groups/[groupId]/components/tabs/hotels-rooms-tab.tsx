@@ -4,14 +4,6 @@ import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import {
   DropdownMenu,
@@ -43,6 +35,9 @@ import {
   Upload,
   UserPlus,
 } from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
 import React, { useState, useTransition } from "react";
 
 import {
@@ -72,7 +67,7 @@ import { markAccommodationConfirmedAction } from "../../../actions";
 import MountWhenOpened from "../../../components/mount-when-opened";
 import { toggleRowDetails } from "../../../components/toggle-row-details";
 import { lazyDialog } from "@/lib/lazy-dialog";
-import { UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 const loadAccommodationReferenceDialog = () =>
   import("../accommodation-reference-dialog");
@@ -446,6 +441,7 @@ const HotelsRoomsTab = ({
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignPilgrimId, setAssignPilgrimId] = useState<string | null>(null);
   const [autoAssignOpen, setAutoAssignOpen] = useState(false);
+  const [roomSearch, setRoomSearch] = useState("");
   const [roomsTabId, setRoomsTabId] = useState(
     accommodationIds?.[0] ?? accommodations[0]?.id ?? "",
   );
@@ -492,6 +488,162 @@ const HotelsRoomsTab = ({
       });
     });
   };
+
+  const roomingHeading = (
+    <div className="flex flex-col gap-4">
+        <SectionHeading
+          title="Rooming allocation"
+          act={
+            <div className={UI_ROW.actions}>
+              {can.manageRooming && (
+                <Button
+                  variant="secondary"
+                  onClick={() => setAutoAssignOpen(true)}
+                >
+                  <Sparkles /> Auto Assign Rooms
+                  {activeAccommodation
+                    ? ` — ${CITY_LABELS[activeAccommodation.city] ?? activeAccommodation.city}`
+                    : ""}
+                </Button>
+              )}
+              {can.manageRooming && (
+                <Button variant="outline" onClick={() => setAssignOpen(true)}>
+                  <UserPlus /> Assign Manually
+                </Button>
+              )}
+              {can.exportReports && (
+                <Button
+                  variant="ghost"
+                  disabled={rooms.length === 0}
+                  onClick={() =>
+                    exportRoomingList(accommodations, manifest, groupCode)
+                  }
+                >
+                  <Download /> Export Rooming List
+                </Button>
+              )}
+            </div>
+          }
+        />
+
+        <div className="flex flex-wrap items-center gap-4">
+          <div className={`${UI_STACK.xs} min-w-48`}>
+            <span className={UI_TEXT.meta}>
+              <strong className="tabular-nums text-foreground">
+                {assignedHere}
+              </strong>{" "}
+              of {manifest.length} pilgrims assigned in{" "}
+              {activeAccommodation
+                ? (CITY_LABELS[activeAccommodation.city] ??
+                  activeAccommodation.city)
+                : "this hotel"}
+            </span>
+            <ProgressBar
+              percent={
+                manifest.length === 0
+                  ? 0
+                  : Math.round((assignedHere / manifest.length) * 100)
+              }
+            />
+          </div>
+          <span className={UI_TEXT.meta}>
+            <strong className="tabular-nums text-foreground">
+              {rooms.length}
+            </strong>{" "}
+            rooms across {accommodations.length} hotel
+            {accommodations.length === 1 ? "" : "s"}
+          </span>
+        </div>
+        {accommodations.length > 0 && (
+          <Tabs
+            value={activeAccommodation?.id ?? ""}
+            onValueChange={(next) => setRoomsTabId(next)}
+          >
+            <TabsList className="bg-muted/60 shadow-none dark:bg-muted/20 dark:shadow-none">
+              {accommodations.map((accommodation) => (
+                <TabsTrigger key={accommodation.id} value={accommodation.id}>
+                  {CITY_LABELS[accommodation.city] ?? accommodation.city}
+                  <span className="ml-1.5 text-muted-foreground tabular-nums">
+                    ({accommodation.rooms.length})
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
+    </div>
+  );
+
+  const roomSearchTerm = roomSearch.trim().toLowerCase();
+  const searchedRooms = roomSearchTerm
+    ? activeRooms.filter((room) =>
+        [room.roomNumber ?? "", ROOM_TYPE_LABELS[room.roomType], room.status].some(
+          (value) => value.toLowerCase().includes(roomSearchTerm),
+        ),
+      )
+    : activeRooms;
+
+  const roomColumns: ColumnDef<DepartureGroupRoom>[] = [
+    {
+      id: "roomNumber",
+      header: header("Room number"),
+      cell: ({ row: { original: room } }) => (
+        <span className={UI_TEXT.figure}>{room.roomNumber ?? "—"}</span>
+      ),
+    },
+    {
+      id: "roomType",
+      header: header("Room type"),
+      cell: ({ row: { original: room } }) => (
+        <span className="text-xs text-foreground">{ROOM_TYPE_LABELS[room.roomType]}</span>
+      ),
+    },
+    {
+      id: "capacity",
+      header: header("Capacity"),
+      cell: ({ row: { original: room } }) => (
+        <span className={UI_TEXT.number}>{room.occupancyCapacity}</span>
+      ),
+    },
+    {
+      id: "assigned",
+      header: header("Pilgrims assigned"),
+      cell: ({ row: { original: room } }) => {
+        const free = room.occupancyCapacity - room.assignedPilgrimCount;
+        return (
+          <span className={UI_TEXT.number}>
+            {room.assignedPilgrimCount} / {room.occupancyCapacity}
+            {room.status === "PARTIAL" && (
+              <span className="ml-2 text-muted-foreground font-sans">
+                {free} bed{free === 1 ? "" : "s"} available
+              </span>
+            )}
+          </span>
+        );
+      },
+    },
+    {
+      id: "status",
+      header: header("Status"),
+      cell: ({ row: { original: room } }) => <RoomStatusBadge value={room.status} />,
+    },
+    {
+      id: "actions",
+      header: "",
+      meta: { align: "right" },
+      cell: ({ row: { original: room } }) =>
+        can.manageAccommodation && (
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-label={`Edit room ${room.roomNumber ?? ""}`}
+            onClick={() => setEditRoom(room)}
+          >
+            <Pencil className={UI_ICON.sm} />
+          </Button>
+        ),
+    },
+  ];
 
   return (
     <div className={UI_STACK.page}>
@@ -682,185 +834,46 @@ const HotelsRoomsTab = ({
       )}
 
       {/* Rooming allocation */}
-      <Card className="gap-4">
-        <SectionHeading
-          title="Rooming allocation"
-          act={
-            <div className={UI_ROW.actions}>
-              {can.manageRooming && (
-                <Button
-                  variant="secondary"
-                  onClick={() => setAutoAssignOpen(true)}
-                >
-                  <Sparkles /> Auto Assign Rooms
-                  {activeAccommodation
-                    ? ` — ${CITY_LABELS[activeAccommodation.city] ?? activeAccommodation.city}`
-                    : ""}
-                </Button>
-              )}
-              {can.manageRooming && (
-                <Button variant="outline" onClick={() => setAssignOpen(true)}>
-                  <UserPlus /> Assign Manually
-                </Button>
-              )}
-              {can.exportReports && (
+      {activeRooms.length > 0 ? (
+        <DataTable
+          heading={roomingHeading}
+          columns={roomColumns}
+          data={searchedRooms}
+          search={roomSearch}
+          onSearchChange={setRoomSearch}
+          searchPlaceholder="Search room number, type, or status..."
+          getRowId={(room) => room.id}
+          resetPageToken={activeAccommodation?.id}
+        />
+      ) : (
+        <Card className="gap-4">
+          {roomingHeading}
+          {accommodations.length === 0 ? (
+            <EmptyState
+              icon={<BedDouble className="size-6" />}
+              title="No rooms created yet"
+              description="Copy an accommodation block above, then use Generate Rooms to create its room inventory."
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-dashed border-border px-3 py-2">
+              <p className={UI_TEXT.meta}>
+                0 rooms generated for {activeCity}
+              </p>
+              {can.manageAccommodation && activeAccommodation && (
                 <Button
                   variant="ghost"
-                  disabled={rooms.length === 0}
+                  size="sm"
                   onClick={() =>
-                    exportRoomingList(accommodations, manifest, groupCode)
+                    setGenerateRoomsAccommodation(activeAccommodation)
                   }
                 >
-                  <Download /> Export Rooming List
+                  Generate {activeCity} rooms <ArrowRight />
                 </Button>
               )}
             </div>
-          }
-        />
-
-        <div className="flex flex-wrap items-center gap-4">
-          <div className={`${UI_STACK.xs} min-w-48`}>
-            <span className={UI_TEXT.meta}>
-              <strong className="tabular-nums text-foreground">
-                {assignedHere}
-              </strong>{" "}
-              of {manifest.length} pilgrims assigned in{" "}
-              {activeAccommodation
-                ? (CITY_LABELS[activeAccommodation.city] ??
-                  activeAccommodation.city)
-                : "this hotel"}
-            </span>
-            <ProgressBar
-              percent={
-                manifest.length === 0
-                  ? 0
-                  : Math.round((assignedHere / manifest.length) * 100)
-              }
-            />
-          </div>
-          <span className={UI_TEXT.meta}>
-            <strong className="tabular-nums text-foreground">
-              {rooms.length}
-            </strong>{" "}
-            rooms across {accommodations.length} hotel
-            {accommodations.length === 1 ? "" : "s"}
-          </span>
-        </div>
-
-        {accommodations.length === 0 ? (
-          <EmptyState
-            icon={<BedDouble className="size-6" />}
-            title="No rooms created yet"
-            description="Copy an accommodation block above, then use Generate Rooms to create its room inventory."
-          />
-        ) : (
-          <>
-            <Tabs
-              value={activeAccommodation?.id ?? ""}
-              onValueChange={(next) => setRoomsTabId(next)}
-            >
-              <TabsList className="bg-muted/60 shadow-none dark:bg-muted/20 dark:shadow-none">
-                {accommodations.map((accommodation) => (
-                  <TabsTrigger key={accommodation.id} value={accommodation.id}>
-                    {CITY_LABELS[accommodation.city] ?? accommodation.city}
-                    <span className="ml-1.5 text-muted-foreground tabular-nums">
-                      ({accommodation.rooms.length})
-                    </span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-
-            {activeRooms.length === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-dashed border-border px-3 py-2">
-                <p className={UI_TEXT.meta}>
-                  0 rooms generated for {activeCity}
-                </p>
-                {can.manageAccommodation && activeAccommodation && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setGenerateRoomsAccommodation(activeAccommodation)
-                    }
-                  >
-                    Generate {activeCity} rooms <ArrowRight />
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="overflow-x-auto no-scrollbar">
-                <Table>
-                  <TableHeader>
-                    <TableRow className={UI_TABLE.headerRow}>
-                      {[
-                        "Room number",
-                        "Room type",
-                        "Capacity",
-                        "Pilgrims assigned",
-                        "Status",
-                        "",
-                      ].map((label) => (
-                        <TableHead
-                          key={label}
-                          className={UI_TABLE.head}
-                        >
-                          {label}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className={UI_TABLE.body}>
-                    {activeRooms.map((room) => (
-                      <TableRow key={room.id} className="hover:bg-muted/50">
-                        <TableCell className={`${UI_TEXT.figure} px-3 py-2.5`}>
-                          {room.roomNumber ?? "—"}
-                        </TableCell>
-                        <TableCell className="px-3 py-2.5 text-xs text-foreground">
-                          {ROOM_TYPE_LABELS[room.roomType]}
-                        </TableCell>
-                        <TableCell className={`${UI_TEXT.number} px-3 py-2.5`}>
-                          {room.occupancyCapacity}
-                        </TableCell>
-                        <TableCell className={`${UI_TEXT.number} px-3 py-2.5`}>
-                          {room.assignedPilgrimCount} / {room.occupancyCapacity}
-                          {room.status === "PARTIAL" && (
-                            <span className="ml-2 text-muted-foreground font-sans">
-                              {room.occupancyCapacity -
-                                room.assignedPilgrimCount}{" "}
-                              bed
-                              {room.occupancyCapacity -
-                                room.assignedPilgrimCount ===
-                              1
-                                ? ""
-                                : "s"}{" "}
-                              available
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className={UI_TABLE.cellCompact}>
-                          <RoomStatusBadge value={room.status} />
-                        </TableCell>
-                        <TableCell className="px-3 py-2.5 text-right">
-                          {can.manageAccommodation && (
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              onClick={() => setEditRoom(room)}
-                            >
-                              <Pencil className={UI_ICON.sm} />
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </>
-        )}
-      </Card>
+          )}
+        </Card>
+      )}
 
       {/* Accommodation deviations */}
       {(() => {
