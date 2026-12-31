@@ -118,8 +118,8 @@ export function RoomPreferencePopover({
           data-room-booking={booking.id}
           variant="outline"
           size="sm"
-          className="h-auto gap-2 py-1 text-left"
-          aria-label={`Room preference ${ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}, booking ${booking.bookingReference}. Change`}
+          className="h-auto gap-2 py-1 text-left shadow-none! bg-transparent! ring-0 border-none!"
+          aria-label={`Room preference  ${ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}, booking ${booking.bookingReference}. Change`}
         >
           <span>
             <span className={`${UI_TEXT.micro} block`}>Room preference</span>

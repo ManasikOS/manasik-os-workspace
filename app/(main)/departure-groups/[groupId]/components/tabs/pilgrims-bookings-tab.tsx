@@ -20,6 +20,15 @@ import {
 
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { DataTable } from "@/components/data-table/data-table";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { ALL_FILTER_VALUE } from "@/components/data-table/filter-select";
+import {
+  BOOKING_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
+  ROOM_TYPE_LABELS,
+  SEAT_STATUS_LABELS,
+  VISA_STATUS_LABELS,
+} from "../../../utils";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -36,9 +45,7 @@ import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
 
-import {
-  releaseExpiredHoldsAction,
-} from "../../../actions";
+import { releaseExpiredHoldsAction } from "../../../actions";
 import {
   downloadBinaryFile,
   downloadTextFile,
@@ -78,8 +85,7 @@ import { UI_ROW, UI_STACK } from "@/design-tokens";
 import { cn } from "@/lib/utils";
 import { TONE_CLASS } from "@/lib/ui/tone";
 
-const loadCancelBookingDialog = () =>
-  import("../cancel-booking-dialog");
+const loadCancelBookingDialog = () => import("../cancel-booking-dialog");
 const CancelBookingDialog = lazyDialog(loadCancelBookingDialog);
 const loadCustomiseTravellerDialog = () =>
   import("../customisation/dialogs/customise-traveller-dialog");
@@ -87,29 +93,60 @@ const CustomiseTravellerDialog = lazyDialog(loadCustomiseTravellerDialog);
 const loadEraseTravellerDataDialog = () =>
   import("../erase-traveller-data-dialog");
 const EraseTravellerDataDialog = lazyDialog(loadEraseTravellerDataDialog);
-const loadEditBookingDialog = () =>
-  import("../edit-booking-dialog");
+const loadEditBookingDialog = () => import("../edit-booking-dialog");
 const EditBookingDialog = lazyDialog(loadEditBookingDialog);
-const loadImportPilgrimsDialog = () =>
-  import("../import-pilgrims-dialog");
+const loadImportPilgrimsDialog = () => import("../import-pilgrims-dialog");
 const ImportPilgrimsDialog = lazyDialog(loadImportPilgrimsDialog);
-const loadInvoicePreviewDialog = () =>
-  import("../invoice-preview-dialog");
+const loadInvoicePreviewDialog = () => import("../invoice-preview-dialog");
 const InvoicePreviewDialog = lazyDialog(loadInvoicePreviewDialog);
-const loadMoveBookingDialog = () =>
-  import("../move-booking-dialog");
+const loadMoveBookingDialog = () => import("../move-booking-dialog");
 const MoveBookingDialog = lazyDialog(loadMoveBookingDialog);
 const loadPilgrimCustomisationDrawer = () =>
   import("../pilgrim-customisation-drawer");
 const PilgrimCustomisationDrawer = lazyDialog(loadPilgrimCustomisationDrawer);
-const loadRecordPaymentDialog = () =>
-  import("../record-payment-dialog");
+const loadRecordPaymentDialog = () => import("../record-payment-dialog");
 const RecordPaymentDialog = lazyDialog(loadRecordPaymentDialog);
 import SeatHoldPanel from "../seat-hold-panel";
 import WaitlistPromotionDialog from "../waitlist-promotion-dialog";
-const loadSendReminderDialog = () =>
-  import("../send-reminder-dialog");
+const loadSendReminderDialog = () => import("../send-reminder-dialog");
 const SendReminderDialog = lazyDialog(loadSendReminderDialog);
+
+const NO_BOOKING_FILTERS = {
+  status: ALL_FILTER_VALUE,
+  room: ALL_FILTER_VALUE,
+  balance: ALL_FILTER_VALUE,
+};
+
+const NO_PILGRIM_FILTERS = {
+  payment: ALL_FILTER_VALUE,
+  documents: ALL_FILTER_VALUE,
+  visa: ALL_FILTER_VALUE,
+  room: ALL_FILTER_VALUE,
+  seat: ALL_FILTER_VALUE,
+};
+
+const toOptions = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label }));
+
+const PILGRIM_FILTER_GROUPS = [
+  {
+    key: "payment",
+    label: "Payment",
+    options: toOptions(PAYMENT_STATUS_LABELS),
+  },
+  {
+    key: "documents",
+    label: "Documents",
+    options: toOptions({ COMPLETE: "Complete", INCOMPLETE: "Incomplete" }),
+  },
+  { key: "visa", label: "Visa", options: toOptions(VISA_STATUS_LABELS) },
+  {
+    key: "room",
+    label: "Room",
+    options: toOptions({ ASSIGNED: "Assigned", UNASSIGNED: "Unassigned" }),
+  },
+  { key: "seat", label: "Seat", options: toOptions(SEAT_STATUS_LABELS) },
+] as const;
 
 interface PilgrimsBookingsTabProps {
   deviationIds?: string[];
@@ -149,6 +186,10 @@ const PilgrimsBookingsTab = ({
   const router = useRouter();
   const [isSeatPending, startSeatTransition] = useTransition();
   const [search, setSearch] = useRemembered(`${group.id}:pilgrims:search`, "");
+  const [filters, setFilters] = useRemembered(
+    `${group.id}:pilgrims:filters`,
+    NO_PILGRIM_FILTERS,
+  );
   const [bookingSearch, setBookingSearch] = useRemembered(
     `${group.id}:bookings:search`,
     "",
@@ -175,6 +216,10 @@ const PilgrimsBookingsTab = ({
   const [editBookingId, setEditBookingId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [bookingFilters, setBookingFilters] = useRemembered(
+    `${group.id}:bookings:filters`,
+    NO_BOOKING_FILTERS,
+  );
   const [mountedAt] = useState(() => Date.now());
 
   const bookingsById = useMemo(
@@ -216,8 +261,26 @@ const PilgrimsBookingsTab = ({
 
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return needle
-      ? visibleTravellers.filter((pilgrim) =>
+    const is = (filter: string, value: string) =>
+      filter === ALL_FILTER_VALUE || filter === value;
+    return visibleTravellers.filter(
+      (pilgrim) =>
+        is(filters.payment, pilgrim.paymentStatus) &&
+        is(
+          filters.documents,
+          pilgrim.documentsCompleted >= pilgrim.documentsRequired
+            ? "COMPLETE"
+            : "INCOMPLETE",
+        ) &&
+        is(filters.visa, pilgrim.visaStatus) &&
+        is(
+          filters.room,
+          pilgrim.roomAssignmentStatus === "UNASSIGNED"
+            ? "UNASSIGNED"
+            : "ASSIGNED",
+        ) &&
+        is(filters.seat, pilgrim.seatStatus) &&
+        (!needle ||
           [
             pilgrim.fullName,
             pilgrim.bookingReference,
@@ -226,20 +289,28 @@ const PilgrimsBookingsTab = ({
           ]
             .join(" ")
             .toLowerCase()
-            .includes(needle),
-        )
-      : visibleTravellers;
-  }, [visibleTravellers, search]);
+            .includes(needle)),
+    );
+  }, [visibleTravellers, search, filters]);
   const bookingRows = useMemo(() => {
     const needle = bookingSearch.trim().toLowerCase();
     const bookingIds =
       affectedDeviations &&
       new Set(visibleTravellers.map((pilgrim) => pilgrim.bookingId));
-    const visible = bookingIds
-      ? bookings.filter((booking) => bookingIds.has(booking.id))
-      : bookings;
-    return needle
-      ? visible.filter((booking) =>
+    const is = (filter: string, value: string) =>
+      filter === ALL_FILTER_VALUE || filter === value;
+    return bookings.filter(
+      (booking) =>
+        (!bookingIds || bookingIds.has(booking.id)) &&
+        is(bookingFilters.status, booking.bookingStatus) &&
+        is(bookingFilters.room, booking.roomOccupancyPreference) &&
+        // The balance filter is only offered to someone who can see money.
+        (!can.viewFinance ||
+          is(
+            bookingFilters.balance,
+            booking.outstandingBalance > 0 ? "OUTSTANDING" : "SETTLED",
+          )) &&
+        (!needle ||
           [
             booking.bookingReference,
             booking.primaryContactName,
@@ -247,13 +318,16 @@ const PilgrimsBookingsTab = ({
           ]
             .join(" ")
             .toLowerCase()
-            .includes(needle),
-        )
-      : visible;
-  }, [affectedDeviations, bookingSearch, bookings, visibleTravellers]);
-  const confirmedBookings = bookings.filter(
-    (booking) => booking.bookingStatus === "CONFIRMED",
-  ).length;
+            .includes(needle)),
+    );
+  }, [
+    affectedDeviations,
+    bookingFilters,
+    bookingSearch,
+    bookings,
+    can.viewFinance,
+    visibleTravellers,
+  ]);
   const waitlisted = bookings.filter(
     (booking) => booking.bookingStatus === "WAITLIST",
   );
@@ -265,7 +339,8 @@ const PilgrimsBookingsTab = ({
       booking.amountPaid <= 0,
   ).length;
 
-  const openBooking = (bookingId: string) => router.push(`/bookings/${bookingId}`);
+  const openBooking = (bookingId: string) =>
+    router.push(`/bookings/${bookingId}`);
   const openIdCardStudio = (pilgrimId: string) =>
     router.push(`/departure-groups/${group.id}/pilgrims/${pilgrimId}/id-card`);
   const releaseHolds = () =>
@@ -456,26 +531,26 @@ const PilgrimsBookingsTab = ({
             accommodations={accommodations}
           />
         )}
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        onClick={(event) => event.stopPropagation()}
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Actions for booking ${booking.bookingReference}`}
-          >
-            <MoreHorizontal />
-          </Button>
-        }
-      />
-      <DropdownMenuContent
-        align="end"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {renderBookingMenuItems(booking, DROPDOWN_SLOTS)}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          onClick={(event) => event.stopPropagation()}
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Actions for booking ${booking.bookingReference}`}
+            >
+              <MoreHorizontal />
+            </Button>
+          }
+        />
+        <DropdownMenuContent
+          align="end"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {renderBookingMenuItems(booking, DROPDOWN_SLOTS)}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 
@@ -578,7 +653,10 @@ const PilgrimsBookingsTab = ({
               icon: <Download />,
               variant: "outline_without_border",
               items: [
-                { label: "Excel (.xlsx)", onSelect: () => exportManifest("xlsx") },
+                {
+                  label: "Excel (.xlsx)",
+                  onSelect: () => exportManifest("xlsx"),
+                },
                 { label: "CSV (.csv)", onSelect: () => exportManifest("csv") },
               ],
             },
@@ -590,30 +668,19 @@ const PilgrimsBookingsTab = ({
         onSearchChange={setSearch}
         searchPlaceholder="Search pilgrim, booking reference, family..."
         toolbar={
-          <div className="grid gap-1 text-xs text-muted-foreground max-sm:w-full sm:grid-cols-3 sm:gap-4">
-            <span>
-              <strong className="text-foreground">{manifest.length}</strong>{" "}
-              pilgrims
-            </span>
-            <span>
-              <strong className="text-foreground">{bookings.length}</strong>{" "}
-              bookings ({confirmedBookings} confirmed)
-            </span>
-            <span>
-              <strong className="text-foreground">
-                {
-                  manifest.filter(
-                    (pilgrim) => pilgrim.roomAssignmentStatus !== "UNASSIGNED",
-                  ).length
-                }
-              </strong>{" "}
-              rooms assigned
-            </span>
-          </div>
+          <FilterMenu
+            groups={PILGRIM_FILTER_GROUPS.map((entry) => ({
+              ...entry,
+              value: filters[entry.key],
+            }))}
+            onChange={(key, value) => setFilters({ ...filters, [key]: value })}
+            onClear={() => setFilters(NO_PILGRIM_FILTERS)}
+          />
         }
+        resetPageToken={Object.values(filters).join("|")}
         emptyMessage={
           manifest.length
-            ? "No pilgrims match this search."
+            ? "No pilgrims match this search or filter."
             : "No pilgrims yet. Bookings added to this group will appear here."
         }
         onRowClick={(pilgrim) => openBooking(pilgrim.bookingId)}
@@ -628,14 +695,21 @@ const PilgrimsBookingsTab = ({
         }
       />
 
-      <SeatHoldPanel bookings={bookings} sweep={seatHoldSweep} now={mountedAt} />
+      <SeatHoldPanel
+        bookings={bookings}
+        sweep={seatHoldSweep}
+        now={mountedAt}
+      />
 
       {roomSaved && (
         <p
           ref={roomSavedRef}
           role="status"
           tabIndex={-1}
-          className={cn("mx-4 rounded-sm px-3 py-2 text-xs", TONE_CLASS.success)}
+          className={cn(
+            "mx-4 rounded-sm px-3 py-2 text-xs",
+            TONE_CLASS.success,
+          )}
         >
           {roomSaved.message}
         </p>
@@ -645,23 +719,65 @@ const PilgrimsBookingsTab = ({
           title: "Bookings",
           meta: `${bookings.length} booking${bookings.length === 1 ? "" : "s"}`,
           actions: [
-            can.addBookings && expiredHolds > 0 && {
-              label: `Release ${expiredHolds} expired hold${expiredHolds === 1 ? "" : "s"}`,
-              icon: isSeatPending ? <Loader2 className="animate-spin" /> : <TimerOff />,
-              variant: "outline_without_border",
-              size: "sm",
-              disabled: isSeatPending,
-              onSelect: releaseHolds,
-            },
-            can.addBookings && waitlisted.length > 0 && {
-              label: `Promote from waitlist (${waitlisted.length})`,
-              icon: <ArrowUpFromLine />,
-              variant: "secondary",
-              size: "sm",
-              onSelect: () => setWaitlistOpen(true),
-            },
+            can.addBookings &&
+              expiredHolds > 0 && {
+                label: `Release ${expiredHolds} expired hold${expiredHolds === 1 ? "" : "s"}`,
+                icon: isSeatPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <TimerOff />
+                ),
+                variant: "outline_without_border",
+                size: "sm",
+                disabled: isSeatPending,
+                onSelect: releaseHolds,
+              },
+            can.addBookings &&
+              waitlisted.length > 0 && {
+                label: `Promote from waitlist (${waitlisted.length})`,
+                icon: <ArrowUpFromLine />,
+                variant: "secondary",
+                size: "sm",
+                onSelect: () => setWaitlistOpen(true),
+              },
           ],
         }}
+        toolbar={
+          <FilterMenu<keyof typeof NO_BOOKING_FILTERS>
+            groups={[
+              {
+                key: "status",
+                label: "Status",
+                value: bookingFilters.status,
+                options: toOptions(BOOKING_STATUS_LABELS),
+              },
+              {
+                key: "room",
+                label: "Room preference",
+                value: bookingFilters.room,
+                options: toOptions(ROOM_TYPE_LABELS),
+              },
+              ...(can.viewFinance
+                ? [
+                    {
+                      key: "balance" as const,
+                      label: "Balance",
+                      value: bookingFilters.balance,
+                      options: toOptions({
+                        OUTSTANDING: "Outstanding",
+                        SETTLED: "Settled",
+                      }),
+                    },
+                  ]
+                : []),
+            ]}
+            onChange={(key, value) =>
+              setBookingFilters({ ...bookingFilters, [key]: value })
+            }
+            onClear={() => setBookingFilters(NO_BOOKING_FILTERS)}
+          />
+        }
+        resetPageToken={Object.values(bookingFilters).join("|")}
         columns={bookingColumns}
         data={bookingRows}
         search={bookingSearch}
@@ -669,7 +785,7 @@ const PilgrimsBookingsTab = ({
         searchPlaceholder="Search booking reference or primary contact..."
         emptyMessage={
           bookings.length
-            ? "No bookings match this search."
+            ? "No bookings match this search or filter."
             : "No bookings yet."
         }
         onRowClick={(booking) => openBooking(booking.id)}
