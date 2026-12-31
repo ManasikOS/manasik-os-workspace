@@ -24,6 +24,7 @@ export interface TableAction extends MenuEntry {
   /** Desktop button look. The mobile menu lists every action the same way. */
   variant?: React.ComponentProps<typeof Button>["variant"];
   size?: React.ComponentProps<typeof Button>["size"];
+  className?: string;
   /** Set for an action that opens a list of choices instead of running. */
   items?: MenuEntry[];
 }
@@ -85,6 +86,7 @@ export function TableHeading({ title, meta, actions = [] }: TableHeadingProps) {
               key={action.label}
               variant={action.variant}
               size={action.size}
+              className={action.className}
               disabled={action.disabled}
               onClick={action.onSelect}
             >

@@ -2,6 +2,7 @@
 
 import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
+import { TableHeading } from "@/components/data-table/table-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -137,11 +138,11 @@ function RouteRow({
 
   return (
     <li
-      className="-mx-2 cursor-pointer rounded-sm px-2 py-3 transition-colors hover:bg-muted/30"
+      className="relative -mx-2 cursor-pointer rounded-sm px-2 py-3 transition-colors hover:bg-muted/30"
       onClick={toggleRowDetails}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
+        <div className={`min-w-0 ${canManage ? "max-sm:pr-10" : ""}`}>
           <h3 className={UI_TEXT.bodyStrong}>
             {transport.routeLabel}
           </h3>
@@ -149,13 +150,14 @@ function RouteRow({
             {transport.origin} → {transport.destination}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between sm:ml-auto">
           <SupplierStatusBadge value={transport.status} />
           {canManage && (
             <>
               <Button
                 variant={next ? "secondary" : "ghost"}
                 size="sm"
+                className="max-sm:border max-sm:border-border"
                 onClick={onConfigure}
               >
                 Configure
@@ -166,6 +168,7 @@ function RouteRow({
                     <Button
                       variant="ghost"
                       size="sm"
+                      className="max-sm:absolute max-sm:top-2 max-sm:right-0"
                       aria-label={`More actions for ${transport.routeLabel}`}
                     >
                       {confirming ? (
@@ -384,20 +387,18 @@ const TransportTab = ({
       </MountWhenOpened>
 
       <Card className="gap-2">
-        <SectionHeading
+        <TableHeading
           title="Transport routes"
-          act={
-            can.manageTransport && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="border border-dashed border-border shadow-none"
-                onClick={() => setTransportDialog({ mode: "add" })}
-              >
-                <Plus /> Add Transport Route
-              </Button>
-            )
-          }
+          actions={[
+            can.manageTransport && {
+              label: "Add Transport Route",
+              icon: <Plus />,
+              variant: "outline",
+              size: "sm",
+              className: "border border-dashed border-border shadow-none",
+              onSelect: () => setTransportDialog({ mode: "add" }),
+            },
+          ]}
         />
         <p className={UI_TEXT.meta}>
           <strong className="tabular-nums text-foreground">{confirmed}</strong>{" "}
