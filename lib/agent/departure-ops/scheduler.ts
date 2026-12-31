@@ -20,6 +20,7 @@ import type { Db } from "@/lib/data/departure-groups/departure-groups-repository
 import { getAgencySettings } from "@/lib/data/settings/settings-repository";
 
 import type { DepartureGroupAgentStateRow, DepartureOpsAgencyMode } from "@/lib/agent/kernel/proposals/types";
+import { resolveCopilotMode } from "@/lib/agent/departure-ops/mode";
 import { recordDepartureOpsRun } from "@/lib/agent/departure-ops/telemetry";
 import {
   buildOpsSnapshot,
@@ -98,12 +99,18 @@ export async function reviewGroupIfDue(
     departure_ops_mode: "SHADOW",
   };
 
-  const effectiveMode: DepartureOpsAgencyMode =
-    !state || state.mode === "INHERIT" ? aiSettings.departure_ops_mode : state.mode;
+  const { blockedBy, canWrite } = resolveCopilotMode(
+    {
+      agencyEnabled: aiSettings.departure_ops_enabled,
+      agencyMode: aiSettings.departure_ops_mode,
+      groupMode: state?.mode ?? null,
+      suppressedUntil: state?.suppressed_until ?? null,
+    },
+    now,
+  );
+  const suppressed = blockedBy === "MUTED";
 
-  const suppressed = state?.suppressed_until && new Date(state.suppressed_until).getTime() > now.getTime();
-
-  if (!aiSettings.departure_ops_enabled || effectiveMode === "OFF" || suppressed) {
+  if (blockedBy) {
     // Fall back to a plain weekly re-check when there's nothing more
     // specific to schedule against yet — a state row genuinely may not
     // exist here (a group predating the seeding trigger/backfill, or one
@@ -113,7 +120,7 @@ export async function reviewGroupIfDue(
     });
     return {
       kind: "SKIPPED",
-      reason: suppressed ? "suppressed" : !aiSettings.departure_ops_enabled ? "agency disabled" : "mode is OFF",
+      reason: suppressed ? "suppressed" : blockedBy === "AGENCY_DISABLED" ? "agency disabled" : "mode is OFF",
     };
   }
 
@@ -123,14 +130,19 @@ export async function reviewGroupIfDue(
     return { kind: "SKIPPED", reason: "group no longer exists" };
   }
 
-  const overdueRequiredItem = snapshot.readiness.items.some(
-    (i) => i.required && i.status !== "COMPLETE" && i.daysOverdue !== null && i.daysOverdue > 0,
+  // D9: only an item that became overdue SINCE the last review is news. Counting every overdue item
+  // paid for a model call on each cadence, every two hours near departure, with nothing changed.
+  const daysSinceLastRun = state?.last_run_at
+    ? daysBetween(colomboDayKey(state.last_run_at), colomboDayKey(now.toISOString()))
+    : 0;
+  const newlyOverdueRequiredItem = snapshot.readiness.items.some(
+    (i) => i.required && i.status !== "COMPLETE" && i.daysOverdue !== null && i.daysOverdue <= daysSinceLastRun,
   );
   const materialStateUnchanged =
     !!state &&
-    state.last_fingerprint === snapshot.fingerprint &&
+    state.last_fingerprint === reviewedFingerprint(snapshot.fingerprint, !canWrite) &&
     state.last_tier === snapshot.group.tier &&
-    !overdueRequiredItem;
+    !newlyOverdueRequiredItem;
 
   if (materialStateUnchanged) {
     const runId = await recordDepartureOpsRun(ctx.db, {
@@ -150,7 +162,7 @@ export async function reviewGroupIfDue(
     await upsertState(ctx, {
       last_run_at: now.toISOString(),
       next_run_at: nextRunAtFor(snapshot.group.tier, now).toISOString(),
-      last_fingerprint: snapshot.fingerprint,
+      last_fingerprint: reviewedFingerprint(snapshot.fingerprint, !canWrite),
       last_tier: snapshot.group.tier,
       consecutive_noop_runs: (state?.consecutive_noop_runs ?? 0) + 1,
     });
@@ -168,26 +180,31 @@ export async function reviewGroupIfDue(
 
   // A failed run reviewed nothing: keeping the old fingerprint makes the next scheduled run try again instead of skipping as unchanged.
   if (result.status !== "OK") {
-    await upsertState(ctx, {
-      last_run_at: now.toISOString(),
-      next_run_at: nextRunAtFor(snapshot.group.tier, now).toISOString(),
-    });
+    // `last_run_at` stays too, so an item that just became overdue is still news on the retry.
+    await upsertState(ctx, { next_run_at: nextRunAtFor(snapshot.group.tier, now).toISOString() });
     return { kind: "RAN", result };
   }
 
   await upsertState(ctx, {
     last_run_at: now.toISOString(),
     next_run_at: nextRunAtFor(snapshot.group.tier, now).toISOString(),
-    last_fingerprint: result.fingerprint,
+    last_fingerprint: reviewedFingerprint(result.fingerprint, result.preview === true),
     last_tier: result.tier,
     consecutive_noop_runs: 0,
     // D11: a POST-tier group gets its one close-out review, then goes
     // quiet — an explicit OFF, not just a long next_run_at, so it reads
     // correctly in the UI and never has to be re-derived.
-    ...(result.tier === "POST" ? { mode: "OFF" as const } : {}),
+    ...(result.tier === "POST"
+      ? { mode: "OFF" as const, mode_changed_at: now.toISOString(), mode_change_reason: "Turned off after the close-out review: this group has departed." }
+      : {}),
   });
 
   return { kind: "RAN", result };
+}
+
+/** A preview reviewed the group without saving anything, so leaving Shadow must count as news and review again. */
+function reviewedFingerprint(fingerprint: string, preview: boolean): string {
+  return preview ? `preview:${fingerprint}` : fingerprint;
 }
 
 async function upsertState(
@@ -214,11 +231,9 @@ export interface SweepResult {
 /**
  * Selects due groups and enqueues one `DEPARTURE_OPS_REVIEW` job per group
  * — never calls the model itself. Cheap enough to run every 15 minutes:
- * one query against `departure_group_agent_state`, one against
- * `departure_groups` for the matched ids, and a tier computed from
- * `departure_date` alone (§10.1's cheap lookup, not a full snapshot) to
- * push `next_run_at` out so the same group isn't reselected before its job
- * even runs.
+ * one query for the due states, one for their groups, one insert per live
+ * group and one `next_run_at` update per tier. The tier comes from
+ * `departure_date` alone (§10.1's cheap lookup, not a full snapshot).
  */
 export async function sweepDueGroups(client: Db, options?: { maxGroups?: number }): Promise<SweepResult> {
   const maxGroups = options?.maxGroups ?? 200;
@@ -229,6 +244,7 @@ export async function sweepDueGroups(client: Db, options?: { maxGroups?: number 
     .select("departure_group_id, agency_id")
     .lte("next_run_at", nowIso)
     .neq("mode", "OFF")
+    .order("next_run_at", { ascending: true })
     .limit(maxGroups);
   if (stateError) throw new Error(`Failed to select due groups: ${stateError.message}`);
 
@@ -239,8 +255,7 @@ export async function sweepDueGroups(client: Db, options?: { maxGroups?: number 
   const { data: groupRows, error: groupsError } = await client
     .from("departure_groups")
     .select("id, agency_id, departure_date, group_status")
-    .in("id", groupIds)
-    .in("group_status", LIVE_GROUP_STATUSES);
+    .in("id", groupIds);
   if (groupsError) throw new Error(`Failed to load due groups: ${groupsError.message}`);
 
   const groups = (groupRows ?? []) as { id: string; agency_id: string; departure_date: string; group_status: string }[];
@@ -249,32 +264,36 @@ export async function sweepDueGroups(client: Db, options?: { maxGroups?: number 
   let alreadyQueued = 0;
   let rescheduled = 0;
   const now = new Date();
+  const live = new Set<string>(LIVE_GROUP_STATUSES);
+  const idsByTier = new Map<EscalationTier, string[]>();
 
   for (const group of groups) {
+    // A closed or cancelled group is pushed out as well. Left due, such rows pile up at the front
+    // of the queue until they fill `maxGroups` and no live group is ever selected again.
+    const isLive = live.has(group.group_status);
+    const tier = isLive ? tierFromDepartureDate(group.departure_date, now) : "POST";
+    idsByTier.set(tier, [...(idsByTier.get(tier) ?? []), group.id]);
+    if (!isLive) continue;
+
     const { error: insertError } = await client.from("departure_ops_jobs").insert({
       agency_id: group.agency_id,
       kind: "DEPARTURE_OPS_REVIEW",
       payload: { groupId: group.id },
     });
 
-    if (insertError) {
-      // 23505 = the partial unique index already has a QUEUED row for this
-      // group — exactly the coalescing F5 exists for, not a failure.
-      if (insertError.code === "23505") {
-        alreadyQueued++;
-      } else {
-        throw new Error(`Failed to enqueue DEPARTURE_OPS_REVIEW for ${group.id}: ${insertError.message}`);
-      }
-    } else {
-      enqueued++;
-    }
+    if (!insertError) enqueued++;
+    // 23505 = the partial unique index already has a QUEUED row for this
+    // group — exactly the coalescing F5 exists for, not a failure.
+    else if (insertError.code === "23505") alreadyQueued++;
+    else throw new Error(`Failed to enqueue DEPARTURE_OPS_REVIEW for ${group.id}: ${insertError.message}`);
+  }
 
-    const tier = tierFromDepartureDate(group.departure_date, now);
+  for (const [tier, ids] of idsByTier) {
     const { error: rescheduleError } = await client
       .from("departure_group_agent_state")
       .update({ next_run_at: nextRunAtFor(tier, now).toISOString() })
-      .eq("departure_group_id", group.id);
-    if (!rescheduleError) rescheduled++;
+      .in("departure_group_id", ids);
+    if (!rescheduleError) rescheduled += ids.length;
   }
 
   return { enqueued, alreadyQueued, rescheduled };

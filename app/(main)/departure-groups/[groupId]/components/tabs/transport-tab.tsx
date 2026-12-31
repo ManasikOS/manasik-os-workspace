@@ -1,21 +1,30 @@
 "use client";
 
+import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
+import { TableHeading } from "@/components/data-table/table-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import {
   AlertTriangle,
   Bus,
   CheckCircle2,
+  ChevronDown,
   FileText,
   Hash,
   Loader2,
+  MoreHorizontal,
   Plus,
-  Truck,
   Upload,
   UserCog,
 } from "lucide-react";
@@ -32,12 +41,24 @@ import type {
 } from "../../../types";
 import { formatDateTime, formatExactCurrency } from "../../../utils";
 import { markTransportConfirmedAction } from "../../../actions";
-import AddEditTransportDialog from "../add-edit-transport-dialog";
-import TransportConfirmationDialog from "../transport-confirmation-dialog";
-import TransportReferenceDialog from "../transport-reference-dialog";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import MountWhenOpened from "../../../components/mount-when-opened";
+import { toggleRowDetails } from "../../../components/toggle-row-details";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+
+const loadAddEditTransportDialog = () =>
+  import("../add-edit-transport-dialog");
+const AddEditTransportDialog = lazyDialog(loadAddEditTransportDialog);
+const loadTransportConfirmationDialog = () =>
+  import("../transport-confirmation-dialog");
+const TransportConfirmationDialog = lazyDialog(loadTransportConfirmationDialog);
+const loadTransportReferenceDialog = () =>
+  import("../transport-reference-dialog");
+const TransportReferenceDialog = lazyDialog(loadTransportReferenceDialog);
 
 interface TransportTabProps {
+  recordIds?: string[];
   groupId: string;
   transports: DepartureGroupTransport[];
   manifest: DepartureGroupManifestRow[];
@@ -62,8 +83,8 @@ function Detail({
   mono?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+    <div className={UI_STACK.xxs}>
+      <span className={UI_TEXT.caption}>{label}</span>
       <span className={`text-sm text-foreground ${mono ? "tabular-nums" : ""}`}>
         {value}
       </span>
@@ -72,11 +93,211 @@ function Detail({
 }
 
 /**
+ * Routes carry no sequence of their own, so the trip order is read from the
+ * standard route names. Anything else keeps its place after them.
+ */
+const TRIP_STAGES = [/arrival/i, /ziyara/i, /intercity/i, /departure/i];
+
+function tripStage(transport: DepartureGroupTransport): number {
+  const stage = TRIP_STAGES.findIndex((name) =>
+    name.test(transport.routeLabel),
+  );
+  return stage === -1 ? TRIP_STAGES.length : stage;
+}
+
+/** One route: name and actions, then who and what. The rest sits in a drawer. */
+function RouteRow({
+  transport,
+  canManage,
+  confirming,
+  next,
+  onConfigure,
+  onReference,
+  onUpload,
+  onConfirm,
+}: {
+  transport: DepartureGroupTransport;
+  canManage: boolean;
+  confirming: boolean;
+  /** The first route still to arrange; its button is the one that stands out. */
+  next: boolean;
+  onConfigure: () => void;
+  onReference: () => void;
+  onUpload: () => void;
+  onConfirm: () => void;
+}) {
+  const vehicle = [
+    VEHICLE_LABELS[transport.vehicleType],
+    transport.vehicleCapacity ? plural(transport.vehicleCapacity, "seat") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const confirmable = !["CONFIRMED", "CANCELLED", "COMPLETED"].includes(
+    transport.status,
+  );
+
+  return (
+    <li
+      className="relative -mx-2 cursor-pointer rounded-sm px-2 py-3 transition-colors hover:bg-muted/30"
+      onClick={toggleRowDetails}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className={`min-w-0 ${canManage ? "max-sm:pr-10" : ""}`}>
+          <h3 className={UI_TEXT.bodyStrong}>
+            {transport.routeLabel}
+          </h3>
+          <p className={UI_TEXT.meta}>
+            {transport.origin} → {transport.destination}
+          </p>
+        </div>
+        <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between sm:ml-auto">
+          <SupplierStatusBadge value={transport.status} />
+          {canManage && (
+            <>
+              <Button
+                variant={next ? "secondary" : "ghost"}
+                size="sm"
+                className="max-sm:border max-sm:border-border"
+                onClick={onConfigure}
+              >
+                Configure
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="max-sm:absolute max-sm:top-2 max-sm:right-0"
+                      aria-label={`More actions for ${transport.routeLabel}`}
+                    >
+                      {confirming ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <MoreHorizontal />
+                      )}
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end" className="min-w-52">
+                  <DropdownMenuItem onClick={onConfigure}>
+                    <UserCog /> Assign supplier
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onReference}>
+                    <Hash /> Add reference
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onUpload}>
+                    <Upload /> Upload confirmation
+                  </DropdownMenuItem>
+                  {confirmable && (
+                    <DropdownMenuItem disabled={confirming} onClick={onConfirm}>
+                      <CheckCircle2 /> Mark confirmed
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
+        </div>
+      </div>
+
+      <details className="group/route mt-1">
+        <summary className={`${UI_TEXT.meta} cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden`}>
+          <span className={UI_ROW.tight}>
+            {[vehicle, transport.supplierName, transport.driverName]
+              .filter(Boolean)
+              .join(" · ")}
+            <ChevronDown
+              aria-hidden="true"
+              className="size-3.5 shrink-0 transition-transform group-open/route:rotate-180"
+            />
+          </span>
+          {transport.notes && (
+            <span className="block truncate group-open/route:whitespace-normal">
+              {transport.notes}
+            </span>
+          )}
+        </summary>
+        <div
+          data-drawer
+          className="mt-3 grid cursor-auto grid-cols-2 gap-3 md:grid-cols-4"
+        >
+          <Detail
+            label="Supplier / broker"
+            value={transport.supplierName ?? "Not assigned"}
+          />
+          <Detail
+            label="Booking reference"
+            value={transport.bookingReference ?? "—"}
+            mono
+          />
+          <Detail
+            label="Passengers assigned"
+            value={transport.passengerCount ?? "—"}
+            mono
+          />
+          <Detail label="Pickup" value={formatDateTime(transport.pickupAt)} />
+          <Detail
+            label="Pickup location"
+            value={transport.pickupLocation ?? "—"}
+          />
+          <Detail
+            label="Driver"
+            value={
+              transport.driverName
+                ? [transport.driverName, transport.driverPhone]
+                    .filter(Boolean)
+                    .join(" · ")
+                : "Not assigned"
+            }
+          />
+          <Detail
+            label="Coordinator"
+            value={
+              transport.coordinatorName
+                ? [transport.coordinatorName, transport.coordinatorPhone]
+                    .filter(Boolean)
+                    .join(" · ")
+                : "Not assigned"
+            }
+          />
+          {transport.internalCost !== null && (
+            <Detail
+              label="Internal cost"
+              value={formatExactCurrency(transport.internalCost)}
+              mono
+            />
+          )}
+          <Detail
+            label="Confirmation"
+            value={
+              transport.confirmationUrl ? (
+                <a
+                  href={transport.confirmationUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  <FileText className={UI_ICON.sm} /> View confirmation
+                </a>
+              ) : (
+                "Not uploaded"
+              )
+            }
+          />
+        </div>
+      </details>
+    </li>
+  );
+}
+
+/**
  * Every transport requirement copied from the Package Template appears here as
- * a live execution card — a route with a supplier, a vehicle, a driver and a
+ * a live execution row — a route with a supplier, a vehicle, a driver and a
  * pickup time, not a policy statement.
  */
 const TransportTab = ({
+  recordIds,
   groupId,
   transports,
   manifest,
@@ -96,10 +317,18 @@ const TransportTab = ({
   const [confirmationTransport, setConfirmationTransport] =
     useState<DepartureGroupTransport | null>(null);
 
+  const visibleRoutes = (
+    recordIds
+      ? transports.filter((route) => recordIds.includes(route.id))
+      : [...transports]
+  ).sort((a, b) => tripStage(a) - tripStage(b));
   const confirmed = transports.filter(
     (transport) =>
       transport.status === "CONFIRMED" || transport.status === "COMPLETED",
   ).length;
+  const unrequested = visibleRoutes.filter(
+    (route) => route.status === "NOT_REQUESTED",
+  );
 
   const markConfirmed = (transport: DepartureGroupTransport) => {
     setConfirmingId(transport.id);
@@ -126,210 +355,85 @@ const TransportTab = ({
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <AddEditTransportDialog
-        transport={
-          transportDialog?.mode === "edit" ? transportDialog.transport : null
-        }
-        departureGroupId={groupId}
-        role={role}
-        open={transportDialog !== null}
-        onOpenChange={(open) => {
-          if (!open) setTransportDialog(null);
-        }}
-      />
-      <TransportReferenceDialog
-        transport={referenceTransport}
-        departureGroupId={groupId}
-        open={referenceTransport !== null}
-        onClose={() => setReferenceTransport(null)}
-      />
-      <TransportConfirmationDialog
-        transport={confirmationTransport}
-        departureGroupId={groupId}
-        open={confirmationTransport !== null}
-        onClose={() => setConfirmationTransport(null)}
-      />
-
-      <Card className="gap-3">
-        <SectionHeading
-          title="Transport"
-          act={
-            can.manageTransport && (
-              <Button
-                variant="secondary"
-                onClick={() => setTransportDialog({ mode: "add" })}
-              >
-                <Plus /> Add Transport Route
-              </Button>
-            )
+    <div className={UI_STACK.page}>
+      <MountWhenOpened open={transportDialog !== null}>
+        <AddEditTransportDialog
+          transport={
+            transportDialog?.mode === "edit" ? transportDialog.transport : null
           }
+          departureGroupId={groupId}
+          role={role}
+          open={transportDialog !== null}
+          onOpenChange={(open) => {
+            if (!open) setTransportDialog(null);
+          }}
         />
-        <p className="text-xs text-muted-foreground">
+      </MountWhenOpened>
+      <MountWhenOpened open={referenceTransport !== null}>
+        <TransportReferenceDialog
+          transport={referenceTransport}
+          departureGroupId={groupId}
+          open={referenceTransport !== null}
+          onClose={() => setReferenceTransport(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={confirmationTransport !== null}>
+        <TransportConfirmationDialog
+          transport={confirmationTransport}
+          departureGroupId={groupId}
+          open={confirmationTransport !== null}
+          onClose={() => setConfirmationTransport(null)}
+        />
+      </MountWhenOpened>
+
+      <Card className="gap-2">
+        <TableHeading
+          title="Transport routes"
+          actions={[
+            can.manageTransport && {
+              label: "Add Transport Route",
+              icon: <Plus />,
+              variant: "outline",
+              size: "sm",
+              className: "border border-dashed border-border shadow-none",
+              onSelect: () => setTransportDialog({ mode: "add" }),
+            },
+          ]}
+        />
+        <p className={UI_TEXT.meta}>
           <strong className="tabular-nums text-foreground">{confirmed}</strong>{" "}
-          of {transports.length} routes confirmed. Routes are copied from the
+          of {transports.length} routes confirmed.
+          {unrequested.length > 0 && ` ${unrequested.length} not requested yet.`}{" "}
+          Routes are copied from the
           Package Template and belong to this group once created.
         </p>
-      </Card>
 
-      {transports.length === 0 ? (
-        <Card>
+        {visibleRoutes.length === 0 ? (
           <EmptyState
             icon={<Bus className="size-6" />}
             title="No transport routes copied"
-            description="Transport requirements from the Package Template become execution cards here."
+            description="Transport requirements from the Package Template become execution rows here."
           />
-        </Card>
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {transports.map((transport) => (
-            <Card key={transport.id} className="gap-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="size-9 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <Truck className="size-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {transport.routeLabel}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {transport.origin} → {transport.destination}
-                    </p>
-                  </div>
-                </div>
-                <SupplierStatusBadge value={transport.status} />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <Detail
-                  label="Supplier / broker"
-                  value={transport.supplierName ?? "Not assigned"}
-                />
-                <Detail
-                  label="Booking reference"
-                  value={transport.bookingReference ?? "—"}
-                  mono
-                />
-                <Detail
-                  label="Vehicle"
-                  value={`${VEHICLE_LABELS[transport.vehicleType]}${
-                    transport.vehicleCapacity
-                      ? ` · ${transport.vehicleCapacity} seats`
-                      : ""
-                  }`}
-                />
-                <Detail
-                  label="Passengers assigned"
-                  value={transport.passengerCount ?? "—"}
-                  mono
-                />
-                <Detail
-                  label="Pickup"
-                  value={formatDateTime(transport.pickupAt)}
-                />
-                <Detail
-                  label="Pickup location"
-                  value={transport.pickupLocation ?? "—"}
-                />
-                <Detail
-                  label="Driver"
-                  value={
-                    transport.driverName
-                      ? `${transport.driverName} · ${transport.driverPhone ?? ""}`
-                      : "Not assigned"
-                  }
-                />
-                <Detail
-                  label="Coordinator"
-                  value={
-                    transport.coordinatorName
-                      ? `${transport.coordinatorName} · ${
-                          transport.coordinatorPhone ?? ""
-                        }`
-                      : "Not assigned"
-                  }
-                />
-                {transport.internalCost !== null && (
-                  <Detail
-                    label="Internal cost"
-                    value={formatExactCurrency(transport.internalCost)}
-                    mono
-                  />
-                )}
-                <Detail
-                  label="Confirmation"
-                  value={
-                    transport.confirmationUrl ? (
-                      <a
-                        href={transport.confirmationUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-primary hover:underline inline-flex items-center gap-1"
-                      >
-                        <FileText className="size-3.5" /> View confirmation
-                      </a>
-                    ) : (
-                      "Not uploaded"
-                    )
-                  }
-                />
-              </div>
-
-              {transport.notes && (
-                <p className="text-xs text-muted-foreground rounded-sm bg-muted/40 px-3 py-2">
-                  {transport.notes}
-                </p>
-              )}
-
-              {can.manageTransport && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setTransportDialog({ mode: "edit", transport })
-                    }
-                  >
-                    <UserCog /> Assign Supplier
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setReferenceTransport(transport)}
-                  >
-                    <Hash /> Add Reference
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setConfirmationTransport(transport)}
-                  >
-                    <Upload /> Upload Confirmation
-                  </Button>
-                  {transport.status !== "CONFIRMED" &&
-                    transport.status !== "CANCELLED" &&
-                    transport.status !== "COMPLETED" && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={isConfirming && confirmingId === transport.id}
-                        onClick={() => markConfirmed(transport)}
-                      >
-                        {isConfirming && confirmingId === transport.id ? (
-                          <Loader2 className="animate-spin" />
-                        ) : (
-                          <CheckCircle2 />
-                        )}
-                        Mark Confirmed
-                      </Button>
-                    )}
-                </div>
-              )}
-            </Card>
-          ))}
-        </div>
-      )}
+        ) : (
+          <ul className="divide-y divide-border/60">
+            {visibleRoutes.map((transport) => (
+              <RouteRow
+                key={transport.id}
+                transport={transport}
+                canManage={can.manageTransport}
+                confirming={isConfirming && confirmingId === transport.id}
+                next={unrequested[0]?.id === transport.id}
+                onConfigure={() =>
+                  setTransportDialog({ mode: "edit", transport })
+                }
+                onReference={() => setReferenceTransport(transport)}
+                onUpload={() => setConfirmationTransport(transport)}
+                onConfirm={() => markConfirmed(transport)}
+              />
+            ))}
+          </ul>
+        )}
+      </Card>
 
       {/* Transport deviations */}
       {(() => {
@@ -360,7 +464,7 @@ const TransportTab = ({
             <SectionHeading
               title="Transport deviations"
               act={
-                <span className="text-xs text-muted-foreground">
+                <span className={UI_TEXT.meta}>
                   {transportDevs.length} deviation
                   {transportDevs.length === 1 ? "" : "s"}
                 </span>
@@ -373,8 +477,8 @@ const TransportTab = ({
                   className="flex items-start justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground">{pilgrimName}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className={UI_TEXT.body}>{pilgrimName}</p>
+                    <p className={UI_TEXT.caption}>
                       {deviation.deviationType.replace(/_/g, " ")} —{" "}
                       {deviation.summary}
                     </p>
@@ -386,7 +490,7 @@ const TransportTab = ({
                       />
                     )}
                     <Badge
-                      className={`text-[10px] ${
+                      className={`text-xs ${
                         deviation.status === "REQUESTED"
                           ? TONE_CLASS.warning
                           : deviation.status === "APPROVED"

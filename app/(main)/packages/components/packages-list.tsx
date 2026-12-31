@@ -26,19 +26,19 @@ import {
   type PackageListItem,
   type PackageSavedView,
 } from "@/lib/types/packages";
-import { Archive, Download, MoreVertical, Plus, ShieldAlert } from "lucide-react";
+import {
+  Archive,
+  Download,
+  MoreVertical,
+  Plus,
+  ShieldAlert,
+} from "lucide-react";
 import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useMemo, useState } from "react";
 
-import {
-  downloadBinaryFile,
-  downloadTextFile,
-  packagesToCsv,
-  matrixToXlsxFile,
-  timestampedFilename,
-  XLSX_MIME,
-} from "../csv";
+import MountWhenOpened from "../../departure-groups/components/mount-when-opened";
+
 import {
   applySavedView,
   computeListKpis,
@@ -50,18 +50,27 @@ import {
 } from "../utils";
 import { authorisePackageExportAction } from "../actions";
 import { usePackageLifecycle } from "../use-package-lifecycle";
-import ArchivedPackagesSheet from "./archived-packages-sheet";
-import ConfirmPackageActionDialog from "./confirm-package-action-dialog";
-import DeletePackageDialog from "./delete-package-dialog";
-import PackageChangeQueueSheet from "./package-change-queue-sheet";
-import ForceArchivePackageDialog from "./force-archive-package-dialog";
+import PackageLifecycleDialogs from "./package-lifecycle-dialogs";
 import {
   buildPackageColumns,
   PACKAGE_COLUMN_SORT_FIELDS,
 } from "./packages-table/packages-columns";
 import PackagesKpi from "./packages-kpi";
-import { PackagesActionMenuItems } from "./packages-action-menu-items";
-import { CONTEXT_MENU_SLOTS } from "../../departure-groups/components/groups-table/group-action-menu-items";
+import {
+  CONTEXT_MENU_SLOTS,
+  PackagesActionMenuItems,
+} from "./packages-action-menu-items";
+import SectionHeading from "@/components/shared/section-heading";
+import { UI_TEXT } from "@/design-tokens";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ROW } from "@/design-tokens";
+
+const loadArchivedPackagesSheet = () =>
+  import("./archived-packages-sheet");
+const ArchivedPackagesSheet = lazyDialog(loadArchivedPackagesSheet);
+const loadPackageChangeQueueSheet = () =>
+  import("./package-change-queue-sheet");
+const PackageChangeQueueSheet = lazyDialog(loadPackageChangeQueueSheet);
 
 const ALL = "ALL";
 
@@ -100,8 +109,8 @@ interface PackagesListProps {
  * Everything below filters, searches and sorts the `packages` array the
  * server fetched once — same posture as `DepartureGroupsList`. No filter,
  * search or sort change ever triggers a server round trip; only the
- * mutations (archive, publish, ...) do, and those refresh via
- * `router.refresh()` afterwards.
+ * mutations (archive, publish, ...) do, and those revalidate
+ * the page from the server action.
  *
  * Create and Edit go to the full-page editor at `/packages/new` and
  * `/packages/[id]/edit` (TASK-044).
@@ -123,7 +132,10 @@ const PackagesList = ({
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   // Which packages have a change waiting, so the table can mark them.
-  const pendingPackageIds = useMemo(() => new Set(pendingChanges.map((request) => request.packageId)), [pendingChanges]);
+  const pendingPackageIds = useMemo(
+    () => new Set(pendingChanges.map((request) => request.packageId)),
+    [pendingChanges],
+  );
 
   const setFilter = (key: keyof Filters, value: string) =>
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -170,31 +182,50 @@ const PackagesList = ({
       return;
     }
 
+    // The file encoders are only downloaded when someone exports. Loaded first, so a failed download does not use up the export limit.
+    let csv: typeof import("../csv");
+    try {
+      csv = await import("../csv");
+    } catch {
+      toast.add({
+        title: "Could not export packages",
+        description: "Check your connection and try again.",
+      });
+      return;
+    }
+
     // One tiny server call checks permission, applies the hourly limit and records the export. The file is then built here from the list already
     // loaded, so there is no second download. If this fails, nothing is exported.
     const filtersUsed: Record<string, string> = { view: savedView };
     if (search.trim()) filtersUsed.search = search.trim().slice(0, 80);
-    for (const [key, value] of Object.entries(filters)) if (value !== ALL) filtersUsed[key] = value.slice(0, 80);
+    for (const [key, value] of Object.entries(filters))
+      if (value !== ALL) filtersUsed[key] = value.slice(0, 80);
     const authorised = await runWithLoadingToast(
-      () => authorisePackageExportAction({ format, rowCount: sorted.length, filters: filtersUsed }),
+      () =>
+        authorisePackageExportAction({
+          format,
+          rowCount: sorted.length,
+          filters: filtersUsed,
+        }),
       {
         loadingTitle: "Preparing export…",
         successTitle: "Export ready",
         errorTitle: "Could not export packages",
-        getFailureMessage: (response) => (response.ok ? undefined : response.error),
+        getFailureMessage: (response) =>
+          response.ok ? undefined : response.error,
         shouldDismissSilently: (response) => response.ok,
       },
     );
     if (!authorised?.ok) return;
 
     if (format === "xlsx") {
-      downloadBinaryFile(
-        timestampedFilename("packages", "xlsx"),
-        matrixToXlsxFile(sorted),
-        XLSX_MIME,
+      csv.downloadBinaryFile(
+        csv.timestampedFilename("packages", "xlsx"),
+        csv.matrixToXlsxFile(sorted),
+        csv.XLSX_MIME,
       );
     } else {
-      downloadTextFile(timestampedFilename("packages"), packagesToCsv(sorted));
+      csv.downloadTextFile(csv.timestampedFilename("packages"), csv.packagesToCsv(sorted));
     }
 
     toast.add({
@@ -227,44 +258,38 @@ const PackagesList = ({
         pendingPackageIds,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [can, router, sort.field, sort.direction, lifecycle.actions, pendingPackageIds],
+    [
+      can,
+      router,
+      sort.field,
+      sort.direction,
+      lifecycle.actions,
+      pendingPackageIds,
+    ],
   );
 
   return (
     <>
-      <ConfirmPackageActionDialog
-        pending={lifecycle.pending}
-        onClose={lifecycle.closePending}
-        onConfirmed={lifecycle.confirmPending}
-      />
-      <ForceArchivePackageDialog
-        key={`force-archive-${lifecycle.forceArchiveTarget?.pkg.id ?? "none"}`}
-        pkg={lifecycle.forceArchiveTarget?.pkg ?? null}
-        liveGroupCount={lifecycle.forceArchiveTarget?.liveGroupCount ?? 0}
-        onClose={lifecycle.closeForceArchive}
-        onConfirm={lifecycle.forceArchive}
-      />
-      <DeletePackageDialog
-        key={`delete-${lifecycle.deleteTarget?.id ?? "none"}`}
-        pkg={lifecycle.deleteTarget}
-        onClose={lifecycle.closeDelete}
-        onDeleted={lifecycle.finishDelete}
-      />
-      <ArchivedPackagesSheet
-        open={archivedOpen}
-        onOpenChange={setArchivedOpen}
-        packages={archivedPackages}
-        canRestore={can.archiveOrRestorePackage}
-      />
-      <PackageChangeQueueSheet
-        open={queueOpen}
-        onOpenChange={setQueueOpen}
-        requests={pendingChanges}
-        can={can}
-        currentUserId={currentUserId}
-      />
+      <PackageLifecycleDialogs lifecycle={lifecycle} />
+      <MountWhenOpened open={archivedOpen}>
+        <ArchivedPackagesSheet
+          open={archivedOpen}
+          onOpenChange={setArchivedOpen}
+          packages={archivedPackages}
+          canRestore={can.archiveOrRestorePackage}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={queueOpen}>
+        <PackageChangeQueueSheet
+          open={queueOpen}
+          onOpenChange={setQueueOpen}
+          requests={pendingChanges}
+          can={can}
+          currentUserId={currentUserId}
+        />
+      </MountWhenOpened>
 
-      <div className="flex flex-col gap-6 w-full mx-auto pb-10">
+      <div className="mx-auto flex w-full flex-col gap-8 pb-10">
         <PageHeader
           subTitle="The commercial catalogue behind every departure group."
           title="Packages"
@@ -275,9 +300,16 @@ const PackagesList = ({
           action={
             <div className="flex items-center gap-4">
               {pendingChanges.length > 0 && (
-                <Button variant="outline_without_border" onClick={() => setQueueOpen(true)}>
+                <Button
+                  variant="outline_without_border"
+                  onClick={() => setQueueOpen(true)}
+                >
                   <ShieldAlert /> Awaiting approval
-                  <ToneBadge tone="warning" label={String(pendingChanges.length)} className="ml-1 px-1.5 py-0.5 text-[10px] tabular-nums" />
+                  <ToneBadge
+                    tone="warning"
+                    label={String(pendingChanges.length)}
+                    className="ml-1 tabular-nums"
+                  />
                 </Button>
               )}
               {can.createPackage && (
@@ -318,7 +350,7 @@ const PackagesList = ({
                   <DropdownMenuItem onClick={() => setArchivedOpen(true)}>
                     <Archive /> View Archived Packages
                     {archivedPackages.length > 0 && (
-                      <span className="ml-auto text-[10px] tabular-nums px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+                      <span className={`${UI_TEXT.micro} ml-auto tabular-nums px-1.5 py-0.5 rounded-sm bg-muted`}>
                         {archivedPackages.length}
                       </span>
                     )}
@@ -331,7 +363,7 @@ const PackagesList = ({
 
         <PackagesKpi kpis={kpis} packageCount={filtered.length} />
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className={`${UI_ROW.split} flex-wrap`}>
           <SavedViewBar<PackageSavedView>
             views={PACKAGE_SAVED_VIEWS}
             active={savedView}
@@ -339,24 +371,20 @@ const PackagesList = ({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-4 w-full">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              {savedView}
-            </h2>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-sm bg-primary/10 text-primary">
-              {filtered.length} Total
-            </span>
-          </div>
-          <span className="text-xs text-muted-foreground">
-            Sorted by {sortLabel(sort).toLowerCase()}
-          </span>
-        </div>
-
         <DataTable<PackageListItem>
           columns={columns}
           data={sorted}
           search={search}
+          heading={
+            <>
+              <div className="flex justify-between items-end">
+                <SectionHeading title={savedView} />
+                <span className={`${UI_TEXT.meta} hidden min-w-fit sm:inline`}>
+                  Sorted by {sortLabel(sort).toLowerCase()}
+                </span>
+              </div>
+            </>
+          }
           onSearchChange={setSearch}
           searchPlaceholder="Search title, code..."
           toolbar={
@@ -410,12 +438,12 @@ const PackagesList = ({
           }
           onRowClick={(p) => router.push(`/packages/${p.id}`)}
           getRowId={(p) => p.id}
-          resetPageToken={`${sort.field}:${sort.direction}:${savedView}`}
+          resetPageToken={`${sort.field}:${sort.direction}:${savedView}:${Object.values(filters).join("|")}`}
           sort={sort}
           sortFieldByColumnId={PACKAGE_COLUMN_SORT_FIELDS}
           contextMenuContents={(pkg) => (
             <PackagesActionMenuItems
-              packages={pkg}
+              pkg={pkg}
               can={can}
               actions={rowActions}
               slots={CONTEXT_MENU_SLOTS}

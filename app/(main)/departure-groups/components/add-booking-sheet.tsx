@@ -3,13 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Separator } from "@/components/ui/separator";
-import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -18,17 +11,22 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
+import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
   groupBookingSchema,
+  MAX_BOOKING_TRAVELLERS,
   toDepartureGroupFieldErrors,
   type DepartureGroupFieldErrors,
 } from "@/lib/validations/departure-groups";
 import { Loader2, TriangleAlert, Users } from "lucide-react";
-import React, { useMemo, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
+import { useDiscardGuard } from "@/components/shared/discard-guard";
+import { focusFirstProblem } from "@/lib/focus-first-problem";
 import { createGroupBookingAction } from "../actions";
+import { bookingIntake } from "../booking-intake";
 import type {
   BookingStatus,
   DepartureGroupListItem,
@@ -46,8 +44,13 @@ import {
 import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { SelectMenu as Picker } from "@/components/shared/form-field";
 import SectionHeading from "@/components/shared/section-heading";
-import { CURRENCY_LABELS, CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
+import {
+  CURRENCY_LABELS,
+  CURRENT_CURRENCY,
+} from "@/lib/data/suppliers/suppliers-copy";
+import { UI_FEEDBACK, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface AddBookingSheetProps {
   open: boolean;
@@ -168,15 +171,11 @@ const AddBookingSheet = ({
     INFANT: pricing.infantPrice ?? adultPrice,
   });
 
-  // A role that cannot record payments may not start a booking as confirmed or
-  // with money already received — the server refuses both — so it starts as a
-  // deposit-pending booking with nothing paid.
+  // Money is what confirms a booking, and nothing is paid yet, so it starts as
+  // deposit pending. Typing an amount received moves it to confirmed.
+  const intake = bookingIntake(group);
   const startingStatus: BookingStatus =
-    group.salesStatus === "WAITLIST"
-      ? "WAITLIST"
-      : can.recordPayments
-        ? "CONFIRMED"
-        : "DEPOSIT_PENDING";
+    intake.kind === "waitlist" ? "WAITLIST" : "DEPOSIT_PENDING";
   // Nothing is counted as paid until someone types what was actually received.
   const startingAmountPaid = "0";
 
@@ -199,6 +198,21 @@ const AddBookingSheet = ({
   };
 
   /**
+   * Keeps the status in step with the money: a payment confirms a deposit
+   * pending booking, and clearing it takes that back. A hold or waitlist place
+   * is a deliberate choice and is left alone.
+   */
+  const setAmountPaid = (value: string) => {
+    setField("amountPaid", value);
+    const paid = Number(value) > 0;
+    setForm((prev) => {
+      const from = paid ? "DEPOSIT_PENDING" : "CONFIRMED";
+      const to = paid ? "CONFIRMED" : "DEPOSIT_PENDING";
+      return prev.bookingStatus === from ? { ...prev, bookingStatus: to } : prev;
+    });
+  };
+
+  /**
    * Keeps the additional-traveller rows in step with the traveller count. Row
    * count is always `count - 1` (traveller 1 is the primary contact), and
    * existing entries are preserved when the count grows or shrinks.
@@ -206,7 +220,9 @@ const AddBookingSheet = ({
   const setTravellerCount = (value: string) => {
     setField("travellerCount", value);
     const count = Math.max(0, Math.floor(Number(value) || 0));
-    const needed = Math.max(count - 1, 0);
+    // Capped so a mistyped count cannot render thousands of rows. The schema
+    // still rejects the count itself.
+    const needed = Math.max(Math.min(count, MAX_BOOKING_TRAVELLERS) - 1, 0);
     setAdditional((prev) => {
       if (prev.length === needed) return prev;
       if (prev.length < needed) {
@@ -261,6 +277,40 @@ const AddBookingSheet = ({
     });
   };
 
+  // Only what someone typed or chose counts, so a price refreshing underneath
+  // never asks to discard an untouched form.
+  const isDirty =
+    open &&
+    (form.primaryContactName !== "" ||
+      form.primaryContactPhoneNumber !== "" ||
+      form.primaryContactPassportNumber !== "" ||
+      form.travellerCount !== "1" ||
+      form.amountPaid !== startingAmountPaid ||
+      form.roomOccupancyPreference !== "QUAD" ||
+      additional.length > 0);
+
+  const close = () => {
+    onOpenChange(false);
+    reset();
+  };
+  const { attempt, prompt } = useDiscardGuard({ isDirty, onDiscard: close });
+  const dismiss = () => {
+    // A save in flight cannot be dismissed; its outcome has to be seen.
+    if (!isPending) attempt();
+  };
+
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [refusals, setRefusals] = useState(0);
+  useEffect(() => {
+    if (refusals > 0) {
+      focusFirstProblem(bodyRef.current, '[data-problem], [role="alert"]');
+    }
+  }, [refusals]);
+
+  // The sheet stays mounted once opened, so re-seed on each open to pick up
+  // group pricing and sales status edited since.
+  useResetOnOpen(open, group.id, reset);
+
   /** Selecting an occupancy re-prices the booking to that tier's current rate. */
   const chooseOccupancy = (occupancy: RoomType) => {
     const price = priceByOccupancy[occupancy];
@@ -314,6 +364,22 @@ const AddBookingSheet = ({
     pricePerPerson > 0 &&
     !hasTravellerErrors;
 
+  // What the greyed submit button says when it is pointed at.
+  const missing = [
+    form.primaryContactName.trim().length < 2 && "the contact's name",
+    form.primaryContactPhoneNumber.trim().length < 1 && "a phone number",
+    pricePerPerson <= 0 && "a price per person",
+    hasTravellerErrors && "every traveller's name",
+  ].filter(Boolean);
+  const blockedReason =
+    intake.kind === "closed"
+      ? intake.reason
+      : exceedsCapacity
+        ? "The party is larger than the seats left."
+        : isFormComplete
+          ? undefined
+          : `Still needed: ${missing.join(", ")}.`;
+
   /**
    * Full traveller list: primary contact first, then the additional rows.
    * `pricePerPerson` is only sent as a per-traveller override for a
@@ -346,10 +412,11 @@ const AddBookingSheet = ({
   const submit = () => {
     setSubmitted(true);
     setFormError(null);
+    const refuse = () => setRefusals((count) => count + 1);
 
     if (hasTravellerErrors) {
       setFormError("Enter a name for every traveller.");
-
+      refuse();
       return;
     }
 
@@ -371,7 +438,7 @@ const AddBookingSheet = ({
     if (!parsed.success) {
       setErrors(toDepartureGroupFieldErrors(parsed.error));
       setFormError("Check the highlighted fields and try again.");
-
+      refuse();
       return;
     }
 
@@ -393,6 +460,7 @@ const AddBookingSheet = ({
       if (!result.ok) {
         setFormError(result.error);
         if (result.fieldErrors) setErrors(result.fieldErrors);
+        refuse();
         return;
       }
 
@@ -412,33 +480,44 @@ const AddBookingSheet = ({
     : group.availableSeats;
 
   return (
-    <Sheet
+    <Sheet guardTyping={false}
       open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) reset();
-      }}
+      onOpenChange={(next) => (next ? onOpenChange(true) : dismiss())}
     >
       <SheetContent
         side="right"
         className="data-[side=right]:sm:max-w-lg w-full p-0 gap-0"
       >
         <SheetHeader>
-          <SheetTitle>Add Booking</SheetTitle>
+          <SheetTitle className="pr-8 text-xl">Add Booking</SheetTitle>
           <SheetDescription className="mt-1">
             Create a booking on {group.groupName}. Pilgrim records, the document
             checklist and payment state are generated automatically.
           </SheetDescription>
-          <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
-            <Users className="size-3.5" />
+          <div className={`${UI_ROW.default} ${UI_TEXT.meta} mt-3`}>
+            <Users className={UI_ICON.sm} />
             <span className="tabular-nums text-foreground">
               {group.availableSeats}
             </span>{" "}
-            of {group.capacity} seats available
+            of {group.capacity} {group.capacity === 1 ? "seat" : "seats"} available
           </div>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto custom-scroll px-4 py-4 flex flex-col gap-4">
+        {prompt}
+        <div ref={bodyRef} className={`${UI_STACK.card} flex-1 overflow-y-auto custom-scroll px-4 py-4`}>
+          {intake.kind !== "open" && (
+            <div
+              role="status"
+              className={cn(
+                "flex items-start gap-2 rounded-sm px-3 py-2 text-xs",
+                TONE_CLASS.warning,
+              )}
+            >
+              <TriangleAlert className={UI_ICON.lead} />
+              <span>{intake.reason}</span>
+            </div>
+          )}
+
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <SectionHeading
@@ -545,10 +624,12 @@ const AddBookingSheet = ({
               value={form.bookingStatus}
               options={BOOKING_STATUS_CHOICES.filter(
                 (choice) =>
-                  can.recordPayments ||
-                  choice.value === "HELD" ||
-                  choice.value === "DEPOSIT_PENDING" ||
-                  choice.value === "WAITLIST",
+                  intake.kind === "waitlist"
+                    ? choice.value === "WAITLIST"
+                    : can.recordPayments ||
+                      choice.value === "HELD" ||
+                      choice.value === "DEPOSIT_PENDING" ||
+                      choice.value === "WAITLIST",
               ).map((choice) => ({
                 value: choice.value,
                 label: choice.label,
@@ -611,7 +692,7 @@ const AddBookingSheet = ({
                   inputMode="numeric"
                   min={0}
                   value={parseInt(form.amountPaid)}
-                  onValueChange={(val) => setField("amountPaid", String(val))}
+                  onValueChange={(val) => setAmountPaid(String(val))}
                   disabled={!can.recordPayments}
                   className="tabular-nums flex-6"
                 />
@@ -622,24 +703,18 @@ const AddBookingSheet = ({
           {/* Per-traveller details for travellers 2..N */}
           {additional.length > 0 && (
             <>
-              {/* <Separator /> */}
-              <div className="flex flex-col gap-7 mt-5">
-                <div>
-                  <p className="text-lg font-medium text-foreground">
-                    Additional travellers
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Enter each traveller&apos;s details. Passport can be added
-                    now or later.
-                  </p>
-                </div>
+              <div className={`${UI_STACK.card} mt-2`}>
+                <SectionHeading
+                  title="Additional travellers"
+                  description="Enter each traveller's details. Passport can be added now or later."
+                />
 
                 {additional.map((row, index) => (
                   <Card
                     key={index}
-                    className="rounded-sm bg-card/40 px-5 py-5 flex flex-col gap-3"
+                    className={`${UI_STACK.md} rounded-sm p-4`}
                   >
-                    <p className="text-sm  text-muted-foreground">
+                    <p className={UI_TEXT.emphasis}>
                       Traveller {index + 2}
                     </p>
                     <Field
@@ -705,10 +780,8 @@ const AddBookingSheet = ({
             </>
           )}
 
-          {/* <Separator /> */}
-
           {/* Live summary */}
-          <Card className="min-h-fit gap-5 bg-transparent mt-4 flex flex-col">
+          <div className={`${UI_PANEL.summary} ${UI_STACK.sm} shrink-0`}>
             <SummaryRow
               label="Booking reference"
               value={generatedReference}
@@ -728,7 +801,6 @@ const AddBookingSheet = ({
               label="Outstanding balance"
               value={formatExactCurrency(outstanding, pricing.currency)}
               mono
-              tone={outstanding > 0 ? "text-destructive" : undefined}
             />
             <SummaryRow
               label={consumesSeats ? "Seats left after booking" : "Seats left"}
@@ -739,7 +811,7 @@ const AddBookingSheet = ({
               }
               mono
             />
-          </Card>
+          </div>
 
           {exceedsCapacity && (
             <div
@@ -748,7 +820,7 @@ const AddBookingSheet = ({
                 TONE_CLASS.warning,
               )}
             >
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <TriangleAlert className={UI_ICON.lead} />
               <span>
                 This party is larger than the {group.availableSeats} seat
                 {group.availableSeats === 1 ? "" : "s"} left.{" "}
@@ -760,29 +832,24 @@ const AddBookingSheet = ({
           )}
 
           {formError && !exceedsCapacity && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div role="alert" className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{formError}</span>
             </div>
           )}
         </div>
 
-        <SheetFooter className="border-t border-border/40 flex-row justify-end items-center">
-          <Button
-            variant="outline_without_border"
-            onClick={() => {
-              onOpenChange(false);
-              reset();
-            }}
-          >
+        <SheetFooter>
+          <Button variant="ghost" disabled={isPending} onClick={dismiss}>
             Cancel
           </Button>
           <Button
-            disabled={isPending || !isFormComplete || exceedsCapacity}
+            disabled={isPending}
+            disabledReason={isPending ? undefined : blockedReason}
             onClick={submit}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Add Booking
+            {intake.label}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -806,7 +873,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={UI_STACK.field} data-problem={error ? "" : undefined}>
       <InputGroup className={cn("text-start items-start", className)}>
         <InputGroupAddon align={"block-start"}>
           <InputGroupText>
@@ -818,14 +885,15 @@ function Field({
         {children}
       </InputGroup>
       {error ? (
-        <span className="text-[11px]  text-destructive">{error}</span>
+        <span className={UI_TEXT.errorCaption}>{error}</span>
       ) : hint ? (
-        <span className="text-[11px]  text-muted-foreground">{hint}</span>
+        <span className={UI_TEXT.caption}>{hint}</span>
       ) : null}
     </div>
   );
 }
 
+/** The labelled form of the shared picker, used across the booking dialogs. */
 export function SelectMenu({
   value,
   options,
@@ -837,42 +905,13 @@ export function SelectMenu({
   onChange: (value: string) => void;
   label: string;
 }) {
-  const selected = options.find((option) => option.value === value);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-      // render={
-      //   <Button
-      //     variant="outline_without_border"
-      //     className="justify-between w-full font-normal"
-      //   >
-      //     {selected?.label ?? "Select..."}
-      //     <ChevronDown />
-      //   </Button>
-      // }
-      >
-        <InputGroup className="cursor-pointer">
-          <InputGroupAddon align={"block-start"}>
-            <InputGroupText>{label}</InputGroupText>
-          </InputGroupAddon>
-          <InputGroupInput
-            value={selected?.label ?? "Select..."}
-            className="cursor-pointer"
-            readOnly
-          />
-        </InputGroup>{" "}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-48">
-        {options.map((option) => (
-          <DropdownMenuItem
-            key={option.value}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <InputGroup>
+      <InputGroupAddon align="block-start">
+        <InputGroupText>{label}</InputGroupText>
+      </InputGroupAddon>
+      <Picker value={value} options={options} onChange={onChange} label={label} />
+    </InputGroup>
   );
 }
 
@@ -888,14 +927,10 @@ function SummaryRow({
   tone?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 text-xs">
-      <span className="text-muted-foreground text-[13px]">{label}</span>
+    <div className={UI_ROW.split}>
+      <span className={UI_TEXT.meta}>{label}</span>
       <span
-        className={cn(
-          "text-foreground text-[15px]",
-          mono && "tabular-nums",
-          tone,
-        )}
+        className={cn(mono ? UI_TEXT.figure : UI_TEXT.body, tone)}
       >
         {value}
       </span>

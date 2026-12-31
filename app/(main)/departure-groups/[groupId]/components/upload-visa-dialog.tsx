@@ -27,12 +27,12 @@ import { toast } from "@/components/ui/toast";
 import { uploadVisaSchema } from "@/lib/validations/departure-groups";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Loader2, Paperclip, TriangleAlert, Upload } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useRef, useState, useTransition } from "react";
 
-import { analysePilgrimVisaAction, uploadVisaAction } from "../../actions";
+import { uploadVisaAction } from "../../actions";
 import { createPilgrimFileUploadUrl } from "../../document-storage";
 import type { DepartureGroupManifestRow } from "../../types";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface UploadVisaDialogProps {
   manifest: DepartureGroupManifestRow[];
@@ -54,7 +54,6 @@ const UploadVisaDialog = ({
   open,
   onClose,
 }: UploadVisaDialogProps) => {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -91,6 +90,11 @@ const UploadVisaDialog = ({
 
     if (!selected) {
       setError("Pick a pilgrim with a submitted application.");
+      return;
+    }
+
+    if (!file && !selected.visaFilePath) {
+      setError("Attach a copy of the visa.");
       return;
     }
 
@@ -141,49 +145,30 @@ const UploadVisaDialog = ({
 
       toast.add({
         title: "Visa uploaded",
-        description: `${result.fullName}'s visa marked issued.`,
+        description: `Review ${result.fullName}'s visa to approve it.`,
       });
       onClose();
-      router.refresh();
-
-      if (filePath) {
-        const review = await analysePilgrimVisaAction(departureGroupId, selected.id);
-        if (!review.ok) {
-          toast.add({
-            title: "AI review unavailable",
-            description: review.error ?? "The visa was saved without a review.",
-          });
-        } else if (review.issues.length > 0) {
-          toast.add({
-            title: "AI review found something to check",
-            description: review.issues[0].message,
-          });
-        } else {
-          toast.add({ title: "AI review found no issues" });
-        }
-        router.refresh();
-      }
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Upload Visa</DialogTitle>
           <DialogDescription>
-            Marks a pilgrim&apos;s visa as issued and records the visa ID.
+            Records the issued visa. It is approved only after the AI check and your review.
           </DialogDescription>
         </DialogHeader>
 
         {eligible.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             No pilgrim currently has a submitted application awaiting a visa.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+          <div className={UI_STACK.card}>
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Pilgrim
               </span>
               <DropdownMenu>
@@ -197,7 +182,7 @@ const UploadVisaDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-64">
                   {eligible.map((row) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={pilgrimId === row.id}
                       key={row.id}
                       onClick={() => setPilgrimId(row.id)}
                     >
@@ -222,9 +207,9 @@ const UploadVisaDialog = ({
               />
             </InputGroup>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
-                Visa file (optional)
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
+                Visa file <span className="text-destructive">*</span>
               </span>
               <input
                 ref={fileInputRef}
@@ -240,20 +225,19 @@ const UploadVisaDialog = ({
                 className="justify-start"
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Paperclip className="size-3.5" />
+                <Paperclip className={UI_ICON.sm} />
                 {file ? file.name : "Attach a copy of the visa"}
               </Button>
-              <span className="text-[11px] text-muted-foreground">
-                Attaching a copy runs it through an AI review that checks the
-                name, passport number and expiry against this pilgrim&apos;s
-                record — assistive only, it never verifies the visa itself.
+              <span className={UI_TEXT.caption}>
+                An AI check compares the name, passport number and expiry with
+                this pilgrim&apos;s record. A person still has to approve it.
               </span>
             </div>
 
             {/* Checked against the group's return date: a visa that expires
                 mid-journey is refused here rather than at the airport. */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Visa expiry (optional)
               </span>
               <Input
@@ -263,8 +247,8 @@ const UploadVisaDialog = ({
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Issue note (optional)
               </span>
               <Textarea
@@ -277,8 +261,8 @@ const UploadVisaDialog = ({
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}

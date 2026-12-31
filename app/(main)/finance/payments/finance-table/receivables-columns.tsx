@@ -21,7 +21,7 @@ import {
   header,
   sortableHeader,
 } from "@/components/data-table/sortable-header";
-import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
+import { ToneBadge } from "@/components/ui/tone-badge";
 
 import { RECEIVABLE_STATUS_LABELS } from "@/lib/data/finance/finance-copy";
 import {
@@ -30,8 +30,6 @@ import {
 } from "@/lib/data/finance/finance";
 import type { FinanceReceivableRow } from "@/lib/types/finance";
 import { departureCountdown, formatDate, formatExactCurrency } from "../utils";
-import { TONE_TEXT } from "@/lib/ui/tone";
-import { cn } from "@/lib/utils";
 
 export interface ReceivableRowActions {
   onRecordPayment: (row: FinanceReceivableRow) => void;
@@ -70,6 +68,11 @@ export function buildReceivableColumns(
           <span className="text-[11px] text-muted-foreground tabular-nums">
             {row.original.booking_reference}
           </span>
+          {row.original.finance_owner_name && (
+            <span className="text-[11px] text-muted-foreground">
+              Owner: {row.original.finance_owner_name}
+            </span>
+          )}
         </div>
       ),
     },
@@ -92,35 +95,6 @@ export function buildReceivableColumns(
   if (moneyVisible) {
     columns.push(
       {
-        id: "totalValue",
-        header: sortableHeader(
-          "Total Value",
-          "total_booking_value",
-          sort,
-          onSortChange,
-        ),
-        cell: ({ row }) => (
-          <span className="text-sm tabular-nums text-foreground">
-            {formatExactCurrency(
-              row.original.total_booking_value,
-              row.original.currency,
-            )}
-          </span>
-        ),
-      },
-      {
-        id: "paid",
-        header: header("Paid"),
-        cell: ({ row }) => (
-          <span className={cn("text-sm tabular-nums", TONE_TEXT.success)}>
-            {formatExactCurrency(
-              row.original.amount_paid,
-              row.original.currency,
-            )}
-          </span>
-        ),
-      },
-      {
         id: "balance",
         header: sortableHeader(
           "Balance",
@@ -128,20 +102,22 @@ export function buildReceivableColumns(
           sort,
           onSortChange,
         ),
-        cell: ({ row }) => (
-          <span
-            className={
-              row.original.outstanding_balance > 0
-                ? "text-sm tabular-nums text-destructive"
-                : "text-sm tabular-nums text-muted-foreground"
-            }
-          >
-            {formatExactCurrency(
-              row.original.outstanding_balance,
-              row.original.currency,
-            )}
-          </span>
-        ),
+        cell: ({ row }) => {
+          const r = row.original;
+          return (
+            <div className="flex flex-col gap-0.5 tabular-nums">
+              <span className={r.outstanding_balance > 0 ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
+                {formatExactCurrency(r.outstanding_balance, r.currency)}
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                Paid {formatExactCurrency(r.amount_paid, r.currency)}
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                Total {formatExactCurrency(r.total_booking_value, r.currency)}
+              </span>
+            </div>
+          );
+        },
       },
       {
         id: "nextMilestone",
@@ -185,11 +161,6 @@ export function buildReceivableColumns(
           />
         );
       },
-    },
-    {
-      id: "financeOwner",
-      header: header("Finance Owner"),
-      cell: ({ row }) => <PersonChip name={row.original.finance_owner_name} />,
     },
     {
       id: "actions",

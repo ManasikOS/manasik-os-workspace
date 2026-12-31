@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import { Megaphone, Plus } from "lucide-react";
+import { Megaphone, Plus, CreditCard, TrendingUp, UserPlus } from "lucide-react";
 
 import {
   formatDate,
@@ -65,6 +65,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DatePicker } from "@/components/shared/date-time-picker";
+import { UI_ICON } from "@/design-tokens";
 
 const STATUS_LABELS: Record<CampaignStatus, string> = {
   DRAFT: "Draft",
@@ -255,10 +256,11 @@ export default function CampaignsListView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Active campaigns" value={String(activeCount)} />
-        <KpiCard title="Attributed leads" value={String(totalLeads)} />
-        <KpiCard title="Total spend" value={formatExactCurrency(totalSpend)} />
+        <KpiCard icon={<Megaphone className={UI_ICON.mdMuted} />} title="Active campaigns" value={String(activeCount)} />
+        <KpiCard icon={<UserPlus className={UI_ICON.mdMuted} />} title="Attributed leads" value={String(totalLeads)} />
+        <KpiCard icon={<CreditCard className={UI_ICON.mdMuted} />} title="Total spend" value={formatExactCurrency(totalSpend)} />
         <KpiCard
+          icon={<TrendingUp className={UI_ICON.mdMuted} />}
           title="Attributed revenue"
           value={formatExactCurrency(totalRevenue)}
         />
@@ -760,7 +762,7 @@ function LabeledDropdown({
         </DropdownMenuTrigger>
         <DropdownMenuContent className="max-h-64 overflow-y-auto">
           {items.map((item) => (
-            <DropdownMenuItem key={item.key} onClick={() => onSelect(item.key)}>
+            <DropdownMenuItem key={item.key} selected={item.label === value} onClick={() => onSelect(item.key)}>
               {item.label}
             </DropdownMenuItem>
           ))}

@@ -32,6 +32,7 @@ import { useState, useTransition } from "react";
 import { deleteRoomAction, updateRoomAction } from "../../actions";
 import type { DepartureGroupRoom, RoomType } from "../../types";
 import { ROOM_TYPE_LABELS } from "../../utils";
+import { UI_DIALOG, UI_FEEDBACK, UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface EditRoomDialogProps {
   room: DepartureGroupRoom | null;
@@ -126,15 +127,15 @@ const EditRoomDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Edit Room</DialogTitle>
           <DialogDescription>{room?.hotelName}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3">
+        <div className={UI_STACK.card}>
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>Room number</InputGroupText>
@@ -146,8 +147,8 @@ const EditRoomDialog = ({
                 autoFocus
               />
             </InputGroup>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Room type
               </span>
               <DropdownMenu>
@@ -161,7 +162,7 @@ const EditRoomDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-40">
                   {ROOM_TYPES.map((option) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={roomType === option}
                       key={option}
                       onClick={() => setRoomType(option)}
                     >
@@ -210,7 +211,7 @@ const EditRoomDialog = ({
           </InputGroup>
 
           {room && room.assignedPilgrimCount > 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className={UI_TEXT.caption}>
               {room.assignedPilgrimCount} pilgrim
               {room.assignedPilgrimCount === 1 ? "" : "s"} currently in this
               room — capacity cannot go below that.
@@ -218,8 +219,8 @@ const EditRoomDialog = ({
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}
@@ -246,7 +247,7 @@ const EditRoomDialog = ({
             )}
             {confirmingDelete ? "Click again to confirm" : "Delete Room"}
           </Button>
-          <div className="flex items-center gap-2">
+          <div className={UI_ROW.default}>
             <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>

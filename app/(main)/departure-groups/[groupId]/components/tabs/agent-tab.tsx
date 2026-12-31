@@ -9,7 +9,7 @@
  * already read.
  */
 
-import { AlarmClockOff, BellOff, ChevronRight, Sparkles } from "lucide-react";
+import { AlarmClockOff, BellOff, ChevronRight, Sparkles, TriangleAlert } from "lucide-react";
 import React, { useState, useTransition } from "react";
 
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
@@ -28,8 +28,14 @@ import type { GroupAgentPanel, GroupAgentProposal } from "@/lib/data/departure-g
 import { setGroupAgentSuppressionAction } from "../../../agent-proposal-actions";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import { proposalStatusTone, riskTone, severityTone } from "../../../components/agent-tone";
-import { formatDateTime, relativeTimestamp } from "../../../utils";
-import ProposalDecisionDialog from "../proposal-decision-dialog";
+import { formatDateTime, isPastInstant, relativeTimestamp } from "../../../utils";
+import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+
+const loadProposalDecisionDialog = () =>
+  import("../proposal-decision-dialog");
+const ProposalDecisionDialog = lazyDialog(loadProposalDecisionDialog);
 
 interface AgentTabProps {
   groupId: string;
@@ -39,9 +45,19 @@ interface AgentTabProps {
 
 const MODE_LABELS: Record<string, string> = {
   OFF: "Off",
-  SHADOW: "Shadow (reviews, never writes)",
+  SHADOW: "Shadow (preview only)",
   PROPOSE: "Propose (asks before anything external)",
   ACTIVE: "Active",
+};
+
+const RUN_LABELS: Record<string, string> = {
+  OK: "Review finished",
+  NOOP: "Skipped: nothing had changed",
+  TOOL_ERROR: "Failed: a step errored",
+  MODEL_ERROR: "Failed: the model call errored",
+  REFUSAL: "Failed: the model declined",
+  INCOMPLETE: "Failed: did not finish",
+  GUARDRAIL_BLOCKED: "Blocked by safety checks",
 };
 
 const SUPPRESS_OPTIONS = [
@@ -50,9 +66,14 @@ const SUPPRESS_OPTIONS = [
   { label: "Mute for 90 days", days: 90 },
 ];
 
-/** `Date.now()` read out of the render body proper, matching the pattern already used elsewhere (e.g. suppliers' activity-tab.tsx `relativeTime`) so the purity lint doesn't flag it. */
-function isFutureTimestamp(iso: string): boolean {
-  return Date.parse(iso) > Date.now();
+function StatusFact({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div>
+      <dt className={UI_TEXT.caption}>{label}</dt>
+      <dd className={UI_TEXT.bodyStrong}>{value}</dd>
+      {note && <dd className={UI_TEXT.caption}>{note}</dd>}
+    </div>
+  );
 }
 
 const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
@@ -60,7 +81,8 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
   const [isPending, startTransition] = useTransition();
   const [reviewing, setReviewing] = useState<GroupAgentProposal | null>(null);
 
-  const isSuppressed = !!panel.state?.suppressedUntil && isFutureTimestamp(panel.state.suppressedUntil);
+  const { status } = panel;
+  const isSuppressed = status?.blockedBy === "MUTED";
 
   const mute = (days: number) => {
     startTransition(async () => {
@@ -84,32 +106,42 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
     });
   };
 
-  if (!panel.state && !panel.latestRun) {
+  if (!status) {
     return (
       <EmptyState
-        title="Manasik Copilot hasn’t looked at this group yet"
-        description="Manasik Copilot hasn't reviewed this group yet — it will be picked up on its next scheduled sweep."
+        title="Manasik Copilot is unavailable"
+        description="Your account is not linked to an agency, so its status cannot be shown."
       />
     );
   }
 
+  const failed = !!status.lastAttempt && status.lastAttempt.status !== "OK" && status.lastAttempt.status !== "NOOP";
+  const skipReason =
+    status.blockedBy === "AGENCY_DISABLED"
+      ? "Reviews are being skipped: Manasik Copilot is switched off for the agency."
+      : status.blockedBy === "MODE_OFF"
+        ? "Reviews are being skipped: the mode for this group is Off."
+        : status.blockedBy === "MUTED"
+          ? `Reviews are being skipped: muted until ${formatDateTime(status.mutedUntil!)}${status.mutedReason ? ` (${status.mutedReason})` : ""}.`
+          : null;
+
   return (
     <>
-      <ProposalDecisionDialog proposal={reviewing} role={role} open={!!reviewing} onClose={() => setReviewing(null)} />
+      <MountWhenOpened open={!!reviewing}>
+        <ProposalDecisionDialog proposal={reviewing} role={role} open={!!reviewing} onClose={() => setReviewing(null)} />
+      </MountWhenOpened>
 
       <div className="flex flex-col gap-6">
         {/* Header strip */}
         <Card className="gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className={UI_ROW.default}>
               <Sparkles className="size-4 text-primary" />
-              <h3 className="text-sm font-semibold text-foreground">Manasik Copilot</h3>
-              {panel.state && (
-                <ToneBadge
-                  tone={panel.state.effectiveMode === "ACTIVE" ? "success" : panel.state.effectiveMode === "OFF" ? "neutral" : "info"}
-                  label={MODE_LABELS[panel.state.effectiveMode] ?? panel.state.effectiveMode}
-                />
-              )}
+              <h3 className={UI_TEXT.emphasis}>Manasik Copilot</h3>
+              <ToneBadge
+                tone={status.blockedBy ? "neutral" : status.mode === "SHADOW" ? "info" : "success"}
+                label={status.blockedBy === "AGENCY_DISABLED" ? "Switched off" : (MODE_LABELS[status.mode] ?? status.mode)}
+              />
               {isSuppressed && <ToneBadge tone="warning" label="Muted" />}
             </div>
 
@@ -118,7 +150,7 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
               <DropdownMenuTrigger
                 render={
                   <Button variant="outline_without_border" size="sm" disabled={isPending}>
-                    <BellOff className="size-3.5" /> {isSuppressed ? "Muted" : "Mute Copilot"} <ChevronRight className="size-3.5" />
+                    <BellOff className={UI_ICON.sm} /> {isSuppressed ? "Muted" : "Mute Copilot"} <ChevronRight className={UI_ICON.sm} />
                   </Button>
                 }
               />
@@ -139,86 +171,94 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
             )}
           </div>
 
-          {panel.state?.suppressedReason && isSuppressed && (
-            <p className="text-xs text-muted-foreground">
-              Muted until {formatDateTime(panel.state.suppressedUntil)} — {panel.state.suppressedReason}
+          {skipReason && <p className={UI_TEXT.meta}>{skipReason}</p>}
+          {status.modeChange && (
+            <p className={UI_TEXT.meta}>
+              {status.modeChange.reason}
+              {status.modeChange.at && ` (${formatDateTime(status.modeChange.at)})`}
             </p>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs text-muted-foreground">
-            <div>
-              <p className="text-[11px] uppercase tracking-wide">Last reviewed</p>
-              <p className="text-foreground font-medium">
-                {panel.state?.lastRunAt ? relativeTimestamp(panel.state.lastRunAt) : "Never"}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wide">Next review</p>
-              <p className="text-foreground font-medium">
-                {panel.state ? formatDateTime(panel.state.nextRunAt) : "—"}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wide">Consecutive quiet runs</p>
-              <p className="text-foreground font-medium">{panel.state?.consecutiveNoopRuns ?? 0}</p>
-            </div>
-          </div>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <StatusFact
+              label="Last attempt"
+              value={status.lastAttempt ? relativeTimestamp(status.lastAttempt.at) : "Never"}
+              note={status.lastAttempt ? (RUN_LABELS[status.lastAttempt.status] ?? status.lastAttempt.status) : undefined}
+            />
+            <StatusFact
+              label="Last successful review"
+              value={status.lastReview ? relativeTimestamp(status.lastReview.at) : "Never"}
+              note={status.lastReview?.preview ? "Preview only" : undefined}
+            />
+            <StatusFact
+              label="Next eligible review"
+              value={status.nextEligibleAt ? (isPastInstant(status.nextEligibleAt) ? "Due now" : formatDateTime(status.nextEligibleAt)) : status.blockedBy ? "Not scheduled" : "Next scheduled sweep"}
+              note={status.quietRuns > 0 ? `${status.quietRuns} quiet ${status.quietRuns === 1 ? "check" : "checks"} in a row` : undefined}
+            />
+          </dl>
         </Card>
 
-        {/* Latest review */}
-        {panel.latestRun && (
-          <div>
-            <p className="text-sm font-semibold text-foreground mb-2">
-              Latest review — {relativeTimestamp(panel.latestRun.createdAt)}
-            </p>
-            {panel.latestRun.status === "NOOP" ? (
-              <p className="text-sm text-muted-foreground">Nothing had changed since the last review — no findings raised.</p>
-            ) : panel.latestRun.status !== "OK" ? (
-              <p className="text-sm text-destructive">
-                This run did not complete cleanly ({panel.latestRun.status}){panel.latestRun.error ? `: ${panel.latestRun.error}` : "."}
-              </p>
-            ) : panel.latestRun.findings.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No findings this run — nothing worth flagging.</p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {panel.latestRun.findings.map((f) => (
-                  <Card key={f.id} className="gap-1.5 p-3">
-                    <div className="flex items-center gap-2">
-                      <ToneBadge tone={severityTone(f.severity)} label={f.severity} />
-                      <span className="text-xs text-muted-foreground">{f.category}</span>
-                    </div>
-                    <p className="text-sm font-medium text-foreground">{f.headline}</p>
-                    <p className="text-xs text-muted-foreground">{f.detail}</p>
-                  </Card>
-                ))}
-              </div>
-            )}
+        {failed && (
+          <div role="alert" className={UI_FEEDBACK.errorBanner}>
+            <TriangleAlert className={UI_ICON.lead} />
+            <span>
+              The latest attempt did not finish
+              {status.lastAttempt!.error ? `: ${status.lastAttempt!.error}` : "."} Earlier findings are still shown below.
+            </span>
           </div>
         )}
 
+        {/* Findings of the latest finished review */}
+        <div>
+          <p className={`${UI_TEXT.emphasis} mb-2`}>
+            {status.lastReview ? `Findings — reviewed ${relativeTimestamp(status.lastReview.at)}` : "Findings"}
+          </p>
+          {status.lastReview?.preview && (
+            <p className={`${UI_TEXT.meta} mb-2`}>Preview only: nothing from this review was saved or sent for approval.</p>
+          )}
+          {!status.lastReview ? (
+            <p className={UI_TEXT.bodyMuted}>No review has finished for this group yet.</p>
+          ) : status.lastReview.findings.length === 0 ? (
+            <p className={UI_TEXT.bodyMuted}>The last review raised no findings.</p>
+          ) : (
+            <div className={UI_STACK.sm}>
+              {status.lastReview.findings.map((f) => (
+                <Card key={f.id} className="gap-1.5 p-3">
+                  <div className={UI_ROW.default}>
+                    <ToneBadge tone={severityTone(f.severity)} label={f.severity} />
+                    <span className={UI_TEXT.meta}>{f.category}</span>
+                  </div>
+                  <p className={UI_TEXT.bodyStrong}>{f.headline}</p>
+                  <p className={UI_TEXT.meta}>{f.detail}</p>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Pending approvals */}
         <div>
-          <p className="text-sm font-semibold text-foreground mb-2">
+          <p className={`${UI_TEXT.emphasis} mb-2`}>
             Pending approvals {panel.openProposals.length > 0 && `(${panel.openProposals.length})`}
           </p>
           {panel.openProposals.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing waiting on a decision.</p>
+            <p className={UI_TEXT.bodyMuted}>Nothing waiting on a decision.</p>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {panel.openProposals.map((p) => (
                 <Card key={p.id} className="gap-2 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className={UI_ROW.default}>
                       <ToneBadge tone={riskTone(p.risk)} label={`${p.risk} risk`} />
                       {p.status === "APPROVED" && <ToneBadge tone="info" label="Approving…" />}
                     </div>
-                    <span className="text-[11px] text-muted-foreground">Expires {relativeTimestamp(p.expiresAt)}</span>
+                    <span className={UI_TEXT.caption}>Expires {relativeTimestamp(p.expiresAt)}</span>
                   </div>
-                  <p className="text-sm font-medium text-foreground">{p.title}</p>
-                  <p className="text-xs text-muted-foreground line-clamp-2">{p.rationale}</p>
+                  <p className={UI_TEXT.bodyStrong}>{p.title}</p>
+                  <p className={`${UI_TEXT.meta} line-clamp-2`}>{p.rationale}</p>
                   <div>
                     <Button variant="outline_without_border" size="sm" onClick={() => setReviewing(p)}>
-                      <Sparkles className="size-3.5" /> Review
+                      <Sparkles className={UI_ICON.sm} /> Review
                     </Button>
                   </div>
                 </Card>
@@ -230,8 +270,8 @@ const AgentTab = ({ groupId, panel, role }: AgentTabProps) => {
         {/* Recent decisions */}
         {panel.recentDecisions.length > 0 && (
           <div>
-            <p className="text-sm font-semibold text-foreground mb-2">Recent decisions</p>
-            <div className="flex flex-col gap-1.5">
+            <p className={`${UI_TEXT.emphasis} mb-2`}>Recent decisions</p>
+            <div className={UI_STACK.field}>
               {panel.recentDecisions.map((p) => (
                 <div key={p.id} className="flex items-center justify-between gap-2 text-xs border-b py-1.5 last:border-0">
                   <span className="text-foreground truncate">{p.title}</span>

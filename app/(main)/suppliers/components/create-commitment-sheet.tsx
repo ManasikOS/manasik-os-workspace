@@ -234,7 +234,7 @@ export default function CreateCommitmentSheet({
               className="min-w-72 max-h-72 overflow-y-auto custom-scroll"
             >
               {groupOptions.map((g) => (
-                <DropdownMenuItem
+                <DropdownMenuItem selected={departureGroupId === g.id}
                   key={g.id}
                   onClick={() => {
                     setDepartureGroupId(g.id);
@@ -265,7 +265,7 @@ export default function CreateCommitmentSheet({
               className="min-w-56 max-h-72 overflow-y-auto custom-scroll"
             >
               {SERVICE_CATEGORIES.map((category) => (
-                <DropdownMenuItem
+                <DropdownMenuItem selected={serviceCategory === category}
                   key={category}
                   onClick={() => {
                     setServiceCategory(category);
@@ -319,7 +319,7 @@ export default function CreateCommitmentSheet({
                     </div>
                   ) : (
                     linkOptions.map((o) => (
-                      <DropdownMenuItem
+                      <DropdownMenuItem selected={linkedEntityId === o.id}
                         key={o.id}
                         onClick={() => setLinkedEntityId(o.id)}
                       >
@@ -401,7 +401,7 @@ export default function CreateCommitmentSheet({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   {CURRENCIES.map((c) => (
-                    <DropdownMenuItem key={c} onClick={() => setCurrency(c)}>
+                    <DropdownMenuItem selected={currency === c} key={c} onClick={() => setCurrency(c)}>
                       {c}
                     </DropdownMenuItem>
                   ))}

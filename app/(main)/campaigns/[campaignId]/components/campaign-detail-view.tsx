@@ -40,7 +40,28 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { Plus, Sparkles } from "lucide-react";
+import {
+  Plus,
+  Sparkles,
+  Activity,
+  Armchair,
+  Banknote,
+  Calculator,
+  CalendarCheck,
+  CircleCheck,
+  CreditCard,
+  Hourglass,
+  Percent,
+  Receipt,
+  Send,
+  ThumbsUp,
+  TrendingUp,
+  UserCheck,
+  UserX,
+  Users,
+  UsersRound,
+  Wallet,
+} from "lucide-react";
 
 import {
   formatDate,
@@ -97,6 +118,7 @@ import {
   CAMPAIGN_TYPE_LABELS,
   CHANNEL_LABELS,
 } from "../../components/campaigns-list-view";
+import { UI_ICON } from "@/design-tokens";
 
 const ASSET_TYPE_LABELS: Record<CampaignAssetType, string> = {
   MESSAGE_TEMPLATE: "WhatsApp template",
@@ -306,10 +328,12 @@ export default function CampaignDetailView({
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <KpiCard
+              icon={<CalendarCheck className={UI_ICON.mdMuted} />}
               title="Bookings"
               value={`${campaign.metrics.bookingCount}${campaign.target_bookings ? ` / ${campaign.target_bookings}` : ""}`}
             />
             <KpiCard
+              icon={<Armchair className={UI_ICON.mdMuted} />}
               title="Seats available"
               value={
                 campaign.capacity
@@ -318,26 +342,32 @@ export default function CampaignDetailView({
               }
             />
             <KpiCard
+              icon={<CreditCard className={UI_ICON.mdMuted} />}
               title="Spend"
               value={`${formatExactCurrency(campaign.metrics.totalSpend)}${campaign.budget ? ` / ${formatExactCurrency(campaign.budget)}` : ""}`}
             />
             <KpiCard
+              icon={<Hourglass className={UI_ICON.mdMuted} />}
               title="Days to booking cutoff"
               value={daysToCutoff != null ? String(daysToCutoff) : "—"}
             />
             <KpiCard
+              icon={<UserCheck className={UI_ICON.mdMuted} />}
               title="Qualified leads"
               value={String(campaign.metrics.qualifiedLeadCount)}
             />
             <KpiCard
+              icon={<Send className={UI_ICON.mdMuted} />}
               title="Quotes sent"
               value={String(campaign.metrics.quoteCount)}
             />
             <KpiCard
+              icon={<CircleCheck className={UI_ICON.mdMuted} />}
               title="Collected"
               value={formatExactCurrency(campaign.metrics.collected)}
             />
             <KpiCard
+              icon={<TrendingUp className={UI_ICON.mdMuted} />}
               title="Est. gross margin"
               value={
                 campaign.metrics.estimatedGrossMargin != null
@@ -467,18 +497,22 @@ export default function CampaignDetailView({
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <KpiCard
+              icon={<Send className={UI_ICON.mdMuted} />}
               title="Quotes sent"
               value={String(campaign.metrics.quoteCount)}
             />
             <KpiCard
+              icon={<ThumbsUp className={UI_ICON.mdMuted} />}
               title="Accepted"
               value={String(campaign.metrics.acceptedQuoteCount)}
             />
             <KpiCard
+              icon={<Receipt className={UI_ICON.mdMuted} />}
               title="Quote value"
               value={formatExactCurrency(campaign.metrics.quoteValue)}
             />
             <KpiCard
+              icon={<Percent className={UI_ICON.mdMuted} />}
               title="Quote → booking"
               value={`${Math.round(campaign.metrics.quoteToBookingRate * 100)}%`}
             />
@@ -583,7 +617,7 @@ export default function CampaignDetailView({
                     className="hover:bg-muted/40 cursor-pointer"
                     onClick={() =>
                       router.push(
-                        `/bookings?booking=${b.id}`,
+                        `/bookings/${b.id}`,
                       )
                     }
                   >
@@ -617,22 +651,27 @@ export default function CampaignDetailView({
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <KpiCard
+              icon={<Banknote className={UI_ICON.mdMuted} />}
               title="Booked revenue"
               value={formatExactCurrency(campaign.metrics.revenue)}
             />
             <KpiCard
+              icon={<CircleCheck className={UI_ICON.mdMuted} />}
               title="Collected revenue"
               value={formatExactCurrency(campaign.metrics.collected)}
             />
             <KpiCard
+              icon={<Wallet className={UI_ICON.mdMuted} />}
               title="Outstanding receivables"
               value={formatExactCurrency(campaign.metrics.outstanding)}
             />
             <KpiCard
+              icon={<CreditCard className={UI_ICON.mdMuted} />}
               title="Marketing spend"
               value={formatExactCurrency(campaign.metrics.totalSpend)}
             />
             <KpiCard
+              icon={<TrendingUp className={UI_ICON.mdMuted} />}
               title="Estimated gross margin"
               value={
                 campaign.metrics.estimatedGrossMargin != null
@@ -641,6 +680,7 @@ export default function CampaignDetailView({
               }
             />
             <KpiCard
+              icon={<Calculator className={UI_ICON.mdMuted} />}
               title="Cost per qualified lead"
               value={
                 campaign.metrics.costPerQualifiedLead != null
@@ -731,18 +771,22 @@ export default function CampaignDetailView({
             <>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 <KpiCard
+                  icon={<UsersRound className={UI_ICON.mdMuted} />}
                   title="Audience"
                   value={audienceEligibility.audienceName}
                 />
                 <KpiCard
+                  icon={<Users className={UI_ICON.mdMuted} />}
                   title="Total in audience"
                   value={String(audienceEligibility.totalSubjects)}
                 />
                 <KpiCard
+                  icon={<UserCheck className={UI_ICON.mdMuted} />}
                   title="Eligible"
                   value={String(audienceEligibility.eligibleCount)}
                 />
                 <KpiCard
+                  icon={<UserX className={UI_ICON.mdMuted} />}
                   title="Excluded"
                   value={String(audienceEligibility.excludedCount)}
                 />
@@ -1758,7 +1802,7 @@ function AudienceSuggestDialog({
                   {JSON.stringify(result.proposal.filters, null, 2)}
                 </pre>
               </div>
-              <KpiCard title="Live count" value={String(result.liveCount)} />
+              <KpiCard icon={<Activity className={UI_ICON.mdMuted} />} title="Live count" value={String(result.liveCount)} />
               {result.source === "RULES" && (
                 <p className="text-[11px] text-muted-foreground">
                   Draft-only fallback — no live model responded.

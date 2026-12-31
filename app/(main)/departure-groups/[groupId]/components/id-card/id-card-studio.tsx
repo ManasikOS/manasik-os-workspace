@@ -42,6 +42,7 @@ import {
   type CardData,
   type CardPalette,
 } from "./card-templates";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface IdCardStudioData {
   groupId: string;
@@ -197,7 +198,7 @@ function ColorRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1">
-      <span className="text-xs text-muted-foreground truncate">{label}</span>
+      <span className={`${UI_TEXT.meta} truncate`}>{label}</span>
       <div className="flex items-center gap-1.5 shrink-0">
         <input
           type="color"
@@ -216,7 +217,7 @@ function ColorRow({
             // doesn't blank the card mid-keystroke.
             if (/^#[0-9a-fA-F]{6}$/.test(next)) onChange(next.toLowerCase());
           }}
-          className="h-7 w-[76px] rounded-md border border-border/60 bg-transparent px-2 tabular-nums text-[11px] uppercase"
+          className="h-7 w-[76px] rounded-md border border-border/60 bg-transparent px-2 tabular-nums text-xs uppercase"
         />
       </div>
     </div>
@@ -347,8 +348,8 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
   const BackFace = template.Back;
 
   const previewBox = (label: string, face: React.ReactNode) => (
-    <div className="flex flex-col items-center gap-2">
-      <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+    <div className={`${UI_STACK.sm} items-center`}>
+      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
       <div
@@ -405,7 +406,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
           { title: "ID Card Studio", link: "#" },
         ]}
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={UI_ROW.actions}>
             <Button
               variant="ghost"
               render={
@@ -428,7 +429,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
             <div
               role="group"
               aria-label="ID card design"
-              className="flex flex-wrap items-center gap-2"
+              className={UI_ROW.actions}
             >
               {CARD_TEMPLATES.map((t) => {
                 const active = t.id === templateId;
@@ -460,7 +461,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
             <div
               role="group"
               aria-label="Preview zoom"
-              className="flex items-center gap-1"
+              className={UI_ROW.tight}
             >
               <Button
                 variant="ghost"
@@ -473,7 +474,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
               >
                 <Minus />
               </Button>
-              <span className="w-10 text-center tabular-nums text-xs text-muted-foreground">
+              <span className={`${UI_TEXT.numberMuted} w-10 text-center`}>
                 {Math.round(zoom * 100)}%
               </span>
               <Button
@@ -495,7 +496,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
             {previewBox("Back", <BackFace data={cardData} p={palette} />)}
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className={UI_TEXT.caption}>
             Cards print at true CR-80 size (54 × 85.6 mm), one face per page.
             The app&apos;s own screen is hidden from the printout — pick a card
             tray, or &quot;Save as PDF&quot; for a digital copy.
@@ -503,10 +504,10 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
         </Card>
 
         {/* Inspector */}
-        <div className="flex flex-col gap-4">
+        <div className={UI_STACK.card}>
           <Card className="gap-3">
             <SectionHeading title="Content" />
-            <div className="flex flex-col gap-1.5">
+            <div className={UI_STACK.field}>
               <InputGroup>
                 <InputGroupAddon align="block-start">
                   <InputGroupText>Printed name</InputGroupText>
@@ -517,7 +518,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                   placeholder={data.pilgrim.fullName}
                 />
               </InputGroup>
-              <p className="text-[11px] text-muted-foreground">
+              <p className={UI_TEXT.caption}>
                 Only affects this printout — the manifest keeps{" "}
                 {data.pilgrim.fullName}.
               </p>
@@ -536,7 +537,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                 setPhotoUrl(URL.createObjectURL(file));
               }}
             />
-            <div className="flex items-center gap-2">
+            <div className={UI_ROW.default}>
               <Button
                 variant="outline_without_border"
                 size="sm"
@@ -556,8 +557,8 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                   Remove
                 </Button>
               ) : (
-                <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <UserRound className="size-3" /> Initials used without one
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <UserRound className={UI_ICON.xs} /> Initials used without one
                 </span>
               )}
             </div>
@@ -567,7 +568,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
             <SectionHeading
               title="Colours"
               act={
-                <div className="flex items-center gap-1">
+                <div className={UI_ROW.tight}>
                   <Button variant="ghost" size="xs" onClick={applyBrandColours}>
                     <Sparkles /> Brand
                   </Button>
@@ -578,18 +579,18 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
               }
             />
 
-            <div className="flex items-center gap-2">
-              <Palette className="size-3.5 text-muted-foreground" />
+            <div className={UI_ROW.default}>
+              <Palette className={UI_ICON.smMuted} />
               <Badge
                 variant="outline"
-                className="text-[10px] text-muted-foreground"
+                className={UI_TEXT.micro}
               >
                 {template.label} design
               </Badge>
             </div>
 
             <div className="flex flex-col">
-              <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Front
               </p>
               {frontFields.map((field) => (
@@ -605,7 +606,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
             <Separator />
 
             <div className="flex flex-col">
-              <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Back
               </p>
               {backFields.map((field) => (

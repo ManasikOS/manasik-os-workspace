@@ -12,7 +12,8 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { ToneBadge } from "@/components/ui/tone-badge";
 
 import {
   chooseWhatsAppAccount,
@@ -23,6 +24,7 @@ import {
 } from "./whatsapp-actions";
 
 import { TONE_TEXT, type Tone } from "@/lib/ui/tone";
+import { UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface WhatsAppConnectCardProps {
   status: "NOT_CONNECTED" | "CONNECTED" | "UNFUNDED" | "ERROR" | "DISCONNECTED" | "PENDING_REVIEW" | "RESTRICTED";
@@ -144,22 +146,21 @@ export function WhatsAppConnectCard({
   }
 
   return (
-    <div className="rounded-lg border p-4 flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-sm font-semibold">WhatsApp</h3>
-          <p className="text-xs text-muted-foreground">
-            {isConnectedish && displayPhoneNumber
-              ? businessName
-                ? `${businessName} · ${displayPhoneNumber}`
-                : displayPhoneNumber
-              : "Connect your agency's WhatsApp number to receive pilgrim messages directly inside your CRM."}
-          </p>
-        </div>
-        <Badge variant={status === "CONNECTED" ? "default" : isDegraded ? "destructive" : "outline"}>
-          {STATUS_LABEL[status] ?? status}
-        </Badge>
+    <Card className="min-w-0 gap-3 p-4 sm:px-6 sm:py-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="font-heading text-base font-medium">WhatsApp</h3>
+        <ToneBadge
+          tone={status === "CONNECTED" ? "success" : isDegraded ? "danger" : "neutral"}
+          label={STATUS_LABEL[status] ?? status}
+        />
       </div>
+      <p className={`${UI_TEXT.meta} wrap-anywhere`}>
+        {isConnectedish && displayPhoneNumber
+          ? businessName
+            ? `${businessName} · ${displayPhoneNumber}`
+            : displayPhoneNumber
+          : "Receive messages from your WhatsApp Business number in the Inbox."}
+      </p>
 
       {(status === "UNFUNDED" || (status === "CONNECTED" && fundingStatus === "UNFUNDED")) && (
         <p className={`text-xs ${TONE_TEXT.warning}`}>
@@ -177,17 +178,17 @@ export function WhatsAppConnectCard({
         </p>
       )}
       {status === "ERROR" && (
-        <p className="text-xs text-destructive">{lastError || "The connection needs to be reconnected."}</p>
+        <p className={UI_TEXT.error}>{lastError || "The connection needs to be reconnected."}</p>
       )}
       {status === "RESTRICTED" && (
-        <p className="text-xs text-destructive">Meta has restricted this WhatsApp Business Account. Check WhatsApp Manager for details.</p>
+        <p className={UI_TEXT.error}>Meta has restricted this WhatsApp Business Account. Check WhatsApp Manager for details.</p>
       )}
       {status === "PENDING_REVIEW" && (
         <p className={`text-xs ${TONE_TEXT.warning}`}>This WhatsApp Business Account is pending Meta&apos;s review.</p>
       )}
 
       {isConnectedish && (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <dl className={`${UI_PANEL.summary} ${UI_TEXT.meta} grid grid-cols-2 gap-x-4 gap-y-1`}>
           {qualityRating && (
             <>
               <dt>Quality rating</dt>
@@ -225,11 +226,11 @@ export function WhatsAppConnectCard({
         </dl>
       )}
 
-      {(message ?? returnedMessage) && <p className="text-xs text-muted-foreground">{message ?? returnedMessage}</p>}
+      {(message ?? returnedMessage) && <p role="status" className={UI_TEXT.meta}>{message ?? returnedMessage}</p>}
 
       {needsChoice && choices && choices.length > 0 && (
-        <fieldset className="flex flex-col gap-2 rounded-md border p-3">
-          <legend className="px-1 text-xs font-medium">Which WhatsApp number should this CRM use?</legend>
+        <fieldset className={`${UI_STACK.sm} ${UI_PANEL.summary}`}>
+          <legend className={`${UI_TEXT.label} mb-2`}>Which WhatsApp number should this CRM use?</legend>
           {choices.flatMap((account) =>
             account.numbers.map((number) => (
               <Button
@@ -243,7 +244,7 @@ export function WhatsAppConnectCard({
                 <Check className={picked?.phoneNumberId === number.id ? "size-4 shrink-0 opacity-100" : "size-4 shrink-0 opacity-0"} />
                 <span>
                   {number.displayPhoneNumber}
-                  <span className="block text-xs text-muted-foreground">
+                  <span className={`${UI_TEXT.meta} block`}>
                     {[account.wabaName, number.verifiedName].filter(Boolean).join(" · ")}
                     {number.isMetaTestNumber && " · Meta test number, cannot receive real customer messages"}
                   </span>
@@ -259,10 +260,10 @@ export function WhatsAppConnectCard({
         </fieldset>
       )}
       {needsChoice && choices && choices.length === 0 && (
-        <p className="text-xs text-muted-foreground">This choice has expired. Click Connect with Meta to start again.</p>
+        <p className={UI_TEXT.meta}>This choice has expired. Click Connect with Meta to start again.</p>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className={`${UI_ROW.actions} mt-auto`}>
         {isConnectedish ? (
           <>
             <Button size="sm" variant="outline" disabled={busy} onClick={handleTest}>
@@ -278,6 +279,6 @@ export function WhatsAppConnectCard({
           </Button>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

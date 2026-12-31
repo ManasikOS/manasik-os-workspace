@@ -1,8 +1,10 @@
 "use client";
 
 import PageHeader from "@/components/shared/page-header";
+import SectionHeading from "@/components/shared/section-heading";
+import { DataTable } from "@/components/data-table/data-table";
 import { Button } from "@/components/ui/button";
-import { FilterSelect } from "@/components/data-table/filter-select";
+import { FilterMenu, type FilterMenuGroup } from "@/components/data-table/filter-menu";
 import { SavedViewBar } from "@/components/data-table/saved-view-bar";
 import {
   DropdownMenu,
@@ -13,14 +15,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
 import {
+  Check,
   ChevronDown,
   Download,
   MessageSquarePlus,
   MoreVertical,
   Settings,
-  SlidersHorizontal,
   Upload,
-  X,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
@@ -48,18 +49,24 @@ import {
 import {
   DEFAULT_DOCUMENT_SORT,
   DOCUMENT_TYPE_OPTIONS,
-  activeFilterCount,
   applySavedView,
   matchesDocumentFilters,
   matchesDocumentSearch,
   matchesQueue,
-  sortDocuments,
   whatsappLink,
   type DocumentSort,
 } from "../utils";
 import { sendViaWhatsApp } from "@/lib/inbox/quick-chat/send-via-whatsapp";
-import { buildDocumentColumns } from "../documents-table/documents-columns";
-import { DocumentsDataTable } from "../documents-table/documents-data-table";
+import {
+  PILGRIM_COLUMN_SORT_FIELDS,
+  buildPilgrimColumns,
+} from "../documents-table/documents-columns";
+import {
+  groupByPilgrim,
+  matchPilgrims,
+  sortPilgrims,
+  type PilgrimDocumentsRow,
+} from "../pilgrim-rows";
 import {
   documentsToChecklistCsv,
   documentsToVisaPackCsv,
@@ -67,13 +74,12 @@ import {
   timestampedFilename,
 } from "../csv";
 import AgentSettingsSheet from "./agent-settings-sheet";
-import AssignReviewerDialog from "./assign-reviewer-dialog";
 import BulkActionsBar from "./bulk-actions-bar";
 import CriticalAlerts from "./critical-alerts";
 import DocumentsMetrics from "./documents-metrics";
 import GroupBoard from "./group-board";
+import PilgrimDocumentsSheet from "./pilgrim-documents-sheet";
 import RequestDocumentsSheet from "./request-documents-sheet";
-import ReviewDocumentSheet from "./review-document-sheet";
 import UploadDocumentDialog from "./upload-document-dialog";
 
 const DocumentsList = () => {
@@ -82,18 +88,14 @@ const DocumentsList = () => {
 
   const [queue, setQueue] = useState<DocumentQueue>("All Documents");
   const [savedView, setSavedView] = useState<DocumentSavedView>("All");
-  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
-  const [reviewItem, setReviewItem] = useState<DocumentListItem | null>(null);
+  const [openPilgrimId, setOpenPilgrimId] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadTarget, setUploadTarget] = useState<DocumentListItem | null>(
     null,
   );
   const [requestOpen, setRequestOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [assignTarget, setAssignTarget] = useState<DocumentListItem | null>(
-    null,
-  );
 
   const groupOptions = useMemo(
     () =>
@@ -149,11 +151,26 @@ const DocumentsList = () => {
     initialSort: DEFAULT_DOCUMENT_SORT,
     searchPredicate: matchesDocumentSearch,
     matches: matchesDocumentFilters,
-    sortRows: sortDocuments,
   });
 
   const { filters, setFilter, sort, setSort } = list;
-  const sorted = list.rows;
+  const pilgrims = useMemo(() => groupByPilgrim(documents), [documents]);
+  const rows = useMemo(
+    () => sortPilgrims(matchPilgrims(pilgrims, list.rows), sort),
+    [pilgrims, list.rows, sort],
+  );
+  // Exports take what matched, pilgrim by pilgrim in the order on screen.
+  const matching = useMemo(() => rows.flatMap((row) => row.matched), [rows]);
+  // Looked up in every pilgrim, so the sheet stays open when a review takes them out of the queue.
+  const openPilgrim = pilgrims.find((p) => p.pilgrimId === openPilgrimId) ?? null;
+
+  const sendWhatsapp = (pilgrim: PilgrimDocumentsRow) =>
+    sendViaWhatsApp({
+      channel: "WHATSAPP",
+      to: pilgrim.whatsappNumber,
+      contactName: pilgrim.fullName,
+      fallbackUrl: whatsappLink(pilgrim.whatsappNumber),
+    });
   const kpis = useMemo(() => computeDocumentKpis(scored), [scored]);
   const alerts = useMemo(() => deriveCriticalAlerts(scored), [scored]);
   const groupBoards = useMemo(
@@ -163,19 +180,41 @@ const DocumentsList = () => {
 
   const columns = useMemo(
     () =>
-      buildDocumentColumns(sort, (s) => setSort(s as DocumentSort), nowIso, {
-        onReview: (item) => setReviewItem(item),
-        onSendWhatsapp: (item) =>
-          sendViaWhatsApp({
-            channel: "WHATSAPP",
-            to: item.whatsappNumber,
-            contactName: item.fullName,
-            fallbackUrl: whatsappLink(item.whatsappNumber),
-          }),
-        onAssign: (item) => setAssignTarget(item),
+      buildPilgrimColumns(sort, (s) => setSort(s as DocumentSort), nowIso, {
+        onOpen: (pilgrim) => setOpenPilgrimId(pilgrim.pilgrimId),
+        onSendWhatsapp: sendWhatsapp,
       }),
     [sort, setSort, nowIso],
   );
+
+  const filterGroups: FilterMenuGroup<keyof DocumentFilters>[] = [
+    { key: "groupId", label: "Departure Group", value: filters.groupId, options: groupOptions },
+    { key: "documentType", label: "Document Type", value: filters.documentType, options: DOCUMENT_TYPE_OPTIONS },
+    {
+      key: "status",
+      label: "Document Status",
+      value: filters.status,
+      options: [
+        { value: "NOT_SUBMITTED", label: "Missing" },
+        { value: "SUBMITTED", label: "Submitted" },
+        { value: "VERIFIED", label: "Verified" },
+        { value: "REJECTED", label: "Rejected" },
+        { value: "NOT_APPLICABLE", label: "Not Required" },
+      ],
+    },
+    {
+      key: "aiFinding",
+      label: "AI Finding",
+      value: filters.aiFinding,
+      options: [
+        { value: "PASS", label: "Pass" },
+        { value: "WARNING", label: "Warning" },
+        { value: "BLOCKED", label: "Blocked" },
+      ],
+    },
+    { key: "assignedTo", label: "Assigned Reviewer", value: filters.assignedTo, options: assigneeOptions },
+    { key: "branch", label: "Branch", value: filters.branch, options: branchOptions },
+  ];
 
   const openAlert = (alert: CriticalAlert) => {
     setQueue((alert.queue as DocumentQueue) ?? "All Documents");
@@ -191,17 +230,17 @@ const DocumentsList = () => {
   const exportChecklist = () => {
     downloadTextFile(
       timestampedFilename("document-checklist"),
-      documentsToChecklistCsv(sorted),
+      documentsToChecklistCsv(matching),
     );
     toast.add({
       title: "Export ready",
-      description: `${sorted.length} document(s) exported.`,
+      description: `${matching.length} document(s) exported.`,
     });
   };
   const exportVisaPack = () => {
     downloadTextFile(
       timestampedFilename("visa-submission-pack"),
-      documentsToVisaPackCsv(sorted),
+      documentsToVisaPackCsv(matching),
     );
     toast.add({ title: "Visa pack exported" });
   };
@@ -218,9 +257,8 @@ const DocumentsList = () => {
         subTitle="Review, verify, and resolve pilgrim document requirements across all groups."
         action={
           <div className="flex items-center gap-2">
-            {can.uploadOnBehalf && (
+            {can.uploadOnBehalf ? (
               <Button
-                variant="secondary"
                 onClick={() => {
                   setUploadTarget(null);
                   setUploadOpen(true);
@@ -228,33 +266,33 @@ const DocumentsList = () => {
               >
                 <Upload /> Upload Document
               </Button>
-            )}
-            {can.sendReminders && (
-              <Button
-                variant="outline_without_border"
-                onClick={() => setRequestOpen(true)}
-              >
-                <MessageSquarePlus /> Request Documents
-              </Button>
-            )}
-            {can.manageAgentSettings && (
-              <Button
-                variant="outline_without_border"
-                onClick={() => setSettingsOpen(true)}
-              >
-                <Settings /> Copilot Settings
-              </Button>
+            ) : (
+              can.sendReminders && (
+                <Button onClick={() => setRequestOpen(true)}>
+                  <MessageSquarePlus /> Request Documents
+                </Button>
+              )
             )}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline_without_border">
+                  <Button variant="outline_without_border" aria-label="More actions">
                     <MoreVertical />
                   </Button>
                 }
               />
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-60">
                 <DropdownMenuLabel>More</DropdownMenuLabel>
+                {can.uploadOnBehalf && can.sendReminders && (
+                  <DropdownMenuItem onClick={() => setRequestOpen(true)}>
+                    <MessageSquarePlus /> Request Documents
+                  </DropdownMenuItem>
+                )}
+                {can.manageAgentSettings && (
+                  <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
+                    <Settings /> Copilot Settings
+                  </DropdownMenuItem>
+                )}
                 {can.exportChecklist && (
                   <DropdownMenuItem onClick={exportChecklist}>
                     <Download /> Export Document Checklist
@@ -288,112 +326,61 @@ const DocumentsList = () => {
             onChange={setQueue}
           />
 
-          <SavedViewBar
-            views={DOCUMENT_SAVED_VIEWS}
-            active={savedView}
-            onChange={setSavedView}
-          />
-
-          {!can.readOnly && (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <FilterSelect
-                  label="Departure Group"
-                  value={filters.groupId}
-                  options={groupOptions}
-                  onChange={(v) => setFilter("groupId", v)}
-                />
-                <FilterSelect
-                  label="Document Type"
-                  value={filters.documentType}
-                  options={DOCUMENT_TYPE_OPTIONS}
-                  onChange={(v) => setFilter("documentType", v)}
-                />
-                <FilterSelect
-                  label="Document Status"
-                  value={filters.status}
-                  options={[
-                    { value: "NOT_SUBMITTED", label: "Missing" },
-                    { value: "SUBMITTED", label: "Submitted" },
-                    { value: "VERIFIED", label: "Verified" },
-                    { value: "REJECTED", label: "Rejected" },
-                    { value: "NOT_APPLICABLE", label: "Not Required" },
-                  ]}
-                  onChange={(v) => setFilter("status", v)}
-                />
-                <FilterSelect
-                  label="AI Finding"
-                  value={filters.aiFinding}
-                  options={[
-                    { value: "PASS", label: "Pass" },
-                    { value: "WARNING", label: "Warning" },
-                    { value: "BLOCKED", label: "Blocked" },
-                  ]}
-                  onChange={(v) => setFilter("aiFinding", v)}
-                />
-                <Button
-                  variant="outline_without_border"
-                  size="sm"
-                  className="gap-1.5 text-muted-foreground bg-transparent dark:bg-transparent shadow-none!"
-                  onClick={() => setShowMoreFilters((v) => !v)}
-                >
-                  <SlidersHorizontal className="size-3.5" /> More Filters{" "}
-                  <ChevronDown />
-                </Button>
-                {activeFilterCount(filters) > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted-foreground"
-                    onClick={list.clearFilters}
-                  >
-                    <X /> Clear filters
-                  </Button>
-                )}
-              </div>
-
-              {showMoreFilters && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <FilterSelect
-                    label="Assigned Reviewer"
-                    value={filters.assignedTo}
-                    options={assigneeOptions}
-                    onChange={(v) => setFilter("assignedTo", v)}
-                  />
-                  <FilterSelect
-                    label="Branch"
-                    value={filters.branch}
-                    options={branchOptions}
-                    onChange={(v) => setFilter("branch", v)}
-                  />
-                </div>
-              )}
-            </>
-          )}
-
           {queue === "By Group" ? (
             <GroupBoard boards={groupBoards} onOpenGroup={openGroup} />
           ) : (
             <div className={cn("transition-opacity duration-150", list.isStale && "opacity-60 pointer-events-none")}>
-            <DocumentsDataTable
+            <DataTable
+              heading={<SectionHeading title="Pilgrim Documents" />}
+              searchPlaceholder="Search pilgrim, passport, booking, or group…"
+              getRowId={(row) => row.pilgrimId}
+              rowsAreButtons
+              rowAriaLabel={(row) => `Documents for ${row.fullName}`}
+              enableRowSelection={can.bulkActions}
               columns={columns}
-              data={sorted}
+              data={rows}
               search={list.search}
               onSearchChange={list.setSearch}
-              onRowClick={(item) => setReviewItem(item)}
+              onRowClick={(row) => setOpenPilgrimId(row.pilgrimId)}
+              toolbar={
+                <div className="flex items-center gap-2">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          className={cn("h-10 gap-2 bg-background shadow-xs", savedView !== "All" && "text-primary")}
+                        >
+                          {savedView === "All" ? "Views" : savedView} <ChevronDown />
+                        </Button>
+                      }
+                    />
+                    <DropdownMenuContent align="end" className="min-w-56">
+                      {DOCUMENT_SAVED_VIEWS.map((view) => (
+                        <DropdownMenuItem key={view} onClick={() => setSavedView(view)}>
+                          <span className="flex-1">{view === "All" ? "All documents" : view}</span>
+                          <Check className={cn("size-4", savedView !== view && "invisible")} />
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  {!can.readOnly && (
+                    <FilterMenu<keyof DocumentFilters>
+                      groups={filterGroups}
+                      onChange={setFilter}
+                      onClear={list.clearFilters}
+                    />
+                  )}
+                </div>
+              }
               resetPageToken={`${queue}-${savedView}-${list.resetPageToken}`}
               sort={{ field: sort.field, direction: sort.direction }}
-              sortFieldByColumnId={{
-                pilgrim: "fullName",
-                departureGroup: "departureDate",
-                due: "dueAt",
-                updated: "lastActivityAt",
-              }}
+              sortFieldByColumnId={PILGRIM_COLUMN_SORT_FIELDS}
               bulkBar={
                 can.bulkActions
                   ? (selected, clear) => (
                       <BulkActionsBar
-                        selected={selected}
+                        selected={selected.flatMap((row) => row.matched)}
                         clear={clear}
                         can={can}
                       />
@@ -416,12 +403,10 @@ const DocumentsList = () => {
         </div> */}
       </div>
 
-      <ReviewDocumentSheet
-        item={reviewItem}
-        open={reviewItem !== null}
-        onClose={() => setReviewItem(null)}
-        can={can}
-        aiConfigured={aiConfigured}
+      <PilgrimDocumentsSheet
+        pilgrim={openPilgrim}
+        onClose={() => setOpenPilgrimId(null)}
+        onSendWhatsapp={sendWhatsapp}
       />
       <UploadDocumentDialog
         documents={documents}
@@ -438,15 +423,6 @@ const DocumentsList = () => {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         aiConfigured={aiConfigured}
-      />
-      <AssignReviewerDialog
-        documentIds={assignTarget ? [assignTarget.documentId] : []}
-        itemsLabel={
-          assignTarget ? `${assignTarget.name} — ${assignTarget.fullName}` : ""
-        }
-        currentAssignee={assignTarget?.assignedToName}
-        open={assignTarget !== null}
-        onClose={() => setAssignTarget(null)}
       />
     </div>
   );

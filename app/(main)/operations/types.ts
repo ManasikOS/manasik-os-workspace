@@ -31,6 +31,7 @@ export type { ReadinessMatrixRow } from "@/lib/data/operations/operations";
 
 export const OPERATIONS_TABS = [
   { id: "overview", label: "Overview" },
+  { id: "in-trip", label: "In Trip" },
   { id: "tasks", label: "Operational Tasks" },
   { id: "suppliers", label: "Supplier Confirmations" },
   { id: "flights", label: "Flights & Tickets" },

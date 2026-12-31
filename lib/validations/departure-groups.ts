@@ -201,6 +201,7 @@ export const createDepartureGroupSchema = z
       }),
     departureDate: isoDate,
     returnDate: isoDate,
+    minimumSizeDecisionDate: z.iso.date().nullable().optional(),
     capacity: z
       .number({ error: "Capacity is required." })
       .int({ error: "Capacity must be a whole number." })
@@ -233,6 +234,10 @@ export const createDepartureGroupSchema = z
   .refine((v) => v.returnDate >= v.departureDate, {
     error: "Return date cannot be before the departure date.",
     path: ["returnDate"],
+  })
+  .refine((v) => !v.minimumSizeDecisionDate || v.minimumSizeDecisionDate < v.departureDate, {
+    error: "Decision date must be before the departure date.",
+    path: ["minimumSizeDecisionDate"],
   })
   .refine((v) => v.capacity >= v.minimumGroupSize, {
     error: "Capacity cannot be below the minimum group size.",
@@ -509,7 +514,7 @@ export const waiveDocumentSchema = z.object({
 export const updatePilgrimRecordSchema = z.object({
   id: entityId(),
   departureGroupId: entityId(),
-  passportNumber: z.string().trim().max(40).nullable().optional(),
+  passportNumber: passportNumberSchema.nullable().optional(),
   passportExpiry: isoDate.nullable().optional(),
   passportIssueCountry: z.string().trim().max(80).nullable().optional(),
   dateOfBirth: isoDate.nullable().optional(),
@@ -570,11 +575,15 @@ export const flagFlightIssueSchema = z.object({
 export const promoteWaitlistSchema = z.object({
   departureGroupId: entityId(),
   bookingId: entityId().optional(),
+  bypassReason: z.string().trim().max(500).optional(),
 });
 
 export const releaseExpiredHoldsSchema = z.object({
   departureGroupId: entityId(),
 });
+
+/** The largest party one booking can hold. */
+export const MAX_BOOKING_TRAVELLERS = 50;
 
 export const groupBookingSchema = z
   .object({
@@ -604,7 +613,9 @@ export const groupBookingSchema = z
       .number()
       .int()
       .positive({ error: "A booking needs at least one traveller." })
-      .max(50, { error: "Split bookings larger than 50 travellers." }),
+      .max(MAX_BOOKING_TRAVELLERS, {
+        error: `Split bookings larger than ${MAX_BOOKING_TRAVELLERS} travellers.`,
+      }),
     roomOccupancyPreference: roomTypeSchema,
     packagePricePerPerson: z.number().min(0).max(MAX_MONEY, { error: "That amount looks too large." }),
     amountPaid: z.number().min(0).max(MAX_MONEY, { error: "That amount looks too large." }),
@@ -1145,6 +1156,7 @@ export const updateGroupDetailsSchema = z
       .optional(),
     departureDate: isoDate.optional(),
     returnDate: isoDate.optional(),
+    minimumSizeDecisionDate: z.iso.date().nullable().optional(),
     capacity: z
       .number()
       .int({ error: "Capacity must be a whole number." })

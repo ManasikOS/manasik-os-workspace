@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/form-field";
 import { useEffect, useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -715,21 +716,18 @@ export default function ReconciliationTab() {
                         type and reason before confirming.
                       </p>
                       <div className="flex gap-2">
-                        <select
-                          className="text-xs border rounded-md px-2 py-1.5 bg-background"
+                        <SelectMenu
+                          label="Residual type"
                           value={residualType}
-                          onChange={(e) =>
-                            setResidualType(
-                              e.target.value as typeof residualType,
-                            )
+                          options={[
+                            { value: "", label: "Residual type…" },
+                            { value: "UNALLOCATED_CREDIT", label: "Unallocated credit" },
+                            { value: "BANK_CHARGE", label: "Bank charge" },
+                          ]}
+                          onChange={(next) =>
+                            setResidualType(next as typeof residualType)
                           }
-                        >
-                          <option value="">Residual type…</option>
-                          <option value="UNALLOCATED_CREDIT">
-                            Unallocated credit
-                          </option>
-                          <option value="BANK_CHARGE">Bank charge</option>
-                        </select>
+                        />
                         <Input
                           value={residualReason}
                           onChange={(e) => setResidualReason(e.target.value)}

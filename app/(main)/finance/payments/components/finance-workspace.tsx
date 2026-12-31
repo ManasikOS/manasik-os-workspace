@@ -7,10 +7,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Download, MoreVertical, Plus } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useCallback, useMemo, useState } from "react";
 
@@ -132,77 +131,84 @@ export default function FinanceWorkspace({
     }
   };
 
+  const isOverview = navigation.view === "overview";
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        breadcrumb={[
-          { title: "Home", link: "/dashboard" },
-          { title: "Finance", link: "/finance" },
-          { title: "Payments & Invoices", link: "/finance?view=receivables&subview=balances" },
-        ]}
-        title="Payments & Invoices"
-        subTitle="Track customer collections, invoices, refunds, and supplier payables."
+        breadcrumb={
+          isOverview
+            ? [{ title: "Home", link: "/dashboard" }, { title: "Finance Overview", link: "/finance" }]
+            : [
+                { title: "Home", link: "/dashboard" },
+                { title: "Finance", link: "/finance" },
+                { title: "Payments & Invoices", link: "/finance?view=receivables&subview=balances" },
+              ]
+        }
+        title={isOverview ? "Finance Overview" : "Payments & Invoices"}
+        subTitle={
+          isOverview
+            ? "Money owed, money due, and what needs action."
+            : "Track customer collections, invoices, refunds, and supplier payables."
+        }
         action={
-          <div className="flex items-center gap-2">
-            {can.recordPayments && (
-              <Button variant="secondary" onClick={() => setHeaderPaymentOpen(true)}>
-                <Plus /> Record Payment
-              </Button>
-            )}
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline_without_border"><MoreVertical /></Button>} />
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>More</DropdownMenuLabel>
-                {can.exportFinanceReport && (
-                  <DropdownMenuItem disabled>
-                    <Download /> Export Finance Report
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          can.recordPayments && (
+            <Button variant="secondary" onClick={() => setHeaderPaymentOpen(true)}>
+              <Plus /> Record Payment
+            </Button>
+          )
         }
       />
 
       <div className="flex flex-col gap-5">
-        <Tabs
-          value={navigation.view}
-          onValueChange={(value) => {
-            const nextView = visibleViews.find((view) => view === value);
-            if (!nextView) return;
-            navigateToFinanceWorkspace(
-              nextView === "receivables"
-                ? { view: "receivables", subview: "balances" }
-                : { view: nextView },
-            );
-          }}
-        >
-          <TabsList className="flex-wrap h-auto">
-            {visibleViews.map((view) => (
-              <TabsTrigger key={view} value={view}>
-                {FINANCE_WORKSPACE_VIEW_LABELS[view]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        {navigation.view === "receivables" && (
+        {/* One tab row. Sections inside Receivables are a menu on the same line, not a second row. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs
-            value={navigation.subview}
+            value={navigation.view}
             onValueChange={(value) => {
-              const nextSubview = visibleReceivablesSubviews.find((subview) => subview === value);
-              if (nextSubview) navigateToFinanceWorkspace({ view: "receivables", subview: nextSubview });
+              const nextView = visibleViews.find((view) => view === value);
+              if (!nextView) return;
+              navigateToFinanceWorkspace(
+                nextView === "receivables"
+                  ? { view: "receivables", subview: "balances" }
+                  : { view: nextView },
+              );
             }}
           >
-            <TabsList className="flex-wrap h-auto">
-              {visibleReceivablesSubviews.map((subview) => (
-                <TabsTrigger key={subview} value={subview}>
-                  {FINANCE_RECEIVABLES_SUBVIEW_LABELS[subview]}
+            <TabsList>
+              {visibleViews.map((view) => (
+                <TabsTrigger key={view} value={view}>
+                  {FINANCE_WORKSPACE_VIEW_LABELS[view]}
                 </TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
-        )}
+
+          {navigation.view === "receivables" && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="outline" className="h-10 gap-2 bg-background shadow-xs">
+                    {FINANCE_RECEIVABLES_SUBVIEW_LABELS[navigation.subview]}
+                    <ChevronDown />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="min-w-52">
+                {visibleReceivablesSubviews.map((subview) => (
+                  <DropdownMenuItem
+                    key={subview}
+                    onClick={() => navigateToFinanceWorkspace({ view: "receivables", subview })}
+                  >
+                    {FINANCE_RECEIVABLES_SUBVIEW_LABELS[subview]}
+                    <Check className={navigation.subview === subview ? "size-4" : "invisible size-4"} />
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+
 
         <div className="min-h-100">{renderFinanceWorkspaceView()}</div>
       </div>

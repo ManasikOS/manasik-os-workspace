@@ -19,8 +19,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { TONE_TEXT } from "@/lib/ui/tone";
 
@@ -35,6 +36,7 @@ import {
   testInstagramConnection,
   testMessengerConnection,
 } from "./messenger-actions";
+import { UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface MetaPageChannelCardProps {
   channel: "MESSENGER" | "INSTAGRAM";
@@ -64,7 +66,7 @@ const STATUS_LABEL: Record<string, string> = {
 const COPY = {
   MESSENGER: {
     title: "Messenger",
-    intro: "Connect your agency's Facebook Page to receive Messenger messages directly inside your CRM.",
+    intro: "Receive messages from your Facebook Page in the Inbox.",
     waiting: "None yet — send a message to your Page to confirm",
     switchTitle: "Let the assistant reply on Messenger",
     restricted: "Meta has restricted this Page. Check the Page's status in Meta Business Suite.",
@@ -77,7 +79,7 @@ const COPY = {
   },
   INSTAGRAM: {
     title: "Instagram",
-    intro: "Connect your agency's Instagram Business or Creator account to receive Instagram messages directly inside your CRM. You sign in with Instagram; no Facebook Page is needed.",
+    intro: "Receive messages from your Instagram Business or Creator account in the Inbox.",
     waiting: "None yet — send a message to your Instagram account to confirm",
     switchTitle: "Let the assistant reply on Instagram",
     restricted: "Meta has restricted this Instagram account. Check its status in Meta Business Suite.",
@@ -183,30 +185,28 @@ export function MetaPageChannelCard({ channel, status, accountName, assistantEna
   }
 
   return (
-    <div className="rounded-lg border p-4 flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-sm font-semibold">{copy.title}</h3>
-          <p className="text-xs text-muted-foreground">{isConnected && accountName ? accountName : copy.intro}</p>
-        </div>
-        <Badge variant={status === "CONNECTED" ? "default" : isProblem ? "destructive" : "outline"}>{STATUS_LABEL[status] ?? status}</Badge>
+    <Card className="min-w-0 gap-3 p-4 sm:px-6 sm:py-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="font-heading text-base font-medium">{copy.title}</h3>
+        <ToneBadge tone={status === "CONNECTED" ? "success" : isProblem ? "danger" : "neutral"} label={STATUS_LABEL[status] ?? status} />
       </div>
+      <p className={`${UI_TEXT.meta} wrap-anywhere`}>{isConnected && accountName ? accountName : copy.intro}</p>
 
-      {status === "ERROR" && <p className="text-xs text-destructive">{lastError || "The connection needs to be reconnected."}</p>}
+      {status === "ERROR" && <p className={UI_TEXT.error}>{lastError || "The connection needs to be reconnected."}</p>}
       {status === "DEGRADED" && <p className={`text-xs ${TONE_TEXT.warning}`}>{lastError || copy.attention}</p>}
-      {status === "RESTRICTED" && <p className="text-xs text-destructive">{copy.restricted}</p>}
+      {status === "RESTRICTED" && <p className={UI_TEXT.error}>{copy.restricted}</p>}
 
       {isConnected && (
         <>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <dl className={`${UI_PANEL.summary} ${UI_TEXT.meta} grid grid-cols-2 gap-x-4 gap-y-1`}>
             <dt>Last message received</dt>
             <dd>{lastInboundAt ? new Date(lastInboundAt).toLocaleString() : copy.waiting}</dd>
           </dl>
 
-          <div className="flex items-start justify-between gap-3 rounded-md border p-3">
-            <div>
-              <p className="text-sm font-medium">{copy.switchTitle}</p>
-              <p className="text-xs text-muted-foreground">
+          <div className={UI_ROW.split}>
+            <div className={UI_STACK.xxs}>
+              <p className={UI_TEXT.bodyStrong}>{copy.switchTitle}</p>
+              <p className={UI_TEXT.meta}>
                 Off by default. When on, the assistant tells customers it is an automated assistant and a person can take over. Its persona, tone and knowledge
                 are the same on every channel — change them under{" "}
                 <Link href="/management/ai-agent" className="underline underline-offset-2">
@@ -220,11 +220,11 @@ export function MetaPageChannelCard({ channel, status, accountName, assistantEna
         </>
       )}
 
-      {(message ?? returnedMessage) && <p className="text-xs text-muted-foreground">{message ?? returnedMessage}</p>}
+      {(message ?? returnedMessage) && <p role="status" className={UI_TEXT.meta}>{message ?? returnedMessage}</p>}
 
       {needsChoice && choices && choices.length > 0 && (
-        <fieldset className="flex flex-col gap-2 rounded-md border p-3">
-          <legend className="px-1 text-xs font-medium">{copy.choiceTitle}</legend>
+        <fieldset className={`${UI_STACK.sm} ${UI_PANEL.summary}`}>
+          <legend className={`${UI_TEXT.label} mb-2`}>{copy.choiceTitle}</legend>
           {choices.map((choice) => (
             <Button
               key={choice.id}
@@ -245,10 +245,10 @@ export function MetaPageChannelCard({ channel, status, accountName, assistantEna
           </div>
         </fieldset>
       )}
-      {needsChoice && choices && choices.length === 0 && <p className="text-xs text-muted-foreground">This choice has expired. Click {copy.connectLabel} to start again.</p>}
+      {needsChoice && choices && choices.length === 0 && <p className={UI_TEXT.meta}>This choice has expired. Click {copy.connectLabel} to start again.</p>}
 
       {canEdit && (
-        <div className="flex flex-wrap gap-2">
+        <div className={`${UI_ROW.actions} mt-auto`}>
           {isConnected ? (
             <>
               <Button size="sm" variant="outline" disabled={busy} onClick={handleTest}>
@@ -277,6 +277,6 @@ export function MetaPageChannelCard({ channel, status, accountName, assistantEna
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 }

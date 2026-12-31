@@ -1,10 +1,8 @@
 "use client";
 
-import { Clock, Timer } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import InputFormCard from "@/components/ui/input-form-card";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import type { QueueCode } from "@/lib/inbox/intelligence/contracts";
@@ -13,8 +11,11 @@ import type { SlaPolicy } from "@/lib/inbox/sla/due-at";
 import { SLA_POLICY_QUEUE_CODES } from "@/lib/inbox/sla/policies";
 import { FORM_WEEKDAY_ORDER, WEEKDAY_LABELS, type WorkingHoursFormText } from "@/lib/inbox/sla/working-hours-form";
 
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 import { saveInboxSlaPolicyAction, saveInboxWorkingHoursAction } from "./inbox-sla-actions";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
+import { SettingsGroup } from "../components/settings-group";
 
 /** Minutes typed as text: blank means "no target". Returns undefined for something that is not a whole number. */
 function minutesFromText(text: string): number | null | undefined {
@@ -43,14 +44,13 @@ function InboxWorkingHoursCard({ initial, canEdit }: { initial: WorkingHoursForm
   }
 
   return (
-    <InputFormCard
+    <SettingsGroup
       title="Working hours for reply targets"
-      icon={<Clock className="size-4" />}
-      desc="Reply targets on a working-hours clock only count time inside these hours. Write each day as 09:00-17:00, and add more ranges after a comma."
+      description="Reply targets on a working-hours clock only count time inside these hours. Write each day as 09:00-17:00, and add more ranges after a comma."
     >
-      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {FORM_WEEKDAY_ORDER.map((day) => (
-          <div key={day} className="space-y-1">
+          <div key={day} className={UI_STACK.xs}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>{WEEKDAY_LABELS[day]}</InputGroupText>
@@ -63,10 +63,10 @@ function InboxWorkingHoursCard({ initial, canEdit }: { initial: WorkingHoursForm
                 onChange={(event) => setText((current) => ({ ...current, days: { ...current.days, [day]: event.target.value } }))}
               />
             </InputGroup>
-            {fieldErrors[day] && <p role="alert" className="text-xs text-destructive">{fieldErrors[day]}</p>}
+            {fieldErrors[day] && <p role="alert" className={UI_TEXT.error}>{fieldErrors[day]}</p>}
           </div>
         ))}
-        <div className="space-y-1 md:col-span-2">
+        <div className={`${UI_STACK.xs} md:col-span-2`}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>Days the office is closed (holidays)</InputGroupText>
@@ -79,22 +79,22 @@ function InboxWorkingHoursCard({ initial, canEdit }: { initial: WorkingHoursForm
               onChange={(event) => setText((current) => ({ ...current, holidays: event.target.value }))}
             />
           </InputGroup>
-          {fieldErrors.holidays && <p role="alert" className="text-xs text-destructive">{fieldErrors.holidays}</p>}
+          {fieldErrors.holidays && <p role="alert" className={UI_TEXT.error}>{fieldErrors.holidays}</p>}
         </div>
       </div>
       {!hasHours && (
-        <p className="mt-3 text-xs text-muted-foreground">
+        <p className={UI_TEXT.meta}>
           No working hours are saved, so every reply target counts around the clock. Holidays only take effect once at least one day has hours.
         </p>
       )}
       {canEdit && (
-        <div className="mt-3 flex justify-end">
-          <Button onClick={save} disabled={pending}>
+        <div className={UI_ROW.footer}>
+          <Button size="sm" onClick={save} disabled={pending}>
             {pending ? "Saving…" : "Save working hours"}
           </Button>
         </div>
       )}
-    </InputFormCard>
+    </SettingsGroup>
   );
 }
 
@@ -132,8 +132,8 @@ function InboxQueueTargetRow({ policy, canEdit }: { policy: SlaPolicy; canEdit: 
   }
 
   return (
-    <div className="space-y-2 border-t py-3 first:border-t-0">
-      <p className="text-sm font-medium">{label}</p>
+    <div className={`${UI_STACK.sm} py-4 first:pt-0 last:pb-0`}>
+      <h4 className={UI_TEXT.emphasis}>{label}</h4>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <InputGroup>
           <InputGroupAddon align="block-start">
@@ -148,6 +148,7 @@ function InboxQueueTargetRow({ policy, canEdit }: { policy: SlaPolicy; canEdit: 
           <InputGroupInput inputMode="numeric" value={resolution} placeholder="No target" disabled={!canEdit || pending} onChange={(event) => setResolution(event.target.value)} />
         </InputGroup>
       </div>
+      <SettingToggleList>
       <SettingToggleRow
         label="Only count working hours"
         description="Off means the clock runs day and night, which suits customers in distress."
@@ -162,9 +163,10 @@ function InboxQueueTargetRow({ policy, canEdit }: { policy: SlaPolicy; canEdit: 
         onCheckedChange={setOpensReview}
         disabled={!canEdit || pending}
       />
-      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+      </SettingToggleList>
+      <SettingsError>{error}</SettingsError>
       {canEdit && (
-        <div className="flex justify-end">
+        <div className={UI_ROW.footer}>
           <Button variant="outline" size="sm" onClick={save} disabled={pending}>
             {pending ? "Saving…" : `Save ${label}`}
           </Button>
@@ -190,19 +192,18 @@ export function InboxSlaForm({
 }) {
   const ordered = SLA_POLICY_QUEUE_CODES.map((code) => policies.find((policy) => policy.queueCode === code)).filter((policy): policy is SlaPolicy => policy !== undefined);
   return (
-    <div className="space-y-4">
+    <div className={UI_STACK.page}>
       <InboxWorkingHoursCard initial={workingHours} canEdit={canEdit} />
-      <InputFormCard
+      <SettingsGroup
         title="Inbox reply targets"
-        icon={<Timer className="size-4" />}
-        desc="How long a customer may wait, per kind of conversation. A channel's messaging window always comes first: a reply is due 2 hours before it closes if that is sooner."
+        description="How long a customer may wait, per kind of conversation. A channel's messaging window always comes first: a reply is due 2 hours before it closes if that is sooner."
       >
-        <div className="mt-2">
+        <div className="divide-y divide-border/20">
           {ordered.map((policy) => (
             <InboxQueueTargetRow key={policy.queueCode satisfies QueueCode} policy={policy} canEdit={canEdit} />
           ))}
         </div>
-      </InputFormCard>
+      </SettingsGroup>
     </div>
   );
 }

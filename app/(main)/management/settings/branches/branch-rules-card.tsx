@@ -9,8 +9,9 @@ import type { BranchRules } from "@/lib/types/settings";
 
 import { updateBranchRulesAction } from "../actions";
 import { SectionShell } from "../components/section-shell";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 import { UnavailableNote } from "../components/unavailable-note";
+import { SettingsError } from "../components/settings-error";
 
 export function BranchRulesCard({ rules, canEdit }: { rules: BranchRules; canEdit: boolean }) {
   const [value, setValue] = useState(rules);
@@ -40,7 +41,7 @@ export function BranchRulesCard({ rules, canEdit }: { rules: BranchRules; canEdi
       footer={
         canEdit && (
           <>
-            {error && <p className="text-xs text-destructive mr-auto">{error}</p>}
+            <SettingsError className="mr-auto">{error}</SettingsError>
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>
@@ -48,7 +49,7 @@ export function BranchRulesCard({ rules, canEdit }: { rules: BranchRules; canEdi
         )
       }
     >
-      <div className="flex flex-col divide-y divide-border/20">
+      <SettingToggleList>
         <SettingToggleRow
           label="Restrict staff to their assigned branch"
           checked={value.restrictStaffToAssignedBranch}
@@ -67,15 +68,13 @@ export function BranchRulesCard({ rules, canEdit }: { rules: BranchRules; canEdi
           onCheckedChange={(c) => set("allowCeoViewAllBranches", c)}
           disabled={!canEdit}
         />
-        <div>
-          <SettingToggleRow
-            label="Allow cross-branch booking management"
-            checked={value.allowCrossBranchBookingManagement}
-            disabled
-          />
-          <UnavailableNote reason="No booking, lead or pilgrim record is branch-scoped yet, so there is nothing for this switch to enforce. It unlocks once branch scoping ships." />
-        </div>
-      </div>
+        <SettingToggleRow
+          label="Allow cross-branch booking management"
+          checked={value.allowCrossBranchBookingManagement}
+          disabled
+        />
+      </SettingToggleList>
+      <UnavailableNote reason="Cross-branch booking management is unavailable. No booking, lead or pilgrim record is branch-scoped yet, so there is nothing for the switch to enforce. It unlocks once branch scoping ships." />
     </SectionShell>
   );
 }

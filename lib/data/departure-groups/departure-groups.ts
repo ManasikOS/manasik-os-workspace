@@ -19,8 +19,12 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
-import { colomboDayKey } from "@/lib/date";
+import { compareBlockerUrgency } from "@/app/(main)/departure-groups/attention";
+import { colomboDayBounds, colomboDayKey } from "@/lib/date";
+import { buildDepartureGroupForecasts } from "./departure-groups-forecasts";
+import { escapeLikePattern } from "@/lib/supabase/escape-like";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
+import { loadVisaBatchDeadlines, type VisaBatchDeadline } from "@/lib/data/visa/visa-repository";
 import { loadAssignedGroupIds } from "@/lib/data/team/team-repository";
 import { verifyStoredTravellerFile, TRAVELLER_FILE_BUCKET } from "@/lib/data/departure-groups/departure-groups-uploads";
 import {
@@ -32,6 +36,7 @@ import {
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
 import {
   canRoleActOnGroup,
+  visibleTabsFor,
   capabilitiesFor,
   type DepartureGroupCapabilities,
   type StaffRole,
@@ -210,9 +215,12 @@ import {
   rejectPilgrimDocumentInStore,
   rejectPilgrimVisaInStore,
   submitPilgrimDocumentInStore,
+  isSystemChecked,
   syncGroupDerivedState,
   updatePilgrimRecordInStore,
   uploadPilgrimVisaInStore,
+  approvePilgrimVisaInStore,
+  type ApproveVisaInput,
   verifyPilgrimDocumentInStore,
   waivePilgrimDocumentInStore,
   type DocumentOutcome,
@@ -228,6 +236,10 @@ import {
   type WaiveDocumentInput,
 } from "@/lib/data/departure-groups/departure-groups-documents";
 import {
+  groupRowsBy,
+  splitStoreByGroup,
+} from "@/lib/data/departure-groups/departure-groups-slices";
+import {
   setGroupLifecycleInStore,
   updateGroupDetailsInStore,
   type GroupLifecycleAction,
@@ -239,6 +251,7 @@ import {
   AUTO_SOURCE_HINTS,
   deriveReadinessStatuses,
   hasRoomForEveryStay,
+  transportForReadiness,
   updateReadinessItemInStore,
   type UpdateReadinessItemInput,
   type UpdateReadinessItemOutcome,
@@ -301,6 +314,7 @@ import type {
   CreateGroupBookingInput,
   DepartureGroupAccommodation,
   DepartureGroupBlocker,
+  DepartureGroupTabId,
   DepartureGroupBooking,
   DepartureGroupDetail,
   DepartureGroupFlight,
@@ -365,17 +379,19 @@ const MUTABLE_COLLECTIONS = [
 const LIST_COLLECTIONS = [
   "groups",
   "snapshots",
-  "pricing",
   "readinessItems",
   "pilgrims",
   "pilgrimDeviations",
   "accommodations",
-  "rooms",
   "roomAssignments",
   "transports",
   "flights",
   "bookings",
 ] as const;
+
+/** The list shows only these from the snapshot; its itinerary and policy JSON is far larger than the rest. */
+const LIST_SNAPSHOT_COLUMNS =
+  "departure_group_id, package_name_snapshot, package_code_snapshot, source_template_key";
 
 /**
  * `client` lets a caller with no browser session — the WhatsApp webhook, the
@@ -757,15 +773,12 @@ export async function mutate<T extends { ok: boolean }>(
  * Overview used to exhibit against each other.
  */
 function syncDerivedColumns(store: DepartureGroupStore): void {
-  for (const group of store.groups) {
-    syncGroupDerivedState(store, group.id);
-    deriveReadinessStatuses(store, group.id);
+  for (const [groupId, slice] of splitStoreByGroup(store)) {
+    syncGroupDerivedState(slice, groupId);
+    deriveReadinessStatuses(slice, groupId);
 
-    const summary = scoreReadiness(
-      store.readinessItems.filter(
-        (item) => item.departure_group_id === group.id,
-      ),
-    );
+    const [group] = slice.groups;
+    const summary = scoreReadiness(slice.readinessItems);
     group.readiness_score = summary.score;
     group.readiness_status = summary.status;
   }
@@ -960,8 +973,15 @@ function toGroup(
   row: DepartureGroupRow,
   readiness: DepartureGroupReadinessSummary,
   snapshot: DepartureGroupPackageSnapshotRow | undefined,
-  primaryBlocker: string,
+  blockers: DepartureGroupBlocker[],
 ): DepartureGroupListItem {
+  // The list links by blocker ID. Only the detail route needs the affected records.
+  const [firstBlocker] = blockers;
+  let primaryAction: DepartureGroupListItem["primaryAction"];
+  if (firstBlocker) {
+    const { id, severity, message, actionLabel, tab, affectedCount, owner, dueAt, urgencyAt, urgency } = firstBlocker;
+    primaryAction = { id, severity, message, actionLabel, tab, affectedCount, owner, dueAt, urgencyAt, urgency };
+  }
   const packageName = snapshot?.package_name_snapshot ?? "Unknown template";
   const packageCode = snapshot?.package_code_snapshot ?? "";
 
@@ -985,6 +1005,7 @@ function toGroup(
     durationNights: row.duration_nights,
     capacity: row.capacity,
     minimumGroupSize: row.minimum_group_size,
+    minimumSizeDecisionDate: row.minimum_size_decision_date ?? null,
     bookedSeats: row.booked_seats,
     heldSeats: row.held_seats,
     availableSeats: row.available_seats,
@@ -1019,7 +1040,9 @@ function toGroup(
       colomboDayKey(),
       row.departure_date,
     ),
-    primaryBlocker,
+    primaryBlocker: firstBlocker?.message ?? "All clear",
+    primaryAction,
+    actionCount: blockers.length,
   };
 }
 
@@ -1230,7 +1253,10 @@ function toTask(row: DepartureGroupTaskRow): DepartureGroupTask {
     ownerName: row.owner_name,
     dueAt: row.due_at,
     dueLabel:
-      days < 0
+      // A finished task is not late, however long ago it was due.
+      status === "COMPLETE"
+        ? "Completed"
+        : days < 0
         ? `${plural(Math.abs(days), "day")} overdue`
         : days === 0
           ? "Due today"
@@ -1242,6 +1268,14 @@ function toTask(row: DepartureGroupTaskRow): DepartureGroupTask {
 }
 
 /* ── Money ────────────────────────────────────────────────────────────────── */
+
+function isOverdueBooking(booking: DepartureGroupStore["bookings"][number], now: number): boolean {
+  return booking.booking_status !== "CANCELLED" &&
+    booking.booking_status !== "WAITLIST" &&
+    booking.outstanding_balance > 0 &&
+    booking.next_due_at !== null &&
+    Date.parse(booking.next_due_at) < now;
+}
 
 function buildPaymentSummary(
   groupId: string,
@@ -1265,12 +1299,7 @@ function buildPaymentSummary(
   );
   // One definition of overdue — a balance still owed past its due date — used
   // for both the money and the count, so the two can never drift apart.
-  const overdueBookings = bookings.filter(
-    (b) =>
-      b.outstanding_balance > 0 &&
-      b.next_due_at !== null &&
-      Date.parse(b.next_due_at) < now,
-  );
+  const overdueBookings = bookings.filter((booking) => isOverdueBooking(booking, now));
   const overdueAmount = overdueBookings.reduce(
     (sum, b) => sum + b.outstanding_balance,
     0,
@@ -1340,184 +1369,447 @@ const VISA_PENDING_STATES = new Set([
   "READY_TO_SUBMIT",
   "SUBMITTED",
   "UNDER_REVIEW",
-  "REJECTED",
   "REWORK_REQUIRED",
 ]);
+
+export const DEADLINE_WARNING_WINDOW_MS = 7 * 86_400_000;
 
 export function buildBlockers(
   group: DepartureGroupRow,
   store: DepartureGroupStore,
   readinessItems: DepartureGroupReadinessItemRow[],
   allPilgrims: DepartureGroupPilgrimRow[],
+  now = Date.now(),
+  visaBatches: readonly VisaBatchDeadline[] = [],
 ): DepartureGroupBlocker[] {
   const blockers: DepartureGroupBlocker[] = [];
-
-  /**
-   * A withdrawn traveller is not an outstanding task, and neither is someone
-   * on the waitlist who has never actually been given a seat.
-   *
-   * Every count below used to run over every non-cancelled pilgrim row on the
-   * group, waitlist included. Because a cancellation left the visa status
-   * untouched and reset the room assignment to `UNASSIGNED`, a cancelled
-   * booking produced a CRITICAL "N pilgrims have visa applications pending"
-   * and a "rooming is 8 / 12 assigned" that nothing could ever clear — the
-   * only thing that would clear them was work nobody was going to do for a
-   * traveller who is no longer coming. A waitlisted traveller has the mirror
-   * problem: they have no seat yet, so demanding their visa or rooming be
-   * sorted is asking for work on a trip they may never take.
-   */
-  const pilgrims = allPilgrims.filter((p) => isTravellingPilgrim(store, p));
-
-  const visasPending = pilgrims.filter((p) =>
-    VISA_PENDING_STATES.has(p.visa_status),
-  ).length;
-  if (visasPending > 0) {
+  const departureAt = colomboDayBounds(group.departure_date).start.getTime();
+  const soon = now + 48 * 60 * 60 * 1000;
+  const warningThrough = now + DEADLINE_WARNING_WINDOW_MS;
+  const inWarningWindow = (deadline: string | null) =>
+    deadline !== null && Date.parse(deadline) <= warningThrough;
+  const add = (blocker: Omit<DepartureGroupBlocker, "urgency" | "urgencyAt">) => {
+    const dueAt = Date.parse(blocker.dueAt ?? "");
+    const urgencyAt = Number.isFinite(dueAt) ? dueAt : departureAt;
     blockers.push({
-      id: "visa-pending",
-      severity: "CRITICAL",
-      message: `${visasPending} pilgrim${visasPending === 1 ? " has" : "s have"} visa applications pending`,
-      actionLabel: "Open Visa Queue",
-      tab: "documents",
-      filter: "visa-queue",
+      ...blocker,
+      urgencyAt,
+      urgency: dueAt <= now ? "OVERDUE"
+        : urgencyAt <= soon ? "DUE_SOON"
+        : dueAt <= warningThrough ? "EARLY_WARNING"
+        : "UPCOMING",
     });
-  }
+  };
 
-  // A refusal that cannot be reworked is not a queue item — it is a seat that
-  // will not travel, and it needs cancelling or moving before departure.
-  const visasRefused = pilgrims.filter(
-    (p) => p.visa_status === "REJECTED",
-  ).length;
-  if (visasRefused > 0) {
-    blockers.push({
-      id: "visa-refused",
-      severity: "CRITICAL",
-      message: `${visasRefused} visa${visasRefused === 1 ? " has" : "s have"} been refused — those seats cannot travel`,
-      actionLabel: "Open Rejected Applications",
-      tab: "documents",
-      filter: "rejected",
-    });
-  }
+  const openRequirements = readinessItems.filter(
+    (item) => item.departure_group_id === group.id &&
+      item.status !== "COMPLETE" && item.status !== "NOT_REQUIRED",
+  );
+  const representedRequirements = new Set<string>();
+  const sourceRequirement = (source: DepartureGroupReadinessItemRow["auto_source"]) => {
+    const match = openRequirements
+      .filter((item) => item.auto_source === source)
+      .sort((a, b) => (a.due_at ? Date.parse(a.due_at) : Infinity) -
+        (b.due_at ? Date.parse(b.due_at) : Infinity))[0];
+    if (match) representedRequirements.add(match.id);
+    return match;
+  };
 
-  // Passports are the one thing that cannot be fixed in the last week, so an
-  // expiring one is surfaced as its own blocker rather than buried in a
-  // document count.
-  const passportIssues = pilgrims.filter(
-    (p) => !checkPassportValidity(p, group).ok,
-  ).length;
-  if (passportIssues > 0) {
-    blockers.push({
-      id: "passport-validity",
-      severity: "CRITICAL",
-      message: `${passportIssues} traveller${passportIssues === 1 ? "'s passport" : "s' passports"} fail the six-month validity rule or have no expiry recorded`,
-      actionLabel: "Open Traveller Documents",
-      tab: "documents",
-      filter: "missing-documents",
-    });
-  }
+  const pilgrims = allPilgrims.filter(
+    (pilgrim) => pilgrim.departure_group_id === group.id && isTravellingPilgrim(store, pilgrim),
+  );
 
-  for (const accommodation of store.accommodations.filter(
-    (a) => a.departure_group_id === group.id,
-  )) {
-    if (accommodation.status !== "CONFIRMED" && accommodation.status !== "COMPLETED") {
-      const city =
-        accommodation.city.charAt(0) + accommodation.city.slice(1).toLowerCase();
-      blockers.push({
-        id: `hotel-${accommodation.id}`,
+  // The go or no-go date for the minimum group size: warned as it nears, overdue once it has passed.
+  if (!group.archived && ["PLANNING", "PREPARING", "READY_TO_DEPART"].includes(group.group_status) &&
+      group.minimum_size_decision_date) {
+    const decisionAt = colomboDayBounds(group.minimum_size_decision_date).end.toISOString();
+    const bookings = store.bookings.filter((booking) => booking.departure_group_id === group.id);
+    const seatsIn = (statuses: string[]) => bookings
+      .filter((booking) => statuses.includes(booking.booking_status))
+      .reduce((sum, booking) => sum + booking.traveller_count, 0);
+    const confirmed = seatsIn(["CONFIRMED"]);
+    const held = seatsIn(["HELD", "DEPOSIT_PENDING"]);
+    if (confirmed < group.minimum_group_size && inWarningWindow(decisionAt)) {
+      const missed = Date.parse(decisionAt) <= now;
+      add({
+        id: "minimum-size-decision",
         severity: "CRITICAL",
-        message: `${city} hotel confirmation is missing`,
-        actionLabel: "Open Hotel Booking",
-        tab: "hotels",
-        filter: accommodation.id,
+        title: missed ? "Minimum-size decision date missed" : "Minimum-size decision due",
+        message: confirmed + " of " + group.minimum_group_size + " travellers confirmed" +
+          (held > 0 ? ", " + held + " held or awaiting deposit" : ""),
+        actionLabel: "Review bookings",
+        tab: "pilgrims",
+        recordIds: [],
+        affectedCount: group.minimum_group_size - confirmed,
+        dueAt: decisionAt,
+        owner: group.operations_owner_name,
+        deadline: {
+          source: "Minimum-size decision date",
+          nextStep: "Decide whether this departure goes ahead, then confirm held bookings or move the decision date.",
+          affectedLabel: (group.minimum_group_size - confirmed) + " more confirmed travellers needed",
+        },
       });
     }
   }
 
-  const overdueBookings = store.bookings.filter(
-    (b) =>
-      b.departure_group_id === group.id &&
-      b.booking_status !== "CANCELLED" &&
-      b.next_due_at !== null &&
-      Date.parse(b.next_due_at) < Date.now() &&
-      b.outstanding_balance > 0,
-  ).length;
-  // An overdue balance is a scheduling fact, not a finance figure — no amount
-  // is named — so it belongs on the list's primary blocker too. Gating it on
-  // `payments` meant the list, which never builds a payment summary, silently
-  // dropped it while the Overview showed it.
-  if (overdueBookings > 0) {
-    blockers.push({
-      id: "payments-overdue",
-      severity: "WARNING",
-      message: `${overdueBookings} booking${overdueBookings === 1 ? " has" : "s have"} overdue balances`,
-      actionLabel: "Open Payment Queue",
-      tab: "payments",
-      filter: "overdue",
+  const travellerImpact = (rows: DepartureGroupPilgrimRow[]) => ({
+    affectedLabel: rows.length + (rows.length === 1 ? " traveller" : " travellers"),
+    travellerIds: rows.map((row) => row.id),
+  });
+  const submissionWarnings = new Set<string>();
+  for (const batch of visaBatches) {
+    if (batch.departure_group_id !== group.id ||
+        !["DRAFT", "PARTIALLY_RESOLVED"].includes(batch.status) ||
+        !inWarningWindow(batch.submission_deadline)) continue;
+    const awaitingSubmission = pilgrims.filter((pilgrim) =>
+      pilgrim.visa_batch_id === batch.id &&
+      ["NOT_STARTED", "DOCUMENTS_PENDING", "READY_TO_SUBMIT", "REWORK_REQUIRED"].includes(pilgrim.visa_status),
+    );
+    if (awaitingSubmission.length === 0) continue;
+    const impact = travellerImpact(awaitingSubmission);
+    impact.travellerIds.forEach((id) => submissionWarnings.add(id));
+    const needsDocuments = awaitingSubmission.filter((pilgrim) => pilgrim.visa_status !== "READY_TO_SUBMIT").length;
+    const ready = awaitingSubmission.length - needsDocuments;
+    add({
+      id: "visa-submission-" + batch.id,
+      severity: "CRITICAL",
+      message: "Visa batch " + batch.batch_reference + " has applications to submit",
+      actionLabel: "Review batch travellers",
+      tab: "documents",
+      recordIds: impact.travellerIds,
+      affectedCount: awaitingSubmission.length,
+      dueAt: batch.submission_deadline,
+      owner: batch.owner_name ?? group.visa_owner_name,
+      deadline: {
+        ...impact,
+        source: "Batch submission cutoff",
+        nextStep: needsDocuments > 0
+          ? (ready > 0 ? "Submit " + ready + " ready now. " : "") +
+            "Clear document or rework issues for " + needsDocuments + ", then submit."
+          : "Submit the ready applications and record their submission.",
+      },
     });
   }
 
-  const assigned = pilgrims.filter((p) => hasRoomForEveryStay(store, p)).length;
-  if (pilgrims.length > 0 && assigned < pilgrims.length) {
-    blockers.push({
+  const visaApproval = openRequirements.some((item) =>
+    item.auto_source === "VISAS_ALL_APPROVED" && inWarningWindow(item.due_at),
+  );
+  const documentIssues = [
+    {
+      id: "visa-pending",
+      filter: "visa-queue",
+      rows: pilgrims.filter((p) => VISA_PENDING_STATES.has(p.visa_status) &&
+        (visaApproval || !submissionWarnings.has(p.id))),
+      message: "travellers have pending visa applications",
+      singular: "traveller has a pending visa application",
+      actionLabel: "Review visa applications",
+    },
+    {
+      id: "visa-refused",
+      filter: "rejected",
+      rows: pilgrims.filter((p) => p.visa_status === "REJECTED"),
+      message: "travellers have refused visas",
+      singular: "traveller has a refused visa",
+      actionLabel: "Review refused visas",
+    },
+    {
+      id: "passport-validity",
+      filter: "missing-documents",
+      rows: pilgrims.filter((p) => !checkPassportValidity(p, group).ok),
+      message: "travellers need passport validity checks",
+      singular: "traveller needs a passport validity check",
+      actionLabel: "Review passport records",
+    },
+  ];
+  for (const issue of documentIssues) {
+    const count = issue.rows.length;
+    if (count === 0) continue;
+    const requirement = issue.id === "passport-validity" ? undefined
+      : sourceRequirement("VISAS_ALL_APPROVED");
+    add({
+      id: issue.id,
+      filter: issue.filter,
+      severity: "CRITICAL",
+      message: count + " " + (count === 1 ? issue.singular : issue.message),
+      actionLabel: issue.actionLabel,
+      tab: "documents",
+      recordIds: issue.rows.map((p) => p.id),
+      affectedCount: count,
+      dueAt: requirement?.due_at ?? null,
+      owner: requirement?.assigned_to_name ?? group.visa_owner_name,
+      deadline: requirement?.due_at ? {
+        ...travellerImpact(issue.rows),
+        source: "Visa approval checklist cutoff",
+        nextStep: issue.id === "visa-refused"
+          ? "Resolve refused applications or update the affected bookings before travel."
+          : "Complete any unsubmitted files and follow up on submitted applications until approvals are recorded.",
+      } : undefined,
+    });
+  }
+
+  for (const accommodation of store.accommodations) {
+    if (accommodation.departure_group_id !== group.id ||
+        ["CONFIRMED", "COMPLETED", "CANCELLED"].includes(accommodation.status)) continue;
+    const city = accommodation.city.charAt(0) + accommodation.city.slice(1).toLowerCase();
+    const requirement = accommodation.city === "MAKKAH" ? sourceRequirement("HOTEL_MAKKAH_CONFIRMED")
+      : accommodation.city === "MADINAH" ? sourceRequirement("HOTEL_MADINAH_CONFIRMED")
+      : undefined;
+    add({
+      id: "hotel-" + accommodation.id,
+      severity: "CRITICAL",
+      message: city + " hotel confirmation is missing",
+      actionLabel: "Open hotel booking",
+      tab: "hotels",
+      filter: accommodation.id,
+      recordIds: [accommodation.id],
+      affectedCount: 1,
+      dueAt: requirement?.due_at ?? null,
+      owner: requirement?.assigned_to_name ?? group.operations_owner_name,
+      deadline: requirement?.due_at ? {
+        source: "Hotel confirmation checklist cutoff",
+        nextStep: "Get written confirmation of the hotel and room block, then record the booking reference or voucher.",
+        ...travellerImpact(pilgrims),
+        affectedLabel: (accommodation.hotel_name || city) + " group stay · " +
+          pilgrims.length + (pilgrims.length === 1 ? " traveller on this departure" : " travellers on this departure"),
+      } : undefined,
+    });
+  }
+
+  const routes = store.transports.filter((route) => route.departure_group_id === group.id);
+  const warnedRoutes = new Set<string>();
+  const dueRequirements = openRequirements
+    .filter((item) => inWarningWindow(item.due_at))
+    .sort((a, b) => Date.parse(a.due_at ?? "") - Date.parse(b.due_at ?? ""));
+  for (const item of dueRequirements) {
+    const route = transportForReadiness(routes, item.auto_source);
+    if (!route || ["CONFIRMED", "COMPLETED", "CANCELLED"].includes(route.status)) continue;
+    representedRequirements.add(item.id);
+    if (warnedRoutes.has(route.id)) continue;
+    warnedRoutes.add(route.id);
+    add({
+      id: "transport-confirmation-" + route.id,
+      severity: "CRITICAL",
+      message: route.route_label + " supplier confirmation is outstanding",
+      actionLabel: "Open transport route",
+      tab: "transport",
+      recordIds: [route.id],
+      affectedCount: route.passenger_count ?? 1,
+      dueAt: item.due_at,
+      owner: item.assigned_to_name ?? group.operations_owner_name,
+      deadline: {
+        source: "Transport confirmation checklist cutoff",
+        nextStep: "Confirm the vehicle, pickup and capacity with the supplier, then record the confirmation.",
+        affectedLabel: route.passenger_count == null
+          ? route.route_label + " passengers"
+          : route.passenger_count + (route.passenger_count === 1 ? " planned passenger" : " planned passengers"),
+      },
+    });
+  }
+
+  const groupFlightTravellers = pilgrims.filter((pilgrim) =>
+    !pilgrim.excluded_from_group_flight && pilgrim.flight_status !== "CANCELLED",
+  );
+  const heldBookingIds = new Set(store.bookings.filter((booking) => booking.booking_status === "HELD").map((booking) => booking.id));
+  for (const flight of store.flights) {
+    if (flight.departure_group_id !== group.id || !inWarningWindow(flight.ticketing_deadline) ||
+        flight.status === "CANCELLED") continue;
+    const outbound = flight.direction === "OUTBOUND";
+    const affected = outbound
+      ? groupFlightTravellers.filter((pilgrim) => pilgrim.flight_status !== "TICKETED")
+      : groupFlightTravellers;
+    // Only outbound has per-traveller ticket status. A later booking can leave
+    // outstanding outbound work even if the sector previously reached TICKETED.
+    if (flight.status === "TICKETED" && (!outbound || affected.length === 0)) continue;
+    const requirement = outbound ? sourceRequirement("FLIGHT_TICKETED") : undefined;
+    const ticketingIssues = affected.filter((pilgrim) =>
+      pilgrim.flight_status === "NAME_MISMATCH" || pilgrim.flight_status === "CHANGE_REQUESTED",
+    ).length;
+    let nextStep = "Issue and record the outstanding outbound tickets.";
+    if (!outbound) nextStep = "Verify which return tickets are outstanding, then issue and record them against this sector.";
+    else if (ticketingIssues > 0) nextStep = "Resolve " + ticketingIssues +
+      (ticketingIssues === 1 ? " traveller's open ticketing issue" : " travellers' open ticketing issues") +
+      ", then issue the outstanding tickets.";
+    if (outbound && affected.some((pilgrim) => heldBookingIds.has(pilgrim.booking_id))) {
+      nextStep = "Confirm held bookings before issuing tickets. " + nextStep;
+    }
+    if (!flight.pnr) nextStep = "Confirm the booking and record its PNR. " + nextStep;
+    add({
+      id: "ticketing-" + flight.id,
+      severity: "CRITICAL",
+      message: (flight.flight_number ?? flight.airline) + " ticketing is outstanding",
+      title: (outbound ? "Outbound" : "Return") + " ticketing outstanding",
+      actionLabel: "Open flight",
+      tab: "flights",
+      recordIds: [flight.id],
+      affectedCount: affected.length,
+      dueAt: flight.ticketing_deadline,
+      owner: requirement?.assigned_to_name ?? group.operations_owner_name,
+      deadline: {
+        ...travellerImpact(affected),
+        source: "Airline ticketing cutoff",
+        nextStep,
+        affectedLabel: outbound
+          ? affected.length + (affected.length === 1 ? " traveller needs outbound ticketing work" : " travellers need outbound ticketing work")
+          : affected.length + (affected.length === 1 ? " traveller on the group flight" : " travellers on the group flight"),
+      },
+    });
+  }
+
+  const overdueBookings = store.bookings.filter(
+    (booking) => booking.departure_group_id === group.id && isOverdueBooking(booking, now),
+  );
+  if (overdueBookings.length > 0) {
+    const count = overdueBookings.length;
+    const bookingIds = new Set(overdueBookings.map((booking) => booking.id));
+    const affected = pilgrims.filter((pilgrim) => bookingIds.has(pilgrim.booking_id));
+    const dueDates = overdueBookings.flatMap((booking) => booking.next_due_at ? [booking.next_due_at] : []);
+    dueDates.sort((a, b) => Date.parse(a) - Date.parse(b));
+    add({
+      id: "payments-overdue",
+      severity: "WARNING",
+      message: count + (count === 1 ? " booking has an overdue balance" : " bookings have overdue balances"),
+      actionLabel: "Review overdue bookings",
+      tab: "payments",
+      filter: "overdue",
+      recordIds: overdueBookings.map((booking) => booking.id),
+      affectedCount: count,
+      dueAt: dueDates[0] ?? null,
+      owner: group.finance_owner_name,
+      deadline: {
+        ...travellerImpact(affected),
+        source: "Earliest missed payment milestone",
+        nextStep: "Follow up on the overdue instalments and record or reconcile payments.",
+        affectedLabel: count + (count === 1 ? " booking" : " bookings") + " across " +
+          affected.length + (affected.length === 1 ? " traveller" : " travellers"),
+      },
+    });
+  }
+
+  // Equal cutoffs share a row. A booking with a different deadline has its own link.
+  const paymentsByCutoff = new Map<string, DepartureGroupStore["bookings"]>();
+  for (const booking of store.bookings) {
+    if (booking.departure_group_id !== group.id ||
+        ["CANCELLED", "WAITLIST"].includes(booking.booking_status) ||
+        booking.outstanding_balance <= 0 || !booking.next_due_at ||
+        !inWarningWindow(booking.next_due_at)) continue;
+    const dueAt = Date.parse(booking.next_due_at);
+    if (dueAt < now) continue;
+    const cutoff = new Date(dueAt).toISOString();
+    const existing = paymentsByCutoff.get(cutoff);
+    if (existing) existing.push(booking);
+    else paymentsByCutoff.set(cutoff, [booking]);
+  }
+  for (const [dueAt, bookings] of paymentsByCutoff) {
+    const bookingIds = new Set(bookings.map((booking) => booking.id));
+    const affected = pilgrims.filter((pilgrim) => bookingIds.has(pilgrim.booking_id));
+    const count = bookings.length;
+    add({
+      id: "payment-due-" + dueAt,
+      severity: "WARNING",
+      message: count + (count === 1 ? " booking has an instalment due" : " bookings have instalments due"),
+      actionLabel: "Review bookings due",
+      tab: "payments",
+      recordIds: [...bookingIds],
+      affectedCount: count,
+      dueAt,
+      owner: group.finance_owner_name,
+      deadline: {
+        ...travellerImpact(affected),
+        source: "Booking payment milestone",
+        nextStep: "Collect the scheduled instalment or reconcile a payment already received, then record it.",
+        affectedLabel: count + (count === 1 ? " booking" : " bookings") + " across " +
+          affected.length + (affected.length === 1 ? " traveller" : " travellers"),
+      },
+    });
+  }
+
+  const missingRooms = pilgrims.filter((p) => !hasRoomForEveryStay(store, p));
+  if (missingRooms.length > 0) {
+    const requirement = sourceRequirement("ROOMING_COMPLETE");
+    add({
       id: "rooming-incomplete",
       severity: "WARNING",
-      message: `Rooming list is ${assigned} / ${pilgrims.length} assigned`,
-      actionLabel: "Open Rooming",
+      message: "Rooming list is " + (pilgrims.length - missingRooms.length) + " / " + pilgrims.length + " assigned",
+      actionLabel: "Review missing rooms",
       tab: "hotels",
       filter: "rooming",
+      recordIds: missingRooms.map((p) => p.id),
+      affectedCount: missingRooms.length,
+      dueAt: requirement?.due_at ?? null,
+      owner: requirement?.assigned_to_name ?? group.operations_owner_name,
     });
   }
 
   if (!group.primary_guide_name) {
-    blockers.push({
+    const requirement = sourceRequirement("GUIDE_ASSIGNED");
+    add({
       id: "guide-unassigned",
       severity: "WARNING",
       message: "No primary guide has been assigned",
-      actionLabel: "Open Guide & Operations",
+      actionLabel: "Open guide assignment",
       tab: "guide",
+      recordIds: [group.id],
+      affectedCount: 1,
+      dueAt: requirement?.due_at ?? null,
+      owner: requirement?.assigned_to_name ?? group.operations_owner_name,
     });
   }
 
-  const blockedItems = readinessItems.filter(
-    (item) => item.status === "BLOCKED",
-  );
-  for (const item of blockedItems) {
-    if (/hotel/i.test(item.label)) continue; // already surfaced above
-    blockers.push({
-      id: `readiness-${item.id}`,
-      severity: "CRITICAL",
-      message: `${item.label} is blocked`,
-      actionLabel: "Open Readiness",
+  for (const item of openRequirements) {
+    if (representedRequirements.has(item.id)) continue;
+    const atRisk = item.status === "BLOCKED" || item.status === "AT_RISK";
+    const supplierRequirement = ["HOTEL", "TRANSPORT", "CATERING"].includes(item.category);
+    const visaRequirement = item.category === "VISA" || item.due_type === "BEFORE_VISA_SUBMISSION";
+    const approaching = supplierRequirement || visaRequirement
+      ? inWarningWindow(item.due_at)
+      : item.due_at !== null && Date.parse(item.due_at) <= soon;
+    if (!atRisk && !(item.required && approaching)) continue;
+    add({
+      id: "readiness-" + item.id,
+      severity: item.required || item.status === "BLOCKED" ? "CRITICAL" : "WARNING",
+      message: item.label + (item.status === "BLOCKED" ? " is blocked" : " is still open"),
+      title: item.label.replace(/\s*\(\d+%\)/, "").replace(/\s+(verified|confirmed|completed?)$/i, "") +
+        (item.status === "BLOCKED" ? " blocked" : " outstanding"),
+      domain: item.responsible_role,
+      actionLabel: "Open requirement",
       tab: "readiness",
       filter: item.id,
+      recordIds: [item.id],
+      affectedCount: 1,
+      dueAt: item.due_at,
+      owner: item.assigned_to_name ?? item.responsible_role,
+      deadline: item.due_at && (supplierRequirement || visaRequirement) ? {
+        source: supplierRequirement ? "Supplier readiness checklist cutoff" : "Visa readiness checklist cutoff",
+        nextStep: supplierRequirement
+          ? "Complete the supplier requirement and record the confirmation in the checklist."
+          : "Complete the visa requirement and record the result in the checklist.",
+        affectedLabel: group.group_name,
+      } : undefined,
     });
   }
 
-  const unarrangedBlockingDevs = store.pilgrimDeviations.filter(
-    (d) =>
-      d.departure_group_id === group.id &&
-      d.blocks_departure &&
+  const travellerIds = new Set(pilgrims.map((p) => p.id));
+  const blockingDeviations = store.pilgrimDeviations.filter(
+    (d) => d.departure_group_id === group.id &&
+      travellerIds.has(d.group_pilgrim_id) && d.blocks_departure &&
       !["ARRANGED", "DECLINED", "CANCELLED"].includes(d.status),
-  ).length;
-  if (unarrangedBlockingDevs > 0) {
-    blockers.push({
+  );
+  if (blockingDeviations.length > 0) {
+    const count = blockingDeviations.length;
+    add({
       id: "unarranged-deviations",
-      severity: "WARNING",
-      message: `${unarrangedBlockingDevs} traveller customisation${unarrangedBlockingDevs === 1 ? "" : "s"} block${unarrangedBlockingDevs === 1 ? "s" : ""} departure and ${unarrangedBlockingDevs === 1 ? "is" : "are"} not yet arranged`,
-      actionLabel: "Open Pilgrims",
+      severity: "CRITICAL",
+      message: count + (count === 1 ? " traveller customisation blocks departure" : " traveller customisations block departure"),
+      actionLabel: "Review traveller customisations",
       tab: "pilgrims",
+      recordIds: blockingDeviations.map((d) => d.id),
+      affectedCount: count,
+      dueAt: null,
+      owner: group.operations_owner_name,
     });
   }
 
-  // Critical first, then the warnings; the Overview only shows the top five.
-  return blockers
-    .sort((a, b) =>
-      a.severity === b.severity ? 0 : a.severity === "CRITICAL" ? -1 : 1,
-    )
-    .slice(0, 5);
-}
-
-function primaryBlockerLabel(blockers: DepartureGroupBlocker[]): string {
-  return blockers.length === 0 ? "All clear" : blockers[0].message;
+  return blockers.sort((a, b) => compareBlockerUrgency(a, b) || a.id.localeCompare(b.id));
 }
 
 export function buildSupplierLines(
@@ -1567,37 +1859,52 @@ function snapshotFor(groupId: string, store: DepartureGroupStore) {
 export const listDepartureGroups = cache(
   async (options?: {
     includeArchived?: boolean;
+    visibleTabs?: DepartureGroupTabId[];
     /** Admin client for callers with no session — see `db()` above. */
     client?: Db;
     /** Read only this agency's groups (for a service-role caller, which RLS does not filter). */
     agencyId?: string;
   }): Promise<DepartureGroupListItem[]> => {
-    const data = await loadStore(await db(options?.client), {
+    const client = await db(options?.client);
+    const now = Date.now();
+    const data = await loadStore(client, {
       only: LIST_COLLECTIONS,
+      columns: { snapshots: LIST_SNAPSHOT_COLUMNS },
       includeArchived: options?.includeArchived ?? false,
       agencyId: options?.agencyId,
     });
 
+    const slices = splitStoreByGroup(data);
+    const visaDeadlinesByGroup = groupRowsBy(
+      options?.visibleTabs?.includes("documents")
+        ? await loadVisaBatchDeadlines(
+            client,
+            data.groups.filter((group) => !group.archived && ["PLANNING", "PREPARING", "READY_TO_DEPART"].includes(group.group_status))
+              .map((group) => group.id),
+            new Date(now + DEADLINE_WARNING_WINDOW_MS).toISOString(),
+          )
+        : [],
+      (batch) => batch.departure_group_id,
+    );
+
     return data.groups
       .map((row) => {
+        const slice = slices.get(row.id)!;
         // Derived items are recomputed on read as well as on write, so a hotel
         // confirmed in another session moves this row's badge immediately
         // rather than at the next mutation of this group.
-        deriveReadinessStatuses(data, row.id);
-        const items = data.readinessItems.filter(
-          (item) => item.departure_group_id === row.id,
-        );
-        const readiness = scoreReadiness(items);
-        const pilgrims = data.pilgrims.filter(
-          (p) => p.departure_group_id === row.id,
-        );
-        const blockers = buildBlockers(row, data, items, pilgrims);
+        deriveReadinessStatuses(slice, row.id);
+        const readiness = scoreReadiness(slice.readinessItems);
+        const blockers = buildBlockers(
+          row, slice, slice.readinessItems, slice.pilgrims, now, visaDeadlinesByGroup.get(row.id),
+        )
+          .filter((blocker) => !options?.visibleTabs || options.visibleTabs.includes(blocker.tab));
 
         return toGroup(
           row,
           readiness,
-          snapshotFor(row.id, data),
-          primaryBlockerLabel(blockers),
+          slice.snapshots[0],
+          blockers,
         );
       })
       .sort((a, b) => a.departureDate.localeCompare(b.departureDate));
@@ -1617,7 +1924,7 @@ async function resolveBranchId(client: Db, agencyId: string | null, branchName: 
     .from("branches")
     .select("id")
     .eq("agency_id", agencyId)
-    .ilike("name", branchName)
+    .ilike("name", escapeLikePattern(branchName))
     .maybeSingle();
   return (data as { id: string } | null)?.id ?? null;
 }
@@ -1656,6 +1963,7 @@ export const listMoveTargetGroups = cache(
   async (excludeGroupId: string): Promise<MoveTargetGroupOption[]> => {
     const data = await loadStore(await db(), {
       only: ["groups", "snapshots", "pricing"],
+      columns: { snapshots: "departure_group_id, package_name_snapshot, pricing_snapshot" },
     });
 
     return data.groups
@@ -1788,23 +2096,42 @@ export const getDepartureGroupDetail = cache(
       ? capabilitiesFor(role)
       : await getCurrentDepartureCapabilities();
     const snapshotRow = snapshotFor(groupId, data);
+    const tabs = visibleTabsFor(role, can);
+    const now = Date.now();
     // Margin is a Finance-only figure — not fetched at all for a role that
     // could never see it, the same posture as `viewSupplierCosts` elsewhere
     // in this function.
-    const costingRow = can.viewFinance
-      ? await getGroupCostingRow(groupId, detailClient)
-      : null;
+    // These reads do not depend on each other, so they go out together.
+    const livePackageId = snapshotFor(groupId, data)?.package_template_id;
+    const [costingRow, { data: liveRow }, { data: addonRows }, visaDeadlines] = await Promise.all([
+      can.viewFinance ? getGroupCostingRow(groupId, detailClient) : null,
+      livePackageId
+        ? detailClient.from("packages").select("title, published_version_id").eq("id", livePackageId).maybeSingle()
+        : Promise.resolve({ data: null }),
+      // Filtered by agency too: a service-role caller is not filtered by RLS.
+      detailClient
+        .from("agency_service_addons")
+        .select("id, code, name, category, default_amount, unit, creates_deviation")
+        .eq("agency_id", row.agency_id)
+        .eq("active", true)
+        .order("name"),
+      tabs.includes("documents") && !row.archived && ["PLANNING", "PREPARING", "READY_TO_DEPART"].includes(row.group_status)
+        ? loadVisaBatchDeadlines(detailClient, [groupId], new Date(now + DEADLINE_WARNING_WINDOW_MS).toISOString())
+        : [],
+    ]);
 
     // Everything derived is brought current before anything is read off it:
     // document counters and visa stages first, then the readiness items that
     // depend on them. This is a read, so the results are not written back —
     // the next mutation persists them through `syncDerivedColumns`.
+    const readinessRows = data.readinessItems.filter((item) => item.departure_group_id === groupId);
+    // Derivation can set a completion timestamp in memory. Forecast history
+    // uses only dated completions already recorded before this read.
+    const recordedCompletions = new Map(readinessRows
+      .filter((item) => item.status === "COMPLETE")
+      .map((item) => [item.id, item.completed_at]));
     syncGroupDerivedState(data, groupId);
     deriveReadinessStatuses(data, groupId);
-
-    const readinessRows = data.readinessItems.filter(
-      (item) => item.departure_group_id === groupId,
-    );
     const readiness = scoreReadiness(readinessRows);
     const pilgrimRows = data.pilgrims.filter(
       (p) => p.departure_group_id === groupId,
@@ -1818,12 +2145,13 @@ export const getDepartureGroupDetail = cache(
       ? buildPaymentSummary(groupId, data, currency, can.viewSupplierCosts)
       : null;
 
-    const blockers = buildBlockers(row, data, readinessRows, pilgrimRows);
+    const blockers = buildBlockers(row, data, readinessRows, pilgrimRows, now, visaDeadlines)
+      .filter((blocker) => tabs.includes(blocker.tab));
     const group = toGroup(
       row,
       readiness,
       snapshotRow,
-      primaryBlockerLabel(blockers),
+      blockers,
     );
 
     const roomsById = new Map(data.rooms.map((room) => [room.id, room]));
@@ -1834,6 +2162,10 @@ export const getDepartureGroupDetail = cache(
     // stay a simple "do they have a room" rollup while the per-city detail
     // lives in `roomAssignments`. See `departure_group_room_assignments`'s
     // `unique (pilgrim_id, accommodation_id)` constraint.
+    const documentsByPilgrim = groupRowsBy(data.pilgrimDocuments, (d) => d.pilgrim_id);
+    const chargesByPilgrim = groupRowsBy(data.pilgrimCharges, (c) => c.group_pilgrim_id);
+    const deviationsByPilgrim = groupRowsBy(data.pilgrimDeviations, (d) => d.group_pilgrim_id);
+
     const roomAssignmentsByPilgrim = new Map<
       string,
       { accommodationId: string; city: AccommodationCity; roomId: string; roomLabel: string }[]
@@ -1881,7 +2213,7 @@ export const getDepartureGroupDetail = cache(
         // The checklist itself, not just its length — this is what makes
         // "4 / 8" answerable on screen.
         documents: (can.viewSensitiveTravellerData
-          ? data.pilgrimDocuments.filter((d) => d.pilgrim_id === p.id)
+          ? (documentsByPilgrim.get(p.id) ?? [])
           : []
         ).map((d) => ({
           id: d.id,
@@ -1892,6 +2224,7 @@ export const getDepartureGroupDetail = cache(
           required: d.required,
           requiredByStage: d.required_by_stage,
           verifiedByRole: d.verified_by_role,
+          systemChecked: isSystemChecked(d),
           status: d.status,
           filePath: d.file_path,
           fileName: d.file_name,
@@ -1910,7 +2243,8 @@ export const getDepartureGroupDetail = cache(
         visaFilePath: can.viewSensitiveTravellerData ? p.visa_file_path : null,
         visaAiStatus: p.visa_ai_status,
         visaAiExtracted: can.viewSensitiveTravellerData ? p.visa_ai_extracted : null,
-        visaAiIssues: p.visa_ai_issues,
+        // The messages quote passport and visa numbers.
+        visaAiIssues: can.viewSensitiveTravellerData ? p.visa_ai_issues : null,
         visaAiAnalyzedAt: p.visa_ai_analyzed_at,
         visaAiError: p.visa_ai_error,
         ticketFilePath: can.viewSensitiveTravellerData ? p.ticket_file_path : null,
@@ -1918,7 +2252,7 @@ export const getDepartureGroupDetail = cache(
         ticketUploadedAt: p.ticket_uploaded_at,
         ticketAiStatus: p.ticket_ai_status,
         ticketAiExtracted: can.viewSensitiveTravellerData ? p.ticket_ai_extracted : null,
-        ticketAiIssues: p.ticket_ai_issues,
+        ticketAiIssues: can.viewSensitiveTravellerData ? p.ticket_ai_issues : null,
         ticketAiAnalyzedAt: p.ticket_ai_analyzed_at,
         ticketAiError: p.ticket_ai_error,
         paymentStatus: p.payment_status,
@@ -1942,16 +2276,14 @@ export const getDepartureGroupDetail = cache(
         roomOccupancyType:
           p.room_occupancy_type ?? booking?.room_occupancy_preference ?? null,
         totalPrice: can.viewPilgrimPricing
-          ? sumChargeLines(data.pilgrimCharges.filter((c) => c.group_pilgrim_id === p.id))
+          ? sumChargeLines(chargesByPilgrim.get(p.id) ?? [])
           : null,
         charges: can.viewPilgrimPricing
-          ? data.pilgrimCharges
-              .filter((c) => c.group_pilgrim_id === p.id)
+          ? [...(chargesByPilgrim.get(p.id) ?? [])]
               .sort((a, b) => a.created_at.localeCompare(b.created_at))
               .map(toPilgrimCharge)
           : [],
-        deviations: data.pilgrimDeviations
-          .filter((d) => d.group_pilgrim_id === p.id)
+        deviations: [...(deviationsByPilgrim.get(p.id) ?? [])]
           .sort((a, b) => a.requested_at.localeCompare(b.requested_at))
           .map(toPilgrimDeviation),
         hasCustomisations: p.has_customisations,
@@ -1974,6 +2306,8 @@ export const getDepartureGroupDetail = cache(
       outstandingBalance: can.viewFinance ? b.outstanding_balance : 0,
       nextDueAt: b.next_due_at,
       seatHoldExpiresAt: b.seat_hold_expires_at,
+      holdReleasedAt: b.hold_released_at,
+      waitlistPosition: b.waitlist_position,
       bookedAt: b.booked_at,
       createdAt: b.created_at,
       payerPilgrimId: b.payer_pilgrim_id ?? null,
@@ -2036,17 +2370,8 @@ export const getDepartureGroupDetail = cache(
     // or unreadable package (deleted, or this role's RLS predicate
     // excludes it) leaves both fields null rather than failing the whole
     // group-detail read.
-    let livePackageTitle: string | null = null;
-    let livePackagePublishedVersionId: string | null = null;
-    if (snapshotRow?.package_template_id) {
-      const { data: liveRow } = await detailClient
-        .from("packages")
-        .select("title, published_version_id")
-        .eq("id", snapshotRow.package_template_id)
-        .maybeSingle();
-      livePackageTitle = liveRow?.title ?? null;
-      livePackagePublishedVersionId = liveRow?.published_version_id ?? null;
-    }
+    const livePackageTitle: string | null = liveRow?.title ?? null;
+    const livePackagePublishedVersionId: string | null = liveRow?.published_version_id ?? null;
 
     const snapshot: DepartureGroupPackageSnapshot = {
       packageTemplateId: snapshotRow?.package_template_id ?? "",
@@ -2108,16 +2433,10 @@ export const getDepartureGroupDetail = cache(
       readiness,
       payments,
       blockers,
+      forecasts: buildDepartureGroupForecasts(row, bookingRows, readinessRows, recordedCompletions, data.flights, now),
       suppliers: buildSupplierLines(groupId, data),
       recentActivity: activity.filter((a) => a.isHighImpact).slice(0, 6),
     };
-
-    const supabase = await db();
-    const { data: addonRows } = await supabase
-      .from("agency_service_addons")
-      .select("id, code, name, category, default_amount, unit, creates_deviation")
-      .eq("active", true)
-      .order("name");
 
     const serviceAddons = (addonRows ?? []).map((a: Record<string, unknown>) => ({
       id: a.id as string,
@@ -2401,12 +2720,14 @@ export async function listConfirmedFlights(groupId: string, client?: Db) {
  * rather than the active list — reusing an archived group's code would collide
  * on `departure_groups_code_unique` at insert time.
  */
-export async function isGroupCodeTaken(groupCode: string): Promise<boolean> {
+export async function isGroupCodeTaken(groupCode: string, exceptGroupId?: string): Promise<boolean> {
   const supabase = await db();
-  const { count, error } = await supabase
+  let query = supabase
     .from("departure_groups")
     .select("id", { count: "exact", head: true })
-    .ilike("group_code", groupCode.trim());
+    .ilike("group_code", escapeLikePattern(groupCode.trim()));
+  if (exceptGroupId) query = query.neq("id", exceptGroupId);
+  const { count, error } = await query;
 
   if (error) throw error;
   return (count ?? 0) > 0;
@@ -2421,7 +2742,7 @@ const JOURNEY_CODE_PREFIX: Record<GroupJourneyType, string> = {
 /**
  * Suggests a group code for the create form: `{journey prefix}-{month}-{yy}-{seq}`,
  * e.g. `UM-AUG-26-01`, matching the convention used across the seeded groups.
- * The sequence is probed against the store rather than derived from a count,
+ * The codes already used under this prefix are read rather than counted,
  * since archived and cancelled groups still hold their codes forever.
  */
 export async function generateGroupCode(
@@ -2440,14 +2761,20 @@ export async function generateGroupCode(
     valid ? parsed.getUTCFullYear() : new Date().getUTCFullYear(),
   ).slice(-2);
 
+  const stem = `${prefix}-${monthLabel}-${yearLabel}-`;
+  const supabase = await db();
+  const { data, error } = await supabase.from("departure_groups").select("group_code").ilike("group_code", `${stem}%`);
+  if (error) throw error;
+  const taken = new Set((data ?? []).map((row) => String(row.group_code).toUpperCase()));
+
   for (let seq = 1; seq <= 99; seq++) {
-    const candidate = `${prefix}-${monthLabel}-${yearLabel}-${String(seq).padStart(2, "0")}`;
-    if (!(await isGroupCodeTaken(candidate))) return candidate;
+    const candidate = `${stem}${String(seq).padStart(2, "0")}`;
+    if (!taken.has(candidate)) return candidate;
   }
 
   // The two-digit sequence is exhausted (99 groups in one prefix/month) —
   // fall back to a suffix that cannot collide.
-  return `${prefix}-${monthLabel}-${yearLabel}-${Date.now().toString(36).toUpperCase()}`;
+  return `${stem}${Date.now().toString(36).toUpperCase()}`;
 }
 
 /* ── Writes ───────────────────────────────────────────────────────────────── */
@@ -2563,6 +2890,7 @@ export async function createDepartureGroup(
     duration_nights: Math.max(durationDays - 1, 0),
     capacity: input.capacity,
     minimum_group_size: input.minimumGroupSize,
+    ...(input.minimumSizeDecisionDate ? { minimum_size_decision_date: input.minimumSizeDecisionDate } : {}),
     booked_seats: 0,
     held_seats: 0,
     available_seats: input.capacity,
@@ -2827,7 +3155,7 @@ export async function createGroupBooking(
     let query = supabase
       .from("departure_group_bookings")
       .select("id", { count: "exact", head: true })
-      .ilike("booking_reference", input.bookingReference.trim());
+      .ilike("booking_reference", escapeLikePattern(input.bookingReference.trim()));
     if (options?.agencyId) query = query.eq("agency_id", options.agencyId);
     const { count, error } = await query;
 
@@ -2934,7 +3262,7 @@ async function loadTakenReferences(supabase: Db, groupCode: string, agencyId?: s
     let query = supabase
       .from("departure_group_bookings")
       .select("booking_reference")
-      .ilike("booking_reference", `${groupCode}-BK%`);
+      .ilike("booking_reference", `${escapeLikePattern(groupCode)}-BK%`);
     if (agencyId) query = query.eq("agency_id", agencyId);
     return query.order("id", { ascending: true }).range(from, to);
   });
@@ -3037,14 +3365,17 @@ async function seedPilgrimPaymentMilestones(
         { bookingId, amount: booking.amount_paid, recordedByName: "System" },
         now,
       );
-      for (const row of rows) {
-        if (row.paid_amount > 0) {
-          await supabase
-            .from("pilgrim_payment_milestones")
-            .update({ paid_amount: row.paid_amount, paid_at: row.paid_at })
-            .eq("id", row.id);
-        }
-      }
+      await Promise.all(
+        rows
+          .filter((row) => row.paid_amount > 0)
+          .map(async (row) => {
+            const { error } = await supabase
+              .from("pilgrim_payment_milestones")
+              .update({ paid_amount: row.paid_amount, paid_at: row.paid_at })
+              .eq("id", row.id);
+            if (error) throw error;
+          }),
+      );
     }
   } catch (error) {
     // Milestones are a convenience projection of the booking's own money
@@ -3114,6 +3445,7 @@ async function reconcilePilgrimPaymentMilestones(
     };
     const now = new Date().toISOString();
     const input = { bookingId, amount: Math.abs(signedAmount), recordedByName };
+    const paidBefore = new Map(store.paymentMilestones.map((row) => [row.id, row.paid_amount]));
 
     if (signedAmount > 0) {
       allocatePaymentToMilestonesInStore(store, input, now);
@@ -3121,12 +3453,18 @@ async function reconcilePilgrimPaymentMilestones(
       deallocatePaymentFromMilestonesInStore(store, input, now);
     }
 
-    for (const row of store.paymentMilestones) {
-      await supabase
-        .from("pilgrim_payment_milestones")
-        .update({ paid_amount: row.paid_amount, paid_at: row.paid_at, note: row.note, recorded_by_name: row.recorded_by_name })
-        .eq("id", row.id);
-    }
+    // Allocation only ever changes a row by moving money on it, so the rest need no write.
+    await Promise.all(
+      store.paymentMilestones
+        .filter((row) => row.paid_amount !== paidBefore.get(row.id))
+        .map(async (row) => {
+          const { error } = await supabase
+            .from("pilgrim_payment_milestones")
+            .update({ paid_amount: row.paid_amount, paid_at: row.paid_at, note: row.note, recorded_by_name: row.recorded_by_name })
+            .eq("id", row.id);
+          if (error) throw error;
+        }),
+    );
   } catch (error) {
     console.error(
       `[departure-groups] reconcilePilgrimPaymentMilestones failed for booking ${bookingId}:`,
@@ -3757,6 +4095,7 @@ export async function analyseGroupPilgrimVisa(
     recordVisaAiResultInStore(data2, {
       departureGroupId,
       pilgrimId,
+      filePath: pilgrim.visa_file_path!,
       status: result.ok ? "COMPLETE" : "FAILED",
       extracted: result.extracted,
       issues: result.issues,
@@ -3988,56 +4327,20 @@ export async function matchAndFileGroupTicket(
       continue;
     }
 
-    const recorded = await mutate([departureGroupId], (data2, actor2) =>
-      recordTicketUploadInStore(
-        data2,
-        { departureGroupId, pilgrimId, filePath: finalPath, fileName: finalFileName },
-        actor2,
-      ),
-    );
-    if (!recorded.ok) {
-      await supabase.storage.from("pilgrim-documents").remove([finalPath]);
-      notFiled.push(pilgrim.full_name_snapshot);
-      continue;
-    }
-
-    let reviewIssues: AiReviewIssue[];
-    let reviewExtracted: Record<string, string>;
+    let review: TicketVisaAiOutcome;
     if (usedFreeExtraction) {
       // Stay free end to end: no model call for the review either, just the
       // facts the text layer can actually confirm — whether either of the
       // group's own flight numbers shows up anywhere on this ticket, and
       // whether the PNR it read off the ticket matches the flight's own.
-      reviewIssues = freeTicketIssues(
-        freeExtraction.rawText,
-        freeExtraction.flightNumbers,
-        outboundFlight,
-        returnFlight,
-      );
-      const pnrIssue = pnrMismatchIssue(
-        freeExtraction.pnr,
-        outboundFlight?.pnr ?? returnFlight?.pnr,
-      );
-      if (pnrIssue) reviewIssues.push(pnrIssue);
-      reviewExtracted = freeExtraction.pnr ? { PNR: freeExtraction.pnr } : {};
-
-      await mutate([departureGroupId], (data2, actor2) => {
-        recordTicketAiResultInStore(
-          data2,
-          {
-            departureGroupId,
-            pilgrimId,
-            status: "COMPLETE",
-            extracted: reviewExtracted,
-            issues: reviewIssues,
-            error: null,
-          },
-          actor2,
-        );
-        return { ok: true as const };
-      });
+      review = {
+        ok: true,
+        extracted: freeExtraction.pnr ? { PNR: freeExtraction.pnr } : {},
+        issues: freeTicketIssues(freeExtraction.rawText, freeExtraction.flightNumbers, outboundFlight, returnFlight),
+        error: null,
+      };
     } else {
-      const review = await analyseTicket(storage, {
+      review = await analyseTicket(storage, {
         filePath: finalPath,
         fileName: finalFileName,
         pilgrimName: pilgrim.full_name_snapshot,
@@ -4045,31 +4348,44 @@ export async function matchAndFileGroupTicket(
         outboundFlight,
         returnFlight,
       });
-      reviewIssues = review.issues;
-      reviewExtracted = review.extracted;
-      if (review.ok && !reviewIssues.some((i) => i.code === "PNR_MISMATCH")) {
-        const pnrIssue = pnrMismatchIssue(
-          extractedPnr(review.extracted),
-          outboundFlight?.pnr ?? returnFlight?.pnr,
-        );
-        if (pnrIssue) reviewIssues = [...reviewIssues, pnrIssue];
-      }
+    }
 
-      await mutate([departureGroupId], (data2, actor2) => {
+    let reviewIssues = review.issues;
+    if (review.ok && !reviewIssues.some((i) => i.code === "PNR_MISMATCH")) {
+      const pnrIssue = pnrMismatchIssue(
+        usedFreeExtraction ? freeExtraction.pnr : extractedPnr(review.extracted),
+        outboundFlight?.pnr ?? returnFlight?.pnr,
+      );
+      if (pnrIssue) reviewIssues = [...reviewIssues, pnrIssue];
+    }
+
+    // The upload and its review are saved together.
+    const recorded = await mutate([departureGroupId], (data2, actor2) => {
+      const upload = recordTicketUploadInStore(
+        data2,
+        { departureGroupId, pilgrimId, filePath: finalPath, fileName: finalFileName },
+        actor2,
+      );
+      if (upload.ok) {
         recordTicketAiResultInStore(
           data2,
           {
             departureGroupId,
             pilgrimId,
             status: review.ok ? "COMPLETE" : "FAILED",
-            extracted: reviewExtracted,
+            extracted: review.extracted,
             issues: reviewIssues,
             error: review.error,
           },
           actor2,
         );
-        return { ok: true as const };
-      });
+      }
+      return upload;
+    });
+    if (!recorded.ok) {
+      await supabase.storage.from("pilgrim-documents").remove([finalPath]);
+      notFiled.push(pilgrim.full_name_snapshot);
+      continue;
     }
 
     matched.push({ pilgrimId, fullName: pilgrim.full_name_snapshot, issues: reviewIssues });
@@ -4145,6 +4461,7 @@ export function releaseGroupExpiredSeatHolds(
 export function promoteGroupWaitlistBooking(input: {
   departureGroupId: string;
   bookingId?: string;
+  bypassReason?: string;
 }): Promise<PromoteWaitlistOutcome> {
   return mutate([input.departureGroupId], (data, actor) =>
     promoteWaitlistBookingInStore(data, input, actor),
@@ -4419,8 +4736,27 @@ export async function uploadGroupPilgrimVisa(
 ): Promise<VisaDecisionOutcome> {
   const fileCheck = await checkAttachedFile(input.filePath);
   if (!fileCheck.ok) return { ok: false, error: fileCheck.error };
-  return mutate([input.departureGroupId], (data, actor) =>
+  const outcome = await mutate([input.departureGroupId], (data, actor) =>
     uploadPilgrimVisaInStore(data, input, actor),
+  );
+  // Run here so every upload screen gets the check. A failure leaves the visa
+  // unapprovable until the check is run again from the review dialog.
+  if (outcome.ok) {
+    try {
+      await analyseGroupPilgrimVisa(input.departureGroupId, input.id);
+    } catch (error) {
+      console.error("AI visa check failed after upload", error);
+    }
+  }
+  return outcome;
+}
+
+/** A person approving an uploaded, AI-checked visa. */
+export function approveGroupPilgrimVisa(
+  input: ApproveVisaInput,
+): Promise<VisaDecisionOutcome> {
+  return mutate([input.departureGroupId], (data, actor) =>
+    approvePilgrimVisaInStore(data, input, actor),
   );
 }
 
@@ -4495,22 +4831,11 @@ export async function updateGroupDetails(
   input: UpdateGroupDetailsInput,
 ): Promise<UpdateGroupDetailsOutcome> {
   const code = input.groupCode?.trim();
-  if (code) {
-    const supabase = await db();
-    const { data, error } = await supabase
-      .from("departure_groups")
-      .select("id")
-      .ilike("group_code", code)
-      .neq("id", input.groupId)
-      .limit(1);
-
-    if (error) throw error;
-    if ((data ?? []).length > 0) {
-      return {
-        ok: false,
-        error: `Group code ${code.toUpperCase()} is already in use.`,
-      };
-    }
+  if (code && (await isGroupCodeTaken(code, input.groupId))) {
+    return {
+      ok: false,
+      error: `Group code ${code.toUpperCase()} is already in use.`,
+    };
   }
 
   return mutate([input.groupId], (data, actor) =>

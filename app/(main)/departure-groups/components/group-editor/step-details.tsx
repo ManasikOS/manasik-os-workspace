@@ -2,7 +2,6 @@
 
 import { TriangleAlert } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InputGroupInput } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
@@ -16,8 +15,11 @@ import {
   COPY_LABELS,
   SALES_STATUSES,
   SEAT_HOLD_CHOICES,
+  toIsoDate,
 } from "./group-editor-model";
 import type { GroupEditorForm } from "./use-group-editor-form";
+import { Card } from "@/components/ui/card";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepDetailsProps {
   form: GroupEditorForm;
@@ -38,21 +40,26 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
       : `${form.durationDays} days / ${Math.max(form.durationDays - 1, 0)} nights`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="gap-4">
-        <h3 className="text-base font-medium">Group details</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
+    <div className={UI_STACK.page}>
+      <section className={UI_STACK.card}>
+        <div className="grid gap-4 @xl:grid-cols-2">
           <Field
             label="Group name"
             required
-            error={fieldError("groupName", !details.groupName.trim(), "Enter a group name.")}
-            className="sm:col-span-2"
+            error={fieldError(
+              "groupName",
+              !details.groupName.trim(),
+              "Enter a group name.",
+            )}
+            className="@xl:col-span-2"
           >
             <InputGroupInput
               value={details.groupName}
               onChange={(event) => setDetail("groupName", event.target.value)}
               placeholder="August Umrah Group 04"
-              aria-invalid={!details.groupName.trim() && showErrors ? true : undefined}
+              aria-invalid={
+                !details.groupName.trim() && showErrors ? true : undefined
+              }
             />
           </Field>
 
@@ -103,7 +110,7 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
           />
 
           {durationLabel ? (
-            <p className="-mt-2 text-[11px] text-muted-foreground sm:col-span-2">
+            <p className={`${UI_TEXT.caption} -mt-2 @xl:col-span-2`}>
               {durationLabel}
             </p>
           ) : null}
@@ -112,15 +119,15 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
             <div
               role="status"
               className={cn(
-                "flex items-start gap-2 rounded-sm px-2.5 py-2 text-xs sm:col-span-2",
+                "flex items-start gap-2 rounded-sm px-2.5 py-2 text-xs @xl:col-span-2",
                 TONE_CLASS.warning,
               )}
             >
-              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <TriangleAlert className={UI_ICON.lead} aria-hidden />
               <span>
                 These dates span {form.durationMismatch} day
-                {form.durationMismatch === 1 ? "" : "s"}, but {selected.name} is a{" "}
-                {selected.durationDays}-day template. The accommodation blocks
+                {form.durationMismatch === 1 ? "" : "s"}, but {selected.name} is
+                a {selected.durationDays}-day template. The accommodation blocks
                 copied from it are laid out for {selected.durationDays} days.
                 Check and adjust them on the group after it is created.
               </span>
@@ -130,7 +137,11 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
           <Field
             label="Capacity"
             required
-            error={fieldError("capacity", !details.capacity, "Enter the group's capacity.")}
+            error={fieldError(
+              "capacity",
+              !details.capacity,
+              "Enter the group's capacity.",
+            )}
           >
             <InputGroupInput
               type="number"
@@ -143,25 +154,53 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
             />
           </Field>
 
-          <Field label="Minimum group size" error={serverErrors.minimumGroupSize?.[0]}>
+          <Field
+            label="Minimum group size"
+            error={serverErrors.minimumGroupSize?.[0]}
+          >
             <InputGroupInput
               type="number"
               inputMode="numeric"
               min={0}
               value={details.minimumGroupSize}
-              onChange={(event) => setDetail("minimumGroupSize", event.target.value)}
+              onChange={(event) =>
+                setDetail("minimumGroupSize", event.target.value)
+              }
               className="tabular-nums"
             />
           </Field>
 
-          <Field label="Sales status" required error={serverErrors.salesStatus?.[0]}>
+          <Field
+            label="Minimum-size decision date"
+            error={fieldError(
+              "minimumSizeDecisionDate",
+              Boolean(details.minimumSizeDecisionDate && details.minimumSizeDecisionDate >= toIsoDate(details.departureDate)),
+              "Decision date must be before the departure date.",
+            )}
+            hint="Optional date for deciding if enough travellers have confirmed."
+          >
+            <InputGroupInput
+              type="date"
+              aria-label="Minimum-size decision date"
+              value={details.minimumSizeDecisionDate}
+              onChange={(event) => setDetail("minimumSizeDecisionDate", event.target.value)}
+            />
+          </Field>
+
+          <Field
+            label="Sales status"
+            required
+            error={serverErrors.salesStatus?.[0]}
+          >
             <SelectMenu
               value={details.salesStatus}
               options={SALES_STATUSES.map((status) => ({
                 value: status,
                 label: SALES_STATUS_LABELS[status],
               }))}
-              onChange={(value) => setDetail("salesStatus", value as GroupSalesStatus)}
+              onChange={(value) =>
+                setDetail("salesStatus", value as GroupSalesStatus)
+              }
             />
           </Field>
 
@@ -172,14 +211,18 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
                 value: String(hours),
                 label: `${hours} hours`,
               }))}
-              onChange={(value) => setDetail("seatHoldExpiryHours", Number(value))}
+              onChange={(value) =>
+                setDetail("seatHoldExpiryHours", Number(value))
+              }
             />
           </Field>
 
           <Field label="Primary operations owner">
             <InputGroupInput
               value={details.operationsOwnerName}
-              onChange={(event) => setDetail("operationsOwnerName", event.target.value)}
+              onChange={(event) =>
+                setDetail("operationsOwnerName", event.target.value)
+              }
               placeholder="M. Rameez"
             />
           </Field>
@@ -187,38 +230,45 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
           <Field label="Primary guide" hint="Optional. Can be assigned later.">
             <InputGroupInput
               value={details.primaryGuideName}
-              onChange={(event) => setDetail("primaryGuideName", event.target.value)}
+              onChange={(event) =>
+                setDetail("primaryGuideName", event.target.value)
+              }
               placeholder="Imran R."
             />
           </Field>
 
-          <div className="flex items-center justify-between gap-4 rounded-md border border-border/50 px-4 py-3 sm:col-span-2">
+          <Card
+            variant="md-shadow"
+            className="flex flex-row items-center justify-between gap-4 rounded-md border border-border/50 px-4 py-3 @xl:col-span-2"
+          >
             <div>
               <p className="text-sm font-medium">Waitlist enabled</p>
-              <p className="text-xs text-muted-foreground">
+              <p className={UI_TEXT.meta}>
                 Accept waitlist requests once the group is full.
               </p>
             </div>
             <Switch
               checked={details.waitlistEnabled}
-              onCheckedChange={(checked) => setDetail("waitlistEnabled", checked)}
+              onCheckedChange={(checked) =>
+                setDetail("waitlistEnabled", checked)
+              }
               aria-label="Waitlist enabled"
             />
-          </div>
+          </Card>
         </div>
-      </Card>
+      </section>
 
-      <Card className="gap-3">
+      <section className={`${UI_STACK.md} border-t border-border/50 pt-5`}>
         <div>
           <h3 className="text-base font-medium">
             Copy from {selected?.name ?? "the template"}
           </h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className={`${UI_TEXT.meta} mt-0.5`}>
             Copied values become this group&apos;s own. Later edits to the
             template will not change them.
           </p>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 @xl:grid-cols-2">
           {COPY_LABELS.map(({ key, label }) => (
             <label
               key={key}
@@ -237,7 +287,7 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
             </label>
           ))}
         </div>
-      </Card>
+      </section>
     </div>
   );
 }

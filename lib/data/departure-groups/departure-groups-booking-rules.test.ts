@@ -141,3 +141,29 @@ describe("times and conflicts", () => {
     await expect(persistStore(db, before, after, "agency-1")).rejects.toMatchObject({ name: expect.not.stringContaining("Partial") });
   });
 });
+
+describe("recording a departure that was never marked ready", () => {
+  const record = (now: string, reason?: string) => {
+    const data = emptyStore();
+    data.groups.push(group("from"));
+    const outcome = setGroupLifecycleInStore(data, { groupId: "from", action: "MARK_DEPARTED", reason }, actor, now);
+    return { data, outcome };
+  };
+
+  it("is refused on the departure day, reason or not", () => {
+    expect(record("2027-02-01T06:00:00.000Z", "Flew as planned").outcome.ok).toBe(false);
+  });
+
+  it("needs a reason once the date has passed", () => {
+    expect(record("2027-02-05T06:00:00.000Z").outcome.ok).toBe(false);
+    expect(record("2027-02-05T06:00:00.000Z", "  ").outcome.ok).toBe(false);
+  });
+
+  it("records it with the reason on the activity trail", () => {
+    const { data, outcome } = record("2027-02-05T06:00:00.000Z", "Visa file kept on paper");
+    expect(outcome.ok).toBe(true);
+    expect(data.groups[0].group_status).toBe("DEPARTED");
+    expect(data.groups[0].sales_status).toBe("SALES_CLOSED");
+    expect(data.activity.at(-1)?.message).toContain("Visa file kept on paper");
+  });
+});

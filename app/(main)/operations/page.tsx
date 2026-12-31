@@ -1,12 +1,17 @@
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 
-import { capabilitiesForOperations } from "@/lib/access/operations-access";
+import { canOpenOperationsTab, capabilitiesForOperations } from "@/lib/access/operations-access";
+import { colomboDayKey } from "@/lib/date";
+import { createAdminClient, hasAdminClient } from "@/lib/supabase/admin";
+import { loadCopilotSummary, loadInTripGroups } from "@/lib/data/operations/operations-insights-repository";
 import { capabilitiesForPilgrims } from "@/lib/access/pilgrims-access";
 import { capabilitiesForDocuments } from "@/lib/access/documents-access";
 import { capabilitiesForVisa } from "@/lib/access/visa-access";
 import { listAllSupportRequests } from "@/lib/data/operations/support-repository";
 import { listAllRooms } from "@/lib/data/operations/hotels-repository";
+import { redactOperationsSnapshot } from "@/lib/data/operations/operations-redaction";
+import { getCurrentDepartureCapabilities } from "@/lib/data/departure-groups/departure-groups";
 import { buildOperationsSnapshot, getCurrentStaffRole, loadRecentlyCompletedTaskIds } from "@/lib/data/operations/operations-repository";
 import { loadActiveStaffByRole, loadAssignedGroupIds } from "@/lib/data/team/team-repository";
 import { createClient } from "@/lib/supabase/server";
@@ -54,41 +59,51 @@ export default async function OperationsPage({
     tab === "accommodation" && resolveOperationsWorkspaceView(tab, query) === "rooming-board";
   const pilgrimCan = capabilitiesForPilgrims(role);
   const canSeeSupportCases = canViewSupportCases(pilgrimCan);
-  const [snapshot, guideOptions, handoffs, allSupportCases, allRooms, recentlyCompletedTaskIds] = await Promise.all([
-    buildOperationsSnapshot(supabase, role, assignedGroupIds),
+  const departureCan = await getCurrentDepartureCapabilities();
+  // A list that failed to load is reported, so it never reads as an empty queue.
+  const loadFailures: string[] = [];
+  const failed = <T,>(source: string, fallback: T) => (cause: unknown) => {
+    console.error(`Could not load ${source} for Operations:`, cause);
+    loadFailures.push(source);
+    return fallback;
+  };
+  const [fullSnapshot, guideOptions, handoffs, allSupportCases, allRooms, recentlyCompletedTaskIds] = await Promise.all([
+    buildOperationsSnapshot(supabase, role, assignedGroupIds, departureCan),
     can.assignGuide ? loadActiveStaffByRole(supabase, "GUIDE") : Promise.resolve([]),
-    agencyId && can.acknowledgeInboxHandoff ? listUnacknowledgedConversationHandoffs(supabase, agencyId).catch((cause) => {
-      console.error("Could not load unacknowledged conversation handoffs:", cause);
-      return [];
-    }) : Promise.resolve([]),
+    agencyId && can.acknowledgeInboxHandoff ? listUnacknowledgedConversationHandoffs(supabase, agencyId).catch(failed("Sales handoffs", [])) : Promise.resolve([]),
     // Fetched only for roles that pass the pilgrim Support tab's own gate, so
     // case detail (which can be medical) never reaches a role without access.
     canSeeSupportCases
-      ? listAllSupportRequests(supabase).catch((cause) => {
-          console.error("Could not load support cases for Operations:", cause);
-          return null;
-        })
+      ? listAllSupportRequests(supabase).catch(failed("Support cases", null))
       : Promise.resolve(null),
     isRoomingBoardOpen
-      ? listAllRooms(supabase).catch((cause) => {
-          console.error("Could not load the rooming board rooms:", cause);
-          return [];
-        })
+      ? listAllRooms(supabase).catch(failed("Rooming board", []))
       : Promise.resolve(null),
-    loadRecentlyCompletedTaskIds(supabase, new Date().toISOString()).catch((cause) => {
-      console.error("Could not load the recently completed tasks:", cause);
-      return [];
-    }),
+    loadRecentlyCompletedTaskIds(supabase, new Date().toISOString()).catch(failed("Completed tasks", [])),
   ]);
+  const snapshot = redactOperationsSnapshot(fullSnapshot, can);
+  const [copilot, inTrip] = await Promise.all([
+    agencyId && hasAdminClient()
+      ? loadCopilotSummary(supabase, createAdminClient(), agencyId, snapshot.groups).catch(failed("Copilot status", null))
+      : Promise.resolve(null),
+    canOpenOperationsTab(can, "in-trip")
+      ? loadInTripGroups(supabase, colomboDayKey(snapshot.nowIso), can.assignedGroupOnly ? assignedGroupIds : null).catch(
+          failed("Trips under way", null),
+        )
+      : Promise.resolve([]),
+  ]);
+  snapshot.loadWarnings = [...snapshot.loadWarnings, ...loadFailures];
   // Guides only ever see support cases and rooms of the groups they are assigned to.
   const supportCases =
     allSupportCases && (pilgrimCan.assignedGroupOnly || can.assignedGroupOnly)
       ? restrictSupportCasesToGroups(allSupportCases, assignedGroupIds)
       : allSupportCases;
+  // Rooms carry traveller names: only for the groups in this snapshot, and only for roles that may see them.
+  const openGroupIds = new Set(snapshot.groups.map((g) => g.id));
   const roomingBoardRooms =
-    allRooms && can.assignedGroupOnly
-      ? allRooms.filter((room) => assignedGroupIds.includes(room.departureGroupId))
-      : allRooms;
+    allRooms && can.viewPilgrimContactDetails
+      ? allRooms.filter((room) => openGroupIds.has(room.departureGroupId))
+      : allRooms && [];
 
   return (
     <OperationsProvider
@@ -104,6 +119,8 @@ export default async function OperationsPage({
       canOpenVisa={capabilitiesForVisa(role).viewModule}
       roomingBoardRooms={roomingBoardRooms}
       recentlyCompletedTaskIds={recentlyCompletedTaskIds}
+      copilot={copilot}
+      inTrip={inTrip}
     >
       <OperationsControlCenter />
     </OperationsProvider>

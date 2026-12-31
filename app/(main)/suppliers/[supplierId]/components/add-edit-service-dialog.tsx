@@ -107,7 +107,7 @@ export default function AddEditServiceDialog({ supplierId, open, existing, avail
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="min-w-56 max-h-72 overflow-y-auto custom-scroll">
                 {categoryOptions.map((c) => (
-                  <DropdownMenuItem key={c} onClick={() => setCategory(c)}>
+                  <DropdownMenuItem selected={category === c} key={c} onClick={() => setCategory(c)}>
                     {SERVICE_CATEGORY_LABELS[c]}
                   </DropdownMenuItem>
                 ))}
@@ -133,7 +133,7 @@ export default function AddEditServiceDialog({ supplierId, open, existing, avail
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   {CURRENCIES.map((c) => (
-                    <DropdownMenuItem key={c} onClick={() => setRateCurrency(c)}>
+                    <DropdownMenuItem selected={rateCurrency === c} key={c} onClick={() => setRateCurrency(c)}>
                       {c}
                     </DropdownMenuItem>
                   ))}
@@ -154,7 +154,7 @@ export default function AddEditServiceDialog({ supplierId, open, existing, avail
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
                 {SEASONS.map((s) => (
-                  <DropdownMenuItem key={s} onClick={() => setSeason(s)}>
+                  <DropdownMenuItem selected={season === s} key={s} onClick={() => setSeason(s)}>
                     {SEASON_LABELS[s]}
                   </DropdownMenuItem>
                 ))}

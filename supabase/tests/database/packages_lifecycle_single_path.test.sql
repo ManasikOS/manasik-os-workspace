@@ -98,7 +98,7 @@ select throws_ok(
   '22023', 'This package is Sales Closed and cannot be published from here.',
   'A Sales Closed package cannot be published with new content');
 select lives_ok($$select public.reopen_package(current_setting('test.pub_id')::uuid)$$, 'It is reopened with reopen_package instead');
-select is((select count(*)::int from public.package_versions where package_id = current_setting('test.pub_id')::uuid), 2, 'Reopening recorded a second version');
+select is((select count(*)::int from public.package_versions where package_id = current_setting('test.pub_id')::uuid), 1, 'Reopening unchanged content keeps the same version');
 
 -- Other callers ------------------------------------------------------------------------------------------------------------------------------
 set local "request.jwt.claims" = '{"sub":"52000000-0000-4000-8000-0000000000a1","role":"authenticated"}';

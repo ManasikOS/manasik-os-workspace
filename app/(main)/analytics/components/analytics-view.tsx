@@ -12,7 +12,22 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { BarChart3 } from "lucide-react";
+import {
+  BarChart3,
+  CalendarCheck,
+  Coins,
+  CreditCard,
+  Handshake,
+  Megaphone,
+  Percent,
+  Radio,
+  Repeat,
+  Share2,
+  Star,
+  TrendingUp,
+  UserCheck,
+  Users,
+} from "lucide-react";
 
 import { formatExactCurrency } from "@/app/(main)/departure-groups/utils";
 import type { CampaignWithMetrics } from "@/lib/types/campaigns";
@@ -24,6 +39,7 @@ import type {
 import type { LoyaltyPilgrimSummary } from "@/lib/types/loyalty";
 import type { SalesAgentWithMetrics } from "@/lib/types/agent-portal";
 import type { SurveyWithStats } from "@/lib/types/feedback";
+import { UI_ICON } from "@/design-tokens";
 
 export type AnalyticsSource =
   | "campaigns"
@@ -137,18 +153,22 @@ export default function AnalyticsView({
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <KpiCard
+                icon={<Megaphone className={UI_ICON.mdMuted} />}
                 title="Active campaigns"
                 value={show("campaigns", String(activeCampaigns))}
               />
               <KpiCard
+                icon={<TrendingUp className={UI_ICON.mdMuted} />}
                 title="Attributed revenue"
                 value={show("campaigns", formatExactCurrency(campaignRevenue))}
               />
               <KpiCard
+                icon={<CreditCard className={UI_ICON.mdMuted} />}
                 title="Campaign spend"
                 value={show("campaigns", formatExactCurrency(campaignSpend))}
               />
               <KpiCard
+                icon={<Radio className={UI_ICON.mdMuted} />}
                 title="Total audience reach"
                 value={show("audiences", String(totalAudienceReach))}
               />
@@ -158,13 +178,15 @@ export default function AnalyticsView({
           <section className="flex flex-col gap-3">
             <p className="text-sm font-medium text-foreground">Referrals</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <KpiCard title="Referrers" value={show("referrers", String(referrers.length))} />
+              <KpiCard icon={<Share2 className={UI_ICON.mdMuted} />} title="Referrers" value={show("referrers", String(referrers.length))} />
               <KpiCard
+                icon={<Handshake className={UI_ICON.mdMuted} />}
                 title="Referrals logged"
                 value={show("referrals", String(referrals.length))}
               />
-              <KpiCard title="Converted" value={show("referrals", String(convertedReferrals))} />
+              <KpiCard icon={<UserCheck className={UI_ICON.mdMuted} />} title="Converted" value={show("referrals", String(convertedReferrals))} />
               <KpiCard
+                icon={<Percent className={UI_ICON.mdMuted} />}
                 title="Conversion rate"
                 value={show("referrals", `${Math.round(referralConversionRate * 100)}%`)}
               />
@@ -177,15 +199,18 @@ export default function AnalyticsView({
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <KpiCard
+                icon={<Users className={UI_ICON.mdMuted} />}
                 title="Pilgrims tracked"
                 value={show("loyalty", String(loyaltyPilgrims.length))}
               />
-              <KpiCard title="Repeat pilgrims" value={show("loyalty", String(repeatPilgrims))} />
+              <KpiCard icon={<Repeat className={UI_ICON.mdMuted} />} title="Repeat pilgrims" value={show("loyalty", String(repeatPilgrims))} />
               <KpiCard
+                icon={<Percent className={UI_ICON.mdMuted} />}
                 title="Repeat rate"
                 value={show("loyalty", `${Math.round(repeatRate * 100)}%`)}
               />
               <KpiCard
+                icon={<Star className={UI_ICON.mdMuted} />}
                 title="Avg. survey score"
                 value={show("surveys", overallSatisfaction !== null
                     ? overallSatisfaction.toFixed(1)
@@ -197,16 +222,18 @@ export default function AnalyticsView({
           <section className="flex flex-col gap-3">
             <p className="text-sm font-medium text-foreground">Agent Portal</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <KpiCard title="Active agents" value={show("agents", String(activeAgents))} />
+              <KpiCard icon={<UserCheck className={UI_ICON.mdMuted} />} title="Active agents" value={show("agents", String(activeAgents))} />
               <KpiCard
+                icon={<CalendarCheck className={UI_ICON.mdMuted} />}
                 title="Agent-sourced bookings"
                 value={show("agents", String(agentConverted))}
               />
               <KpiCard
+                icon={<Coins className={UI_ICON.mdMuted} />}
                 title="Pending commission"
                 value={show("agents", formatExactCurrency(pendingCommission))}
               />
-              <KpiCard title="Total agents" value={show("agents", String(agents.length))} />
+              <KpiCard icon={<Users className={UI_ICON.mdMuted} />} title="Total agents" value={show("agents", String(agents.length))} />
             </div>
           </section>
 

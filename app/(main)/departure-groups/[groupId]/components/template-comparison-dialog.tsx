@@ -27,6 +27,7 @@ import type {
 } from "../../types";
 import { formatDate, formatExactCurrency } from "../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface TemplateComparisonDialogProps {
   group: DepartureGroupListItem;
@@ -55,8 +56,8 @@ function Line({
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2">
       <div className="min-w-0">
-        <p className="text-[11px] text-muted-foreground">{label}</p>
-        <p className="text-sm text-foreground truncate">{frozen}</p>
+        <p className={UI_TEXT.caption}>{label}</p>
+        <p className={`${UI_TEXT.body} truncate`}>{frozen}</p>
       </div>
       <ArrowRight
         className={cn(
@@ -65,7 +66,7 @@ function Line({
         )}
       />
       <div className="min-w-0 text-right">
-        <p className="text-[11px] text-muted-foreground">In this group</p>
+        <p className={UI_TEXT.caption}>In this group</p>
         <p
           className={cn(
             "text-sm truncate",
@@ -127,17 +128,17 @@ const TemplateComparisonDialog = ({
 
         <Card className="flex-row items-start gap-2 rounded-sm bg-muted/40 px-3 py-2.5 shadow-none">
           <Lock className="size-3.5 mt-0.5 shrink-0 text-muted-foreground" />
-          <p className="text-[11px] text-muted-foreground">
-            The snapshot on the left is what this group&apos;s pilgrims bought.
+          <p className={UI_TEXT.caption}>
+            The left column is what this group&apos;s pilgrims bought.
             It never changes when the Package Template is edited, so this view
             is a record of drift — not something to sync. Change the group
             itself if a figure is wrong.
           </p>
         </Card>
 
-        <div className="flex flex-col gap-4">
+        <div className={UI_STACK.card}>
           <div>
-            <p className="text-xs font-medium text-foreground mb-1">
+            <p className={`${UI_TEXT.label} mb-1`}>
               Commercial terms
             </p>
             <div className="divide-y divide-border/30">
@@ -165,7 +166,7 @@ const TemplateComparisonDialog = ({
                 snapshot.livePackagePublishedVersionId &&
                 snapshot.packageVersionId !==
                   snapshot.livePackagePublishedVersionId && (
-                  <p className={`text-[11px] ${TONE_TEXT.warning} py-1`}>
+                  <p className={`text-xs ${TONE_TEXT.warning} py-1`}>
                     The template has been republished since this group was
                     created — its content may no longer match what this
                     group&apos;s pilgrims actually booked. The frozen record on
@@ -218,7 +219,7 @@ const TemplateComparisonDialog = ({
                     }
                   />
                   {pricing.priceSource === "OVERRIDDEN" && (
-                    <p className={`text-[11px] ${TONE_TEXT.warning} py-1`}>
+                    <p className={`text-xs ${TONE_TEXT.warning} py-1`}>
                       This departure has been repriced since it was created —
                       the price shown under &quot;In this group&quot; is what it
                       sells at now, not the frozen snapshot.
@@ -249,7 +250,7 @@ const TemplateComparisonDialog = ({
           <Separator />
 
           <div>
-            <p className="text-xs font-medium text-foreground mb-1">
+            <p className={`${UI_TEXT.label} mb-1`}>
               Execution against the copy
             </p>
             <div className="divide-y divide-border/30">
@@ -288,8 +289,8 @@ const TemplateComparisonDialog = ({
           {snapshot.inclusions.length > 0 && (
             <>
               <Separator />
-              <div className="flex flex-col gap-2">
-                <p className="text-xs font-medium text-foreground">
+              <div className={UI_STACK.sm}>
+                <p className={UI_TEXT.label}>
                   Inclusions frozen for this group
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -297,7 +298,7 @@ const TemplateComparisonDialog = ({
                     <Badge
                       key={inclusion}
                       variant="outline"
-                      className="text-[10px] text-muted-foreground"
+                      className={UI_TEXT.micro}
                     >
                       {inclusion}
                     </Badge>

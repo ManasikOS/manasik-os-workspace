@@ -1,16 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Plus,
-  Trash2,
-  MoveUp,
-  MoveDown,
-  Calendar,
-  Sparkles,
-  ChevronDown,
-  MapPin,
-} from "lucide-react";
+import { Plus, Calendar, Sparkles, ChevronDown, MapPin } from "lucide-react";
 import {
   Card,
   CardAction,
@@ -24,10 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupInput,
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { PACKAGE_LIMITS } from "@/lib/validations/packages";
 import {
   JOURNEY_PRESET_LENGTHS,
   type ItineraryItem,
@@ -36,6 +27,14 @@ import {
 import type { PackageFieldErrors } from "../schemas";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import {
+  confirmReplace,
+  RowActions,
+  TextAreaField,
+  TextField,
+  useListEditor,
+} from "./shared";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepJourneyTemplateProps {
   formData: PackageFormData;
@@ -76,6 +75,175 @@ const CATEGORY_OPTIONS: NonNullable<ItineraryItem["category"]>[] = [
   "Other",
 ];
 
+/** `[title, location, category, description]` per day. */
+function presetDays(
+  prefix: string,
+  days: [string, string, NonNullable<ItineraryItem["category"]>, string][],
+): ItineraryItem[] {
+  return days.map(([title, location, category, description], index) => ({
+    id: `${prefix}-${index + 1}`,
+    dayNumber: index + 1,
+    title,
+    location,
+    category,
+    description,
+  }));
+}
+
+const STANDARD_UMRAH = presetDays("s", [
+  [
+    "Departure & Arrival in Makkah",
+    "Colombo / Jeddah / Makkah",
+    "Arrival",
+    "Flight from Colombo to Jeddah. VIP Bus transfer to Makkah hotel, check-in, and orientation.",
+  ],
+  [
+    "Perform Umrah Rituals",
+    "Masjid al-Haram",
+    "Ritual",
+    "Guided Tawaaf and Sa'i accompanied by Mutawwif guide.",
+  ],
+  [
+    "Makkah Ziyarah Tour",
+    "Makkah Historical Sites",
+    "Ziyarah",
+    "Visits to Jabal Al-Noor (Cave Hira), Jabal Thawr, Mina, Arafat, and Muzdalifah.",
+  ],
+  [
+    "Free Worship in Makkah",
+    "Masjid al-Haram",
+    "Free Time",
+    "Personal prayers, Nafl Tawaaf, and spiritual reflection.",
+  ],
+  [
+    "Intercity Transfer to Madinah",
+    "Makkah ↔ Madinah",
+    "Transfer",
+    "Hotel check-out and AC VIP bus transfer to Madinah Al-Munawwarah.",
+  ],
+  [
+    "Greetings at Rawdah Sharif",
+    "Masjid an-Nabawi",
+    "Ritual",
+    "Guided greetings at Salam Gate and Rawdah Sharif prayer permit visit.",
+  ],
+  [
+    "Madinah Ziyarah Tour",
+    "Madinah Historical Sites",
+    "Ziyarah",
+    "Visits to Quba Mosque, Mount Uhud, Qiblatain Mosque, and Date Market.",
+  ],
+  [
+    "Final Departure & Return",
+    "Madinah / Jeddah / Colombo",
+    "Departure",
+    "Hotel check-out, transfer to airport, and flight back to Colombo.",
+  ],
+]);
+const RAMADAN_UMRAH = presetDays("r", [
+  [
+    "Arrival in Makkah for Ramadan",
+    "Jeddah / Makkah",
+    "Arrival",
+    "Arrival in Jeddah and VIP coach transfer to Makkah hotel.",
+  ],
+  [
+    "Ramadan Umrah Rituals",
+    "Masjid al-Haram",
+    "Ritual",
+    "Tawaaf, Sa'i, and Taraweeh prayers in Haram.",
+  ],
+  [
+    "Iftar & Qiyam Layl in Haram",
+    "Masjid al-Haram",
+    "Ritual",
+    "Communal Iftar and late night Qiyam prayers.",
+  ],
+  [
+    "Makkah Ziyarah",
+    "Makkah",
+    "Ziyarah",
+    "Guided morning visit to Jabal Al-Noor and Arafat.",
+  ],
+  [
+    "Transfer to Madinah",
+    "Makkah ↔ Madinah",
+    "Transfer",
+    "Transfer to Madinah Al-Munawwarah.",
+  ],
+  [
+    "Rawdah Sharif Visit",
+    "Masjid an-Nabawi",
+    "Ritual",
+    "Scheduled Rawdah visit and Iftar in Prophet's Mosque.",
+  ],
+  [
+    "Madinah Historical Sites",
+    "Madinah",
+    "Ziyarah",
+    "Visit Quba and Uhud martyrs cemetery.",
+  ],
+  [
+    "Return Flight to Colombo",
+    "Madinah / Colombo",
+    "Departure",
+    "Check-out and departure flight.",
+  ],
+]);
+const STANDARD_HAJJ = presetDays("h", [
+  [
+    "Arrival in Saudi Arabia for Hajj",
+    "Jeddah / Makkah",
+    "Arrival",
+    "Hajj flight arrival, entry procedures, transfer to Makkah hotel.",
+  ],
+  [
+    "Umrah Al-Tamattu Rituals",
+    "Masjid al-Haram",
+    "Ritual",
+    "Perform Tawaaf and Sa'i for Umrah of Hajj Tamattu.",
+  ],
+  [
+    "8th Dhul Hijjah: Move to Mina",
+    "Mina Tents",
+    "Transfer",
+    "Transfer to Mina tent camp for Day of Tarwiyah.",
+  ],
+  [
+    "9th Dhul Hijjah: Day of Arafat & Muzdalifah",
+    "Arafat / Muzdalifah",
+    "Ritual",
+    "Wuqoof in Arafat until sunset, night stay in Muzdalifah.",
+  ],
+  [
+    "10th Dhul Hijjah: Jamarat & Tawaaf Ziyarah",
+    "Jamarat / Haram",
+    "Ritual",
+    "Stoning Big Jamarah, Qurbani, Tahallul, and Tawaaf Al-Ifadah.",
+  ],
+  [
+    "11th-12th Dhul Hijjah: Days of Tashreeq",
+    "Mina / Jamarat",
+    "Ritual",
+    "Ramy of all 3 Jamarat and return to Makkah.",
+  ],
+  [
+    "Transfer to Madinah",
+    "Madinah Hotel",
+    "Transfer",
+    "Post-Hajj transfer to Madinah Al-Munawwarah.",
+  ],
+  [
+    "Return Journey Home",
+    "Madinah / Colombo",
+    "Departure",
+    "Final check-out and departure flight.",
+  ],
+]);
+
+const renumber = (days: ItineraryItem[]) =>
+  days.map((day, index) => ({ ...day, dayNumber: index + 1 }));
+
 export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
   formData,
   setFormData,
@@ -85,14 +253,9 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
     formData.itinerary[0]?.id || null,
   );
 
-  const updateField = <K extends keyof PackageFormData>(
-    field: K,
-    value: PackageFormData[K],
-  ) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
+  const days = useListEditor("itinerary", setFormData, renumber);
+  const updateItineraryItem = days.update;
 
-  // Itinerary Actions
   const addItineraryDay = () => {
     const nextNum = formData.itinerary.length + 1;
     const newDay: ItineraryItem = {
@@ -105,273 +268,33 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
         "Scheduled prayers at Haram, guided religious instructions, and group assembly.",
       internalNotes: "",
     };
-    updateField("itinerary", [...formData.itinerary, newDay]);
+    days.add(newDay);
     setExpandedDayId(newDay.id);
   };
 
-  const removeItineraryDay = (index: number) => {
-    const updated = formData.itinerary
-      .filter((_, i) => i !== index)
-      .map((item, idx) => ({ ...item, dayNumber: idx + 1 }));
-    updateField("itinerary", updated);
-  };
-
-  const updateItineraryItem = (
-    index: number,
-    updated: Partial<ItineraryItem>,
+  const applyPreset = (
+    items: ItineraryItem[],
+    lengths: (typeof JOURNEY_PRESET_LENGTHS)[keyof typeof JOURNEY_PRESET_LENGTHS],
   ) => {
-    const copy = [...formData.itinerary];
-    copy[index] = { ...copy[index], ...updated };
-    updateField("itinerary", copy);
-  };
-
-  const moveItineraryDay = (index: number, dir: "up" | "down") => {
-    const targetIdx = dir === "up" ? index - 1 : index + 1;
-    if (targetIdx < 0 || targetIdx >= formData.itinerary.length) return;
-    const copy = [...formData.itinerary];
-    const temp = copy[index];
-    copy[index] = copy[targetIdx];
-    copy[targetIdx] = temp;
-    const reindexed = copy.map((item, idx) => ({
-      ...item,
-      dayNumber: idx + 1,
-    }));
-    updateField("itinerary", reindexed);
-  };
-
-  // Pre-configured Itinerary Templates Generators
-  const generateStandardUmrah = () => {
-    const items: ItineraryItem[] = [
-      {
-        id: "s-1",
-        dayNumber: 1,
-        title: "Departure & Arrival in Makkah",
-        location: "Colombo / Jeddah / Makkah",
-        category: "Arrival",
-        description:
-          "Flight from Colombo to Jeddah. VIP Bus transfer to Makkah hotel, check-in, and orientation.",
-      },
-      {
-        id: "s-2",
-        dayNumber: 2,
-        title: "Perform Umrah Rituals",
-        location: "Masjid al-Haram",
-        category: "Ritual",
-        description: "Guided Tawaaf and Sa'i accompanied by Mutawwif guide.",
-      },
-      {
-        id: "s-3",
-        dayNumber: 3,
-        title: "Makkah Ziyarah Tour",
-        location: "Makkah Historical Sites",
-        category: "Ziyarah",
-        description:
-          "Visits to Jabal Al-Noor (Cave Hira), Jabal Thawr, Mina, Arafat, and Muzdalifah.",
-      },
-      {
-        id: "s-4",
-        dayNumber: 4,
-        title: "Free Worship in Makkah",
-        location: "Masjid al-Haram",
-        category: "Free Time",
-        description: "Personal prayers, Nafl Tawaaf, and spiritual reflection.",
-      },
-      {
-        id: "s-5",
-        dayNumber: 5,
-        title: "Intercity Transfer to Madinah",
-        location: "Makkah ↔ Madinah",
-        category: "Transfer",
-        description:
-          "Hotel check-out and AC VIP bus transfer to Madinah Al-Munawwarah.",
-      },
-      {
-        id: "s-6",
-        dayNumber: 6,
-        title: "Greetings at Rawdah Sharif",
-        location: "Masjid an-Nabawi",
-        category: "Ritual",
-        description:
-          "Guided greetings at Salam Gate and Rawdah Sharif prayer permit visit.",
-      },
-      {
-        id: "s-7",
-        dayNumber: 7,
-        title: "Madinah Ziyarah Tour",
-        location: "Madinah Historical Sites",
-        category: "Ziyarah",
-        description:
-          "Visits to Quba Mosque, Mount Uhud, Qiblatain Mosque, and Date Market.",
-      },
-      {
-        id: "s-8",
-        dayNumber: 8,
-        title: "Final Departure & Return",
-        location: "Madinah / Jeddah / Colombo",
-        category: "Departure",
-        description:
-          "Hotel check-out, transfer to airport, and flight back to Colombo.",
-      },
-    ];
-    updateField("itinerary", items);
-    setFormData((prev) => ({ ...prev, ...JOURNEY_PRESET_LENGTHS.standardUmrah }));
+    if (!confirmReplace(formData.itinerary, items, "itinerary")) return;
+    setFormData((prev) => ({ ...prev, ...lengths, itinerary: items }));
     setExpandedDayId(items[0]?.id || null);
   };
 
-  const generateRamadanUmrah = () => {
-    const items: ItineraryItem[] = [
-      {
-        id: "r-1",
-        dayNumber: 1,
-        title: "Arrival in Makkah for Ramadan",
-        location: "Jeddah / Makkah",
-        category: "Arrival",
-        description:
-          "Arrival in Jeddah and VIP coach transfer to Makkah hotel.",
-      },
-      {
-        id: "r-2",
-        dayNumber: 2,
-        title: "Ramadan Umrah Rituals",
-        location: "Masjid al-Haram",
-        category: "Ritual",
-        description: "Tawaaf, Sa'i, and Taraweeh prayers in Haram.",
-      },
-      {
-        id: "r-3",
-        dayNumber: 3,
-        title: "Iftar & Qiyam Layl in Haram",
-        location: "Masjid al-Haram",
-        category: "Ritual",
-        description: "Communal Iftar and late night Qiyam prayers.",
-      },
-      {
-        id: "r-4",
-        dayNumber: 4,
-        title: "Makkah Ziyarah",
-        location: "Makkah",
-        category: "Ziyarah",
-        description: "Guided morning visit to Jabal Al-Noor and Arafat.",
-      },
-      {
-        id: "r-5",
-        dayNumber: 5,
-        title: "Transfer to Madinah",
-        location: "Makkah ↔ Madinah",
-        category: "Transfer",
-        description: "Transfer to Madinah Al-Munawwarah.",
-      },
-      {
-        id: "r-6",
-        dayNumber: 6,
-        title: "Rawdah Sharif Visit",
-        location: "Masjid an-Nabawi",
-        category: "Ritual",
-        description: "Scheduled Rawdah visit and Iftar in Prophet's Mosque.",
-      },
-      {
-        id: "r-7",
-        dayNumber: 7,
-        title: "Madinah Historical Sites",
-        location: "Madinah",
-        category: "Ziyarah",
-        description: "Visit Quba and Uhud martyrs cemetery.",
-      },
-      {
-        id: "r-8",
-        dayNumber: 8,
-        title: "Return Flight to Colombo",
-        location: "Madinah / Colombo",
-        category: "Departure",
-        description: "Check-out and departure flight.",
-      },
-    ];
-    updateField("itinerary", items);
-    setFormData((prev) => ({ ...prev, ...JOURNEY_PRESET_LENGTHS.ramadanUmrah }));
-    setExpandedDayId(items[0]?.id || null);
-  };
-
-  const generateStandardHajj = () => {
-    const items: ItineraryItem[] = [
-      {
-        id: "h-1",
-        dayNumber: 1,
-        title: "Arrival in Saudi Arabia for Hajj",
-        location: "Jeddah / Makkah",
-        category: "Arrival",
-        description:
-          "Hajj flight arrival, entry procedures, transfer to Makkah hotel.",
-      },
-      {
-        id: "h-2",
-        dayNumber: 2,
-        title: "Umrah Al-Tamattu Rituals",
-        location: "Masjid al-Haram",
-        category: "Ritual",
-        description: "Perform Tawaaf and Sa'i for Umrah of Hajj Tamattu.",
-      },
-      {
-        id: "h-3",
-        dayNumber: 3,
-        title: "8th Dhul Hijjah: Move to Mina",
-        location: "Mina Tents",
-        category: "Transfer",
-        description: "Transfer to Mina tent camp for Day of Tarwiyah.",
-      },
-      {
-        id: "h-4",
-        dayNumber: 4,
-        title: "9th Dhul Hijjah: Day of Arafat & Muzdalifah",
-        location: "Arafat / Muzdalifah",
-        category: "Ritual",
-        description: "Wuqoof in Arafat until sunset, night stay in Muzdalifah.",
-      },
-      {
-        id: "h-5",
-        dayNumber: 5,
-        title: "10th Dhul Hijjah: Jamarat & Tawaaf Ziyarah",
-        location: "Jamarat / Haram",
-        category: "Ritual",
-        description:
-          "Stoning Big Jamarah, Qurbani, Tahallul, and Tawaaf Al-Ifadah.",
-      },
-      {
-        id: "h-6",
-        dayNumber: 6,
-        title: "11th-12th Dhul Hijjah: Days of Tashreeq",
-        location: "Mina / Jamarat",
-        category: "Ritual",
-        description: "Ramy of all 3 Jamarat and return to Makkah.",
-      },
-      {
-        id: "h-7",
-        dayNumber: 7,
-        title: "Transfer to Madinah",
-        location: "Madinah Hotel",
-        category: "Transfer",
-        description: "Post-Hajj transfer to Madinah Al-Munawwarah.",
-      },
-      {
-        id: "h-8",
-        dayNumber: 8,
-        title: "Return Journey Home",
-        location: "Madinah / Colombo",
-        category: "Departure",
-        description: "Final check-out and departure flight.",
-      },
-    ];
-    updateField("itinerary", items);
-    setFormData((prev) => ({ ...prev, ...JOURNEY_PRESET_LENGTHS.standardHajj }));
-    setExpandedDayId(items[0]?.id || null);
-  };
+  const generateStandardUmrah = () =>
+    applyPreset(STANDARD_UMRAH, JOURNEY_PRESET_LENGTHS.standardUmrah);
+  const generateRamadanUmrah = () =>
+    applyPreset(RAMADAN_UMRAH, JOURNEY_PRESET_LENGTHS.ramadanUmrah);
+  const generateStandardHajj = () =>
+    applyPreset(STANDARD_HAJJ, JOURNEY_PRESET_LENGTHS.standardHajj);
 
   const itineraryListError =
     fieldErrors?.itinerary?.[0] ?? fieldErrors?.duration?.[0];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       {/* GROUP: day-by-day itinerary */}
-      <Card className="px-5 py-5">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Day-by-day itinerary</CardTitle>
           <CardDescription>
@@ -380,8 +303,8 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
+        <CardContent className={UI_STACK.card}>
+          <div className={UI_ROW.actions}>
             {formData.journeyType === "Hajj" ? (
               <Button
                 type="button"
@@ -425,27 +348,28 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
               variant="default"
               className="sm:ml-auto"
               onClick={addItineraryDay}
+              disabled={formData.itinerary.length >= PACKAGE_LIMITS.itineraryDays}
             >
               <Plus className="size-3.5" /> Add Day
             </Button>
           </div>
 
           {itineraryListError ? (
-            <p className="text-xs text-destructive">{itineraryListError}</p>
+            <p className={UI_TEXT.error}>{itineraryListError}</p>
           ) : null}
 
           {formData.itinerary.length === 0 ? (
             <div
               role="status"
-              className="flex flex-col items-center gap-2 rounded-md border border-dashed py-8 text-center"
+              className={`${UI_STACK.sm} items-center rounded-md border border-dashed py-8 text-center`}
             >
               <Calendar className="size-8 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">
+              <p className={UI_TEXT.bodyMuted}>
                 No itinerary days yet. Choose a generator above or add a day.
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className={UI_STACK.md}>
               {formData.itinerary.map((item, idx) => {
                 const isExpanded = expandedDayId === item.id;
                 const colorClass =
@@ -471,10 +395,10 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
                       }
                     >
                       <CardTitle className="text-sm">{item.title}</CardTitle>
-                      <CardDescription className="flex flex-wrap items-center gap-2 text-xs">
+                      <CardDescription className={`${UI_ROW.actions} text-xs`}>
                         <span>Day {item.dayNumber}</span>
                         {item.location && (
-                          <span className="flex items-center gap-1">
+                          <span className={UI_ROW.tight}>
                             <MapPin className="size-3" /> {item.location}
                           </span>
                         )}
@@ -489,38 +413,14 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
                         className="flex items-center gap-0.5"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          className="min-h-0 px-0"
-                          aria-label={`Move day ${item.dayNumber} up`}
-                          onClick={() => moveItineraryDay(idx, "up")}
-                          disabled={idx === 0}
-                        >
-                          <MoveUp />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          className="min-h-0 px-0"
-                          aria-label={`Move day ${item.dayNumber} down`}
-                          onClick={() => moveItineraryDay(idx, "down")}
-                          disabled={idx === dayCount - 1}
-                        >
-                          <MoveDown />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          className="min-h-0 px-0 hover:text-destructive"
-                          aria-label={`Delete day ${item.dayNumber}`}
-                          onClick={() => removeItineraryDay(idx)}
-                        >
-                          <Trash2 />
-                        </Button>
+                        <RowActions
+                          noun="day"
+                          number={item.dayNumber}
+                          index={idx}
+                          count={dayCount}
+                          onMove={days.move}
+                          onRemove={days.remove}
+                        />
                         <Button
                           type="button"
                           variant="ghost"
@@ -547,54 +447,44 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
                     </CardHeader>
 
                     {isExpanded && (
-                      <CardContent className="flex flex-col gap-4">
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                          <div className="md:col-span-2">
-                            <InputGroup>
-                              <InputGroupAddon align="block-start">
-                                <InputGroupText>
-                                  Title{" "}
-                                  <span className="text-destructive">*</span>
-                                </InputGroupText>
-                              </InputGroupAddon>
-                              <InputGroupInput
-                                value={item.title}
-                                onChange={(e) =>
-                                  updateItineraryItem(idx, {
-                                    title: e.target.value,
-                                  })
-                                }
-                              />
-                            </InputGroup>
-                          </div>
-
-                          <InputGroup>
-                            <InputGroupAddon align="block-start">
-                              <InputGroupText>
-                                Location{" "}
-                                <span className="text-destructive">*</span>
-                              </InputGroupText>
-                            </InputGroupAddon>
-                            <InputGroupInput
-                              value={item.location || ""}
+                      <CardContent className={UI_STACK.card}>
+                        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3">
+                          <div className="@xl:col-span-2">
+                            <TextField
+                              label="Title"
+                              required
+                              maxLength={PACKAGE_LIMITS.title}
+                              value={item.title}
                               onChange={(e) =>
                                 updateItineraryItem(idx, {
-                                  location: e.target.value,
+                                  title: e.target.value,
                                 })
                               }
-                              placeholder="e.g. Makkah"
-                              className="text-xs"
                             />
-                          </InputGroup>
+                          </div>
+
+                          <TextField
+                            label="Location"
+                            required
+                            maxLength={PACKAGE_LIMITS.shortText}
+                            value={item.location || ""}
+                            onChange={(e) =>
+                              updateItineraryItem(idx, {
+                                location: e.target.value,
+                              })
+                            }
+                            placeholder="e.g. Makkah"
+                            className="text-xs"
+                          />
                         </div>
 
                         {/* Category tag selection */}
                         <div
                           role="group"
                           aria-label={`Category for day ${item.dayNumber}`}
-                          className="flex flex-col mt-2 gap-2"
+                          className={`${UI_STACK.sm} mt-2`}
                         >
-                          <span className="text-xs font-medium text-muted-foreground">
+                          <span className={UI_TEXT.labelMuted}>
                             Category Tag{" "}
                             <span className="text-destructive">*</span>
                           </span>
@@ -622,28 +512,23 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
                         </div>
 
                         {/* Descriptions */}
-                        <div className="grid grid-cols-1 mt-4 gap-3 md:grid-cols-2">
-                          <InputGroup className="h-auto">
-                            <InputGroupAddon align="block-start">
-                              <InputGroupText>
-                                Pilgrim-facing Description{" "}
-                                <span className="text-destructive">*</span>
-                              </InputGroupText>
-                            </InputGroupAddon>
-                            <InputGroupTextarea
-                              rows={3}
-                              placeholder="Detailed activities, assembly points, guided tours..."
-                              value={item.description}
-                              onChange={(e) =>
-                                updateItineraryItem(idx, {
-                                  description: e.target.value,
-                                })
-                              }
-                              className="text-xs"
-                            />
-                          </InputGroup>
+                        <div className="grid grid-cols-1 mt-4 gap-3 @xl:grid-cols-2">
+                          <TextAreaField
+                            label="Pilgrim-facing Description"
+                            required
+                            groupClassName="h-auto"
+                            rows={3}
+                            placeholder="Detailed activities, assembly points, guided tours..."
+                            value={item.description}
+                            onChange={(e) =>
+                              updateItineraryItem(idx, {
+                                description: e.target.value,
+                              })
+                            }
+                            className="text-xs"
+                          />
 
-                          <InputGroup className={cn("h-auto")}>
+                          <InputGroup className="h-auto">
                             <InputGroupAddon align="block-start">
                               <InputGroupText
                                 className={cn("font-medium", TONE_TEXT.warning)}
@@ -652,6 +537,8 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
                               </InputGroupText>
                             </InputGroupAddon>
                             <InputGroupTextarea
+                              aria-label="Internal operations note"
+                              maxLength={PACKAGE_LIMITS.longText}
                               rows={3}
                               placeholder="Bus pickup timings, guide assignments, luggage handling instructions..."
                               value={item.internalNotes || ""}
@@ -672,7 +559,7 @@ export const StepJourneyTemplate: React.FC<StepJourneyTemplateProps> = ({
             </div>
           )}
         </CardContent>
-      </Card>
+      </section>
     </div>
   );
 };

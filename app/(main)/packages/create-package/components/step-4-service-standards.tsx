@@ -1,17 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  Bus,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  MoveDown,
-  MoveUp,
-  Plus,
-  Trash2,
-  XCircle,
-} from "lucide-react";
+import { Bus, Check, CheckCircle2, Plus, Trash2, XCircle, type LucideIcon } from "lucide-react";
 import {
   Card,
   CardAction,
@@ -28,24 +18,24 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-  InputGroupTextarea,
-} from "@/components/ui/input-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
+import { PACKAGE_LIMITS } from "@/lib/validations/packages";
 import { PackageFormData, TransportRequirement } from "../types";
 import type { PackageFieldErrors } from "../schemas";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import {
+  Field,
+  FieldLabel,
+  parseCount,
+  RowActions,
+  SelectField,
+  TextAreaField,
+  TextField,
+  useListEditor,
+} from "./shared";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepServiceStandardsProps {
   formData: PackageFormData;
@@ -110,6 +100,102 @@ const ACCOMMODATION_CITIES = [
   },
 ] as const;
 
+/** The customer-facing inclusions or exclusions: a box to add one, then one card per entry. */
+function StringListSection({
+  title,
+  description,
+  noun,
+  placeholder,
+  draft,
+  onDraftChange,
+  onAdd,
+  items,
+  onRemove,
+  error,
+  Icon,
+  iconClassName,
+  textClassName,
+}: {
+  title: string;
+  description: string;
+  noun: "inclusion" | "exclusion";
+  placeholder: string;
+  draft: string;
+  onDraftChange: (value: string) => void;
+  onAdd: () => void;
+  items: string[];
+  onRemove: (index: number) => void;
+  error: string | undefined;
+  Icon: LucideIcon;
+  iconClassName: string;
+  textClassName?: string;
+}) {
+  return (
+    <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent className={UI_STACK.md}>
+        <InputGroup>
+          <FieldLabel label={`Add custom ${noun}`} />
+          <ButtonGroup className="w-full items-center">
+            <InputGroupInput
+              aria-label={`Add custom ${noun}`}
+              maxLength={PACKAGE_LIMITS.listItemText}
+              placeholder={placeholder}
+              value={draft}
+              onChange={(e) => onDraftChange(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && onAdd()}
+              // Typed but not yet added text is not saved, so leaving the box adds it.
+              onBlur={onAdd}
+              className="text-xs"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="link"
+              onClick={onAdd}
+              disabled={items.length >= PACKAGE_LIMITS.textListItems}
+              className="cursor-pointer text-xs"
+            >
+              <Plus />
+              Add
+            </Button>
+          </ButtonGroup>
+        </InputGroup>
+
+        {error ? <p className={UI_TEXT.error}>{error}</p> : null}
+
+        {items.map((item, i) => (
+          <Card
+            key={`${item}-${i}`}
+            size="sm"
+            variant="md-shadow"
+            className="flex-row items-center justify-between gap-3 px-3 py-2"
+          >
+            <span className={cn(UI_ROW.default, textClassName)}>
+              <Icon className={cn("size-3.5", iconClassName)} />
+              {item}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className="min-h-0 px-0 hover:text-destructive"
+              aria-label={`Remove ${noun}: ${item}`}
+              onClick={() => onRemove(i)}
+              disabled={items.length <= 1}
+            >
+              <Trash2 />
+            </Button>
+          </Card>
+        ))}
+      </CardContent>
+    </section>
+  );
+}
+
 export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
   formData,
   setFormData,
@@ -134,9 +220,11 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
     }
   };
 
-  // Transport Requirement Handlers
-  const addTransportReq = () => {
-    const newTr: TransportRequirement = {
+  const routes = useListEditor("transportRequirements", setFormData);
+  const updateTransportReq = routes.update;
+
+  const addTransportReq = () =>
+    routes.add({
       id: `tr-${crypto.randomUUID()}`,
       routeLabel: `Route ${formData.transportRequirements.length + 1}`,
       startLocation: "Location A",
@@ -146,72 +234,24 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
       vehicleNotes: "Air-conditioned bus",
       state: "Included",
       internalNotes: "",
-    };
-    updateField("transportRequirements", [
-      ...formData.transportRequirements,
-      newTr,
-    ]);
-  };
+    } satisfies TransportRequirement);
 
-  const removeTransportReq = (index: number) => {
+  // Customer inclusions & exclusions. Reads the latest state, so blur followed by the Add click adds once.
+  const addListItem = (
+    list: "inclusions" | "exclusions",
+    input: "customInclusionInput" | "customExclusionInput",
+  ) =>
+    setFormData((prev) => {
+      const text = prev[input].trim();
+      if (!text || prev[list].length >= PACKAGE_LIMITS.textListItems) return prev;
+      return { ...prev, [list]: [...prev[list], text], [input]: "" };
+    });
+
+  const removeListItem = (list: "inclusions" | "exclusions", index: number) => {
+    if (formData[list].length <= 1) return;
     updateField(
-      "transportRequirements",
-      formData.transportRequirements.filter((_, i) => i !== index),
-    );
-  };
-
-  const updateTransportReq = (
-    index: number,
-    updated: Partial<TransportRequirement>,
-  ) => {
-    const list = [...formData.transportRequirements];
-    list[index] = { ...list[index], ...updated };
-    updateField("transportRequirements", list);
-  };
-
-  const moveTransportReq = (index: number, dir: "up" | "down") => {
-    const targetIdx = dir === "up" ? index - 1 : index + 1;
-    if (targetIdx < 0 || targetIdx >= formData.transportRequirements.length)
-      return;
-    const list = [...formData.transportRequirements];
-    const temp = list[index];
-    list[index] = list[targetIdx];
-    list[targetIdx] = temp;
-    updateField("transportRequirements", list);
-  };
-
-  // Customer Inclusions & Exclusions List Handlers
-  const addCustomInclusion = () => {
-    if (!formData.customInclusionInput.trim()) return;
-    updateField("inclusions", [
-      ...formData.inclusions,
-      formData.customInclusionInput.trim(),
-    ]);
-    updateField("customInclusionInput", "");
-  };
-
-  const removeInclusion = (index: number) => {
-    if (formData.inclusions.length <= 1) return;
-    updateField(
-      "inclusions",
-      formData.inclusions.filter((_, i) => i !== index),
-    );
-  };
-
-  const addCustomExclusion = () => {
-    if (!formData.customExclusionInput.trim()) return;
-    updateField("exclusions", [
-      ...formData.exclusions,
-      formData.customExclusionInput.trim(),
-    ]);
-    updateField("customExclusionInput", "");
-  };
-
-  const removeExclusion = (index: number) => {
-    if (formData.exclusions.length <= 1) return;
-    updateField(
-      "exclusions",
-      formData.exclusions.filter((_, i) => i !== index),
+      list,
+      formData[list].filter((_, i) => i !== index),
     );
   };
 
@@ -222,9 +262,9 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
   const exclusionsError = fieldErrors?.exclusions?.[0];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       {/* GROUP 1: service inclusion checklist */}
-      <Card className="px-5 py-5">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Included services</CardTitle>
           <CardDescription>
@@ -232,7 +272,7 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             {formData.includedServices.length} selected.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className={UI_STACK.md}>
           <div
             role="group"
             aria-label="Included services"
@@ -257,13 +297,13 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             })}
           </div>
           {servicesError ? (
-            <p className="text-xs text-destructive">{servicesError}</p>
+            <p className={UI_TEXT.error}>{servicesError}</p>
           ) : null}
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 2: accommodation standards, one collapsible section per city */}
-      <Card className="px-5 py-5">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Accommodation standards</CardTitle>
           <CardDescription>
@@ -279,150 +319,78 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
               return (
                 <AccordionItem key={city.id} value={city.id}>
                   <AccordionTrigger>
-                    <span className="flex flex-col gap-0.5">
+                    <span className={UI_STACK.xxs}>
                       <span>{city.title}</span>
-                      <span className="text-xs font-normal text-muted-foreground">
+                      <span className={`${UI_TEXT.meta} font-normal`}>
                         {standard || "Rating not set"} · {nights} night
                         {nights === 1 ? "" : "s"}
                       </span>
                     </span>
                   </AccordionTrigger>
-                  <AccordionContent className="flex flex-col gap-4 px-1 pt-2 pb-4">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="flex flex-col gap-1.5">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger className="w-full cursor-pointer text-start">
-                            <InputGroup>
-                              <InputGroupAddon align="block-start">
-                                <InputGroupText>
-                                  Standard Rating{" "}
-                                  <span className="text-destructive">*</span>
-                                </InputGroupText>
-                                <ChevronDown className="ml-auto mr-2 size-3.5 text-muted-foreground" />
-                              </InputGroupAddon>
-                              <InputGroupInput
-                                readOnly
-                                value={standard}
-                                aria-invalid={cityError ? true : undefined}
-                                className="cursor-pointer text-xs"
-                              />
-                            </InputGroup>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                            {HOTEL_STANDARDS.map((s) => (
-                              <DropdownMenuItem
-                                key={s}
-                                onClick={() => updateField(city.standardKey, s)}
-                              >
-                                {s}
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                        {cityError ? (
-                          <p className="text-xs text-destructive">
-                            {cityError}
-                          </p>
-                        ) : null}
-                      </div>
-
-                      <InputGroup>
-                        <InputGroupAddon align="block-start">
-                          <InputGroupText>Nights</InputGroupText>
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          type="number"
-                          value={nights}
-                          onChange={(e) =>
-                            updateField(
-                              city.nightsKey,
-                              parseInt(e.target.value) || 0,
-                            )
-                          }
-                          className="text-xs"
+                  <AccordionContent className={`${UI_STACK.card} px-1 pt-2 pb-4`}>
+                    <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+                      <Field error={cityError}>
+                        <SelectField
+                          label="Standard Rating"
+                          required
+                          value={standard}
+                          options={HOTEL_STANDARDS}
+                          onSelect={(s) => updateField(city.standardKey, s)}
+                          invalid={Boolean(cityError)}
                         />
-                      </InputGroup>
-                    </div>
+                      </Field>
 
-                    <InputGroup>
-                      <InputGroupAddon align="block-start">
-                        <InputGroupText>
-                          Customer-facing Wording{" "}
-                          <span className="text-destructive">*</span>
-                        </InputGroupText>
-                      </InputGroupAddon>
-                      <InputGroupTextarea
-                        value={formData[city.wordingKey]}
+                      <TextField
+                        label="Nights"
+                        type="number"
+                        min={0}
+                        max={PACKAGE_LIMITS.maxDays}
+                        value={nights}
                         onChange={(e) =>
-                          updateField(city.wordingKey, e.target.value)
+                          updateField(
+                            city.nightsKey,
+                            parseCount(e.target.value, PACKAGE_LIMITS.maxDays) || 0,
+                          )
                         }
-                        placeholder={city.wordingPlaceholder}
                         className="text-xs"
                       />
-                    </InputGroup>
+                    </div>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger className="w-full cursor-pointer text-start">
-                          <InputGroup>
-                            <InputGroupAddon align="block-start">
-                              <InputGroupText>Target Distance</InputGroupText>
-                              <ChevronDown className="ml-auto mr-2 size-3.5 text-muted-foreground" />
-                            </InputGroupAddon>
-                            <InputGroupInput
-                              readOnly
-                              value={formData[city.distanceKey]}
-                              className="cursor-pointer text-xs"
-                            />
-                          </InputGroup>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          {HARAM_DISTANCES.map((d) => (
-                            <DropdownMenuItem
-                              key={d}
-                              onClick={() => updateField(city.distanceKey, d)}
-                            >
-                              {d}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <TextAreaField
+                      label="Customer-facing Wording"
+                      required
+                      maxLength={PACKAGE_LIMITS.mediumText}
+                      value={formData[city.wordingKey]}
+                      onChange={(e) =>
+                        updateField(city.wordingKey, e.target.value)
+                      }
+                      placeholder={city.wordingPlaceholder}
+                      className="text-xs"
+                    />
 
-                      <DropdownMenu>
-                        <DropdownMenuTrigger className="w-full cursor-pointer text-start">
-                          <InputGroup>
-                            <InputGroupAddon align="block-start">
-                              <InputGroupText>Meal Plan</InputGroupText>
-                              <ChevronDown className="ml-auto mr-2 size-3.5 text-muted-foreground" />
-                            </InputGroupAddon>
-                            <InputGroupInput
-                              readOnly
-                              value={formData[city.mealKey]}
-                              className="cursor-pointer text-xs"
-                            />
-                          </InputGroup>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          {MEAL_PLANS.map((m) => (
-                            <DropdownMenuItem
-                              key={m}
-                              onClick={() => updateField(city.mealKey, m)}
-                            >
-                              {m}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+                      <SelectField
+                        label="Target Distance"
+                        value={formData[city.distanceKey]}
+                        options={HARAM_DISTANCES}
+                        onSelect={(d) => updateField(city.distanceKey, d)}
+                      />
+                      <SelectField
+                        label="Meal Plan"
+                        value={formData[city.mealKey]}
+                        options={MEAL_PLANS}
+                        onSelect={(m) => updateField(city.mealKey, m)}
+                      />
                     </div>
 
                     {/* Exact hotel guarantee toggle */}
                     <Card variant="md-shadow" className="gap-0! px-4 py-4">
-                      <div className="flex items-center gap-0 justify-between">
+                      <div className={`${UI_ROW.between} gap-0`}>
                         <div>
-                          <p className="text-sm font-medium text-foreground">
+                          <p className={UI_TEXT.bodyStrong}>
                             Exact Hotel Guarantee
                           </p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className={UI_TEXT.meta}>
                             Promise a named hotel instead of &ldquo;or
                             similar&rdquo;.
                           </p>
@@ -437,32 +405,25 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
                       </div>
 
                       {formData[city.guaranteeKey] && (
-                        <div className="flex flex-col gap-3">
-                          <InputGroup>
-                            <InputGroupAddon align="block-start">
-                              <InputGroupText>Hotel Name</InputGroupText>
-                            </InputGroupAddon>
-                            <InputGroupInput
-                              value={formData[city.hotelKey]}
-                              onChange={(e) =>
-                                updateField(city.hotelKey, e.target.value)
-                              }
-                              className="text-xs font-medium"
-                            />
-                          </InputGroup>
-
-                          <InputGroup>
-                            <InputGroupAddon align="block-start">
-                              <InputGroupText>Display Name</InputGroupText>
-                            </InputGroupAddon>
-                            <InputGroupInput
-                              value={formData[city.displayKey]}
-                              onChange={(e) =>
-                                updateField(city.displayKey, e.target.value)
-                              }
-                              className="text-xs"
-                            />
-                          </InputGroup>
+                        <div className={UI_STACK.md}>
+                          <TextField
+                            label="Hotel Name"
+                            maxLength={PACKAGE_LIMITS.shortText}
+                            value={formData[city.hotelKey]}
+                            onChange={(e) =>
+                              updateField(city.hotelKey, e.target.value)
+                            }
+                            className="text-xs font-medium"
+                          />
+                          <TextField
+                            label="Display Name"
+                            maxLength={PACKAGE_LIMITS.shortText}
+                            value={formData[city.displayKey]}
+                            onChange={(e) =>
+                              updateField(city.displayKey, e.target.value)
+                            }
+                            className="text-xs"
+                          />
                         </div>
                       )}
                     </Card>
@@ -472,10 +433,10 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
             })}
           </Accordion>
         </CardContent>
-      </Card>
+      </section>
 
       {/* GROUP 3: transport requirements */}
-      <Card className="px-5 py-5">
+      <section className={`${UI_STACK.card} border-t border-border/50 pt-5 first:border-t-0 first:pt-0`}>
         <CardHeader>
           <CardTitle>Default transport requirements</CardTitle>
           <CardDescription>
@@ -487,274 +448,117 @@ export const StepServiceStandards: React.FC<StepServiceStandardsProps> = ({
               variant="outline_without_border"
               size="sm"
               onClick={addTransportReq}
+              disabled={transportCount >= PACKAGE_LIMITS.transportRequirements}
             >
               <Plus /> Add Transport Route
             </Button>
           </CardAction>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className={UI_STACK.md}>
           {formData.transportRequirements.map((tr, idx) => (
             <Card variant="md-shadow" key={tr.id} className="gap-4 p-4">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-sm">
-                  <Bus className="size-3.5 text-muted-foreground" />
+                <CardTitle className={`${UI_ROW.default} text-sm`}>
+                  <Bus className={UI_ICON.smMuted} />
                   {tr.routeLabel || `Route ${idx + 1}`}
                 </CardTitle>
                 <CardDescription className="text-xs">
                   Route {idx + 1} of {transportCount}
                 </CardDescription>
                 <CardAction className="flex items-center gap-0.5">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="min-h-0 px-0"
-                    aria-label={`Move route ${idx + 1} up`}
-                    onClick={() => moveTransportReq(idx, "up")}
-                    disabled={idx === 0}
-                  >
-                    <MoveUp />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="min-h-0 px-0"
-                    aria-label={`Move route ${idx + 1} down`}
-                    onClick={() => moveTransportReq(idx, "down")}
-                    disabled={idx === transportCount - 1}
-                  >
-                    <MoveDown />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="min-h-0 px-0 hover:text-destructive"
-                    aria-label={`Delete route ${idx + 1}`}
-                    onClick={() => removeTransportReq(idx)}
-                    disabled={transportCount <= 1}
-                  >
-                    <Trash2 />
-                  </Button>
+                  <RowActions
+                    noun="route"
+                    number={idx + 1}
+                    index={idx}
+                    count={transportCount}
+                    onMove={routes.move}
+                    onRemove={routes.remove}
+                    keepOne
+                  />
                 </CardAction>
               </CardHeader>
 
               <CardContent>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
-                  <InputGroup>
-                    <InputGroupAddon align="block-start">
-                      <InputGroupText>
-                        Route Label <span className="text-destructive">*</span>
-                      </InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      value={tr.routeLabel}
-                      onChange={(e) =>
-                        updateTransportReq(idx, { routeLabel: e.target.value })
-                      }
-                      className="text-xs font-medium"
-                    />
-                  </InputGroup>
+                <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @xl:grid-cols-4">
+                  <TextField
+                    label="Route Label"
+                    required
+                    maxLength={PACKAGE_LIMITS.title}
+                    value={tr.routeLabel}
+                    onChange={(e) =>
+                      updateTransportReq(idx, { routeLabel: e.target.value })
+                    }
+                    className="text-xs font-medium"
+                  />
 
-                  <InputGroup>
-                    <InputGroupAddon align="block-start">
-                      <InputGroupText>Start</InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      value={tr.startLocation}
-                      onChange={(e) =>
-                        updateTransportReq(idx, {
-                          startLocation: e.target.value,
-                        })
-                      }
-                      className="text-xs"
-                    />
-                  </InputGroup>
+                  <TextField
+                    label="Start"
+                    maxLength={PACKAGE_LIMITS.shortText}
+                    value={tr.startLocation}
+                    onChange={(e) =>
+                      updateTransportReq(idx, { startLocation: e.target.value })
+                    }
+                    className="text-xs"
+                  />
 
-                  <InputGroup>
-                    <InputGroupAddon align="block-start">
-                      <InputGroupText>Destination</InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      value={tr.destination}
-                      onChange={(e) =>
-                        updateTransportReq(idx, { destination: e.target.value })
-                      }
-                      className="text-xs"
-                    />
-                  </InputGroup>
+                  <TextField
+                    label="Destination"
+                    maxLength={PACKAGE_LIMITS.shortText}
+                    value={tr.destination}
+                    onChange={(e) =>
+                      updateTransportReq(idx, { destination: e.target.value })
+                    }
+                    className="text-xs"
+                  />
 
-                  <DropdownMenu>
-                    <DropdownMenuTrigger className="w-full cursor-pointer text-start">
-                      <InputGroup>
-                        <InputGroupAddon align="block-start">
-                          <InputGroupText>Transport</InputGroupText>
-                          <ChevronDown className="ml-auto mr-2 size-3.5 text-muted-foreground" />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          readOnly
-                          value={tr.vehicleStandard}
-                          className="cursor-pointer text-xs"
-                        />
-                      </InputGroup>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      {VEHICLE_STANDARDS.map((v) => (
-                        <DropdownMenuItem
-                          key={v}
-                          onClick={() =>
-                            updateTransportReq(idx, { vehicleStandard: v })
-                          }
-                        >
-                          {v}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <SelectField
+                    label="Transport"
+                    value={tr.vehicleStandard}
+                    options={VEHICLE_STANDARDS}
+                    onSelect={(v) =>
+                      updateTransportReq(idx, { vehicleStandard: v })
+                    }
+                  />
                 </div>
               </CardContent>
             </Card>
           ))}
           {transportError ? (
-            <p className="text-xs text-destructive">{transportError}</p>
+            <p className={UI_TEXT.error}>{transportError}</p>
           ) : null}
         </CardContent>
-      </Card>
+      </section>
 
-      {/* GROUP 4: customer-facing inclusions */}
-      <Card className="px-5 py-5">
-        <CardHeader>
-          <CardTitle>Customer-facing inclusions</CardTitle>
-          <CardDescription>
-            What customers are told is included in the price.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <InputGroup>
-            <InputGroupAddon align="block-start">
-              <InputGroupText>Add custom inclusion</InputGroupText>
-            </InputGroupAddon>
-            <ButtonGroup className="w-full items-center">
-              <InputGroupInput
-                placeholder="e.g Visa Processing, Meals, Entrance Fees etc."
-                value={formData.customInclusionInput}
-                onChange={(e) =>
-                  updateField("customInclusionInput", e.target.value)
-                }
-                onKeyDown={(e) => e.key === "Enter" && addCustomInclusion()}
-                className="text-xs"
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="link"
-                onClick={addCustomInclusion}
-                className="cursor-pointer text-xs"
-              >
-                <Plus />
-                Add
-              </Button>
-            </ButtonGroup>
-          </InputGroup>
-
-          {inclusionsError ? (
-            <p className="text-xs text-destructive">{inclusionsError}</p>
-          ) : null}
-
-          {formData.inclusions.map((inc, i) => (
-            <Card
-              key={`${inc}-${i}`}
-              size="sm"
-              variant="md-shadow"
-              className="flex-row items-center justify-between gap-3 px-3 py-2"
-            >
-              <span className="flex items-center gap-2">
-                <CheckCircle2 className={cn("size-3.5", TONE_TEXT.success)} />
-                {inc}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                className="min-h-0 px-0 hover:text-destructive"
-                aria-label={`Remove inclusion: ${inc}`}
-                onClick={() => removeInclusion(i)}
-                disabled={formData.inclusions.length <= 1}
-              >
-                <Trash2 />
-              </Button>
-            </Card>
-          ))}
-        </CardContent>
-      </Card>
-
-      {/* GROUP 5: customer-facing exclusions */}
-      <Card className="px-5 py-5">
-        <CardHeader>
-          <CardTitle>Customer-facing exclusions</CardTitle>
-          <CardDescription>
-            What customers are told is not included in the price.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <InputGroup>
-            <InputGroupAddon align="block-start">
-              <InputGroupText>Add custom exclusion</InputGroupText>
-            </InputGroupAddon>
-            <ButtonGroup className="w-full items-center">
-              <InputGroupInput
-                placeholder="e.g Excess Baggage Charges"
-                value={formData.customExclusionInput}
-                onChange={(e) =>
-                  updateField("customExclusionInput", e.target.value)
-                }
-                onKeyDown={(e) => e.key === "Enter" && addCustomExclusion()}
-                className="text-xs"
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="link"
-                onClick={addCustomExclusion}
-                className="cursor-pointer text-xs"
-              >
-                <Plus />
-                Add
-              </Button>
-            </ButtonGroup>
-          </InputGroup>
-
-          {exclusionsError ? (
-            <p className="text-xs text-destructive">{exclusionsError}</p>
-          ) : null}
-
-          {formData.exclusions.map((exc, i) => (
-            <Card
-              key={`${exc}-${i}`}
-              size="sm"
-              variant="md-shadow"
-              className="flex-row items-center justify-between gap-3 px-3 py-2"
-            >
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <XCircle className={cn("size-3.5", TONE_TEXT.danger)} />
-                {exc}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                className="min-h-0 px-0 hover:text-destructive"
-                aria-label={`Remove exclusion: ${exc}`}
-                onClick={() => removeExclusion(i)}
-                disabled={formData.exclusions.length <= 1}
-              >
-                <Trash2 />
-              </Button>
-            </Card>
-          ))}
-        </CardContent>
-      </Card>
+      {/* GROUPS 4 and 5: customer-facing inclusions and exclusions */}
+      <StringListSection
+        title="Customer-facing inclusions"
+        description="What customers are told is included in the price."
+        noun="inclusion"
+        placeholder="e.g Visa Processing, Meals, Entrance Fees etc."
+        draft={formData.customInclusionInput}
+        onDraftChange={(value) => updateField("customInclusionInput", value)}
+        onAdd={() => addListItem("inclusions", "customInclusionInput")}
+        items={formData.inclusions}
+        onRemove={(index) => removeListItem("inclusions", index)}
+        error={inclusionsError}
+        Icon={CheckCircle2}
+        iconClassName={TONE_TEXT.success}
+      />
+      <StringListSection
+        title="Customer-facing exclusions"
+        description="What customers are told is not included in the price."
+        noun="exclusion"
+        placeholder="e.g Excess Baggage Charges"
+        draft={formData.customExclusionInput}
+        onDraftChange={(value) => updateField("customExclusionInput", value)}
+        onAdd={() => addListItem("exclusions", "customExclusionInput")}
+        items={formData.exclusions}
+        onRemove={(index) => removeListItem("exclusions", index)}
+        error={exclusionsError}
+        Icon={XCircle}
+        iconClassName={TONE_TEXT.danger}
+        textClassName="text-muted-foreground"
+      />
     </div>
   );
 };

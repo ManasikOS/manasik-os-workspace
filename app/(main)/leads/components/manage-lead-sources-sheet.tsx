@@ -15,6 +15,7 @@ import React, { useState } from "react";
 
 import { upsertLeadSourceAction } from "../actions";
 import type { LeadSourceRow } from "@/lib/types/leads";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ManageLeadSourcesSheetProps {
   open: boolean;
@@ -78,26 +79,26 @@ const ManageLeadSourcesSheet = ({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="data-[side=right]:sm:max-w-md w-full">
         <SheetHeader className="gap-1">
-          <SheetTitle className="flex items-center gap-2">
-            <Radio className="size-4 text-primary" /> Manage lead sources
+          <SheetTitle className={UI_ROW.default}>
+            <Radio className={`${UI_ICON.md} text-primary`} /> Manage lead sources
           </SheetTitle>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             Deactivating a source hides it from the &ldquo;New Lead&rdquo;
             source picker without touching leads already recorded against it.
           </p>
         </SheetHeader>
 
-        <div className="flex flex-col gap-2 px-4 pb-4">
+        <div className={`${UI_STACK.sm} px-4 pb-4`}>
           {sources.map((source) => (
             <div
               key={source.id}
-              className="flex items-center justify-between gap-3 rounded-md border border-border/50 px-3 py-2"
+              className={`${UI_ROW.between} gap-3 rounded-sm bg-muted/40 px-3 py-2`}
             >
               <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">
+                <p className={`${UI_TEXT.bodyStrong} truncate`}>
                   {source.label}
                 </p>
-                <p className="text-[11px] text-muted-foreground tabular-nums">
+                <p className={`${UI_TEXT.caption} tabular-nums`}>
                   {source.code}
                 </p>
               </div>
@@ -109,7 +110,7 @@ const ManageLeadSourcesSheet = ({
             </div>
           ))}
 
-          <div className="flex items-center gap-2 mt-2">
+          <div className={`${UI_ROW.default} mt-2`}>
             <InputGroup>
               <InputGroupInput
                 placeholder="New source label, e.g. TikTok"

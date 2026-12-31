@@ -17,6 +17,7 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
@@ -28,6 +29,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
+import { UI_DIALOG } from "@/design-tokens";
 
 interface MealPlanDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -82,7 +84,7 @@ const MealPlanDialog = ({
       <div className={deviationFieldsCls}>
         {accommodations.length > 0 && (
           <SelectMenu
-            label="Link to accommodation (Optional)"
+            label="Link to accommodation (optional)"
             value={accommodationId}
             onChange={(e) => setAccommodationId(e)}
             options={accommodations.map((a) => {
@@ -113,6 +115,7 @@ const MealPlanDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -120,8 +123,8 @@ const MealPlanDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Meal Plan Change</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

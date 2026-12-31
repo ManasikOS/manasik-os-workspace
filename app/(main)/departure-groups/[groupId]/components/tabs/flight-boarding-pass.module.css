@@ -1,0 +1,46 @@
+/* A ticket in two pieces: the pass and its tear-off stub. Each piece has a
+   quarter circle cut from the two corners on the tear line, so the notches
+   show whatever is behind the card. The shadow sits on the wrapper as a
+   drop-shadow because a box-shadow would be clipped by the mask. */
+.ticket {
+  --notch: 0.75rem;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.06))
+    drop-shadow(0 10px 18px rgb(0 0 0 / 0.05));
+}
+
+:global(.dark) .ticket {
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.4));
+}
+
+/* Stacked: the tear line is horizontal. */
+.pass,
+.stub {
+  --cut: transparent var(--notch), #000 calc(var(--notch) + 0.5px);
+}
+
+.pass {
+  mask:
+    radial-gradient(circle at 0 100%, var(--cut)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 100%, var(--cut)) right / 51% 100% no-repeat;
+}
+
+.stub {
+  mask:
+    radial-gradient(circle at 0 0, var(--cut)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 0, var(--cut)) right / 51% 100% no-repeat;
+}
+
+/* Side by side: the tear line is vertical. */
+@media (min-width: 64rem) {
+  .pass {
+    mask:
+      radial-gradient(circle at 100% 0, var(--cut)) top / 100% 51% no-repeat,
+      radial-gradient(circle at 100% 100%, var(--cut)) bottom / 100% 51% no-repeat;
+  }
+
+  .stub {
+    mask:
+      radial-gradient(circle at 0 0, var(--cut)) top / 100% 51% no-repeat,
+      radial-gradient(circle at 0 100%, var(--cut)) bottom / 100% 51% no-repeat;
+  }
+}

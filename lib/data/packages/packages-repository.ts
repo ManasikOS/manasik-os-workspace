@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { requireUser } from "@/lib/dal";
+import { getSessionUser } from "@/lib/dal";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import {
   computeListStepGaps,
@@ -32,6 +33,14 @@ import { createClient } from "@/lib/supabase/server";
  * stays a SQL predicate — that is an access-control boundary, not a UI
  * concern, so it cannot be enforced client-side.
  */
+
+/**
+ * Every read here is for rendering, so the locally verified session is enough (`getSessionUser`); Server Actions still use `requireUser()`.
+ * A failed query throws, so `error.tsx` shows — an empty result would look like "nothing there".
+ */
+async function requireReader(): Promise<void> {
+  if (!(await getSessionUser())) redirect("/login");
+}
 
 interface PackageListWithUsageRow extends PackageListRow {
   group_count: number;
@@ -84,7 +93,7 @@ function toPackageListItem(row: PackageListWithUsageRow): PackageListItem {
  */
 export const listPackages = cache(
   async (role: StaffRole, currentUserId: string | null): Promise<PackageListItem[]> => {
-    await requireUser();
+    await requireReader();
     const supabase = createClient(await cookies());
 
     const { data, error } = await fetchAllRows<PackageListWithUsageRow, { message: string }>((from, to) =>
@@ -136,43 +145,64 @@ export interface PackageUsageSummary {
   fromPrices: PackageFromPrice[];
 }
 
+interface PackageGroupRow {
+  id: string;
+  group_name: string;
+  group_code: string;
+  departure_date: string;
+  group_status: string;
+  sales_status: string;
+  booked_seats: number;
+  capacity: number;
+  archived: boolean;
+  departure_group_pricing:
+    | { quad_price: number | null; currency: string }
+    | { quad_price: number | null; currency: string }[]
+    | null;
+}
+
+const groupPricing = (row: PackageGroupRow) =>
+  Array.isArray(row.departure_group_pricing) ? row.departure_group_pricing[0] : row.departure_group_pricing;
+
+/** One read of a package's departure groups, shared by the usage tiles and the Groups tab. */
+const fetchPackageGroups = cache(async (packageId: string): Promise<PackageGroupRow[]> => {
+  const supabase = createClient(await cookies());
+  const { data, error } = await supabase
+    .from("departure_groups")
+    .select(
+      "id, group_name, group_code, departure_date, group_status, sales_status, booked_seats, capacity, archived, departure_group_pricing(quad_price, currency)",
+    )
+    .eq("package_template_id", packageId)
+    .order("departure_date", { ascending: false });
+
+  if (error) throw new Error(`Could not load this package's departure groups: ${error.message}`);
+  return (data ?? []) as unknown as PackageGroupRow[];
+});
+
+/** Group statuses whose price is no longer on offer. */
+const NOT_ON_OFFER: ReadonlySet<string> = new Set(["CANCELLED", "COMPLETED", "CLOSED"]);
+
+/** Counts and seat totals match the `package_usage` view; computed here so the detail page reads the groups once. */
 export const getPackageUsage = cache(
   async (packageId: string): Promise<PackageUsageSummary> => {
-    await requireUser();
-    const supabase = createClient(await cookies());
-    const [{ data }, { data: groupRows }] = await Promise.all([
-      supabase
-        .from("package_usage")
-        .select("group_count, live_group_count, seats_booked, seats_capacity")
-        .eq("package_id", packageId)
-        .maybeSingle(),
-      supabase
-        .from("departure_groups")
-        .select("departure_group_pricing(quad_price, currency)")
-        .eq("package_template_id", packageId)
-        .eq("archived", false)
-        .not("group_status", "in", "(CANCELLED,COMPLETED,CLOSED)"),
-    ]);
+    await requireReader();
+    const rows = await fetchPackageGroups(packageId);
 
     const prices: PackageFromPrice[] = [];
-    for (const row of (groupRows ?? []) as Record<string, unknown>[]) {
-      const pricing = (
-        Array.isArray(row.departure_group_pricing)
-          ? row.departure_group_pricing[0]
-          : row.departure_group_pricing
-      ) as { quad_price: number | null; currency: string } | null | undefined;
+    for (const row of rows) {
+      if (row.archived || NOT_ON_OFFER.has(row.group_status)) continue;
+      const pricing = groupPricing(row);
       if (!pricing || pricing.quad_price === null) continue;
       prices.push({ amount: Number(pricing.quad_price), currency: pricing.currency });
     }
-    const fromPrices = cheapestPerCurrency(prices);
 
-    if (!data) return { groupCount: 0, liveGroupCount: 0, seatsBooked: 0, seatsCapacity: 0, fromPrices };
+    const live = rows.filter((row) => !row.archived && !NOT_ON_OFFER.has(row.group_status));
     return {
-      groupCount: data.group_count,
-      liveGroupCount: data.live_group_count,
-      seatsBooked: data.seats_booked,
-      seatsCapacity: data.seats_capacity,
-      fromPrices,
+      groupCount: rows.length,
+      liveGroupCount: live.length,
+      seatsBooked: live.reduce((sum, row) => sum + row.booked_seats, 0),
+      seatsCapacity: live.reduce((sum, row) => sum + row.capacity, 0),
+      fromPrices: cheapestPerCurrency(prices),
     };
   },
 );
@@ -187,6 +217,8 @@ export interface DepartureGroupUsingPackage {
   bookedSeats: number;
   capacity: number;
   archived: boolean;
+  /** The currency the group is priced in; null when it has no pricing yet. */
+  currency: string | null;
   /**
    * From `departure_group_payment_summaries.expected_revenue` — sum of `total_booking_value` across this group's bookings. Same definition Reports uses for package profitability.
    * `null` when the caller may not see finance figures (no `viewInternalFinance`): the figure is then not even fetched.
@@ -196,29 +228,8 @@ export interface DepartureGroupUsingPackage {
 
 export const listDepartureGroupsForPackage = cache(
   async (packageId: string, includeRevenue: boolean): Promise<DepartureGroupUsingPackage[]> => {
-    await requireUser();
-    const supabase = createClient(await cookies());
-    const { data, error } = await supabase
-      .from("departure_groups")
-      .select(
-        "id, group_name, group_code, departure_date, group_status, sales_status, booked_seats, capacity, archived",
-      )
-      .eq("package_template_id", packageId)
-      .order("departure_date", { ascending: false });
-
-    if (error || !data) return [];
-
-    const rows = data as {
-      id: string;
-      group_name: string;
-      group_code: string;
-      departure_date: string;
-      group_status: string;
-      sales_status: string;
-      booked_seats: number;
-      capacity: number;
-      archived: boolean;
-    }[];
+    await requireReader();
+    const rows = await fetchPackageGroups(packageId);
 
     // Revenue per group — same view Reports' package-profitability figure
     // reads (`buildPackageProfitability()` in lib/data/reports/reports-finance.ts),
@@ -226,10 +237,12 @@ export const listDepartureGroupsForPackage = cache(
     // disagree about what "revenue" means for the same group.
     const revenueByGroup = new Map<string, number>();
     if (includeRevenue && rows.length > 0) {
-      const { data: summaryRows } = await supabase
+      const supabase = createClient(await cookies());
+      const { data: summaryRows, error } = await supabase
         .from("departure_group_payment_summaries")
         .select("departure_group_id, expected_revenue")
         .in("departure_group_id", rows.map((r) => r.id));
+      if (error) throw new Error(`Could not load group revenue: ${error.message}`);
       for (const s of (summaryRows ?? []) as {
         departure_group_id: string;
         expected_revenue: number;
@@ -248,36 +261,16 @@ export const listDepartureGroupsForPackage = cache(
       bookedSeats: row.booked_seats,
       capacity: row.capacity,
       archived: row.archived,
+      currency: groupPricing(row)?.currency ?? null,
       expectedRevenue: includeRevenue ? (revenueByGroup.get(row.id) ?? 0) : null,
     }));
   },
 );
 
-/**
- * Full row for the detail screen and the wizard. Previously nulled internal
- * finance figures for callers without the `viewInternalFinance` capability
- * — see the parameter's own comment for why that masking was removed.
- */
+/** Full row for the detail screen. */
 export const getPackageDetail = cache(
-  async (
-    packageId: string,
-    /**
-     * Unused for now — kept in the signature rather than removed. This
-     * used to gate masking `finance_estimate`, which
-     * `supabase/migrations/20261008090000_packages_drop_deprecated_columns.sql`
-     * dropped entirely once confirmed nothing read it (finding B8), so
-     * there is nothing left to mask. Whether a template-level internal
-     * cost model comes back in some other form is open question Q3 in
-     * docs/modules/packages-production-readiness-plan.md — if it does,
-     * `viewInternalFinance` (the capability this flag carries) is almost
-     * certainly the right gate for it, so the parameter — and the
-     * capability itself — are left in place rather than deleted ahead of
-     * that decision.
-     */
-    viewInternalFinance: boolean,
-  ): Promise<PackageRow | null> => {
-    void viewInternalFinance;
-    await requireUser();
+  async (packageId: string): Promise<PackageRow | null> => {
+    await requireReader();
 
     const supabase = createClient(await cookies());
     const { data, error } = await supabase
@@ -295,24 +288,6 @@ export const getPackageDetail = cache(
   },
 );
 
-/** Unchanged full-row read used by the wizard when opened directly by id. */
-export const getPackage = cache(async (packageId: string): Promise<PackageRow | null> => {
-  await requireUser();
-
-  const supabase = createClient(await cookies());
-  const { data, error } = await supabase
-    .from("packages")
-    .select("*")
-    .eq("id", packageId)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Could not load package: ${error.message}`);
-  }
-
-  return (data as PackageRow | null) ?? null;
-});
-
 /**
  * Lifecycle transition history from `package_activity_logs` (written only by
  * the five lifecycle RPCs — see
@@ -324,7 +299,7 @@ export const getPackage = cache(async (packageId: string): Promise<PackageRow | 
  */
 export const getPackageActivity = cache(
   async (packageId: string): Promise<PackageActivityLog[]> => {
-    await requireUser();
+    await requireReader();
     const supabase = createClient(await cookies());
     const { data, error } = await supabase
       .from("package_activity_logs")
@@ -333,10 +308,10 @@ export const getPackageActivity = cache(
       .order("created_at", { ascending: false })
       .limit(100);
 
-    if (error || !data) return [];
+    if (error) throw new Error(`Could not load package activity: ${error.message}`);
 
     return (
-      data as {
+      (data ?? []) as {
         id: string;
         actor_name_snapshot: string;
         action_type: PackageActivityLog["actionType"];
@@ -443,7 +418,7 @@ function toPackageChangeRequest(row: PackageChangeRequestRow): PackageChangeRequ
  * left out here; the database marks it EXPIRED the next time anyone tries to decide it.
  */
 export const listPendingPackageChanges = cache(async (packageId?: string): Promise<PackageChangeRequest[]> => {
-  await requireUser();
+  await requireReader();
   const supabase = createClient(await cookies());
 
   let query = supabase
@@ -456,13 +431,13 @@ export const listPendingPackageChanges = cache(async (packageId?: string): Promi
   if (packageId) query = query.eq("package_id", packageId);
 
   const { data, error } = await query;
-  if (error || !data) return [];
-  return (data as unknown as PackageChangeRequestRow[]).map(toPackageChangeRequest);
+  if (error) throw new Error(`Could not load changes waiting for approval: ${error.message}`);
+  return ((data ?? []) as unknown as PackageChangeRequestRow[]).map(toPackageChangeRequest);
 });
 
 /** The most recent decided or applied requests for one package, for the Activity tab. */
 export const listPackageChangeHistory = cache(async (packageId: string): Promise<PackageChangeRequest[]> => {
-  await requireUser();
+  await requireReader();
   const supabase = createClient(await cookies());
   const { data, error } = await supabase
     .from("package_change_requests")
@@ -471,6 +446,6 @@ export const listPackageChangeHistory = cache(async (packageId: string): Promise
     .neq("status", "PENDING")
     .order("created_at", { ascending: false })
     .limit(50);
-  if (error || !data) return [];
-  return (data as unknown as PackageChangeRequestRow[]).map(toPackageChangeRequest);
+  if (error) throw new Error(`Could not load package change history: ${error.message}`);
+  return ((data ?? []) as unknown as PackageChangeRequestRow[]).map(toPackageChangeRequest);
 });

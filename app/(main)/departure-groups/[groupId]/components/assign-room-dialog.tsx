@@ -34,11 +34,13 @@ import type {
 } from "../../types";
 import { ROOM_TYPE_LABELS } from "../../utils";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface AssignRoomDialogProps {
   accommodations: DepartureGroupAccommodation[];
   manifest: DepartureGroupManifestRow[];
   departureGroupId: string;
+  initialPilgrimId?: string | null;
   role: StaffRole;
   open: boolean;
   onClose: () => void;
@@ -63,13 +65,14 @@ interface RoomOption {
 /**
  * Assigns pilgrims to rooms one at a time, staying open between assignments
  * so an operator can work through the whole unassigned list in one sitting.
- * Each successful assignment refreshes the underlying manifest/room data via
- * `router.refresh()`, which flows back down into this dialog's props.
+ * Each successful assignment refreshes the underlying manifest/room data through the
+ * action's revalidation, which flows back down into this dialog's props.
  */
 const AssignRoomDialog = ({
   accommodations,
   manifest,
   departureGroupId,
+  initialPilgrimId,
   role,
   open,
   onClose,
@@ -110,15 +113,15 @@ const AssignRoomDialog = ({
       })),
   );
 
-  const [pilgrimId, setPilgrimId] = useState(unassigned[0]?.id ?? "");
-  const [roomId, setRoomId] = useState(roomOptions[0]?.id ?? "");
+  const [pilgrimId, setPilgrimId] = useState(initialPilgrimId ?? unassigned[0]?.id ?? "");
+  const [roomId, setRoomId] = useState("");
 
   // "Assigned this session" is exactly that. The dialog stays mounted between
   // opens, so without this it would still be listing work done an hour ago.
   useResetOnOpen(open, "", () => {
     setJustAssigned([]);
     setError(null);
-    setPilgrimId("");
+    setPilgrimId(initialPilgrimId ?? "");
     setRoomId("");
   });
 
@@ -131,7 +134,12 @@ const AssignRoomDialog = ({
     assignable[0] ??
     null;
   const selectedRoom =
-    roomOptions.find((room) => room.id === roomId) ?? roomOptions[0] ?? null;
+    roomOptions.find((room) => room.id === roomId) ??
+    (initialPilgrimId && selectedPilgrim?.id === initialPilgrimId
+      ? roomOptions.find((room) => !selectedPilgrim.roomAssignments.some(
+          (assignment) => assignment.accommodationId === room.accommodationId,
+        )) ?? null
+      : roomOptions[0] ?? null);
   // Only a room the pilgrim already holds in the SAME accommodation counts
   // as "the room being replaced" — a room they hold in a different city is a
   // separate, simultaneous assignment and is left untouched either way.
@@ -194,8 +202,8 @@ const AssignRoomDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-lg!">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
           <DialogTitle>Assign Rooms Manually</DialogTitle>
           <DialogDescription>
@@ -208,8 +216,8 @@ const AssignRoomDialog = ({
         </DialogHeader>
 
         {locked.length > 0 && can.unlockRoomAssignments && (
-          <div className="flex flex-col gap-1.5 rounded-sm bg-muted/40 px-3 py-2.5 max-h-32 overflow-y-auto custom-scroll">
-            <span className="text-[11px] text-muted-foreground">
+          <div className={`${UI_STACK.field} rounded-sm bg-muted/40 px-3 py-2.5 max-h-32 overflow-y-auto custom-scroll`}>
+            <span className={UI_TEXT.caption}>
               Locked — cannot be reassigned until unlocked
             </span>
             {locked.map((row) => (
@@ -219,7 +227,7 @@ const AssignRoomDialog = ({
               >
                 <span>
                   {row.fullName}{" "}
-                  <span className="text-muted-foreground text-[11px]">
+                  <span className={UI_TEXT.caption}>
                     {row.roomLabel ?? "—"}
                   </span>
                 </span>
@@ -232,7 +240,7 @@ const AssignRoomDialog = ({
                   {isPending && unlockingId === row.id ? (
                     <Loader2 className="animate-spin" />
                   ) : (
-                    <LockOpen className="size-3.5" />
+                    <LockOpen className={UI_ICON.sm} />
                   )}
                   Unlock
                 </Button>
@@ -243,17 +251,17 @@ const AssignRoomDialog = ({
 
         {assignable.length === 0 ? (
           <div className={`flex items-center gap-2 text-sm ${TONE_TEXT.success}`}>
-            <CheckCircle2 className="size-4" />
+            <CheckCircle2 className={UI_ICON.md} />
             Every pilgrim has a room.
           </div>
         ) : roomOptions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             No rooms have free capacity right now.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">Pilgrim</span>
+          <div className={UI_STACK.card}>
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>Pilgrim</span>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
@@ -265,9 +273,9 @@ const AssignRoomDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-72 max-h-64">
                   {assignable.map((row) => (
-                    <DropdownMenuItem key={row.id} onClick={() => setPilgrimId(row.id)}>
+                    <DropdownMenuItem selected={pilgrimId === row.id} key={row.id} onClick={() => setPilgrimId(row.id)}>
                       {row.fullName}{" "}
-                      <span className="text-muted-foreground text-[11px] ml-1">
+                      <span className={`${UI_TEXT.caption} ml-1`}>
                         {row.roomAssignments.length > 0
                           ? `currently ${row.roomAssignments
                               .map(
@@ -283,8 +291,8 @@ const AssignRoomDialog = ({
               </DropdownMenu>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">Room</span>
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>Room</span>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
@@ -296,7 +304,7 @@ const AssignRoomDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-72 max-h-64">
                   {roomOptions.map((room) => (
-                    <DropdownMenuItem key={room.id} onClick={() => setRoomId(room.id)}>
+                    <DropdownMenuItem selected={roomId === room.id} key={room.id} onClick={() => setRoomId(room.id)}>
                       {room.label}
                     </DropdownMenuItem>
                   ))}
@@ -306,7 +314,7 @@ const AssignRoomDialog = ({
 
             {isMove && selectedPilgrim && existingAssignmentHere && (
               <div className={`flex items-start gap-2 rounded-sm px-3 py-2 text-xs ${TONE_CLASS.info}`}>
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>
                   {selectedPilgrim.fullName} is currently in{" "}
                   {existingAssignmentHere.roomLabel} at this hotel. This will
@@ -322,7 +330,7 @@ const AssignRoomDialog = ({
               selectedPilgrim.roomOccupancyType &&
               selectedPilgrim.roomOccupancyType !== selectedRoom.roomType && (
                 <div className={`flex items-start gap-2 rounded-sm px-3 py-2 text-xs ${TONE_CLASS.warning}`}>
-                  <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                  <TriangleAlert className={UI_ICON.lead} />
                   <span>
                     {selectedPilgrim.fullName} is billed for{" "}
                     {ROOM_TYPE_LABELS[selectedPilgrim.roomOccupancyType]}, but
@@ -333,8 +341,8 @@ const AssignRoomDialog = ({
               )}
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}
@@ -342,13 +350,13 @@ const AssignRoomDialog = ({
         )}
 
         {justAssigned.length > 0 && (
-          <div className="flex flex-col gap-1.5 rounded-sm bg-muted/40 px-3 py-2.5 max-h-32 overflow-y-auto custom-scroll">
-            <span className="text-[11px] text-muted-foreground">
+          <div className={`${UI_STACK.field} rounded-sm bg-muted/40 px-3 py-2.5 max-h-32 overflow-y-auto custom-scroll`}>
+            <span className={UI_TEXT.caption}>
               Assigned this session
             </span>
             {justAssigned.map((line, i) => (
               <div key={i} className="flex items-center gap-2 text-xs text-foreground">
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {i + 1}
                 </Badge>
                 {line}

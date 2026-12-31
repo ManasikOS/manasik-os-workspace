@@ -106,6 +106,7 @@ export interface DepartureGroup {
 
   capacity: number;
   minimumGroupSize: number;
+  minimumSizeDecisionDate?: string | null;
   bookedSeats: number;
   heldSeats: number;
   availableSeats: number;
@@ -151,6 +152,8 @@ export interface DepartureGroupListItem extends DepartureGroup {
   daysUntilDeparture: number;
   /** The single most urgent unresolved issue, or "All clear". */
   primaryBlocker: string;
+  primaryAction?: Omit<DepartureGroupBlocker, "recordIds" | "deadline">;
+  actionCount?: number;
 }
 
 /* ── Flights ──────────────────────────────────────────────────────────────── */
@@ -286,6 +289,11 @@ export interface MoveTargetGroupOption {
   priceByRoomType: Record<RoomType, number | null>;
 }
 
+export interface SeatHoldSweepStatus {
+  /** The last scheduled sweep that completed without failing for this group. */
+  lastSuccessAt: string | null;
+}
+
 export interface DepartureGroupBooking {
   id: string;
   departureGroupId: string;
@@ -302,6 +310,10 @@ export interface DepartureGroupBooking {
   outstandingBalance: number;
   nextDueAt: string | null;
   seatHoldExpiresAt: string | null;
+  /** When an expired hold gave its seats back. */
+  holdReleasedAt: string | null;
+  /** Place in the waitlist queue, while waitlisted. */
+  waitlistPosition: number | null;
   bookedAt: string | null;
   createdAt: string;
   /** Who is actually paying — distinct from primaryContactName/Phone, the on-the-ground contact. */
@@ -471,6 +483,8 @@ export interface PilgrimDocument {
   required: boolean;
   requiredByStage: DocumentStage;
   verifiedByRole: ResponsibleRole;
+  /** Decided from data already held, so it cannot be uploaded or ticked. */
+  systemChecked: boolean;
   status: DocumentStatus;
   /** Object path in the private bucket; exchanged for a signed URL on demand. */
   filePath: string | null;
@@ -600,16 +614,76 @@ export interface DepartureGroupBlocker {
   id: string;
   severity: BlockerSeverity;
   message: string;
+  /** Shorter queue heading, where `message` alone doesn't tell rows apart. */
+  title?: string;
+  /** Team responsible, where the tab doesn't already say. */
+  domain?: string;
   actionLabel: string;
-  /** Every blocker resolves to a concrete filtered destination. */
   tab: DepartureGroupTabId;
+  recordIds: string[];
+  /** Filter used by the Operations board. */
   filter?: string;
+  affectedCount: number;
+  owner: string | null;
+  dueAt: string | null;
+  /** The recorded deadline, or departure when the issue has no deadline. */
+  urgencyAt: number;
+  urgency: "OVERDUE" | "DUE_SOON" | "EARLY_WARNING" | "UPCOMING";
+  deadline?: {
+    source: string;
+    nextStep: string;
+    affectedLabel: string;
+    travellerIds?: string[];
+  };
 }
 
 export interface SupplierStatusLine {
   label: string;
   status: SupplierStatus | FlightStatus;
   tab: DepartureGroupTabId;
+}
+
+export type DepartureForecastStatus =
+  | "ON_PACE"
+  | "AT_RISK"
+  | "UNCERTAIN"
+  | "INSUFFICIENT_HISTORY"
+  | "TARGET_MET"
+  | "CUTOFF_PASSED"
+  | "NO_CUTOFF"
+  | "NO_TARGET"
+  | "SALES_PAUSED";
+
+export interface DepartureForecast {
+  status: DepartureForecastStatus;
+  current: number;
+  target: number;
+  cutoffAt: string | null;
+  observations: {
+    weeklyCounts: number[];
+    eventCount: number;
+    latestAt: string | null;
+    missingDates: number;
+  };
+  projection: {
+    slow: number;
+    typical: number;
+    fast: number;
+    uncertainty: "HIGH" | "MODERATE";
+  } | null;
+}
+
+export interface DepartureGroupForecasts {
+  asOf: string;
+  minimumSize: DepartureForecast & { heldOrPending: number };
+  readiness: DepartureForecast & {
+    usesOutboundTime: boolean;
+    outboundDateMismatch: boolean;
+    blocked: number;
+    overdue: number;
+    dueAfterCutoff: number;
+    unscheduled: number;
+  };
 }
 
 /** Everything the Overview tab needs, assembled server-side. */
@@ -620,6 +694,7 @@ export interface DepartureGroupOverview {
   blockers: DepartureGroupBlocker[];
   suppliers: SupplierStatusLine[];
   recentActivity: GroupActivityLog[];
+  forecasts: DepartureGroupForecasts | null;
 }
 
 /** The full control-center payload for `/departure-groups/[groupId]`. */
@@ -762,6 +837,7 @@ export const DEPARTURE_GROUP_TABS: {
 
 export const DEPARTURE_GROUP_SAVED_VIEWS = [
   "All Groups",
+  "Needs attention",
   "Open for Sale",
   "Preparing",
   "At Risk",
@@ -850,6 +926,7 @@ export interface CreateDepartureGroupInput {
   returnDate: string;
   capacity: number;
   minimumGroupSize: number;
+  minimumSizeDecisionDate?: string | null;
   salesStatus: GroupSalesStatus;
   branch: string;
   operationsOwnerName?: string;
@@ -870,6 +947,7 @@ export interface UpdateDepartureGroupInput {
   returnDate?: string;
   capacity?: number;
   minimumGroupSize?: number;
+  minimumSizeDecisionDate?: string | null;
   salesStatus?: GroupSalesStatus;
   groupStatus?: DepartureGroupStatus;
   branch?: string;

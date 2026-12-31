@@ -1,12 +1,18 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
+import Link from "next/link";
+import { FileText, TriangleAlert } from "lucide-react";
 
 import { capabilitiesForAiAgent } from "@/lib/access/ai-agent-access";
 import { isAgentChannel } from "@/lib/agent/whatsapp/analytics";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { createClient } from "@/lib/supabase/server";
 import { PermissionDenied } from "@/components/ui/tone-badge";
-import { TONE_BADGE_BORDER, TONE_CLASS } from "@/lib/ui/tone";
+import { TONE_CLASS } from "@/lib/ui/tone";
+import PageHeader from "@/components/shared/page-header";
+import { buttonVariants } from "@/components/ui/button";
+import { UI_ICON, UI_PANEL, UI_STACK } from "@/design-tokens";
+import { cn } from "@/lib/utils";
 
 import { AiAgentForm } from "./ai-agent-form";
 import { AiAgentActivity } from "./ai-agent-activity";
@@ -114,31 +120,30 @@ export default async function AiAgentPage({ searchParams }: { searchParams: Prom
   const departureOpsSettings = (settingsRow as DepartureOpsSettingsRow | null) ?? DEFAULT_DEPARTURE_OPS_SETTINGS;
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6">
-      <div>
-        <h1 className="text-2xl font-bold">Manasik Copilot</h1>
-        <p className="text-sm text-muted-foreground">
-          Configure the one assistant that answers on WhatsApp, Messenger and Instagram — its persona, tone and knowledge are
-          the same everywhere. It only ever reads live departure and package data — nothing here is a separate copy of your catalog.
-        </p>
-      </div>
+    <div className={cn(UI_STACK.page, "p-4 md:p-6")}>
+      <PageHeader
+        title="Manasik Copilot"
+        subTitle="Configure the one assistant that answers on WhatsApp, Messenger and Instagram — its persona, tone and knowledge are the same everywhere. It only ever reads live departure and package data — nothing here is a separate copy of your catalog."
+        action={
+          <Link href="/management/ai-agent/knowledge" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}>
+            <FileText className={UI_ICON.md} />
+            Manage documents
+          </Link>
+        }
+      />
 
       {whatsapp?.status !== "CONNECTED" && (otherChannels ?? []).length === 0 && (
-        <div className={`rounded-lg border p-3 text-sm ${TONE_CLASS.warning} ${TONE_BADGE_BORDER.warning}`}>
-          No channel is connected yet — the agent has nothing to answer on until WhatsApp, Messenger or Instagram is connected under{" "}
-          <a href="/management/settings/integrations" className="underline">
-            Settings → Integrations
-          </a>
-          .
+        <div role="status" className={cn(UI_PANEL.note, TONE_CLASS.warning, "text-xs")}>
+          <TriangleAlert aria-hidden="true" className={UI_ICON.lead} />
+          <span>
+            No channel is connected yet — the agent has nothing to answer on until WhatsApp, Messenger or Instagram is connected under{" "}
+            <Link href="/management/settings/integrations" className="underline">
+              Settings → Integrations
+            </Link>
+            .
+          </span>
         </div>
       )}
-
-      <div className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-        <span className="text-muted-foreground">Teach the assistant your own policies, visa guides and FAQs.</span>
-        <a href="/management/ai-agent/knowledge" className="font-medium underline">
-          Manage documents
-        </a>
-      </div>
 
       <AiAgentForm settings={settings} canEdit={can.editSettings} />
 

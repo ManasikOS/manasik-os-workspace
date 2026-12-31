@@ -3,7 +3,8 @@ import {
   InputGroupAddon,
   InputGroupText,
 } from "@/components/ui/input-group";
-import type React from "react";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
+import { cloneElement, isValidElement, useId, type AriaAttributes, type ReactNode } from "react";
 
 /** Label + control, same composition as every other module's form fields. */
 export function Field({
@@ -15,20 +16,31 @@ export function Field({
   label: string;
   hint?: string;
   error?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
+  const labelId = useId();
+  const descriptionId = useId();
+  const message = error || hint;
+
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={`${UI_STACK.field} min-w-0`}>
       <InputGroup>
-        <InputGroupAddon align={"block-start"}>
-          <InputGroupText>{label}</InputGroupText>
+        <InputGroupAddon align="block-start">
+          <InputGroupText id={labelId}>{label}</InputGroupText>
         </InputGroupAddon>
-        {children}
+        {isValidElement<AriaAttributes>(children)
+          ? cloneElement(children, {
+              "aria-labelledby": labelId,
+              "aria-describedby": message ? descriptionId : undefined,
+              "aria-invalid": error ? true : undefined,
+            })
+          : children}
       </InputGroup>
-      {hint && !error && (
-        <p className="text-[11px] text-muted-foreground">{hint}</p>
+      {message && (
+        <p id={descriptionId} className={error ? UI_TEXT.error : UI_TEXT.meta}>
+          {message}
+        </p>
       )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

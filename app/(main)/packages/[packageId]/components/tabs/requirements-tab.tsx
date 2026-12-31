@@ -1,59 +1,56 @@
 "use client";
 
 import React from "react";
-import { FileCheck, MessageSquare } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import { Badge } from "@/components/ui/badge";
-import { DetailSection, Field, TabEmpty } from "../detail-field";
-import { Card } from "@/components/ui/card";
+import {
+  DetailSection,
+  Field,
+  FieldGrid,
+  Row,
+  RowList,
+  TabEmpty,
+} from "@/components/shared/detail-field";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export default function RequirementsTab({ pkg }: { pkg: PackageRow }) {
   return (
-    <div className="flex flex-col gap-5">
-      <DetailSection
-        title="Traveller Requirements"
-        icon={<FileCheck className="size-4 text-primary" />}
-      >
-        <Field
-          label="Seat Reservation Rule"
-          value={pkg.seat_reservation_rule}
-        />
+    <div className={UI_STACK.page}>
+      <DetailSection title="Traveller Requirements">
+        <FieldGrid>
+          <Field
+            label="Seat Reservation Rule"
+            value={pkg.seat_reservation_rule}
+          />
+        </FieldGrid>
         {pkg.document_requirements.length === 0 ? (
           <TabEmpty title="No document requirements defined" />
         ) : (
-          <div className="flex flex-col gap-2 mt-3">
+          <RowList>
             {pkg.document_requirements.map((d) => (
-              <Card
+              <Row
                 key={d.id}
-                variant="md-shadow"
-                className="flex flex-row items-center justify-between  px-4 py-3 text-sm"
-              >
-                <div>
-                  <p className="font-medium text-foreground">{d.name}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {d.category} · Verified by {d.verifiedByRole}
-                  </p>
-                </div>
-                <Badge variant="outline" className="text-[10px]">
-                  {d.requiredByStage}
-                </Badge>
-              </Card>
+                title={d.name}
+                meta={`${d.category} · Verified by ${d.verifiedByRole}`}
+                aside={
+                  <Badge variant="outline" className={UI_TEXT.micro}>
+                    {d.requiredByStage}
+                  </Badge>
+                }
+              />
             ))}
-          </div>
+          </RowList>
         )}
       </DetailSection>
 
-      <DetailSection
-        title="Communication Templates"
-        icon={<MessageSquare className="size-4 text-primary" />}
-      >
+      <DetailSection title="Communication Templates">
         {pkg.selected_communication_templates.length === 0 ? (
           <TabEmpty title="No communication templates selected" />
         ) : (
-          <div className="flex flex-wrap gap-1.5">
+          <div className={UI_ROW.actions}>
             {pkg.selected_communication_templates.map((t) => (
-              <Badge key={t} variant="outline" className="text-xs">
+              <Badge key={t} variant="outline" className={UI_TEXT.label}>
                 {t}
               </Badge>
             ))}

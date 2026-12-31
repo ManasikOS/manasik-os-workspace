@@ -35,6 +35,7 @@ import type {
   DepartureGroupReadinessItem,
   TaskCategory,
 } from "../../types";
+import { UI_FEEDBACK, UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface CreateTaskDialogProps {
   group: DepartureGroupListItem;
@@ -150,7 +151,7 @@ const CreateTaskDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-xl! max-h-[85vh] overflow-y-auto custom-scroll">
         <DialogHeader>
           <DialogTitle>Create Task</DialogTitle>
@@ -159,7 +160,7 @@ const CreateTaskDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
+        <div className={UI_STACK.card}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
@@ -187,7 +188,7 @@ const CreateTaskDialog = ({
             />
           </InputGroup>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>
@@ -201,8 +202,8 @@ const CreateTaskDialog = ({
               />
             </InputGroup>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Due <span className="text-destructive">*</span>
               </span>
               <Input
@@ -214,9 +215,9 @@ const CreateTaskDialog = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+          <div className={UI_GRID.form}>
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Category
               </span>
               <DropdownMenu>
@@ -230,7 +231,7 @@ const CreateTaskDialog = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-44">
                   {CATEGORIES.map((option) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={category === option}
                       key={option}
                       onClick={() => setCategory(option)}
                     >
@@ -241,8 +242,8 @@ const CreateTaskDialog = ({
               </DropdownMenu>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.field}>
+              <span className={UI_TEXT.label}>
                 Linked requirement
               </span>
               <DropdownMenu>
@@ -262,11 +263,11 @@ const CreateTaskDialog = ({
                   align="start"
                   className="min-w-72 max-h-72 overflow-y-auto custom-scroll"
                 >
-                  <DropdownMenuItem onClick={() => setLinkedId(NO_LINK)}>
+                  <DropdownMenuItem selected={linkedId === NO_LINK} onClick={() => setLinkedId(NO_LINK)}>
                     Not linked
                   </DropdownMenuItem>
                   {readinessItems.map((item) => (
-                    <DropdownMenuItem
+                    <DropdownMenuItem selected={linkedId === item.id}
                       key={item.id}
                       onClick={() => setLinkedId(item.id)}
                     >
@@ -279,15 +280,15 @@ const CreateTaskDialog = ({
           </div>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}
         </div>
 
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+        <div className={UI_ROW.footer}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button

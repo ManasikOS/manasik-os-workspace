@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PersonChip, ToneBadge } from "@/components/ui/tone-badge";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 import {
   ACCOUNT_STATUS_LABELS,
@@ -52,9 +53,9 @@ export function buildTeamColumns(
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-1">
+          <div className={`${UI_STACK.xxs} min-w-0 max-w-56`}>
             <PersonChip name={item.fullName} />
-            <span className="text-[11px] text-muted-foreground pl-8">{item.whatsapp || item.email}</span>
+            <span className={`${UI_TEXT.caption} truncate pl-8`}>{item.whatsapp || item.email}</span>
           </div>
         );
       },
@@ -62,12 +63,12 @@ export function buildTeamColumns(
     {
       id: "role",
       header: sortableHeader("Role", "role", sort, onSortChange),
-      cell: ({ row }) => <ToneBadge tone="neutral" label={ROLE_LABELS[row.original.role]} />,
-    },
-    {
-      id: "branch",
-      header: header("Branch"),
-      cell: ({ row }) => <span className="text-sm text-foreground">{branchLabel(row.original.branch)}</span>,
+      cell: ({ row }) => (
+        <div className={`${UI_STACK.xs} items-start max-md:items-end`}>
+          <ToneBadge tone="neutral" label={ROLE_LABELS[row.original.role]} />
+          <span className={UI_TEXT.caption}>{branchLabel(row.original.branch)}</span>
+        </div>
+      ),
     },
     {
       id: "status",
@@ -82,14 +83,14 @@ export function buildTeamColumns(
       header: header("Assigned Groups"),
       cell: ({ row }) => {
         const item = row.original;
-        if (item.assignedGroupCount === 0) return <span className="text-sm text-muted-foreground">—</span>;
+        if (item.assignedGroupCount === 0) return <span className={UI_TEXT.meta}>—</span>;
         const names = item.primaryGroups.map((g) => g.groupName).slice(0, 2).join(", ");
         return (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm text-foreground">
-              {item.assignedGroupCount} Departure Group{item.assignedGroupCount === 1 ? "" : "s"}
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.number}>
+              {item.assignedGroupCount} group{item.assignedGroupCount === 1 ? "" : "s"}
             </span>
-            <span className="text-[11px] text-muted-foreground truncate max-w-52">{names}</span>
+            <span className={`${UI_TEXT.caption} max-w-44 truncate`} title={names}>{names}</span>
           </div>
         );
       },
@@ -101,9 +102,9 @@ export function buildTeamColumns(
         const item = row.original;
         const band = workloadBand(item.openTaskCount);
         return (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm text-foreground">{item.openTaskCount} tasks</span>
-            <span className="text-[11px] text-muted-foreground">
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.number}>{item.openTaskCount} task{item.openTaskCount === 1 ? "" : "s"}</span>
+            <span className={UI_TEXT.caption}>
               {item.overdueTaskCount > 0 ? (
                 <span className="text-destructive">{item.overdueTaskCount} overdue</span>
               ) : item.dueTodayCount > 0 ? (
@@ -121,20 +122,21 @@ export function buildTeamColumns(
     {
       id: "lastActive",
       header: sortableHeader("Last Active", "lastActiveAt", sort, onSortChange),
-      cell: ({ row }) => <span className="text-sm text-muted-foreground">{formatLastActive(row.original, nowIso)}</span>,
+      cell: ({ row }) => <span className={UI_TEXT.meta}>{formatLastActive(row.original, nowIso)}</span>,
     },
     {
       id: "actions",
-      header: () => null,
+      header: header(""),
+      meta: { pin: "right" },
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div onClick={(e) => e.stopPropagation()}>
+          <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="ghost" size="icon" className="size-8">
-                    <MoreHorizontal className="size-4" />
+                  <Button variant="ghost" size="icon" aria-label={`Actions for ${item.fullName}`}>
+                    <MoreHorizontal className={UI_ICON.md} />
                   </Button>
                 }
               />

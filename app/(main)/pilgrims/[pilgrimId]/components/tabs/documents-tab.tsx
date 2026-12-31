@@ -2,6 +2,9 @@
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Row, RowList } from "@/components/shared/detail-field";
+import { UI_DIALOG, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import {
   Dialog,
   DialogContent,
@@ -195,13 +198,14 @@ export default function DocumentsTab({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
+    <div className={UI_STACK.page}>
+      <div className={UI_ROW.actions} role="group" aria-label="Filter documents">
         {FILTERS.map((f) => (
           <Button
             key={f}
             variant={filter === f ? "secondary" : "ghost"}
             size="sm"
+            aria-pressed={filter === f}
             onClick={() => setFilter(f)}
           >
             {f}
@@ -212,34 +216,29 @@ export default function DocumentsTab({
       {filtered.length === 0 ? (
         <EmptyState title="No documents in this view" />
       ) : (
-        <div className="flex flex-col gap-3">
-          {filtered.map((doc) => (
-            <Card key={doc.id} className="gap-2">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                  <span className="text-lg font-medium text-foreground">
-                    {doc.name}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {doc.required ? "Required" : "Optional"} · {doc.category}
-                  </span>
-                  {doc.status === "REJECTED" && doc.rejection_reason && (
-                    <span className="text-xs text-destructive">
-                      Reason: {doc.rejection_reason}
-                    </span>
-                  )}
-                  {doc.status === "VERIFIED" && doc.verified_by_name && (
-                    <span className="text-xs text-muted-foreground">
-                      Verified by {doc.verified_by_name}
-                    </span>
-                  )}
-                </div>
-                <ToneBadge
-                  tone={STATUS_TONES[doc.status] ?? "neutral"}
-                  label={STATUS_LABELS[doc.status] ?? doc.status}
-                />
-              </div>
-              <div className="flex flex-wrap gap-2 mt-1">
+        <Card>
+          <RowList>
+            {filtered.map((doc) => (
+              <Row
+                key={doc.id}
+                title={doc.name}
+                meta={`${doc.required ? "Required" : "Optional"} · ${doc.category}`}
+                aside={
+                  <ToneBadge
+                    tone={STATUS_TONES[doc.status] ?? "neutral"}
+                    label={STATUS_LABELS[doc.status] ?? doc.status}
+                  />
+                }
+              >
+                {doc.status === "REJECTED" && doc.rejection_reason && (
+                  <p className={UI_TEXT.error}>Reason: {doc.rejection_reason}</p>
+                )}
+                {doc.status === "VERIFIED" && doc.verified_by_name && (
+                  <p className={UI_TEXT.meta}>
+                    Verified by {doc.verified_by_name}
+                  </p>
+                )}
+                <div className={`${UI_ROW.actions} mt-1 empty:hidden`}>
                 {doc.status === "NOT_SUBMITTED" && (
                   <>
                     <Button
@@ -299,24 +298,26 @@ export default function DocumentsTab({
                     Mark Re-submitted
                   </Button>
                 )}
-              </div>
-            </Card>
-          ))}
-        </div>
+                </div>
+              </Row>
+            ))}
+          </RowList>
+        </Card>
       )}
 
       <Dialog
         open={!!rejectTarget}
         onOpenChange={(open) => !open && setRejectTarget(null)}
       >
-        <DialogContent className="max-w-md gap-4">
+        <DialogContent className={`${UI_DIALOG.md} gap-4`}>
           <DialogHeader>
             <DialogTitle>
               Send back &quot;{rejectTarget?.name}&quot;
             </DialogTitle>
           </DialogHeader>
-          <textarea
-            className="w-full min-h-24 rounded-md border border-border bg-transparent p-2.5 text-sm outline-none focus:ring-1 focus:ring-primary"
+          <Textarea
+            aria-label="Reason for sending back"
+            className="min-h-24"
             placeholder="Why is this document being sent back?"
             value={reason}
             onChange={(e) => setReason(e.target.value)}

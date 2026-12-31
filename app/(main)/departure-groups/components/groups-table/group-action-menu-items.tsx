@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
 } from "lucide-react";
+import { bookingIntake } from "../../booking-intake";
 import type { DepartureGroupCapabilities } from "@/lib/access/departure-groups-access";
 import type { DepartureGroupListItem } from "../../types";
 import type { GroupRowActions } from "./groups-columns";
@@ -17,6 +18,7 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from "@/components/ui/context-menu";
+import { UI_TEXT } from "@/design-tokens";
 
 /**
  * Slot components that let the same menu body render inside either a
@@ -67,12 +69,13 @@ export function GroupActionMenuItems({
   slots,
 }: GroupActionMenuItemsProps) {
   const { MenuItem, MenuSeparator } = slots;
+  const intake = bookingIntake(group);
 
   return (
     <>
       {/* Plain div — DropdownMenuLabel is already a <div>, and
           ContextMenuLabel requires a Group parent we can't provide. */}
-      <div className="px-1.5 py-1 text-xs font-medium text-muted-foreground">
+      <div className={`${UI_TEXT.labelMuted} px-1.5 py-1`}>
         {group.groupCode}
       </div>
       <MenuItem onClick={() => actions.onOpen(group)}>
@@ -84,8 +87,11 @@ export function GroupActionMenuItems({
         </MenuItem>
       )}
       {can.addBookings && (
-        <MenuItem onClick={() => actions.onAddBooking(group)}>
-          <Plus /> Add Booking
+        <MenuItem
+          disabled={intake.kind === "closed"}
+          onClick={() => actions.onAddBooking(group)}
+        >
+          <Plus /> {intake.label}
         </MenuItem>
       )}
       <MenuSeparator />

@@ -1,28 +1,14 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import {
-  Copy,
-  Eye,
-  MoreHorizontal,
-  Pencil,
-  PlusCircle,
-  Send,
-  Star,
-  Archive,
-  ArchiveRestore,
-  Trash2,
-} from "lucide-react";
-import React from "react";
+import { MoreHorizontal, Star } from "lucide-react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
@@ -39,6 +25,11 @@ import {
   PackageStatusBadge,
   VisibilityBadge,
 } from "../package-status-badges";
+import {
+  DROPDOWN_MENU_SLOTS,
+  PackagesActionMenuItems,
+} from "../packages-action-menu-items";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface PackageRowActions {
   onOpen: (pkg: PackageListItem) => void;
@@ -78,20 +69,26 @@ export function buildPackageColumns(
       cell: ({ row }) => {
         const p = row.original;
         return (
-          <div className="flex flex-col min-w-0 gap-1 py-1">
-            <div className="flex items-center gap-1.5">
-              <span className="font-medium text-[16px] group-hover:text-primary transition-all duration-300 tracking-tight text-foreground truncate">
+          <div className={`${UI_STACK.xs} min-w-0 py-1`}>
+            <div className={UI_ROW.icon}>
+              <Link
+                href={`/packages/${p.id}`}
+                prefetch={false}
+                // The row has its own click handler; without this the page would be pushed twice.
+                onClick={(event) => event.stopPropagation()}
+                className={`${UI_TEXT.bodyStrong} group-hover:text-primary transition-all duration-300 tracking-tight truncate`}
+              >
                 {p.title}
-              </span>
+              </Link>
               {p.featured && (
-                <Star className="size-3.5 fill-primary text-primary shrink-0" />
+                <Star className={`${UI_ICON.sm} fill-primary text-primary shrink-0`} />
               )}
-              {pendingPackageIds.has(p.id) && <ToneBadge tone="warning" label="Change awaiting approval" className="py-0.5 text-[10px]" />}
+              {pendingPackageIds.has(p.id) && <ToneBadge tone="warning" label="Change awaiting approval" />}
             </div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className={UI_ROW.default}>
               <Badge
                 variant="outline"
-                className="text-muted-foreground text-[10px] tabular-nums"
+                className={`${UI_TEXT.micro} tabular-nums`}
               >
                 {p.code}
               </Badge>
@@ -111,11 +108,11 @@ export function buildPackageColumns(
       cell: ({ row }) => {
         const p = row.original;
         return (
-          <div className="flex flex-col gap-0.5 text-xs">
-            <span className="font-medium text-foreground">
+          <div className={UI_STACK.xs}>
+            <span className={`${UI_TEXT.label} tabular-nums`}>
               {p.durationDays}D / {p.durationNights}N
             </span>
-            <span className="text-muted-foreground">
+            <span className={UI_TEXT.caption}>
               {p.itineraryDays} itinerary day{p.itineraryDays === 1 ? "" : "s"}
             </span>
           </div>
@@ -126,7 +123,7 @@ export function buildPackageColumns(
       id: "status",
       header: sortableHeader("Status", "status", sort, onSortChange),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-1.5">
+        <div className={`${UI_STACK.field} items-start`}>
           <PackageStatusBadge value={row.original.status} />
           <VisibilityBadge value={row.original.visibility} />
         </div>
@@ -142,11 +139,14 @@ export function buildPackageColumns(
             ? Math.round((p.seatsBooked / p.seatsCapacity) * 100)
             : 0;
         return (
-          <div className="flex flex-col gap-1.5 min-w-28">
-            <span className="text-sm font- text-foreground tabular-nums">
-              {p.liveGroupCount} live · {p.seatsBooked}/{p.seatsCapacity} seats
+          <div className={`${UI_STACK.field} min-w-28`}>
+            <span className={`${UI_TEXT.label} tabular-nums`}>
+              {p.seatsBooked} / {p.seatsCapacity}
             </span>
             <ProgressBar percent={filled} tone="brand" className="h-1" />
+            <span className={UI_TEXT.caption}>
+              {p.liveGroupCount} live group{p.liveGroupCount === 1 ? "" : "s"}
+            </span>
           </div>
         );
       },
@@ -162,8 +162,8 @@ export function buildPackageColumns(
       cell: ({ row }) => {
         const p = row.original;
         return (
-          <div className="flex flex-col gap-1.5 min-w-28">
-            <span className="text-xs font-semibold text-foreground tabular-nums">
+          <div className={`${UI_STACK.field} min-w-28`}>
+            <span className={`${UI_TEXT.label} tabular-nums`}>
               {p.completeness}%
             </span>
             <ProgressBar percent={p.completeness} className="h-1" />
@@ -194,74 +194,12 @@ export function buildPackageColumns(
               align="end"
               onClick={(event) => event.stopPropagation()}
             >
-              <DropdownMenuLabel>{p.code}</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => actions.onOpen(p)}>
-                <Eye /> Open Package
-              </DropdownMenuItem>
-              {can.editPackage && (
-                <DropdownMenuItem onClick={() => actions.onEdit(p)}>
-                  <Pencil /> Edit Details
-                </DropdownMenuItem>
-              )}
-              {can.duplicatePackage && (
-                <DropdownMenuItem onClick={() => actions.onDuplicate(p)}>
-                  <Copy /> Duplicate
-                </DropdownMenuItem>
-              )}
-              {can.createGroupFromPackage && p.status === "Open for Sale" && (
-                <DropdownMenuItem onClick={() => actions.onCreateGroup(p)}>
-                  <PlusCircle /> Create Departure Group
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              {can.publishPackage && p.status === "Draft" && (
-                <DropdownMenuItem onClick={() => actions.onPublish(p)}>
-                  <Send /> Publish
-                </DropdownMenuItem>
-              )}
-              {can.publishPackage && p.status === "Open for Sale" && (
-                <DropdownMenuItem onClick={() => actions.onUnpublish(p)}>
-                  <Send /> Unpublish
-                </DropdownMenuItem>
-              )}
-              {can.publishPackage && p.status === "Sales Closed" && (
-                <DropdownMenuItem onClick={() => actions.onReopen(p)}>
-                  <Send /> Reopen for Sale
-                </DropdownMenuItem>
-              )}
-              {can.toggleFeatured && (
-                <DropdownMenuItem onClick={() => actions.onToggleFeatured(p)}>
-                  <Star /> {p.featured ? "Unfeature" : "Feature"}
-                </DropdownMenuItem>
-              )}
-              {can.archiveOrRestorePackage && (
-                <>
-                  <DropdownMenuSeparator />
-                  {p.archived ? (
-                    <DropdownMenuItem onClick={() => actions.onRestore(p)}>
-                      <ArchiveRestore /> Restore
-                    </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem onClick={() => actions.onArchive(p)}>
-                      <Archive /> Archive
-                    </DropdownMenuItem>
-                  )}
-                </>
-              )}
-              {can.deletePackage && (
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={p.groupCount > 0 || !(p.archived || p.status === "Draft")}
-                  onClick={() => actions.onDelete(p)}
-                >
-                  <Trash2 />
-                  {p.groupCount > 0
-                    ? `Delete (used by ${p.groupCount})`
-                    : p.archived || p.status === "Draft"
-                      ? "Delete Package"
-                      : "Delete (archive it first)"}
-                </DropdownMenuItem>
-              )}
+              <PackagesActionMenuItems
+                pkg={p}
+                can={can}
+                actions={actions}
+                slots={DROPDOWN_MENU_SLOTS}
+              />
             </DropdownMenuContent>
           </DropdownMenu>
         );

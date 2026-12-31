@@ -54,6 +54,7 @@ import {
 } from "../../utils";
 import { DatePicker } from "@/components/shared/date-time-picker";
 import { colomboDateTimeInput, colomboLocalDateTimeToIso } from "@/lib/date";
+import { UI_FEEDBACK, UI_GRID, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ReadinessItemDrawerProps {
   item: DepartureGroupReadinessItem | null;
@@ -103,8 +104,8 @@ const fromLocalInputValue = colomboLocalDateTimeToIso;
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2">
-      <span className="text-xs text-muted-foreground shrink-0">{label}</span>
-      <div className="text-sm text-foreground text-right min-w-0">{value}</div>
+      <span className={`${UI_TEXT.meta} shrink-0`}>{label}</span>
+      <div className={`${UI_TEXT.body} text-right min-w-0`}>{value}</div>
     </div>
   );
 }
@@ -207,7 +208,7 @@ const ReadinessItemDrawer = ({
     );
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+    <Sheet open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <SheetContent
         side="right"
         className="data-[side=right]:sm:max-w-md w-full p-0 gap-0"
@@ -231,7 +232,7 @@ const ReadinessItemDrawer = ({
                 value={
                   <Badge
                     variant="outline"
-                    className="text-[10px] text-muted-foreground"
+                    className={UI_TEXT.micro}
                   >
                     {CATEGORY_LABELS[item.category]}
                   </Badge>
@@ -245,7 +246,7 @@ const ReadinessItemDrawer = ({
               <Row
                 label="Linked template requirement"
                 value={
-                  <span className="tabular-nums text-xs text-muted-foreground">
+                  <span className={UI_TEXT.numberMuted}>
                     {item.sourceTemplateRequirementId ?? "Added manually"}
                   </span>
                 }
@@ -287,7 +288,7 @@ const ReadinessItemDrawer = ({
                           rel="noreferrer"
                           className="text-primary hover:underline inline-flex items-center gap-1"
                         >
-                          <FileText className="size-3.5" /> View confirmation
+                          <FileText className={UI_ICON.sm} /> View confirmation
                         </a>
                       ) : (
                         <span className="text-muted-foreground">
@@ -302,7 +303,7 @@ const ReadinessItemDrawer = ({
 
             {canEdit ? (
               <div className="flex flex-col mt-3 gap-6">
-                <div className="flex flex-col gap-2">
+                <div className={UI_STACK.sm}>
                   <DropdownMenu>
                     <DropdownMenuTrigger>
                       <InputGroup>
@@ -317,7 +318,7 @@ const ReadinessItemDrawer = ({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="min-w-48">
                       {STATUS_OPTIONS.map((option) => (
-                        <DropdownMenuItem
+                        <DropdownMenuItem selected={status === option}
                           key={option}
                           onClick={() => setStatus(option)}
                         >
@@ -339,14 +340,14 @@ const ReadinessItemDrawer = ({
                   />
                 </InputGroup>
 
-                <div className="flex flex-col gap-1.5">
+                <div className={UI_STACK.field}>
                   <DatePicker
                     label="Due Date"
                     onChange={(e) => setDueAt(e)}
                     value={dueAt}
                     placeholder="Set Due Date"
                   />
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className={UI_TEXT.caption}>
                     {item.dueLabel}. Clearing this makes the requirement
                     open-ended.
                   </span>
@@ -377,18 +378,18 @@ const ReadinessItemDrawer = ({
                 </InputGroup>
 
                 {error && (
-                  <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                    <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+                  <div className={UI_FEEDBACK.errorBanner}>
+                    <TriangleAlert className={UI_ICON.lead} />
                     <span>{error}</span>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-medium text-foreground">
+              <div className={UI_STACK.sm}>
+                <span className={UI_TEXT.label}>
                   Notes
                 </span>
-                <p className="text-sm text-muted-foreground">
+                <p className={UI_TEXT.bodyMuted}>
                   {item.notes || "No notes recorded."}
                 </p>
               </div>
@@ -396,15 +397,15 @@ const ReadinessItemDrawer = ({
 
             <Separator className="my-4" />
 
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.sm}>
+              <span className={UI_TEXT.label}>
                 Activity history
               </span>
               <div className="flex items-start gap-2.5">
                 <CalendarClock className="size-3.5 text-muted-foreground mt-0.5 shrink-0" />
-                <p className="text-xs text-muted-foreground">
+                <p className={UI_TEXT.meta}>
                   {item.sourceTemplateRequirementId
-                    ? "Copied from the package snapshot when this group was created."
+                    ? "Copied from the package when this group was created."
                     : "Added manually to this group."}
                   {item.completedAt &&
                     ` Marked complete on ${formatDate(item.completedAt)}.`}
@@ -416,7 +417,7 @@ const ReadinessItemDrawer = ({
 
         {item && canEdit && (
           <SheetFooter className="border-t border-border/40 gap-2">
-            <div className="grid grid-cols-2 gap-2">
+            <div className={UI_GRID.pair}>
               <Button
                 variant="outline"
                 size="sm"

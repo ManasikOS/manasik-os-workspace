@@ -112,6 +112,7 @@ const ApplicationSheet = ({ item, open, onClose, can }: ApplicationSheetProps) =
     });
   };
 
+  const canCheckStatus = can.recordStatusCheck && (item.visaStatus === "SUBMITTED" || item.visaStatus === "UNDER_REVIEW");
   const ready = item.gatingOutstanding === 0 && item.rejectedDocuments === 0;
 
   return (
@@ -210,21 +211,21 @@ const ApplicationSheet = ({ item, open, onClose, can }: ApplicationSheetProps) =
           </div>
 
           <div className="flex flex-col gap-4">
-            <Card className="gap-3">
-              <SectionHeading title="Visa Submission Details" />
-              <div className="flex flex-wrap gap-2">
-                {can.recordStatusCheck && item.visaStatus === "SUBMITTED" && (
-                  <Button size="sm" variant="outline" onClick={underReview} disabled={isPending}>
-                    Mark Under Review
-                  </Button>
-                )}
-                {can.recordStatusCheck && (item.visaStatus === "SUBMITTED" || item.visaStatus === "UNDER_REVIEW") && (
+            {canCheckStatus && (
+              <Card className="gap-3">
+                <SectionHeading title="Visa Submission Details" />
+                <div className="flex flex-wrap gap-2">
+                  {item.visaStatus === "SUBMITTED" && (
+                    <Button size="sm" variant="outline" onClick={underReview} disabled={isPending}>
+                      Mark Under Review
+                    </Button>
+                  )}
                   <Button size="sm" variant="outline_without_border" onClick={() => setStatusCheckOpen(true)}>
                     Record Status Check
                   </Button>
-                )}
-              </div>
-            </Card>
+                </div>
+              </Card>
+            )}
 
             <Card className="gap-3">
               <SectionHeading title="Visa Timeline" />
@@ -278,7 +279,17 @@ const ApplicationSheet = ({ item, open, onClose, can }: ApplicationSheetProps) =
                     {item.visaId ? "Amend Issued Visa" : "Record Issued Visa"}
                   </Button>
                 )}
-                {can.verifyIssuedVisa && item.visaId && !item.verifiedAt && (
+                {item.visaStatus === "UNDER_REVIEW" && item.visaId && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={`/departure-groups/${item.groupId}?tab=documents`} />}
+                  >
+                    Review & approve
+                  </Button>
+                )}
+                {can.verifyIssuedVisa && item.visaStatus === "APPROVED" && !item.verifiedAt && (
                   <Button size="sm" variant="outline" onClick={verify} disabled={isPending}>
                     Mark Issued & Verified
                   </Button>

@@ -33,8 +33,7 @@ export default async function DangerZoneSettingsPage() {
 
   return (
     <SectionShell
-      title="Danger Zone"
-      description="Deliberate, irreversible-feeling actions. Every one of these requires typing a confirmation phrase — there is no plain OK button here."
+      section="danger"
     >
       <DangerActions branches={archivable} portalActive={settings.portal_active} />
     </SectionShell>

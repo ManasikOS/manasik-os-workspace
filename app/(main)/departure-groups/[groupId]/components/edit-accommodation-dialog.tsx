@@ -1,6 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import {
+  SheetAccordion,
+  SheetAccordionSection,
+} from "@/components/shared/sheet-accordion";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
   Sheet,
@@ -30,12 +34,12 @@ import {
   createAccommodationSchema,
   updateAccommodationSchema,
 } from "@/lib/validations/departure-groups";
+import { CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import {
   ChevronDownIcon,
   Loader2,
-  TriangleAlert,
-  Link2,
+  TriangleAlert,
   Link2Off,
 } from "lucide-react";
 
@@ -49,7 +53,7 @@ import type {
   AccommodationCity,
   DepartureGroupAccommodation,
 } from "../../types";
-import { SUPPLIER_STATUS_LABELS } from "../../utils";
+import { formatLedgerAmount, SUPPLIER_STATUS_LABELS } from "../../utils";
 import { SUPPLIER_TYPES_BY_CONTEXT } from "./supplier-picker-types";
 import {
   Popover,
@@ -57,11 +61,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { DatePicker, toLocalInputValue } from "@/components/shared/date-time-picker";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { useEffect, useState, useTransition } from "react";
+import { UI_FEEDBACK, UI_GRID, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 type SupplierStatus = keyof typeof SUPPLIER_STATUS_LABELS;
 
@@ -74,6 +79,32 @@ const CITY_LABELS: Record<string, string> = {
   ARAFAT: "Arafat",
   OTHER: "Other",
 };
+
+type SectionId = "stay" | "rooms" | "supplier" | "cost";
+
+/** Which section holds each field a save can be refused for. */
+const FIELD_SECTIONS: Partial<Record<string, SectionId>> = {
+  hotelName: "stay",
+  city: "stay",
+  checkInDate: "stay",
+  checkOutDate: "stay",
+  roomCapacity: "rooms",
+  roomsReserved: "rooms",
+  mealPlan: "rooms",
+  distanceDescription: "rooms",
+  supplierId: "supplier",
+  supplierName: "supplier",
+  status: "supplier",
+  bookingReference: "supplier",
+  internalCost: "cost",
+  notes: "cost",
+};
+
+const defaultSections = (isEdit: boolean): SectionId[] =>
+  isEdit ? ["stay"] : ["stay", "rooms"];
+
+const shortDate = (date: string) =>
+  date ? format(parseISO(date), "d MMM yyyy") : "not set";
 
 interface EditAccommodationSheetProps {
   /** Null to add a new accommodation block. */
@@ -147,6 +178,9 @@ const EditAccommodationSheet = ({
   );
   const [notes, setNotes] = useState(accommodation?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [openSections, setOpenSections] = useState(() =>
+    defaultSections(isEdit),
+  );
 
   // The sheet stays mounted between opens (so it can animate), so the form
   // has to re-sync from `accommodation` each time it opens rather than only
@@ -174,7 +208,17 @@ const EditAccommodationSheet = ({
     );
     setNotes(accommodation?.notes ?? "");
     setError(null);
+    setOpenSections(defaultSections(isEdit));
   });
+
+  /** Shows the message and opens the sections holding the refused fields. */
+  const refuse = (message: string, fields: PropertyKey[]) => {
+    setError(message);
+    const sections = fields.flatMap(
+      (field) => FIELD_SECTIONS[String(field)] ?? [],
+    );
+    setOpenSections((current) => [...new Set([...current, ...sections])]);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -211,8 +255,9 @@ const EditAccommodationSheet = ({
         id: accommodation.id,
       });
       if (!check.success) {
-        setError(
+        refuse(
           check.error.issues[0]?.message ?? "That accommodation is not valid.",
+          check.error.issues.map((issue) => issue.path[0]),
         );
         return;
       }
@@ -220,7 +265,10 @@ const EditAccommodationSheet = ({
       startTransition(async () => {
         const result = await updateAccommodationAction(check.data);
         if (!result.ok) {
-          setError(result.error);
+          refuse(
+            result.error,
+            Object.keys(("fieldErrors" in result && result.fieldErrors) || {}),
+          );
           return;
         }
 
@@ -235,8 +283,9 @@ const EditAccommodationSheet = ({
 
     const check = createAccommodationSchema.safeParse({ ...basePayload, city });
     if (!check.success) {
-      setError(
+      refuse(
         check.error.issues[0]?.message ?? "That accommodation is not valid.",
+        check.error.issues.map((issue) => issue.path[0]),
       );
       return;
     }
@@ -244,7 +293,10 @@ const EditAccommodationSheet = ({
     startTransition(async () => {
       const result = await createAccommodationAction(check.data);
       if (!result.ok) {
-        setError(result.error);
+        refuse(
+          result.error,
+          Object.keys(("fieldErrors" in result && result.fieldErrors) || {}),
+        );
         return;
       }
 
@@ -259,7 +311,7 @@ const EditAccommodationSheet = ({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent className="max-w-xl! overflow-y-hidden custom-scroll gap-0">
-        <SheetHeader>
+        <SheetHeader className="px-5 pr-12">
           <SheetTitle>{isEdit ? "Edit Accommodation" : "Add Hotel"}</SheetTitle>
           <SheetDescription>
             {isEdit
@@ -268,291 +320,311 @@ const EditAccommodationSheet = ({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-4 p-5 overflow-y-auto custom-scroll ">
-          <div className="grid grid-cols-2 gap-3">
-            <InputGroup>
-              <InputGroupAddon align="block-start">
-                <InputGroupText>
-                  Hotel name <span className="text-destructive">*</span>
-                </InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                value={hotelName}
-                onChange={(e) => setHotelName(e.target.value)}
-                placeholder="Pullman Zamzam Makkah"
-                autoFocus
-              />
-            </InputGroup>
-            {isEdit ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger>
-                  <InputGroup>
-                    <InputGroupAddon align={"block-start"}>
-                      <InputGroupText>Status</InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      readOnly
-                      value={SUPPLIER_STATUS_LABELS[status]}
-                    />
-                  </InputGroup>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-40">
-                  {STATUSES.map((option) => (
-                    <DropdownMenuItem
-                      key={option}
-                      onClick={() => setStatus(option)}
-                    >
-                      {SUPPLIER_STATUS_LABELS[option]}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger>
-                  <InputGroup>
-                    <InputGroupAddon align={"block-start"}>
-                      <InputGroupText>
-                        City <span className="text-destructive">*</span>
-                      </InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput readOnly value={CITY_LABELS[city]} />
-                  </InputGroup>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-40">
-                  {CITY_OPTIONS.map((option) => (
-                    <DropdownMenuItem
-                      key={option}
-                      onClick={() => setCity(option)}
-                    >
-                      {CITY_LABELS[option]}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
-
-          {!isEdit && (
-            <div className="grid grid-cols-2 gap-3">
-              <DropdownMenu>
-                <DropdownMenuTrigger>
-                  <InputGroup>
-                    <InputGroupAddon align={"block-start"}>
-                      <InputGroupText>Status</InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      readOnly
-                      value={SUPPLIER_STATUS_LABELS[status]}
-                    />
-                  </InputGroup>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-40">
-                  {STATUSES.map((option) => (
-                    <DropdownMenuItem
-                      key={option}
-                      onClick={() => setStatus(option)}
-                    >
-                      {SUPPLIER_STATUS_LABELS[option]}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <DropdownMenu>
-                <DropdownMenuTrigger>
-                  <InputGroup>
-                    <InputGroupAddon align="block-start">
-                      <InputGroupText>Supplier</InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      readOnly
-                      value={supplierName || "No supplier assigned"}
-                      className={
-                        supplierName ? undefined : "text-muted-foreground"
-                      }
-                    />
-                  </InputGroup>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  className="min-w-56 max-h-64 overflow-y-auto"
-                >
-                  {supplierId && (
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setSupplierId(null);
-                        setSupplierName("");
-                      }}
-                      className="text-muted-foreground"
-                    >
-                      <Link2Off className="size-3.5" /> Clear supplier
-                    </DropdownMenuItem>
-                  )}
-                  {supplierOptions.length === 0 ? (
-                    <div className="px-2 py-1.5 text-xs text-muted-foreground max-w-56">
-                      No hotels or brokers in your Supplier Directory yet.
-                    </div>
-                  ) : (
-                    supplierOptions.map((s) => (
-                      <DropdownMenuItem
-                        key={s.id}
-                        onClick={() => {
-                          setSupplierName(s.name);
-                          setSupplierId(s.id);
-                        }}
-                      >
-                        {supplierId === s.id && <Link2 className="size-3.5" />}
-                        {s.name}
-                      </DropdownMenuItem>
-                    ))
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {supplierOptions.length === 0 && (
-                <a
-                  href="/suppliers"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] text-primary hover:underline"
-                >
-                  Add a hotel to your Supplier Directory →
-                </a>
-              )}
-            </div>
-            <InputGroup>
-              <InputGroupAddon align="block-start">
-                <InputGroupText>Booking reference</InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                value={bookingReference}
-                readOnly
-                disabled
-                title="Use the Reference button to change this."
-              />
-            </InputGroup>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <DatePicker
-              label={"Check-in"}
-              required
-              value={checkInDate}
-              onChange={(date) => {
-                setCheckInDate(date);
-              }}
-            />
-            <DatePicker
-              label={"Check-out"}
-              required
-              value={checkOutDate}
-              onChange={(date) => {
-                setCheckOutDate(date);
-              }}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <InputGroup>
-              <InputGroupAddon align="block-start">
-                <InputGroupText>Room capacity</InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                type="number"
-                inputMode="numeric"
-                min={0}
-                onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                value={roomCapacity}
-                onChange={(e) => setRoomCapacity(e.target.value)}
-                className="tabular-nums"
-              />
-            </InputGroup>
-            <InputGroup>
-              <InputGroupAddon align="block-start">
-                <InputGroupText>Rooms reserved</InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                type="number"
-                inputMode="numeric"
-                min={0}
-                onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                value={roomsReserved}
-                onChange={(e) => setRoomsReserved(e.target.value)}
-                className="tabular-nums"
-              />
-            </InputGroup>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <InputGroup>
-              <InputGroupAddon align="block-start">
-                <InputGroupText>Meal plan</InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                value={mealPlan}
-                onChange={(e) => setMealPlan(e.target.value)}
-                placeholder="Half board"
-              />
-            </InputGroup>
-            <InputGroup>
-              <InputGroupAddon align="block-start">
-                <InputGroupText>Distance</InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                value={distanceDescription}
-                onChange={(e) => setDistanceDescription(e.target.value)}
-                placeholder="100m from Masjid al-Haram"
-              />
-            </InputGroup>
-          </div>
-
-          {can.viewSupplierCosts && (
-            <InputGroup>
-              <InputGroupAddon align="block-start">
-                <InputGroupText>Internal cost (optional)</InputGroupText>
-              </InputGroupAddon>
-              <ButtonGroup className="w-full items-center">
-                <InputGroupAddon>
-                  <InputGroupText className="tabular-nums pl-1">
-                    LKR
+        <div className="min-h-0 flex-1 overflow-y-auto custom-scroll">
+          <SheetAccordion value={openSections} onValueChange={setOpenSections}>
+            <SheetAccordionSection
+              value="stay"
+              title="Hotel & Stay"
+              summary={[
+                `${hotelName.trim() || "Hotel not named"} · ${CITY_LABELS[city]}`,
+                checkInDate || checkOutDate
+                  ? `Check-in ${shortDate(checkInDate)} · Check-out ${shortDate(checkOutDate)}`
+                  : "No dates",
+              ]}
+            >
+              <InputGroup>
+                <InputGroupAddon align="block-start">
+                  <InputGroupText>
+                    Hotel name <span className="text-destructive">*</span>
                   </InputGroupText>
                 </InputGroupAddon>
-                <CurrencyInput
-                  inputMode="numeric"
-                  min={0}
-                  value={parseInt(internalCost)}
-                  onValueChange={(e) => setInternalCost(String(e))}
-                  className="tabular-nums"
+                <InputGroupInput
+                  value={hotelName}
+                  onChange={(e) => setHotelName(e.target.value)}
+                  placeholder="Pullman Zamzam Makkah"
+                  autoFocus
                 />
-              </ButtonGroup>
-            </InputGroup>
-          )}
+              </InputGroup>
+              {!isEdit && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="w-full">
+                    <InputGroup>
+                      <InputGroupAddon align={"block-start"}>
+                        <InputGroupText>
+                          City <span className="text-destructive">*</span>
+                        </InputGroupText>
+                      </InputGroupAddon>
+                      <InputGroupInput readOnly value={CITY_LABELS[city]} />
+                    </InputGroup>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="min-w-40">
+                    {CITY_OPTIONS.map((option) => (
+                      <DropdownMenuItem selected={city === option}
+                        key={option}
+                        onClick={() => setCity(option)}
+                      >
+                        {CITY_LABELS[option]}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              <div className={UI_GRID.form}>
+                <DatePicker
+                  label={"Check-in"}
+                  required
+                  value={checkInDate}
+                  onChange={(date) => {
+                    setCheckInDate(date);
+                  }}
+                />
+                <DatePicker
+                  label={"Check-out"}
+                  required
+                  value={checkOutDate}
+                  onChange={(date) => {
+                    setCheckOutDate(date);
+                  }}
+                />
+              </div>
+            </SheetAccordionSection>
 
-          <InputGroup className="overflow-hidden min-h-fit">
-            <InputGroupAddon align="block-start">
-              <InputGroupText>Notes (optional)</InputGroupText>
-            </InputGroupAddon>
-            <InputGroupTextarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              className="max-h-24 overflow-y-auto"
-            />
-          </InputGroup>
+            <SheetAccordionSection
+              value="rooms"
+              title="Rooms & Meals"
+              summary={[
+                `${Number(roomsReserved) || 0} reserved · capacity ${Number(roomCapacity) || 0}`,
+                mealPlan.trim(),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              <div className={UI_GRID.form}>
+                <InputGroup>
+                  <InputGroupAddon align="block-start">
+                    <InputGroupText>Room capacity</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                    value={roomCapacity}
+                    onChange={(e) => setRoomCapacity(e.target.value)}
+                    className="tabular-nums"
+                  />
+                </InputGroup>
+                <InputGroup>
+                  <InputGroupAddon align="block-start">
+                    <InputGroupText>Rooms reserved</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                    value={roomsReserved}
+                    onChange={(e) => setRoomsReserved(e.target.value)}
+                    className="tabular-nums"
+                  />
+                </InputGroup>
+              </div>
 
-          {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+              <div className={UI_GRID.form}>
+                <InputGroup>
+                  <InputGroupAddon align="block-start">
+                    <InputGroupText>Meal plan</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    value={mealPlan}
+                    onChange={(e) => setMealPlan(e.target.value)}
+                    placeholder="Half board"
+                  />
+                </InputGroup>
+                <InputGroup>
+                  <InputGroupAddon align="block-start">
+                    <InputGroupText>Distance</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    value={distanceDescription}
+                    onChange={(e) => setDistanceDescription(e.target.value)}
+                    placeholder="100m from Masjid al-Haram"
+                  />
+                </InputGroup>
+              </div>
+            </SheetAccordionSection>
+
+            <SheetAccordionSection
+              value="supplier"
+              title="Supplier & Booking"
+              summary={[
+                supplierName || "No supplier assigned",
+                SUPPLIER_STATUS_LABELS[status],
+              ].join(" · ")}
+            >
+              <div className={UI_STACK.field}>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="w-full">
+                    <InputGroup>
+                      <InputGroupAddon align="block-start">
+                        <InputGroupText>Supplier</InputGroupText>
+                      </InputGroupAddon>
+                      <InputGroupInput
+                        readOnly
+                        value={supplierName || "No supplier assigned"}
+                        className={
+                          supplierName ? undefined : "text-muted-foreground"
+                        }
+                      />
+                    </InputGroup>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="start"
+                    className="min-w-56 max-h-64 overflow-y-auto"
+                  >
+                    {supplierId && (
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setSupplierId(null);
+                          setSupplierName("");
+                        }}
+                        className="text-muted-foreground"
+                      >
+                        <Link2Off className={UI_ICON.sm} /> Clear supplier
+                      </DropdownMenuItem>
+                    )}
+                    {supplierOptions.length === 0 ? (
+                      <div className={`${UI_TEXT.meta} px-2 py-1.5 max-w-56`}>
+                        No hotels or brokers in your Supplier Directory yet.
+                      </div>
+                    ) : (
+                      supplierOptions.map((s) => (
+                        <DropdownMenuItem selected={supplierId === s.id}
+                          key={s.id}
+                          onClick={() => {
+                            setSupplierName(s.name);
+                            setSupplierId(s.id);
+                          }}
+                        >
+                          {s.name}
+                        </DropdownMenuItem>
+                      ))
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {supplierOptions.length === 0 && (
+                  <a
+                    href="/suppliers"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-primary hover:underline"
+                  >
+                    Add a hotel to your Supplier Directory →
+                  </a>
+                )}
+              </div>
+              <div className={UI_GRID.form}>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="w-full">
+                    <InputGroup>
+                      <InputGroupAddon align={"block-start"}>
+                        <InputGroupText>Status</InputGroupText>
+                      </InputGroupAddon>
+                      <InputGroupInput
+                        readOnly
+                        value={SUPPLIER_STATUS_LABELS[status]}
+                      />
+                    </InputGroup>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="min-w-40">
+                    {STATUSES.map((option) => (
+                      <DropdownMenuItem
+                        key={option}
+                        onClick={() => setStatus(option)}
+                      >
+                        {SUPPLIER_STATUS_LABELS[option]}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <InputGroup>
+                  <InputGroupAddon align="block-start">
+                    <InputGroupText>Booking reference</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    value={bookingReference}
+                    readOnly
+                    disabled
+                    title="Use the Reference button to change this."
+                  />
+                </InputGroup>
+              </div>
+            </SheetAccordionSection>
+
+            <SheetAccordionSection
+              value="cost"
+              title={can.viewSupplierCosts ? "Cost & Notes" : "Notes"}
+              summary={
+                [
+                  can.viewSupplierCosts && Number(internalCost) > 0
+                    ? formatLedgerAmount(Number(internalCost))
+                    : "",
+                  notes.trim() ? "Notes added" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ") ||
+                (can.viewSupplierCosts
+                  ? "No cost or notes added"
+                  : "No notes added")
+              }
+            >
+              {can.viewSupplierCosts && (
+                <InputGroup>
+                  <InputGroupAddon align="block-start">
+                    <InputGroupText>Internal cost</InputGroupText>
+                  </InputGroupAddon>
+                  <ButtonGroup className="w-full items-center">
+                    <InputGroupInput
+                      aria-label="Currency"
+                      value={CURRENT_CURRENCY}
+                      readOnly
+                      tabIndex={-1}
+                      className="flex-1"
+                    />
+                    <CurrencyInput
+                      aria-label="Internal cost"
+                      value={internalCost === "" ? "" : Number(internalCost)}
+                      onValueChange={(next) => setInternalCost(String(next))}
+                      placeholder="150,000"
+                      className="flex-6"
+                    />
+                  </ButtonGroup>
+                </InputGroup>
+              )}
+
+              <InputGroup className="overflow-hidden min-h-fit">
+                <InputGroupAddon align="block-start">
+                  <InputGroupText>Notes (optional)</InputGroupText>
+                </InputGroupAddon>
+                <InputGroupTextarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={2}
+                  className="max-h-24 overflow-y-auto"
+                />
+              </InputGroup>
+            </SheetAccordionSection>
+          </SheetAccordion>
         </div>
 
-        <SheetFooter>
+        {error && (
+          <div role="alert" className={`${UI_FEEDBACK.errorBanner} mx-5 mb-3`}>
+            <TriangleAlert className={UI_ICON.lead} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <SheetFooter className="px-5">
           <Button variant="ghost" onClick={() => setOpen(false)}>
             Cancel
           </Button>

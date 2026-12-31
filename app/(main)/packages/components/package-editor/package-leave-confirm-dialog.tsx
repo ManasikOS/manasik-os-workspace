@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { UI_DIALOG } from "@/design-tokens";
 
 interface PackageLeaveConfirmDialogProps {
   open: boolean;
@@ -35,7 +36,7 @@ export function PackageLeaveConfirmDialog({
 }: PackageLeaveConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !isWorking && onKeepEditing()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
           <DialogTitle>You have unsaved changes</DialogTitle>
           <DialogDescription>

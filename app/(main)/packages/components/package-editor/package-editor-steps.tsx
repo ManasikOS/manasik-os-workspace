@@ -5,8 +5,10 @@ import type { Dispatch, SetStateAction } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
+import type { PackageCodeState } from "../../create-package/components/step-1-commercial-identity";
 import type { PackageFieldErrors } from "../../create-package/schemas";
 import type { PackageFormData } from "../../create-package/types";
+import { UI_STACK } from "@/design-tokens";
 
 // ---------------------------------------------------------------------------
 // The seven steps of the package editor: their labels, and their content.
@@ -70,7 +72,7 @@ const stepLoaders = [
 
 function PackageEditorStepSkeleton() {
   return (
-    <div className="flex flex-col gap-4 py-2">
+    <div className={`${UI_STACK.card} py-2`}>
       <Skeleton className="h-6 w-64" />
       <Skeleton className="h-4 w-96" />
       <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -101,6 +103,7 @@ interface PackageEditorStepContentProps {
   setFormData: Dispatch<SetStateAction<PackageFormData>>;
   /** Row id once the draft exists, so the package's own code is not reported as already used. */
   packageId: string | null;
+  packageCode: PackageCodeState;
   /** Messages for this step's fields; `null` until the step has been visited and left. */
   fieldErrors: PackageFieldErrors | null;
   /** Jumps to a step from the review step. 1-based, as the review step reports it. */
@@ -113,6 +116,7 @@ export function PackageEditorStepContent({
   formData,
   setFormData,
   packageId,
+  packageCode,
   fieldErrors,
   onGoToStep,
 }: PackageEditorStepContentProps) {
@@ -120,7 +124,7 @@ export function PackageEditorStepContent({
 
   switch (PACKAGE_EDITOR_STEPS[stepIndex]?.id) {
     case "commercial":
-      return <StepCommercialIdentity {...fieldProps} currentPackageId={packageId} />;
+      return <StepCommercialIdentity {...fieldProps} currentPackageId={packageId} packageCode={packageCode} />;
     case "pricing":
       return <StepSalesOfferPricing {...fieldProps} />;
     case "journey":

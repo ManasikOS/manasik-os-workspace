@@ -16,7 +16,7 @@ import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { cn } from "@/lib/utils";
 import { addChargeSchema } from "@/lib/validations/departure-groups";
 import { Loader2, TriangleAlert } from "lucide-react";
-import React, { useState, useTransition } from "react";
+import React, { useContext, useState, useTransition } from "react";
 
 import { addPilgrimChargeAction } from "../../actions";
 import type {
@@ -35,7 +35,10 @@ import {
 import { ButtonGroup } from "@/components/ui/button-group";
 import { CURRENT_CURRENCY } from "@/lib/data/suppliers/suppliers-copy";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import { Card } from "@/components/ui/card";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK } from "@/design-tokens";
+import { deviationGrid2Cls, embeddedFooterCls } from "./customisation/dialogs/common";
+import CommitConsequence from "./customisation/dialogs/commit-consequence";
+import { ImpactContext, ImpactPanel } from "./customisation/dialogs/impact-rail";
 
 interface AddChargeDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -83,6 +86,7 @@ const AddChargeDialog = ({
   embedded = false,
 }: AddChargeDialogProps) => {
   const [isPending, startTransition] = useTransition();
+  const sheet = useContext(ImpactContext);
 
   const [chargeType, setChargeType] =
     useState<Exclude<ChargeType, "BASE_FARE">>("ADDON");
@@ -148,7 +152,19 @@ const AddChargeDialog = ({
 
   const body = (
     <>
-      <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto custom-scroll">
+      <div className={`${UI_STACK.card} flex-1 min-h-0 overflow-y-auto custom-scroll pb-4 *:shrink-0 *:grow-0`}>
+        <ImpactPanel
+          charge={
+            label.trim() && Number(amount)
+              ? (chargeType === "DISCOUNT" ? -1 : 1) * Math.abs(Number(amount))
+              : 0
+          }
+          onApproval={
+            chargeType === "DISCOUNT" || chargeType === "PRICE_CORRECTION"
+          }
+          noteLabel="Charge label"
+          note={label.trim()}
+        />
         {addons.length > 0 && (
           <SelectMenu
             value={addonId}
@@ -166,7 +182,7 @@ const AddChargeDialog = ({
             label={"From catalogue (optional)"}
           />
         )}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className={deviationGrid2Cls}>
           <SelectMenu
             value={chargeType}
             options={ADDABLE_CHARGE_TYPES.map((t) => ({
@@ -192,7 +208,7 @@ const AddChargeDialog = ({
               />
               <CurrencyInput
                 placeholder="0.0 "
-                className="flex-5 "
+                className="flex-5 tabular-nums"
                 onValueChange={(e) => setAmount(String(e))}
                 value={parseInt(amount)}
               />
@@ -226,22 +242,39 @@ const AddChargeDialog = ({
         </InputGroup>
 
         {error && (
-          <Card className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+          <div className={UI_FEEDBACK.errorBanner}>
+            <TriangleAlert className={UI_ICON.lead} />
             <span>{error}</span>
-          </Card>
+          </div>
         )}
       </div>
+
+      {row && (
+        <CommitConsequence
+          className="shrink-0 py-2"
+          who={`${row.fullName} only`}
+          what={label.trim()}
+          money={
+            !Number(amount)
+              ? "Enter an amount to see the money change."
+              : `${chargeType === "DISCOUNT" ? "−" : "+"}${CURRENT_CURRENCY} ${Math.abs(Number(amount)).toLocaleString("en-US")} ${
+                  chargeType === "DISCOUNT" || chargeType === "PRICE_CORRECTION"
+                    ? "only when approved."
+                    : "on the booking now."
+                }`
+          }
+        />
+      )}
 
       <DialogFooter
         className={cn(
           "shrink-0",
-          embedded && "mx-0 mb-0 border-t border-border/60 px-0 pt-3 pb-0",
+          embedded && embeddedFooterCls,
         )}
       >
         <Button
           variant="ghost"
-          onClick={onClose}
+          onClick={sheet?.cancel ?? onClose}
           disabled={isPending}
           className="w-full sm:w-auto"
         >
@@ -264,8 +297,8 @@ const AddChargeDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!" showCloseButton={false}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.md} showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>Add Charge</DialogTitle>
           <DialogDescription>{row?.fullName}</DialogDescription>

@@ -49,6 +49,7 @@ import {
   type LeadSort,
   type LeadSortField,
 } from "../utils";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface LeadRowActions {
   onOpen: (lead: LeadListItem) => void;
@@ -88,7 +89,7 @@ export function buildLeadColumns(
           <div className="flex items-start gap-3 py-1">
             <div
               className={cn(
-                "size-9 rounded-full shadow-md flex items-center justify-center font-bold text-xs shrink-0",
+                "size-9 rounded-full flex items-center justify-center font-semibold text-xs shrink-0",
                 lead.avatarTone,
               )}
               aria-hidden
@@ -96,18 +97,18 @@ export function buildLeadColumns(
               {lead.initials}
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-medium group-hover:text-primary transition-colors tracking-tight text-sm text-foreground truncate flex items-center gap-1.5">
+              <span className={`${UI_ROW.icon} ${UI_TEXT.bodyStrong} group-hover:text-primary transition-colors tracking-tight truncate`}>
                 {lead.name}
                 <ToneBadge
                   tone={TEMPERATURE_TONES[lead.temperature]}
                   label={TEMPERATURE_LABELS[lead.temperature]}
-                  className="text-[10px] px-1.5 py-0.5"
+                  className={`${UI_TEXT.micro} px-1.5 py-0.5`}
                 />
               </span>
-              <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+              <div className={`${UI_ROW.default} ${UI_TEXT.meta} mt-1`}>
                 <Badge
                   variant="outline"
-                  className="text-muted-foreground text-[10px] tabular-nums"
+                  className={`${UI_TEXT.micro} tabular-nums`}
                 >
                   {lead.reference}
                 </Badge>
@@ -124,18 +125,18 @@ export function buildLeadColumns(
       cell: ({ row }) => {
         const lead = row.original;
         return (
-          <div className="flex flex-col gap-1 max-w-56">
-            <span className="text-xs font-medium text-foreground/90 flex items-center gap-1.5">
+          <div className={`${UI_STACK.xs} max-w-56`}>
+            <span className={`${UI_ROW.icon} ${UI_TEXT.label}`}>
               {lead.journeyType === "HAJJ" && (
                 // eslint-disable-next-line no-restricted-syntax -- Hajj journey-type marker, not a status/severity signal
-                <Sparkles className="size-3 text-amber-500 shrink-0" />
+                <Sparkles className={cn(UI_ICON.xs, "text-amber-500 shrink-0")} />
               )}
               <span className="truncate" title={lead.interestedIn}>
                 {lead.interestedIn}
               </span>
             </span>
-            <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-              <Users className="size-3 shrink-0" />
+            <span className={`${UI_ROW.tight} ${UI_TEXT.caption}`}>
+              <Users className={`${UI_ICON.xs} shrink-0`} />
               {partySizeLabel(lead.adults, lead.children)}
             </span>
           </div>
@@ -150,10 +151,10 @@ export function buildLeadColumns(
         return (
           <span
             className={cn(
-              "text-xs truncate max-w-48 inline-block",
+              "truncate max-w-48 inline-block",
               lead.packageId
-                ? "text-foreground/90"
-                : "text-muted-foreground italic",
+                ? UI_TEXT.label
+                : `${UI_TEXT.meta} italic`,
             )}
             title={lead.packageName}
           >
@@ -199,6 +200,7 @@ export function buildLeadColumns(
               {SELECTABLE_STAGES.map((stage) => (
                 <DropdownMenuItem
                   key={stage}
+                  selected={stage === lead.stage}
                   disabled={stage === lead.stage}
                   onClick={() => actions.onChangeStage(lead, stage)}
                 >
@@ -241,7 +243,7 @@ export function buildLeadColumns(
 
         if (lead.isClosed) {
           return (
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
+            <span className={`${UI_ROW.tight} ${UI_TEXT.meta}`}>
               <CheckCircle2
                 className={cn("size-3 shrink-0", TONE_TEXT.success)}
               />
@@ -252,8 +254,8 @@ export function buildLeadColumns(
 
         if (lead.followUpStatus === "NONE") {
           return (
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <CalendarClock className="size-3 shrink-0" />
+            <span className={`${UI_ROW.tight} ${UI_TEXT.meta}`}>
+              <CalendarClock className={`${UI_ICON.xs} shrink-0`} />
               No follow-up scheduled
             </span>
           );
@@ -264,7 +266,7 @@ export function buildLeadColumns(
         return (
           <ToneBadge
             tone={FOLLOW_UP_TONES[lead.followUpStatus]}
-            icon={<Icon className="size-3 shrink-0" />}
+            icon={<Icon className={`${UI_ICON.xs} shrink-0`} />}
             label={label}
             className="rounded-sm px-2 py-0.5"
           />
@@ -277,7 +279,7 @@ export function buildLeadColumns(
       cell: ({ row }) => (
         <ToneBadge
           tone="success"
-          icon={<TrendingUp className="size-3" />}
+          icon={<TrendingUp className={UI_ICON.xs} />}
           label={formatCurrencyLKR(row.original.estimatedValueLkr)}
           className="tabular-nums"
         />
@@ -328,7 +330,7 @@ export function JourneyBadge({ lead }: { lead: LeadListItem }) {
     <Badge variant="outline" className="gap-1 text-[11px]">
       {lead.journeyType === "HAJJ" && (
         // eslint-disable-next-line no-restricted-syntax -- Hajj journey-type marker, not a status/severity signal
-        <Sparkles className="size-3 text-amber-500" />
+        <Sparkles className={cn(UI_ICON.xs, "text-amber-500")} />
       )}
       {JOURNEY_TYPE_LABELS[lead.journeyType]}
     </Badge>

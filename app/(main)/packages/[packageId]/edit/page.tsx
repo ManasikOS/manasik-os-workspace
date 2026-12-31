@@ -38,7 +38,8 @@ export default async function EditPackagePage({
     userId: user.id,
     canEditSensitiveTerms: can.editSensitiveTerms,
   });
-  if (!loaded.ok) notFound();
+  // An archived package is refused on save, so the editor is not opened for it.
+  if (!loaded.ok || loaded.snapshot.status === "Archived") notFound();
 
   return <PackageEditorScreen mode="edit" packageId={packageId} snapshot={loaded.snapshot} />;
 }

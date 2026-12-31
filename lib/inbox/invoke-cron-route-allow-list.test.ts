@@ -21,8 +21,8 @@ function allowListOf(sql: string): string[] {
 }
 
 describe("invoke_cron_route allow-list", () => {
-  it("is defined by the inbox-health migration (TASK-028 P1.3), which is the latest definition", () => {
-    expect(latestDefinitionFile).toBe("20261229090000_cron_inbox_health.sql");
+  it("is last defined by the migration that removes the payment-reminders job", () => {
+    expect(latestDefinitionFile).toBe("20270227090000_remove_cron_payment_reminders.sql");
   });
 
   it("accepts every route that any migration has scheduled or ever allowed", () => {
@@ -33,7 +33,9 @@ describe("invoke_cron_route allow-list", () => {
       if (!/invoke_cron_route/.test(sql)) continue;
       for (const path of cronPathsIn(sql)) everUsed.add(path);
     }
-    const missing = [...everUsed].filter((path) => !allowed.has(path));
+    // Scheduled and then removed again, so the list no longer allows it.
+    const retired = new Set(["/api/cron/payment-reminders"]);
+    const missing = [...everUsed].filter((path) => !allowed.has(path) && !retired.has(path));
     expect(missing).toEqual([]);
   });
 

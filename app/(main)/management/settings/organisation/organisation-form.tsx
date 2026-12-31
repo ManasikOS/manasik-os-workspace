@@ -1,13 +1,9 @@
 "use client";
 
-import { Building2, Globe, Loader2, Mail } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import InputFormCard from "@/components/ui/input-form-card";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import {
   COUNTRY_OPTIONS,
@@ -19,13 +15,15 @@ import type { AgencySettingsRow } from "@/lib/types/settings";
 
 import { updateOrganisationSettingsAction } from "../actions";
 import { Field } from "../components/field";
+import { SettingsGroup } from "../components/settings-group";
 import { SectionShell } from "../components/section-shell";
 import { SelectDropdown } from "../components/select-dropdown";
-import SectionHeading from "@/components/shared/section-heading";
 import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { CheckboxGroup } from "../components/checkbox-group";
+import { SettingsError } from "../components/settings-error";
 
 export function OrganisationForm({
   settings,
@@ -103,14 +101,11 @@ export function OrganisationForm({
 
   return (
     <SectionShell
-      title="Organisation"
-      description="The agency identity used across invoices, receipts, WhatsApp templates, the pilgrim portal and PDF reports."
+      section="organisation"
       footer={
         canEdit && (
           <>
-            {error && (
-              <p className="text-xs text-destructive mr-auto">{error}</p>
-            )}
+            <SettingsError className="mr-auto">{error}</SettingsError>
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>
@@ -118,9 +113,8 @@ export function OrganisationForm({
         )
       }
     >
-      <div>
-        <SectionHeading title="Identity" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+      <SettingsGroup title="Identity">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <Field label="Agency Name *" error={fieldErrors.agencyName}>
             <InputGroupInput
               value={agencyName}
@@ -145,11 +139,10 @@ export function OrganisationForm({
             />
           </Field>
         </div>
-      </div>
+      </SettingsGroup>
 
-      <div>
-        <SectionHeading title="Locale" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+      <SettingsGroup title="Locale">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <SelectDropdown
             value={defaultCountry}
             label="Default Country"
@@ -179,36 +172,18 @@ export function OrganisationForm({
             disabled={!canEdit}
           />
         </div>
-        <div className="mt-3">
-          <span className="text-xs font-medium text-muted-foreground">
-            Supported Staff Languages
-          </span>
-          <div className="flex flex-wrap gap-4 mt-2">
-            {LANGUAGE_OPTIONS.map((lang) => (
-              <label
-                key={lang.value}
-                className="flex items-center gap-2 text-sm text-foreground cursor-pointer"
-              >
-                <Checkbox
-                  checked={supportedLanguages.includes(lang.value)}
-                  onCheckedChange={() => toggleLanguage(lang.value)}
-                  disabled={!canEdit}
-                />
-                {lang.label}
-              </label>
-            ))}
-          </div>
-          {fieldErrors.supportedLanguages && (
-            <p className="text-xs text-destructive mt-1">
-              {fieldErrors.supportedLanguages}
-            </p>
-          )}
-        </div>
-      </div>
+        <CheckboxGroup
+          label="Supported staff languages"
+          options={LANGUAGE_OPTIONS}
+          selected={supportedLanguages}
+          onToggle={toggleLanguage}
+          disabled={!canEdit}
+          error={fieldErrors.supportedLanguages}
+        />
+      </SettingsGroup>
 
-      <div>
-        <SectionHeading title="Contact" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+      <SettingsGroup title="Contact">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <Field label="Primary Agency Email" error={fieldErrors.primaryEmail}>
             <InputGroupInput
               type="email"
@@ -226,16 +201,14 @@ export function OrganisationForm({
             />
           </Field>
         </div>
-        <div className="mt-3">
-          <Field label="Office Address">
-            <InputGroupTextarea
-              value={officeAddress}
-              onChange={(e) => setOfficeAddress(e.target.value)}
-              disabled={!canEdit}
-            />
-          </Field>
-        </div>
-      </div>
+        <Field label="Office Address">
+          <InputGroupTextarea
+            value={officeAddress}
+            onChange={(e) => setOfficeAddress(e.target.value)}
+            disabled={!canEdit}
+          />
+        </Field>
+      </SettingsGroup>
     </SectionShell>
   );
 }

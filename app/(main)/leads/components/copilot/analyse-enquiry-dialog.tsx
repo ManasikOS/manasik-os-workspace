@@ -48,6 +48,7 @@ import {
   TIER_LABEL,
   type Choice,
 } from "./offer-parts";
+import { UI_DIALOG, UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface AnalyseEnquiryDialogProps {
   lead: LeadListItem;
@@ -139,7 +140,7 @@ export default function AnalyseEnquiryDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl max-h-[88vh] overflow-y-auto">
+      <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
           <DialogTitle>Analyse Customer Enquiry</DialogTitle>
           <DialogDescription>
@@ -147,78 +148,80 @@ export default function AnalyseEnquiryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {!intent ? (
-          <div className="flex flex-col gap-3">
-            <Textarea
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder="Paste the customer’s WhatsApp messages, call notes, or enquiry here…"
-              className="min-h-40 text-sm"
-              aria-label="Customer enquiry"
-            />
-            {lead.notes.length > 0 && (
-              <details className="text-xs text-muted-foreground">
-                <summary className="cursor-pointer">
-                  {lead.notes.length} existing internal note{lead.notes.length === 1 ? "" : "s"} will be included as read-only context
-                </summary>
-                <ul className="mt-1.5 flex flex-col gap-1">
-                  {lead.notes.slice(0, 5).map((entry) => (
-                    <li key={entry.id} className="line-clamp-2">
-                      {entry.body}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            {pending && (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" /> Manasik Copilot is reading the enquiry…
-              </p>
-            )}
-            {error && <p className={cn("text-xs", TONE_TEXT.danger)}>{error}</p>}
-          </div>
-        ) : editing ? (
-          <IntentEditor intent={intent} onChange={setIntent} />
-        ) : (
-          <div className="flex flex-col gap-4">
-            <IntentSummary intent={intent} />
-            <SourceNote source={source} note={note} />
-
-            <div className="flex flex-col gap-1.5">
-              <SectionLabel>Apply to lead</SectionLabel>
-              {proposals.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  No lead fields would change. Applying saves this travel intent for offer matching.
-                </p>
-              ) : (
-                proposals.map((proposal) => (
-                  <label
-                    key={proposal.field}
-                    className={cn(
-                      "flex items-start gap-2 rounded-md px-2 py-1.5 text-sm",
-                      proposal.conflict && TONE_STAT_CARD.warning,
-                    )}
-                  >
-                    <Checkbox
-                      className="mt-0.5"
-                      checked={selected.includes(proposal.field)}
-                      onCheckedChange={(checked) => toggle(proposal.field, checked === true)}
-                    />
-                    <span className="flex-1">
-                      {proposal.label}: <span className="font-medium">{proposal.proposedValue}</span>{" "}
-                      <span className="text-muted-foreground">(lead: {proposal.currentValue})</span>
-                      {proposal.conflict && (
-                        <span className={cn("block text-xs", TONE_TEXT.warning)}>
-                          Differs from what staff entered — only applied if ticked.
-                        </span>
-                      )}
-                    </span>
-                  </label>
-                ))
+        <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
+          {!intent ? (
+            <div className={UI_STACK.md}>
+              <Textarea
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="Paste the customer’s WhatsApp messages, call notes, or enquiry here…"
+                className="min-h-40 text-sm"
+                aria-label="Customer enquiry"
+              />
+              {lead.notes.length > 0 && (
+                <details className={UI_TEXT.meta}>
+                  <summary className="cursor-pointer">
+                    {lead.notes.length} existing internal note{lead.notes.length === 1 ? "" : "s"} will be included as read-only context
+                  </summary>
+                  <ul className={`${UI_STACK.xs} mt-1.5`}>
+                    {lead.notes.slice(0, 5).map((entry) => (
+                      <li key={entry.id} className="line-clamp-2">
+                        {entry.body}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
+              {pending && (
+                <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
+                  <Loader2 className={`${UI_ICON.md} animate-spin`} /> Manasik Copilot is reading the enquiry…
+                </p>
+              )}
+              {error && <p className={UI_TEXT.error}>{error}</p>}
             </div>
-          </div>
-        )}
+          ) : editing ? (
+            <IntentEditor intent={intent} onChange={setIntent} />
+          ) : (
+            <div className={UI_STACK.card}>
+              <IntentSummary intent={intent} />
+              <SourceNote source={source} note={note} />
+
+              <div className={UI_STACK.field}>
+                <SectionLabel>Apply to lead</SectionLabel>
+                {proposals.length === 0 ? (
+                  <p className={UI_TEXT.meta}>
+                    No lead fields would change. Applying saves this travel intent for offer matching.
+                  </p>
+                ) : (
+                  proposals.map((proposal) => (
+                    <label
+                      key={proposal.field}
+                      className={cn(
+                        "flex items-start gap-2 rounded-sm px-2 py-1.5 text-sm",
+                        proposal.conflict && TONE_STAT_CARD.warning,
+                      )}
+                    >
+                      <Checkbox
+                        className="mt-0.5"
+                        checked={selected.includes(proposal.field)}
+                        onCheckedChange={(checked) => toggle(proposal.field, checked === true)}
+                      />
+                      <span className="flex-1">
+                        {proposal.label}: <span className="font-medium">{proposal.proposedValue}</span>{" "}
+                        <span className="text-muted-foreground">(lead: {proposal.currentValue})</span>
+                        {proposal.conflict && (
+                          <span className={cn("block text-xs", TONE_TEXT.warning)}>
+                            Differs from what staff entered — only applied if ticked.
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
         <DialogFooter>
           {!intent ? (
@@ -285,8 +288,8 @@ function IntentSummary({ intent }: { intent: TravelIntent }) {
   const travellers = intent.travellers;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1.5">
+    <div className={UI_STACK.md}>
+      <div className={UI_STACK.field}>
         <DetailLine label="Journey">{intent.journeyType ? JOURNEY_LABEL[intent.journeyType] : "Not mentioned"}</DetailLine>
         <DetailLine label="Travel window">{describeTravelWindow(intent) ?? "Not mentioned"}</DetailLine>
         <DetailLine label="Travellers">
@@ -301,11 +304,11 @@ function IntentSummary({ intent }: { intent: TravelIntent }) {
       <BulletList title="Travel preferences" items={preferences} />
       <BulletList title="Questions / missing information" items={intent.unansweredQuestions} />
       {intent.extractedFacts.length > 0 && (
-        <details className="text-xs text-muted-foreground">
+        <details className={UI_TEXT.meta}>
           <summary className="cursor-pointer">
             Evidence ({intent.extractedFacts.length}) · confidence {Math.round(intent.confidence * 100)}%
           </summary>
-          <ul className="mt-1.5 flex flex-col gap-1">
+          <ul className={`${UI_STACK.xs} mt-1.5`}>
             {intent.extractedFacts.map((fact) => (
               <li key={fact}>{fact}</li>
             ))}
@@ -375,8 +378,8 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
   const set = (patch: Partial<TravelIntent>) => onChange({ ...intent, ...patch });
 
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <div className="flex flex-col gap-1">
+    <div className={UI_GRID.form}>
+      <div className={UI_STACK.xs}>
         <FieldLabel htmlFor="intent-journey">Journey</FieldLabel>
         <ChoiceSelect
           id="intent-journey"
@@ -385,11 +388,11 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
           onChange={(value) => set({ journeyType: value === "NONE" ? undefined : value })}
         />
       </div>
-      <div className="flex flex-col gap-1">
+      <div className={UI_STACK.xs}>
         <FieldLabel htmlFor="intent-month">Travel month</FieldLabel>
         <ChoiceSelect id="intent-month" value={month} choices={MONTH_CHOICES} onChange={(value) => onChange(withMonth(intent, value))} />
       </div>
-      <div className="flex flex-col gap-1">
+      <div className={UI_STACK.xs}>
         <FieldLabel htmlFor="intent-flex">Flexibility</FieldLabel>
         <ChoiceSelect
           id="intent-flex"
@@ -398,7 +401,7 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
           onChange={(value) => set({ travelWindow: { ...intent.travelWindow, flexibility: value } })}
         />
       </div>
-      <div className="flex flex-col gap-1">
+      <div className={UI_STACK.xs}>
         <FieldLabel htmlFor="intent-room">Room</FieldLabel>
         <ChoiceSelect
           id="intent-room"
@@ -408,7 +411,7 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
         />
       </div>
       {(["adults", "children", "infants"] as const).map((key) => (
-        <div key={key} className="flex flex-col gap-1">
+        <div key={key} className={UI_STACK.xs}>
           <FieldLabel htmlFor={`intent-${key}`}>{key.charAt(0).toUpperCase() + key.slice(1)}</FieldLabel>
           <Input
             id={`intent-${key}`}
@@ -421,7 +424,7 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
           />
         </div>
       ))}
-      <div className="flex flex-col gap-1">
+      <div className={UI_STACK.xs}>
         <FieldLabel htmlFor="intent-distance">Hotel distance</FieldLabel>
         <ChoiceSelect
           id="intent-distance"
@@ -432,7 +435,7 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
           }
         />
       </div>
-      <div className="flex flex-col gap-1">
+      <div className={UI_STACK.xs}>
         <FieldLabel htmlFor="intent-budget">Budget per person (LKR)</FieldLabel>
         <Input
           id="intent-budget"
@@ -453,7 +456,7 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
           }}
         />
       </div>
-      <div className="col-span-2 flex items-center justify-between gap-3 pt-1">
+      <div className={`${UI_ROW.between} col-span-2 gap-3 pt-1`}>
         <FieldLabel htmlFor="intent-instalments">Interested in instalments</FieldLabel>
         <Switch
           id="intent-instalments"

@@ -1,15 +1,23 @@
 "use client";
 
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../use-table-filters";
+import type { ColumnDef } from "@tanstack/react-table";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { DataTable } from "@/components/data-table/data-table";
+import { header } from "@/components/data-table/sortable-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState, ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
-import { percentTone } from "@/lib/ui/tone";
-
+import { ProgressBar, ToneBadge } from "@/components/ui/tone-badge";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { readinessStatusTone, supplierStatusTone } from "@/lib/data/operations/operations";
-import type { OperationsGroupSummary } from "../types";
+import { percentTone, type Tone } from "@/lib/ui/tone";
+
+import type { OperationsGroupSummary, OperationsServiceLine } from "../types";
 import { daysRemainingLabel } from "../utils";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -25,160 +33,166 @@ const GROUP_STATUS_LABELS: Record<string, string> = {
   READY_TO_DEPART: "Ready to Depart",
 };
 
-function toneLabel(status: string): string {
-  return status === "CONFIRMED" ||
-    status === "COMPLETED" ||
-    status === "TICKETED"
-    ? status.charAt(0) + status.slice(1).toLowerCase()
-    : status
-        .replaceAll("_", " ")
-        .toLowerCase()
-        .replace(/^./, (c) => c.toUpperCase());
+function sentenceCase(status: string): string {
+  return status.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 }
+
+/** One service shows its status; several hotels collapse into confirmed / total. */
+function ServiceCell({ lines }: { lines: OperationsServiceLine[] }) {
+  if (lines.length === 0) return <span className={UI_TEXT.meta}>—</span>;
+  if (lines.length === 1) {
+    return <ToneBadge tone={supplierStatusTone(lines[0].status)} label={sentenceCase(lines[0].status)} />;
+  }
+  const done = lines.filter((line) => supplierStatusTone(line.status) === "success").length;
+  const tone: Tone = done === lines.length ? "success" : "warning";
+  return <ToneBadge tone={tone} label={`${done}/${lines.length}`} className="tabular-nums" />;
+}
+
+/** A count of outstanding items: zero is quiet, the column header says what is counted. */
+function CountCell({ count, noun }: { count: number; noun: string }) {
+  if (count === 0) return <span className={UI_TEXT.meta}>Clear</span>;
+  return (
+    <span className="inline-flex justify-end" title={`${count} ${noun}`}>
+      <ToneBadge tone="warning" label={String(count)} className="tabular-nums" />
+      <span className="sr-only"> {noun}</span>
+    </span>
+  );
+}
+
+const COLUMNS: ColumnDef<OperationsGroupSummary>[] = [
+  {
+    id: "group",
+    header: header("Group"),
+    cell: ({ row: { original: g } }) => (
+      <div>
+        <p className={UI_TEXT.bodyStrong}>{g.groupName}</p>
+        <p className={`${UI_TEXT.caption} tabular-nums`}>
+          {daysRemainingLabel(g.daysUntilDeparture)} · {g.pilgrimCount}/{g.capacity} ·{" "}
+          {GROUP_STATUS_LABELS[g.groupStatus] ?? g.groupStatus}
+        </p>
+      </div>
+    ),
+  },
+  {
+    id: "readiness",
+    meta: { align: "right" },
+    header: header("Readiness"),
+    cell: ({ row: { original: g } }) => (
+      <div className={`${UI_STACK.field} ml-auto w-32 tabular-nums`}>
+        <div className={`${UI_ROW.between} gap-2`}>
+          <ToneBadge
+            tone={readinessStatusTone(g.readinessStatus)}
+            label={STATUS_LABELS[g.readinessStatus] ?? g.readinessStatus}
+          />
+          <span className={UI_TEXT.number}>{g.readinessScore}%</span>
+        </div>
+        <ProgressBar percent={g.readinessScore} tone={percentTone(g.readinessScore)} className="h-0.5" />
+      </div>
+    ),
+  },
+  {
+    id: "flights",
+    header: header("Flights"),
+    cell: ({ row }) => <ServiceCell lines={row.original.serviceLines.filter((line) => line.tab === "flights")} />,
+  },
+  {
+    id: "hotels",
+    header: header("Hotels"),
+    cell: ({ row }) => <ServiceCell lines={row.original.serviceLines.filter((line) => line.tab === "hotels")} />,
+  },
+  {
+    id: "visa",
+    meta: { align: "right" },
+    header: header("Visa due"),
+    cell: ({ row }) => <CountCell count={row.original.visaPendingCount} noun="pending" />,
+  },
+  {
+    id: "payments",
+    meta: { align: "right" },
+    header: header("Overdue pay"),
+    cell: ({ row }) =>
+      row.original.paymentsOverdueCount === null ? (
+        <span className={UI_TEXT.meta}>—</span>
+      ) : (
+        <CountCell count={row.original.paymentsOverdueCount} noun="overdue" />
+      ),
+  },
+  {
+    id: "guide",
+    header: header("Guide"),
+    cell: ({ row }) => (
+      <ToneBadge
+        tone={row.original.primaryGuideName ? "success" : "danger"}
+        label={row.original.primaryGuideName ? "Yes" : "None"}
+      />
+    ),
+  },
+  {
+    id: "actions",
+    header: header(""),
+    cell: ({ row }) => (
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Open ${row.original.groupName}`}
+        render={<Link href={`/departure-groups/${row.original.id}`} />}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <ArrowRight className={UI_ICON.sm} />
+      </Button>
+    ),
+  },
+];
 
 interface UpcomingGroupsBoardProps {
   groups: OperationsGroupSummary[];
-  limit?: number;
-  onSeeAll?: () => void;
+  onSeeAll: () => void;
 }
 
-/** Compact cards, sorted by departure date — the Overview tab's mission
- *  control board. Deeper than the Dashboard's upcoming-departures widget:
- *  every line is a live status, not a summary sentence. */
-const UpcomingGroupsBoard = ({
-  groups,
-  limit,
-  onSeeAll,
-}: UpcomingGroupsBoardProps) => {
+/** One row per group, sorted by departure date: the Overview tab's mission control board. */
+const UpcomingGroupsBoard = ({ groups, onSeeAll }: UpcomingGroupsBoardProps) => {
   const router = useRouter();
-  const shown = limit ? groups.slice(0, limit) : groups;
-
-  if (groups.length === 0) {
-    return (
-      <EmptyState
-        title="No active groups"
-        description="Nothing is currently in Planning, Preparing or Ready to Depart."
-      />
-    );
-  }
+  const [search, setSearch] = useState("");
+  const { filters, setFilter, clearFilters } = useTableFilters("upcoming", { readiness: "ALL", guide: "ALL" });
+  const rows = groups.filter(
+    (g) =>
+      (filters.readiness === "ALL" || g.readinessStatus === filters.readiness) &&
+      (filters.guide === "ALL" || (g.primaryGuideName ? "ASSIGNED" : "UNASSIGNED") === filters.guide) &&
+      g.groupName.toLowerCase().includes(search.trim().toLowerCase()),
+  );
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 md:grid-cols-1 xl:grid-cols-1 gap-4">
-        {shown.map((g) => (
-          <Card key={g.id} className="gap-3">
-            <div>
-              <p className="text-lg font-semibold text-foreground">
-                {g.groupName}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {daysRemainingLabel(g.daysUntilDeparture)} · {g.pilgrimCount} /{" "}
-                {g.capacity} pilgrims
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {GROUP_STATUS_LABELS[g.groupStatus] ?? g.groupStatus}
-              </Badge>
-              <span className="text-xs text-muted-foreground">Readiness</span>
-              <span className="text-xs font-medium tabular-nums text-foreground">
-                {g.readinessScore}%
-              </span>
-            </div>
-            <ProgressBar
-              percent={g.readinessScore}
-              tone={percentTone(g.readinessScore)}
-              className="mt-1"
-            />
-
-            <div className="flex flex-col gap-4">
-              {g.serviceLines.slice(0, 3).map((line) => (
-                <div
-                  key={line.label}
-                  className="flex items-center justify-between text-sm"
-                >
-                  <span className="text-muted-foreground">{line.label}</span>
-                  <ToneBadge
-                    tone={supplierStatusTone(line.status)}
-                    label={toneLabel(line.status)}
-                    className="px-2 py-1 text-xs"
-                  />
-                </div>
-              ))}
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Documents</span>
-                <ToneBadge
-                  tone={g.documentsMissingCount === 0 ? "success" : "warning"}
-                  label={
-                    g.documentsMissingCount === 0
-                      ? "On track"
-                      : `${g.documentsMissingCount} missing`
-                  }
-                  className="px-2 py-1 text-xs"
-                />
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Visa</span>
-                <ToneBadge
-                  tone={g.visaPendingCount === 0 ? "success" : "warning"}
-                  label={
-                    g.visaPendingCount === 0
-                      ? "On track"
-                      : `${g.visaPendingCount} pending`
-                  }
-                  className="px-2 py-1 text-xs"
-                />
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Payments</span>
-                <ToneBadge
-                  tone={g.paymentsOverdueCount === 0 ? "success" : "warning"}
-                  label={
-                    g.paymentsOverdueCount === 0
-                      ? "On track"
-                      : `${g.paymentsOverdueCount} overdue`
-                  }
-                  className="px-2 py-1 text-xs"
-                />
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Guide</span>
-                <ToneBadge
-                  tone={g.primaryGuideName ? "success" : "danger"}
-                  label={g.primaryGuideName ? "Assigned" : "Unassigned"}
-                  className="px-2 py-1 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <ToneBadge
-                tone={readinessStatusTone(g.readinessStatus)}
-                label={STATUS_LABELS[g.readinessStatus] ?? g.readinessStatus}
-              />
-              <Button
-                variant="outline_without_border"
-                size="sm"
-                onClick={() => router.push(`/departure-groups/${g.id}`)}
-              >
-                Open Group
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
-      {onSeeAll && limit && groups.length > limit && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="self-start text-muted-foreground"
-          onClick={onSeeAll}
-        >
-          Show all {groups.length} groups →
-        </Button>
-      )}
-    </div>
+    <DataTable
+      columns={COLUMNS}
+      hidePaginationWhenFits
+      data={rows}
+      search={search}
+      onSearchChange={setSearch}
+      searchPlaceholder="Search group…"
+      toolbar={
+        <FilterMenu
+          groups={[
+            { key: "readiness", label: "Readiness", value: filters.readiness, options: Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label })) },
+            { key: "guide", label: "Guide", value: filters.guide, options: [{ value: "ASSIGNED", label: "Assigned" }, { value: "UNASSIGNED", label: "Unassigned" }] },
+          ]}
+          onChange={(key, value) => setFilter(key, value)}
+          onClear={clearFilters}
+        />
+      }
+      resetPageToken={`${search}-${JSON.stringify(filters)}`}
+      emptyMessage={groups.length ? "No groups match." : "No active groups."}
+      onRowClick={(g) => router.push(`/departure-groups/${g.id}`)}
+      heading={
+        <SectionHeading
+          title="Upcoming Groups"
+          act={
+            <Button variant="ghost" size="sm" onClick={onSeeAll}>
+              View all →
+            </Button>
+          }
+        />
+      }
+    />
   );
 };
 

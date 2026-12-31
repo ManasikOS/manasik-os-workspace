@@ -17,8 +17,8 @@ import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import { Archive, Download, Import, MoreVertical, Plus } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import dynamic from "next/dynamic";
-import React, { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import React, { useEffect, useMemo, useState } from "react";
 
 import {
   ALL_FILTER,
@@ -34,7 +34,6 @@ import type {
   PackageTemplateOption,
 } from "../types";
 import {
-  DEPARTURE_GROUP_SAVED_VIEWS,
   type DepartureGroupStatus,
   type GroupJourneyType,
   type GroupReadinessStatus,
@@ -66,7 +65,9 @@ import {
   timestampedFilename,
 } from "../csv";
 import { matrixToXlsx, XLSX_MIME } from "../xlsx";
+import { toastSalesClosed } from "./undo-close-sales";
 import ConfirmActionDialog, {
+  type GroupActionOutcome,
   type PendingGroupAction,
 } from "./confirm-action-dialog";
 import DepartureGroupsKPI from "./departure-groups-kpi-cards/departure-groups-kpi";
@@ -76,16 +77,38 @@ import DepartureGroupsKPI from "./departure-groups-kpi-cards/departure-groups-kp
  * actually opened them at least once — otherwise every visitor pays for their
  * JS on first paint whether or not they have permission to open them.
  */
-const ArchivedGroupsSheet = dynamic(() => import("./archived-groups-sheet"));
-const ImportGroupsDialog = dynamic(() => import("./import-groups-dialog"));
-import { buildGroupColumns } from "./groups-table/groups-columns";
+const loadArchivedGroupsSheet = () =>
+  import("./archived-groups-sheet");
+const ArchivedGroupsSheet = lazyDialog(loadArchivedGroupsSheet);
+const loadImportGroupsDialog = () =>
+  import("./import-groups-dialog");
+const ImportGroupsDialog = lazyDialog(loadImportGroupsDialog);
+import {
+  ATTENTION_COLUMN_SORT_FIELDS,
+  buildAttentionColumns,
+  buildGroupColumns,
+  GROUP_COLUMN_SORT_FIELDS,
+} from "./groups-table/groups-columns";
 import { DataTable } from "@/components/data-table/data-table";
 import {
   GroupActionMenuItems,
   CONTEXT_MENU_SLOTS,
 } from "./groups-table/group-action-menu-items";
+import SectionHeading from "@/components/shared/section-heading";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { restoreScroll, scrollPosition } from "@/lib/restore-scroll";
+import { recall, remember, useRemembered } from "@/lib/session-memory";
+import { UI_TEXT } from "@/design-tokens";
 
 const ALL = ALL_FILTER;
+
+/** The other saved views are reached through the summary cards. */
+const TAB_VIEWS: readonly DepartureGroupSavedView[] = [
+  "All Groups",
+  "Needs attention",
+  "My Assigned Groups",
+  "Completed",
+];
 
 interface Filters extends FilterRecord {
   groupStatus: string;
@@ -119,6 +142,15 @@ interface DepartureGroupsListProps {
   assignedGroupIds: string[];
 }
 
+const scrollKey = (view: DepartureGroupSavedView) =>
+  `departure-groups:scroll:${view}`;
+const sortKey = (view: DepartureGroupSavedView) =>
+  `departure-groups:sort:${view}`;
+const defaultSort = (view: DepartureGroupSavedView): GroupSort =>
+  view === "Needs attention"
+    ? { field: "attention", direction: "asc" }
+    : DEFAULT_GROUP_SORT;
+
 const DepartureGroupsList = ({
   groups,
   archivedGroups,
@@ -129,8 +161,12 @@ const DepartureGroupsList = ({
   const router = useRouter();
   const can = useDepartureCapabilities(role);
 
-  const [savedView, setSavedView] =
-    useState<DepartureGroupSavedView>("All Groups");
+  const searchParams = useSearchParams();
+  const [standardView, setStandardView] =
+    useRemembered<DepartureGroupSavedView>("departure-groups:view", "All Groups");
+  const savedView = searchParams.get("view") === "needs-attention"
+    ? "Needs attention"
+    : standardView;
   const [importOpen, setImportOpen] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [pending, setPending] = useState<PendingGroupAction | null>(null);
@@ -155,7 +191,9 @@ const DepartureGroupsList = ({
   const list = useFilteredRows<DepartureGroupListItem, Filters, GroupSort>({
     rows: scopedGroups,
     emptyFilters: EMPTY_FILTERS,
-    initialSort: DEFAULT_GROUP_SORT,
+    memoryKey: "departure-groups",
+    initialSort:
+      recall<GroupSort>(sortKey(savedView)) ?? defaultSort(savedView),
     searchFields: (g) => [
       g.groupName,
       g.groupCode,
@@ -185,6 +223,17 @@ const DepartureGroupsList = ({
 
   const { filters, setFilter, sort, setSort } = list;
 
+  // Coming back from a group: same place on the page, with counts read again
+  // because the work done there (or by a colleague) may have changed them.
+  useEffect(() => {
+    const top = recall<number>(scrollKey(savedView));
+    if (top === undefined) return;
+    router.refresh();
+    restoreScroll(top);
+    // Only on arrival: switching views afterwards stays where it is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   /* Filter option lists are derived from the data actually in view, so a
      branch or guide with no groups never appears as a dead-end filter. */
   const branchOptions = list.optionsFor((g) => g.branch);
@@ -198,7 +247,22 @@ const DepartureGroupsList = ({
   );
 
   const sorted = list.rows;
-  const kpis = useMemo(() => computeListKpis(sorted), [sorted]);
+  const kpis = useMemo(() => computeListKpis(groups), [groups]);
+
+  const changeView = (view: DepartureGroupSavedView) => {
+    if (view === savedView) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (view === "Needs attention") {
+      params.set("view", "needs-attention");
+      setSort(recall<GroupSort>(sortKey(view)) ?? defaultSort(view));
+    } else {
+      params.delete("view");
+      setStandardView(view);
+      if (sort.field === "attention") setSort(DEFAULT_GROUP_SORT);
+    }
+    const query = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (query ? "?" + query : ""));
+  };
 
   /**
    * Exports exactly what is on screen — the current saved view, filters and
@@ -241,22 +305,17 @@ const DepartureGroupsList = ({
    * else goes through the lifecycle action, which cascades into the group's
    * bookings when cancelling.
    */
-  const handleConfirmedAction = async (action: PendingGroupAction) => {
+  const handleConfirmedAction = async (
+    action: PendingGroupAction,
+  ): Promise<GroupActionOutcome> => {
     if (action.type === "ARCHIVE") {
       const result = await archiveDepartureGroupAction(action.group.id);
-      if (!result.ok) {
-        toast.add({
-          title: "Could not archive group",
-          description: result.error,
-        });
-        return;
-      }
+      if (!result.ok) return { ok: false, error: result.error };
       toast.add({
         title: "Group archived",
         description: `${result.groupName} moved to archived groups.`,
       });
-      router.refresh();
-      return;
+      return { ok: true };
     }
 
     const result = await setGroupLifecycleAction({
@@ -267,9 +326,11 @@ const DepartureGroupsList = ({
         : {}),
     });
 
-    if (!result.ok) {
-      toast.add({ title: "Could not update group", description: result.error });
-      return;
+    if (!result.ok) return { ok: false, error: result.error };
+
+    if (action.type === "CLOSE_SALES") {
+      toastSalesClosed(action.group.id, result.groupName);
+      return { ok: true };
     }
 
     toast.add({
@@ -278,9 +339,10 @@ const DepartureGroupsList = ({
         action.type === "CANCEL"
           ? `${result.groupName}: ${result.cancelledBookings} booking${
               result.cancelledBookings === 1 ? "" : "s"
-            } withdrawn.`
+            } withdrawn. Still to do: cancel each supplier booking and settle pending refunds. Both are noted on the group's Activity tab.`
           : result.groupName,
     });
+    return { ok: true };
   };
 
   const rowActions = useMemo(
@@ -303,13 +365,23 @@ const DepartureGroupsList = ({
     [router],
   );
 
+  const needsAttention = savedView === "Needs attention";
+
   const columns = useMemo(
     // `setSort` is `useState`'s setter threaded through the hook, so it is
     // stable — listed only because it now arrives via destructuring, where
     // the lint rule can no longer prove that for itself.
     () =>
-      buildGroupColumns(can, rowActions, sort, (s) => setSort(s as GroupSort)),
-    [can, rowActions, sort, setSort],
+      (needsAttention ? buildAttentionColumns : buildGroupColumns)(
+        can,
+        rowActions,
+        sort,
+        (s) => {
+          remember(sortKey(savedView), s);
+          setSort(s as GroupSort);
+        },
+      ),
+    [needsAttention, savedView, can, rowActions, sort, setSort],
   );
 
   return (
@@ -335,7 +407,11 @@ const DepartureGroupsList = ({
         />
       )}
 
-      <div className="mx-auto flex w-full flex-col gap-8 pb-10">
+      <div
+        className="mx-auto flex w-full flex-col gap-8 pb-10"
+        // Every way of leaving from this list starts with a click in it.
+        onClickCapture={() => remember(scrollKey(savedView), scrollPosition())}
+      >
         <PageHeader
           subTitle="Manage live groups, seats, bookings, and departure readiness."
           title="Departure Groups"
@@ -395,7 +471,7 @@ const DepartureGroupsList = ({
                   >
                     <Archive /> View Archived Groups
                     {archivedGroups.length > 0 && (
-                      <span className="ml-auto text-[10px] tabular-nums px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+                      <span className={`${UI_TEXT.micro} ml-auto tabular-nums px-1.5 py-0.5 rounded-sm bg-muted`}>
                         {archivedGroups.length}
                       </span>
                     )}
@@ -405,29 +481,18 @@ const DepartureGroupsList = ({
             </div>
           }
         />
-        <DepartureGroupsKPI kpis={kpis} groupCount={sorted.length} />
-        <SavedViewBar
-          views={DEPARTURE_GROUP_SAVED_VIEWS}
-          active={savedView}
-          onChange={setSavedView}
+        <DepartureGroupsKPI
+          kpis={kpis}
+          activeView={savedView}
+          onSelectView={changeView}
         />
-        <div className="flex w-full items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-medium tracking-tight text-foreground">
-              {savedView}
-            </h2>
-            <span className="rounded-sm bg-primary/10 px-2 py-0.5 tabular-nums text-[11px] font-medium text-primary">
-              {sorted.length} of {groups.length}
-            </span>
-          </div>
-          <span className="hidden text-xs text-muted-foreground sm:inline">
-            Sorted by {sortLabel(sort).toLowerCase()}
-          </span>
-        </div>{" "}
-        {/* While the deferred filter pass catches up with the typed text the
-            previous rows stay on screen and simply dim — never a spinner, and
-            never an unmount. `pointer-events-none` stops a click landing on a
-            row that is about to be filtered away. */}
+        <SavedViewBar
+          // A view picked from a card gets a tab while it is showing.
+          views={TAB_VIEWS.includes(savedView) ? TAB_VIEWS : [...TAB_VIEWS, savedView]}
+          active={savedView}
+          onChange={changeView}
+        />
+
         <div
           className={cn(
             "transition-opacity duration-150",
@@ -435,9 +500,18 @@ const DepartureGroupsList = ({
           )}
         >
           <DataTable<DepartureGroupListItem>
+            memoryKey={`departure-groups:${savedView}`}
             columns={columns}
             data={sorted}
             search={list.search}
+            heading={
+              <div className="flex justify-between items-end">
+                <SectionHeading title={savedView} />
+                <span className={`${UI_TEXT.meta} hidden min-w-fit sm:inline`}>
+                  Sorted by {sortLabel(sort).toLowerCase()}
+                </span>
+              </div>
+            }
             onSearchChange={list.setSearch}
             searchPlaceholder="Search group name, code, package, guide, destination..."
             toolbar={
@@ -504,16 +578,20 @@ const DepartureGroupsList = ({
                 onClear={list.clearFilters}
               />
             }
-            onRowClick={(item) => router.push(`/departure-groups/${item.id}`)}
+            // The queue's two links go to different places; a clickable row would blur them.
+            onRowClick={
+              needsAttention
+                ? undefined
+                : (item) => router.push(`/departure-groups/${item.id}`)
+            }
             getRowId={(item) => item.id}
             resetPageToken={`${list.resetPageToken}|${savedView}`}
             sort={{ field: sort.field, direction: sort.direction }}
-            sortFieldByColumnId={{
-              teamMember: "fullName",
-              role: "role",
-              openTasks: "openTaskCount",
-              lastActive: "lastActiveAt",
-            }}
+            sortFieldByColumnId={
+              needsAttention
+                ? ATTENTION_COLUMN_SORT_FIELDS
+                : GROUP_COLUMN_SORT_FIELDS
+            }
             contextMenuContents={(item) => (
               <GroupActionMenuItems
                 group={item}

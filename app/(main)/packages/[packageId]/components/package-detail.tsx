@@ -11,26 +11,16 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { PackageCapabilities } from "@/lib/access/packages-access";
 import type { PackageRow } from "@/lib/types/database";
 import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
   Calendar,
   Clock,
-  Copy,
   MoreVertical,
-  Pencil,
   Plus,
-  PlusCircle,
-  Send,
   Star,
-  Trash2,
   Users,
 } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
@@ -41,9 +31,12 @@ import {
   PackageStatusBadge,
   VisibilityBadge,
 } from "../../components/package-status-badges";
-import ConfirmPackageActionDialog from "../../components/confirm-package-action-dialog";
-import DeletePackageDialog from "../../components/delete-package-dialog";
-import ForceArchivePackageDialog from "../../components/force-archive-package-dialog";
+import PackageLifecycleDialogs from "../../components/package-lifecycle-dialogs";
+import {
+  DROPDOWN_MENU_SLOTS,
+  PackagesActionMenuItems,
+} from "../../components/packages-action-menu-items";
+import { formatDate } from "@/app/(main)/departure-groups/utils";
 import { usePackageLifecycle } from "../../use-package-lifecycle";
 import type {
   DepartureGroupUsingPackage,
@@ -60,7 +53,7 @@ import OverviewTab from "./tabs/overview-tab";
 import PricingTab from "./tabs/pricing-tab";
 import RequirementsTab from "./tabs/requirements-tab";
 import ServicesTab from "./tabs/services-tab";
-import { Card } from "@/components/ui/card";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 export type PackageDetailTabId =
   | "overview"
@@ -137,6 +130,7 @@ const PackageDetail = ({
     code: pkg.internal_code,
     status: pkg.status,
     featured: pkg.featured,
+    archived: pkg.status === "Archived",
     groupCount: usage.groupCount,
     liveGroupCount: usage.liveGroupCount,
   };
@@ -178,199 +172,96 @@ const PackageDetail = ({
   };
 
   return (
-    <div className="flex flex-col gap-6 w-full mx-auto pb-10">
-      <ConfirmPackageActionDialog
-        pending={lifecycle.pending}
-        onClose={lifecycle.closePending}
-        onConfirmed={lifecycle.confirmPending}
-      />
-      <DeletePackageDialog
-        key={lifecycle.deleteTarget?.id ?? "none"}
-        pkg={lifecycle.deleteTarget}
-        onClose={lifecycle.closeDelete}
-        onDeleted={() => {
-          lifecycle.closeDelete();
-          router.push("/packages");
-          router.refresh();
-        }}
-      />
-      <ForceArchivePackageDialog
-        pkg={lifecycle.forceArchiveTarget?.pkg ?? null}
-        liveGroupCount={lifecycle.forceArchiveTarget?.liveGroupCount ?? 0}
-        onClose={lifecycle.closeForceArchive}
-        onConfirm={lifecycle.forceArchive}
+    <div className="mx-auto flex w-full flex-col gap-8 pb-10">
+      <PackageLifecycleDialogs
+        lifecycle={lifecycle}
+        onDeleted={() => router.push("/packages")}
       />
 
-      <PageHeader
-        subTitle="Package template details."
-        title={pkg.title || "Untitled package"}
-        breadcrumb={[
-          { title: "Home", link: "/dashboard" },
-          { title: "Packages", link: "/packages" },
-          { title: pkg.title || "Package", link: `/packages/${pkg.id}` },
-        ]}
-        action={
-          <div className="flex items-center gap-3">
-            {can.createGroupFromPackage && pkg.status === "Open for Sale" && (
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  router.push(`/departure-groups/new?template=${pkg.id}`)
-                }
-              >
-                <Plus className="size-3.5" /> Create Departure Group
-              </Button>
+      <div>
+        <PageHeader
+          subTitle={`${pkg.internal_code} · Package template`}
+          title={pkg.title || "Untitled package"}
+          breadcrumb={[
+            { title: "Home", link: "/dashboard" },
+            { title: "Packages", link: "/packages" },
+            { title: pkg.title || "Package", link: `/packages/${pkg.id}` },
+          ]}
+          action={
+            <div className="flex items-center gap-3">
+              {can.createGroupFromPackage && pkg.status === "Open for Sale" && (
+                <Button
+                                  onClick={() =>
+                    router.push(`/departure-groups/new?template=${pkg.id}`)
+                  }
+                >
+                  <Plus /> Create Departure Group
+                </Button>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="outline_without_border"
+                      size="icon"
+                      aria-label="More actions"
+                    >
+                      <MoreVertical />
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end">
+                  <PackagesActionMenuItems
+                    detail
+                    pkg={lifecycleTarget}
+                    can={can}
+                    actions={{
+                      ...lifecycle.actions,
+                      onEdit: () => router.push(`/packages/${pkg.id}/edit`),
+                    }}
+                    slots={DROPDOWN_MENU_SLOTS}
+                  />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          }
+        />
+
+        {/* Identity strip: status language plus the live counts. */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+          <div className={UI_ROW.actions}>
+            <JourneyTypeBadge value={pkg.journey_type} />
+            <PackageStatusBadge value={pkg.status} />
+            <VisibilityBadge value={pkg.visibility} />
+            {pkg.featured && (
+              <Badge className="border-none bg-primary/10 text-xs font-medium text-primary">
+                <Star className={`${UI_ICON.xs} fill-current`} />
+                Featured
+              </Badge>
             )}
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="outline_without_border"
-                    size="icon"
-                    aria-label="More actions"
-                  >
-                    <MoreVertical />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end">
-                {can.editPackage && (
-                  <DropdownMenuItem
-                    onClick={() =>
-                      router.push(`/packages/${pkg.id}/edit`)
-                    }
-                  >
-                    <Pencil className="size-3.5" /> Edit
-                  </DropdownMenuItem>
-                )}
-                {can.duplicatePackage && (
-                  <DropdownMenuItem
-                    onClick={() =>
-                      lifecycle.actions.onDuplicate(lifecycleTarget)
-                    }
-                  >
-                    <Copy /> Duplicate
-                  </DropdownMenuItem>
-                )}
-
-                {can.toggleFeatured && (
-                  <DropdownMenuItem
-                    onClick={() =>
-                      lifecycle.actions.onToggleFeatured(lifecycleTarget)
-                    }
-                  >
-                    <Star /> {pkg.featured ? "Unfeature" : "Feature"}
-                  </DropdownMenuItem>
-                )}
-                {can.publishPackage && (
-                  <>
-                    <DropdownMenuSeparator />
-                    {pkg.status === "Draft" ? (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onPublish(lifecycleTarget)
-                        }
-                      >
-                        <Send /> Publish
-                      </DropdownMenuItem>
-                    ) : pkg.status === "Open for Sale" ? (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onUnpublish(lifecycleTarget)
-                        }
-                      >
-                        <Send /> Unpublish
-                      </DropdownMenuItem>
-                    ) : pkg.status === "Sales Closed" ? (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onReopen(lifecycleTarget)
-                        }
-                      >
-                        <Send /> Reopen for Sale
-                      </DropdownMenuItem>
-                    ) : null}
-                  </>
-                )}
-                {can.archiveOrRestorePackage && (
-                  <>
-                    <DropdownMenuSeparator />
-                    {pkg.status === "Archived" ? (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onRestore(lifecycleTarget)
-                        }
-                      >
-                        <ArchiveRestore /> Restore
-                      </DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem
-                        onClick={() =>
-                          lifecycle.actions.onArchive(lifecycleTarget)
-                        }
-                      >
-                        <Archive /> Archive
-                      </DropdownMenuItem>
-                    )}
-                  </>
-                )}
-                {can.deletePackage && (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={
-                      usage.groupCount > 0 ||
-                      (pkg.status !== "Draft" && pkg.status !== "Archived")
-                    }
-                    onClick={() => lifecycle.actions.onDelete(lifecycleTarget)}
-                  >
-                    <Trash2 />
-                    {usage.groupCount > 0
-                      ? `Delete (used by ${usage.groupCount})`
-                      : pkg.status === "Draft" || pkg.status === "Archived"
-                        ? "Delete Package"
-                        : "Delete (archive it first)"}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
-        }
-      />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge
-          variant="outline"
-          className="text-xs tabular-nums text-muted-foreground"
-        >
-          {pkg.internal_code}
-        </Badge>
-        <JourneyTypeBadge value={pkg.journey_type} />
-        <PackageStatusBadge value={pkg.status} />
-        <VisibilityBadge value={pkg.visibility} />
-        {pkg.featured && (
-          <Badge className="bg-primary/10 text-primary border-none text-[10px] font-semibold px-2 py-0.5">
-            <Star className="size-3 me-1 fill-primary text-primary" />
-            Featured
-          </Badge>
-        )}
+          <div className={`${UI_TEXT.bodyMuted} flex flex-wrap items-center gap-x-5 gap-y-1`}>
+            <span className={UI_ROW.icon}>
+              <Clock className={UI_ICON.sm} /> {pkg.duration}
+            </span>
+            <span className={UI_ROW.icon}>
+              <Users className={UI_ICON.sm} />
+              <span className="tabular-nums">
+                {usage.liveGroupCount} live group
+                {usage.liveGroupCount === 1 ? "" : "s"} · {usage.seatsBooked}/
+                {usage.seatsCapacity} seats
+              </span>
+            </span>
+            {pkg.published_at && (
+              <span className={UI_ROW.icon}>
+                <Calendar className={UI_ICON.sm} /> Published{" "}
+                {formatDate(pkg.published_at)}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
-
-      <Card className="flex flex-row items-center gap-6 rounded-md border border-border/40 bg-card/50 px-4 py-3 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <Clock className="size-3.5 text-primary" /> {pkg.duration}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Users className="size-3.5" /> {usage.liveGroupCount} live group
-          {usage.liveGroupCount === 1 ? "" : "s"} · {usage.seatsBooked}/
-          {usage.seatsCapacity} seats
-        </span>
-        {pkg.published_at && (
-          <span className="flex items-center gap-1.5">
-            <Calendar className="size-3.5" /> Published{" "}
-            {new Date(pkg.published_at).toLocaleDateString()}
-          </span>
-        )}
-      </Card>
 
       <PackageChangeRequestsPanel
         requests={pendingChanges}
@@ -383,7 +274,7 @@ const PackageDetail = ({
           value={tab}
           onValueChange={(next) => goToTab(next as PackageDetailTabId)}
         >
-          <TabsList className="flex-wrap h-auto">
+          <TabsList mdShadow className="w-full">
             {TABS.map((entry) => (
               <TabsTrigger key={entry.id} value={entry.id}>
                 {entry.label}
@@ -393,7 +284,7 @@ const PackageDetail = ({
         </Tabs>
 
         {/* Only the active tab is mounted. */}
-        <div className="min-h-100 mt-5">{renderTab()}</div>
+        <div className="mt-6 min-h-100">{renderTab()}</div>
       </div>
     </div>
   );

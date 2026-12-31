@@ -1,20 +1,29 @@
 "use client";
 
-import { Route } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import InputFormCard from "@/components/ui/input-form-card";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { COORDINATOR_ROLES, DEFAULT_ROUTING_POLICY, type CoordinatorRole, type LoadBalanceMode, type RoutingPolicy, type RoutingTopic } from "@/lib/inbox/routing/policy";
 
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SelectDropdown } from "../components/select-dropdown";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 import { saveInboxRoutingPolicyAction } from "./inbox-routing-actions";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
+import { SettingsGroup } from "../components/settings-group";
 
 const ROLE_LABELS: Record<CoordinatorRole, string> = { ADMIN: "Admin", MARKETING: "Sales", OPERATIONS: "Operations", FINANCE: "Finance", VISA: "Visa" };
 const TOPIC_LABELS: Record<RoutingTopic, string> = { GROUP: "Group enquiries", VISA_ISSUES: "Visa questions", DOCUMENTS: "Document questions" };
+const LOAD_BALANCE_OPTIONS = [
+  { value: "LEAST_LOADED", label: "To whoever has the least waiting" },
+  { value: "ROUND_ROBIN", label: "In turn, one after another" },
+];
+const COORDINATOR_OPTIONS = COORDINATOR_ROLES.map((role) => ({
+  value: role,
+  label: `${ROLE_LABELS[role]} team`,
+}));
 
 /**
  * Who a new conversation goes to — MI3.5. Off until it is saved once: an agency that never saves keeps today's behaviour
@@ -49,14 +58,14 @@ export function InboxRoutingForm({ policy, canEdit }: { policy: RoutingPolicy | 
   }
 
   return (
-    <InputFormCard
+    <SettingsGroup
       title="Automatic assignment"
-      icon={<Route className="size-4" />}
-      desc="Decide who a new conversation goes to. Until you save these settings, nothing is assigned automatically."
+      description="Decide who a new conversation goes to. Until you save these settings, nothing is assigned automatically."
     >
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className={UI_TEXT.meta}>
         {policy ? "Automatic assignment is on." : "Automatic assignment is off. Saving turns it on."}
       </p>
+      <SettingToggleList>
       <SettingToggleRow
         label="Keep a customer with their owner"
         description="If the customer's lead already has an owner who is available, the conversation goes to them first."
@@ -71,51 +80,40 @@ export function InboxRoutingForm({ policy, canEdit }: { policy: RoutingPolicy | 
         onCheckedChange={setRespectShifts}
         disabled={!canEdit || pending}
       />
-      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+      </SettingToggleList>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <InputGroup>
           <InputGroupAddon align="block-start">
             <InputGroupText>Counts as a group from (people)</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput inputMode="numeric" value={threshold} disabled={!canEdit || pending} onChange={(event) => setThreshold(event.target.value)} />
         </InputGroup>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-muted-foreground">Sharing new conversations</label>
-          <Select value={mode} onValueChange={(value) => setMode(value as LoadBalanceMode)} disabled={!canEdit || pending}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="LEAST_LOADED">To whoever has the least waiting</SelectItem>
-              <SelectItem value="ROUND_ROBIN">In turn, one after another</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <SelectDropdown
+          label="Sharing new conversations"
+          value={mode}
+          options={LOAD_BALANCE_OPTIONS}
+          disabled={!canEdit || pending}
+          onChange={(value) => setMode(value as LoadBalanceMode)}
+        />
         {(Object.keys(TOPIC_LABELS) as RoutingTopic[]).map((topic) => (
-          <div key={topic} className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">{TOPIC_LABELS[topic]} go to</label>
-            <Select value={roles[topic]} onValueChange={(value) => setRoles((current) => ({ ...current, [topic]: value as CoordinatorRole }))} disabled={!canEdit || pending}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {COORDINATOR_ROLES.map((role) => (
-                  <SelectItem key={role} value={role}>
-                    {ROLE_LABELS[role]} team
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <SelectDropdown
+            key={topic}
+            label={`${TOPIC_LABELS[topic]} go to`}
+            value={roles[topic]}
+            options={COORDINATOR_OPTIONS}
+            disabled={!canEdit || pending}
+            onChange={(value) => setRoles((current) => ({ ...current, [topic]: value as CoordinatorRole }))}
+          />
         ))}
       </div>
-      {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
+      <SettingsError>{error}</SettingsError>
       {canEdit && (
-        <div className="mt-3 flex justify-end">
-          <Button onClick={save} disabled={pending}>
+        <div className={UI_ROW.footer}>
+          <Button size="sm" onClick={save} disabled={pending}>
             {pending ? "Saving…" : "Save assignment settings"}
           </Button>
         </div>
       )}
-    </InputFormCard>
+    </SettingsGroup>
   );
 }

@@ -1,10 +1,8 @@
 "use client";
 
 import { DataTable, type DataTableSort } from "@/components/data-table/data-table";
-import { FilterSelect, type FilterOption } from "@/components/data-table/filter-select";
-import { SavedViewBar } from "@/components/data-table/saved-view-bar";
-import { Button } from "@/components/ui/button";
-import { SlidersHorizontal, X } from "lucide-react";
+import { ALL_FILTER_VALUE, type FilterOption } from "@/components/data-table/filter-select";
+import { FilterMenu } from "@/components/data-table/filter-menu";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useDeferredValue, useMemo, useState } from "react";
 
@@ -14,7 +12,6 @@ import type { FinanceReceivableRow } from "@/lib/types/finance";
 import { useFinance } from "../../finance-store";
 import { buildReceivableColumns } from "../../finance-table/receivables-columns";
 import {
-  activeFilterCount,
   applyFinanceSavedView,
   EMPTY_FINANCE_FILTERS,
   matchesFinanceFilters,
@@ -36,7 +33,6 @@ export default function ReceivablesTab() {
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [filters, setFilters] = useState<FinanceFilters>(EMPTY_FINANCE_FILTERS);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState<DataTableSort>({ field: "next_milestone_due_at", direction: "asc" });
   const [paymentTarget, setPaymentTarget] = useState<FinanceReceivableRow | null>(null);
 
@@ -98,55 +94,43 @@ export default function ReceivablesTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <SavedViewBar views={FINANCE_SAVED_VIEWS} active={view} onChange={setView} />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <FilterSelect
-          label="Departure Group"
-          value={filters.departureGroupId}
-          options={groupOptions}
-          onChange={(v) => setFilters((f) => ({ ...f, departureGroupId: v }))}
-        />
-        <FilterSelect
-          label="Milestone Type"
-          value={filters.milestoneType}
-          options={ReceivableTypeOptions}
-          onChange={(v) => setFilters((f) => ({ ...f, milestoneType: v }))}
-        />
-        <FilterSelect
-          label="Finance Owner"
-          value={filters.financeOwner}
-          options={ownerOptions}
-          onChange={(v) => setFilters((f) => ({ ...f, financeOwner: v }))}
-        />
-        {filtersOpen && (
-          <FilterSelect
-            label="Branch"
-            value={filters.branch}
-            options={branchOptions}
-            onChange={(v) => setFilters((f) => ({ ...f, branch: v }))}
-          />
-        )}
-        <Button variant="outline_without_border" size="sm" onClick={() => setFiltersOpen((o) => !o)}>
-          <SlidersHorizontal /> More Filters
-        </Button>
-        {activeFilterCount(filters) > 0 && (
-          <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FINANCE_FILTERS)}>
-            <X /> Clear filters
-          </Button>
-        )}
-      </div>
-
       <DataTable
         columns={columns}
         data={rows}
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search customer, booking ID, pilgrim, invoice number..."
+        toolbar={
+          <FilterMenu<"view" | "departureGroupId" | "milestoneType" | "financeOwner" | "branch">
+            groups={[
+              {
+                key: "view",
+                label: "View",
+                value: view === "All Receivables" ? ALL_FILTER_VALUE : view,
+                options: FINANCE_SAVED_VIEWS.filter((v) => v !== "All Receivables").map((v) => ({ value: v, label: v })),
+              },
+              { key: "departureGroupId", label: "Departure group", value: filters.departureGroupId, options: groupOptions },
+              { key: "milestoneType", label: "Milestone type", value: filters.milestoneType, options: ReceivableTypeOptions },
+              { key: "financeOwner", label: "Finance owner", value: filters.financeOwner, options: ownerOptions },
+              { key: "branch", label: "Branch", value: filters.branch, options: branchOptions },
+            ]}
+            onChange={(key, value) => {
+              if (key === "view") {
+                setView(value === ALL_FILTER_VALUE ? "All Receivables" : (value as (typeof FINANCE_SAVED_VIEWS)[number]));
+              } else {
+                setFilters((f) => ({ ...f, [key]: value }));
+              }
+            }}
+            onClear={() => {
+              setView("All Receivables");
+              setFilters(EMPTY_FINANCE_FILTERS);
+            }}
+          />
+        }
         emptyMessage="No receivables match this view."
         resetPageToken={`${view}-${deferredSearch}-${JSON.stringify(filters)}`}
         sort={sort}
-        sortFieldByColumnId={{ customer: "primary_contact_name", totalValue: "total_booking_value", balance: "outstanding_balance" }}
+        sortFieldByColumnId={{ customer: "primary_contact_name", balance: "outstanding_balance" }}
       />
 
       {can.recordPayments && (

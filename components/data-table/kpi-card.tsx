@@ -5,6 +5,10 @@ import React from "react";
 interface KpiCardProps {
   title: string;
   value: string;
+  /** Shown on hover, e.g. the unrounded amount. */
+  valueTitle?: string;
+  /** Colours the figure with a status tone from `lib/ui/tone`. */
+  valueClassName?: string;
   desc?: React.ReactNode;
   icon?: React.ReactNode;
   /** Makes the tile a real toggle button — used for KPI-row quick filters. */
@@ -17,18 +21,32 @@ interface KpiCardProps {
 export function KpiCard({
   title,
   value,
+  valueTitle,
+  valueClassName,
   desc,
   icon,
   onSelect,
   selected,
 }: KpiCardProps) {
   const card = (
-    <Card className={cn("gap-0 h-full")}>
+    <Card
+      className={cn(
+        "gap-0 h-full ",
+        onSelect && "transition-colors group-hover/kpi:bg-muted/50",
+        selected && "ring-1 ring-primary/10 bg-primary/5!",
+      )}
+    >
       <div className="flex gap-2 items-center">
         {icon && <div>{icon}</div>}
         <p className="text-xs font-medium text-muted-foreground">{title}</p>
       </div>{" "}
-      <p className="mt-2 text-4xl  tabular-nums font-semibold tracking-tight">
+      <p
+        title={valueTitle}
+        className={cn(
+          "mt-2 text-2xl tabular-nums font-semibold tracking-tight",
+          valueClassName,
+        )}
+      >
         {value}
       </p>
       {desc && (
@@ -45,7 +63,7 @@ export function KpiCard({
     <button
       type="button"
       onClick={onSelect}
-      className="text-left w-full"
+      className="group/kpi w-full rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring"
       aria-pressed={selected}
     >
       {card}
@@ -56,20 +74,28 @@ export function KpiCard({
 export function KpiRow({
   children,
   columns = 4,
+  className,
 }: {
   children: React.ReactNode;
   columns?: number;
+  className?: string;
 }) {
   const desktopColumns =
     columns === 3
       ? "lg:grid-cols-3"
       : columns === 4
         ? "lg:grid-cols-4"
-        : "lg:grid-cols-2";
+        : columns === 5
+          ? "lg:grid-cols-5"
+          : "lg:grid-cols-2";
 
   return (
     <div
-      className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", desktopColumns)}
+      className={cn(
+        "grid grid-cols-1 gap-4 sm:grid-cols-2",
+        desktopColumns,
+        className,
+      )}
     >
       {children}
     </div>

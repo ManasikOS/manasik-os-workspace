@@ -51,17 +51,17 @@ function collectionCoverageCopy(
   if (!result.collectionCoverage || !result.currency) return "Not calculated";
   const { booked, collected, outstanding, percent } = result.collectionCoverage;
   return (
-    <div className="space-y-0.5">
+    <div className="w-40 space-y-0.5 whitespace-normal">
       <p className="tabular-nums text-sm text-foreground">
         {percent === null
           ? "No booked revenue"
           : `${Math.round(percent)}% collected`}
       </p>
-      <p className="text-[11px] text-muted-foreground">
-        {formatExactCurrency(collected, result.currency)} of{" "}
-        {formatExactCurrency(booked, result.currency)} ·{" "}
-        {formatExactCurrency(outstanding, result.currency)} outstanding
-      </p>
+      <ul className="text-[11px] tabular-nums text-muted-foreground">
+        <li>{formatExactCurrency(booked, result.currency)} booked</li>
+        <li>{formatExactCurrency(collected, result.currency)} collected</li>
+        <li>{formatExactCurrency(outstanding, result.currency)} outstanding</li>
+      </ul>
     </div>
   );
 }
@@ -70,7 +70,7 @@ function cashGapCopy(result: DepartureFinancialSafetyResult): React.ReactNode {
   if (!result.payableTiming || !result.cashGap || !result.currency)
     return "Needs source review";
   return (
-    <div className="space-y-0.5">
+    <div className="w-36 space-y-0.5 whitespace-normal">
       <p className="tabular-nums text-sm text-foreground">
         {result.cashGap.amount > 0
           ? `${formatExactCurrency(result.cashGap.amount, result.currency)} gap`
@@ -90,7 +90,7 @@ function cashGapCopy(result: DepartureFinancialSafetyResult): React.ReactNode {
 function marginCopy(result: DepartureFinancialSafetyResult): React.ReactNode {
   if (!result.margin || !result.currency) return "Not calculated";
   return (
-    <div className="space-y-0.5">
+    <div className="w-36 space-y-0.5 whitespace-normal">
       <p className="tabular-nums text-sm text-foreground">
         {formatExactCurrency(
           result.margin.estimatedGrossMargin,
@@ -100,7 +100,7 @@ function marginCopy(result: DepartureFinancialSafetyResult): React.ReactNode {
       <p className="text-[11px] text-muted-foreground">
         {result.margin.breakEvenHeadcount === null
           ? "Break-even is not defined"
-          : `Break-even: ${result.margin.breakEvenHeadcount} guests · ${result.margin.confirmedPax} confirmed`}
+          : `Break-even: ${result.margin.breakEvenHeadcount} guest${result.margin.breakEvenHeadcount === 1 ? "" : "s"} · ${result.margin.confirmedPax} confirmed`}
       </p>
     </div>
   );
@@ -126,12 +126,13 @@ function financialSafetyColumns(): ColumnDef<DepartureFinancialSafetyResult>[] {
       id: "status",
       header: header("Safety status"),
       cell: ({ row }) => (
-        <div className="space-y-1">
+        // Table cells don't wrap by default, so without this the explanation runs over the next column.
+        <div className="w-48 space-y-1.5 whitespace-normal">
           <ToneBadge
             tone={STATUS_TONE[row.original.status]}
             label={STATUS_LABEL[row.original.status]}
           />
-          <p className="max-w-64 text-[11px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             {row.original.explanations[0]?.message ??
               "Financial sources are in balance."}
           </p>
@@ -145,28 +146,32 @@ function financialSafetyColumns(): ColumnDef<DepartureFinancialSafetyResult>[] {
     },
     {
       id: "cashGap",
-      header: header("Pre-departure supplier cover"),
+      header: header("Supplier cover"),
       cell: ({ row }) => cashGapCopy(row.original),
     },
     {
       id: "margin",
-      header: header("Margin and break-even"),
+      header: header("Margin"),
       cell: ({ row }) => marginCopy(row.original),
     },
     {
       id: "action",
-      header: header("Next action"),
+      header: () => <span className="sr-only">Next action</span>,
       cell: ({ row }) => {
         const action = primarySafetyAction(row.original);
         return (
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={action.href} />}
-          >
-            {action.label}
-          </Button>
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              variant="outline"
+              title={action.label}
+              aria-label={`${action.label}: ${row.original.groupName}`}
+              nativeButton={false}
+              render={<Link href={action.href} />}
+            >
+              Open
+            </Button>
+          </div>
         );
       },
     },

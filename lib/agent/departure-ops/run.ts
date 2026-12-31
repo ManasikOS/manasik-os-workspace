@@ -30,8 +30,9 @@ import type { DepartureOpsContext } from "@/lib/agent/departure-ops/context";
 import { buildOpsSnapshot, effortForTier, type OpsSnapshot } from "@/lib/agent/departure-ops/snapshot";
 import { buildDepartureOpsSystemPrompt } from "@/lib/agent/departure-ops/prompt";
 import { buildDepartureOpsToolSet } from "@/lib/agent/departure-ops/tools/registry";
+import { loadCopilotMode } from "@/lib/agent/departure-ops/load-mode";
 import { applyGuardrails, DEFAULT_GUARDRAIL_CONFIG, type GuardrailConfig, type GuardrailViolation } from "@/lib/agent/departure-ops/guardrails";
-import { recordDepartureOpsRun, recordDepartureOpsToolCalls } from "@/lib/agent/departure-ops/telemetry";
+import { recordDepartureOpsPreview, recordDepartureOpsRun, recordDepartureOpsToolCalls } from "@/lib/agent/departure-ops/telemetry";
 
 const MAX_ITERATIONS = 12;
 /** Under the five minutes after which a running job counts as abandoned. */
@@ -56,6 +57,8 @@ export interface DepartureOpsRunResult {
     proposals: number;
   };
   guardrailViolations: GuardrailViolation[];
+  /** True when the review was not allowed to write (Shadow, or switched off or muted while it ran). */
+  preview?: boolean;
   error?: string;
 }
 
@@ -289,7 +292,15 @@ export async function executeDepartureOpsTurn(
     };
   }
 
-  const committed = await commitStagedBuffer(ctx, runId, clean);
+  // Read after the model has finished, not before it started: switching to Shadow, Off or mute while a
+  // review is running must still stop its writes.
+  const { mode, canWrite } = await loadCopilotMode(ctx);
+  let committed = { tasks: 0, findings: 0, proposals: 0 };
+  if (canWrite) {
+    committed = await commitStagedBuffer(ctx, runId, clean);
+  } else {
+    await recordDepartureOpsPreview(ctx.db, { agencyId: ctx.agencyId, departureGroupId: ctx.groupId, runId, mode, buffer: clean });
+  }
 
   return {
     status: "OK",
@@ -299,6 +310,7 @@ export async function executeDepartureOpsTurn(
     summary: buffer.submitted?.summary ?? null,
     committed,
     guardrailViolations: violations,
+    preview: !canWrite,
   };
 }
 

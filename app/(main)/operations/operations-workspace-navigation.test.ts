@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  legacyOperationsRedirectHref,
   operationsWorkspaceHref,
   resolveOperationsWorkspaceTab,
   resolveOperationsWorkspaceView,
@@ -51,31 +50,5 @@ describe("operationsWorkspaceHref", () => {
     expect(operationsWorkspaceHref("transport", "rooming-board")).toBe(
       "/operations?tab=transport",
     );
-  });
-});
-
-describe("legacyOperationsRedirectHref", () => {
-  it("maps each retired top-level list to its Operations queue", () => {
-    expect(legacyOperationsRedirectHref("/flights-tickets")).toBe("/operations?tab=flights");
-    expect(legacyOperationsRedirectHref("/transport-movements")).toBe(
-      "/operations?tab=transport",
-    );
-    expect(legacyOperationsRedirectHref("/hotels-rooming")).toBe(
-      "/operations?tab=accommodation",
-    );
-    expect(legacyOperationsRedirectHref("/hotels-rooming/rooming-board")).toBe(
-      "/operations?tab=accommodation&view=rooming-board",
-    );
-  });
-
-  it("returns null for routes that are not retired", () => {
-    expect(legacyOperationsRedirectHref("/documents")).toBeNull();
-    expect(legacyOperationsRedirectHref("/flights-tickets/abc")).toBeNull();
-  });
-});
-
-describe("legacyOperationsRedirectHref — support", () => {
-  it("maps the retired Support & Incidents list to the Support Cases tab", () => {
-    expect(legacyOperationsRedirectHref("/support-incidents")).toBe("/operations?tab=support");
   });
 });

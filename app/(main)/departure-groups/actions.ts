@@ -83,6 +83,7 @@ import {
   updateGroupRoom,
   uploadGroupPilgrimTicket,
   uploadGroupPilgrimVisa,
+  approveGroupPilgrimVisa,
   upsertGroupFlightWithLegs,
   upsertGroupTransport,
 } from "@/lib/data/departure-groups/departure-groups";
@@ -285,6 +286,7 @@ export async function createDepartureGroupAction(
       returnDate: data.returnDate,
       capacity: data.capacity,
       minimumGroupSize: data.minimumGroupSize,
+      minimumSizeDecisionDate: data.minimumSizeDecisionDate,
       salesStatus: data.salesStatus,
       branch: data.branch,
       operationsOwnerName: data.operationsOwnerName,
@@ -298,7 +300,9 @@ export async function createDepartureGroupAction(
     }
   );
   if (!outcome.ok) {
-    return { ok: false, error: outcome.error, fieldErrors: { groupCode: [outcome.error] } };
+    // Only a code clash belongs under the code field; other refusals are not about it.
+    const fieldErrors = /group code/i.test(outcome.error) ? { groupCode: [outcome.error] } : undefined;
+    return { ok: false, error: outcome.error, fieldErrors };
   }
 
   revalidatePath("/departure-groups");
@@ -996,7 +1000,7 @@ export async function sendBookingReminderAction(
   if (!can.sendGroupCommunications) {
     return {
       ok: false,
-      error: "Your role cannot send reminders to pilgrims.",
+      error: "Your role cannot save reminder drafts for pilgrims.",
     };
   }
 
@@ -1772,7 +1776,8 @@ export async function updateAccommodationAction(
   const user = await requireUser();
 
   const { name, staffId } = await getCurrentStaffRole();
-  if (!(await getCurrentDepartureCapabilities()).manageAccommodation) {
+  const can = await getCurrentDepartureCapabilities();
+  if (!can.manageAccommodation) {
     return { ok: false, error: "Your role cannot manage accommodation." };
   }
 
@@ -1786,7 +1791,11 @@ export async function updateAccommodationAction(
   }
 
   const data = parsed.data;
-  const outcome = await updateGroupAccommodation(data);
+  const outcome = await updateGroupAccommodation({
+    ...data,
+    // A role that cannot see costs gets a form without one — leave the stored cost alone.
+    internalCost: can.viewSupplierCosts ? (data.internalCost ?? null) : undefined,
+  });
   if (!outcome.ok) return { ok: false, error: outcome.error };
 
   await syncCommitmentBestEffort({
@@ -2076,7 +2085,8 @@ export async function upsertGroupTransportAction(
   const user = await requireUser();
 
   const { name, staffId } = await getCurrentStaffRole();
-  if (!(await getCurrentDepartureCapabilities()).manageTransport) {
+  const can = await getCurrentDepartureCapabilities();
+  if (!can.manageTransport) {
     return { ok: false, error: "Your role cannot manage transport." };
   }
 
@@ -2111,7 +2121,8 @@ export async function upsertGroupTransportAction(
       driverPhone: data.driverPhone,
       coordinatorName: data.coordinatorName,
       coordinatorPhone: data.coordinatorPhone,
-      internalCost: data.internalCost,
+      // A role that cannot see costs gets a form without one — leave the stored cost alone.
+      internalCost: can.viewSupplierCosts ? (data.internalCost ?? null) : undefined,
       notes: data.notes,
     }
   );
@@ -2461,6 +2472,30 @@ export async function uploadVisaAction(
 
   revalidatePath("/departure-groups");
   revalidatePath(`/departure-groups/${data.departureGroupId}`);
+  return { ok: true, ...outcome.result };
+}
+
+/** A person's approval of an uploaded visa, after the AI check. */
+export async function approveVisaAction(input: {
+  id: string;
+  departureGroupId: string;
+  checkedAt: string;
+  note?: string;
+}): Promise<VisaDecisionResult> {
+  await requireUser();
+
+  const can = await getCurrentDepartureCapabilities();
+  // The reviewer has to be able to see the findings they are approving.
+  if (!can.manageDocumentsAndVisa || !can.viewSensitiveTravellerData) {
+    return { ok: false, error: "Your role cannot approve visas." };
+  }
+
+  const outcome = await approveGroupPilgrimVisa(input);
+  if (!outcome.ok) return { ok: false, error: outcome.error };
+
+  revalidatePath("/departure-groups");
+  revalidatePath(`/departure-groups/${input.departureGroupId}`);
+  revalidatePath("/visa");
   return { ok: true, ...outcome.result };
 }
 
@@ -3329,6 +3364,10 @@ export async function loadMoreGroupActivityAction(input: {
   before: string;
 }): Promise<LoadMoreActivityResult> {
   await requireUser();
+
+  if (!(await getCurrentDepartureCapabilities()).viewModule) {
+    return { ok: false, error: "Your role cannot view this group's activity trail." };
+  }
 
   const { role } = await getCurrentStaffRole();
   // Matches `visibleTabsFor()` (lib/access/departure-groups-access.ts): the

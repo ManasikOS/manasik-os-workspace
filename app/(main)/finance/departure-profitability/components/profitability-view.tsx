@@ -1,14 +1,11 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { ALL_FILTER_VALUE } from "@/components/data-table/filter-select";
 import { useMemo, useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
 import { DataTableSurface } from "@/components/data-table/data-table-surface";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@/components/animate-ui/components/animate/tabs";
 import {
   Table,
   TableBody,
@@ -18,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { TrendingDown, TrendingUp, PlaneTakeoff, TriangleAlert } from "lucide-react";
 
 import { EmptyState } from "@/app/(main)/departure-groups/components/status-badges";
 import {
@@ -27,6 +24,7 @@ import {
 } from "@/app/(main)/departure-groups/utils";
 import type { GroupProfitabilityRow } from "@/lib/data/finance/profitability-repository";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { UI_ICON } from "@/design-tokens";
 
 type Filter = "ALL" | "UPCOMING" | "NEGATIVE_MARGIN" | "CASH_NEGATIVE";
 
@@ -103,26 +101,26 @@ export default function ProfitabilityView({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Upcoming departures" value={String(upcoming.length)} />
+        <KpiCard icon={<PlaneTakeoff className={UI_ICON.mdMuted} />} title="Upcoming departures" value={String(upcoming.length)} />
         <KpiCard
+          icon={<TrendingUp className={UI_ICON.mdMuted} />}
           title="Total estimated margin"
           value={estimatedMarginLabel || formatExactCurrency(0)}
           desc={
             hasNegativeCurrencyMargin ? (
               <span className={`flex items-center gap-1 ${TONE_TEXT.danger}`}>
-                <TrendingDown className="size-3" /> Negative in the combined
-                displayed currency buckets
+                <TrendingDown className="size-3" /> Negative in at least one currency
               </span>
             ) : (
               <span className={`flex items-center gap-1 ${TONE_TEXT.success}`}>
-                <TrendingUp className="size-3" /> Positive in the combined
-                displayed currency buckets
+                <TrendingUp className="size-3" /> No currency is negative
               </span>
             )
           }
         />
-        <KpiCard title="Negative margin" value={String(negativeMarginCount)} />
+        <KpiCard icon={<TrendingDown className={UI_ICON.mdMuted} />} title="Negative margin" value={String(negativeMarginCount)} />
         <KpiCard
+          icon={<TriangleAlert className={UI_ICON.mdMuted} />}
           title="Cash-negative before departure"
           value={String(cashNegativeCount)}
           desc={
@@ -135,23 +133,24 @@ export default function ProfitabilityView({
         />
       </div>
 
-      <Tabs
-        value={filter}
-        onValueChange={(value) => setFilter(value as Filter)}
-      >
-        <TabsList>
-          {(Object.keys(FILTER_LABELS) as Filter[]).map((key) => (
-            <TabsTrigger key={key} value={key}>
-              {FILTER_LABELS[key]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
       <DataTableSurface
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search departure group…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              {
+                key: "view",
+                label: "View",
+                value: filter === "ALL" ? ALL_FILTER_VALUE : filter,
+                options: (Object.keys(FILTER_LABELS) as Filter[]).filter((id) => id !== "ALL").map((id) => ({ value: id, label: FILTER_LABELS[id] })),
+              },
+            ]}
+            onChange={(_, value) => setFilter(value === ALL_FILTER_VALUE ? "ALL" : (value as Filter))}
+            onClear={() => setFilter("ALL")}
+          />
+        }
         rowCount={filtered.length}
       >
         {filtered.length === 0 ? (

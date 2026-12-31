@@ -9,14 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { FileText, Loader2, MessageSquare } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useEffect, useMemo, useState, useTransition } from "react";
 
 import {
@@ -48,6 +46,7 @@ import type {
 import { timestampedFilename } from "../../csv";
 import { formatExactCurrency } from "../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { UI_DIALOG, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface InvoicePreviewDialogProps {
   booking: DepartureGroupBooking | null;
@@ -57,6 +56,8 @@ interface InvoicePreviewDialogProps {
   currency: string;
   open: boolean;
   onClose: () => void;
+  /** Called only after something was saved, so callers can reload just then. */
+  onSaved?: () => void;
   accommodations: DepartureGroupAccommodation[];
   flights: DepartureGroupFlight[];
   transports: DepartureGroupTransport[];
@@ -97,13 +98,13 @@ const InvoicePreviewDialog = ({
   currency,
   open,
   onClose,
+  onSaved,
   accommodations,
   flights,
   transports,
   serviceAddons,
   itinerary,
 }: InvoicePreviewDialogProps) => {
-  const router = useRouter();
   const can = capabilitiesForFinance(role);
   const [isPending, startTransition] = useTransition();
   const [letterhead, setLetterhead] = useState<InvoiceLetterhead | null>(null);
@@ -177,6 +178,7 @@ const InvoicePreviewDialog = ({
           title: "Invoice created but not issued",
           description: issueResult.error,
         });
+        onSaved?.();
         // Do not present a draft as a completed invoice or generate a
         // customer-facing PDF until the server has confirmed issuance.
         // The draft remains available under Finance → Invoices for review.
@@ -221,7 +223,7 @@ const InvoicePreviewDialog = ({
         number: createResult.invoiceNumber,
         pdf: builtPdf,
       });
-      router.refresh();
+      onSaved?.();
     });
   };
 
@@ -241,6 +243,7 @@ const InvoicePreviewDialog = ({
         return false;
       }
       toast.add({ title: "Marked as sent via WhatsApp" });
+      onSaved?.();
       return true;
     };
 
@@ -273,8 +276,8 @@ const InvoicePreviewDialog = ({
   if (!booking) return null;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-xl! max-h-[85vh] overflow-y-auto custom-scroll">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
           <DialogTitle>Generate Invoice</DialogTitle>
           <DialogDescription>
@@ -283,30 +286,27 @@ const InvoicePreviewDialog = ({
         </DialogHeader>
 
         {lineItems.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             Nothing to invoice yet — every charge on this booking is either
             voided or still awaiting approval.
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
-            <Card
-              variant="md-shadow"
-              className="px-3 py-1 min-h-fit flex flex-col divide-y divide-border/20"
-            >
+          <div className={`${UI_STACK.md} ${UI_DIALOG.scrollBody}`}>
+            <div className={`${UI_PANEL.summary} flex shrink-0 flex-col divide-y divide-border/20 py-1`}>
               {lineItems.map((item, i) => (
                 <div
                   key={i}
                   className="flex items-start justify-between gap-3 py-2"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">
+                    <p className={UI_TEXT.meta}>
                       {item.travellerName}
                     </p>
-                    <p className="text-sm text-foreground truncate">
+                    <p className={`${UI_TEXT.body} truncate`}>
                       {item.title}
                     </p>
                     {item.details.map((line, j) => (
-                      <p key={j} className="text-[11px] text-muted-foreground">
+                      <p key={j} className={UI_TEXT.caption}>
                         {line}
                       </p>
                     ))}
@@ -326,27 +326,27 @@ const InvoicePreviewDialog = ({
                   </span>
                 </div>
               ))}
-            </Card>
+            </div>
 
-            <div className="flex items-center justify-between px-1">
-              <span className="text-sm font-medium text-foreground">
+            <div className={`${UI_ROW.split} px-3`}>
+              <span className={UI_TEXT.bodyStrong}>
                 Subtotal
               </span>
-              <span className="text-base font-semibold text-foreground tabular-nums">
+              <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                 {formatExactCurrency(subtotal, currency)}
               </span>
             </div>
 
             {generated && (
-              <Card className="p-3 min-h-fit bg-primary/5 text-xs text-foreground">
+              <div className="rounded-sm bg-primary/5 px-3 py-2.5 text-xs text-foreground">
                 {generated.number} created and issued.
-              </Card>
+              </div>
             )}
           </div>
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             {generated ? "Close" : "Cancel"}
           </Button>
           {generated ? (

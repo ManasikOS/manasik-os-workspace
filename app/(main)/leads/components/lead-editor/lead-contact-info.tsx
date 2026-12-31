@@ -1,22 +1,11 @@
 "use client";
 
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
-import React from "react";
+import { Field, SelectMenu } from "@/components/shared/form-field";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { InputGroupInput } from "@/components/ui/input-group";
 
 import type { LeadContactChannel } from "../../types";
 import { CONTACT_CHANNEL_LABELS } from "../../utils";
-import { ButtonGroup } from "@/components/ui/button-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 interface LeadContactInfoProps {
   fullName: string;
@@ -79,188 +68,85 @@ export default function LeadContactInfo({
   errors,
 }: LeadContactInfoProps) {
   return (
-    <div className="">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-1">
-        <div className="flex flex-col gap-1">
-          <InputGroup>
-            <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Full Name</InputGroupText>
-            </InputGroupAddon>
-            <InputGroupInput
-              id="lead-name"
-              type="text"
-              autoComplete="name"
-              placeholder="e.g. Mohamed Afras"
-              value={fullName}
-              onChange={(event) => onFullNameChange(event.target.value)}
-              // aria-invalid={Boolean(errors.fullName)}
-              // aria-describedby={errors.fullName ? "lead-name-error" : undefined}
-            />
-          </InputGroup>
-          {errors.fullName && (
-            <span
-              id="lead-name-error"
-              className="text-[11px] text-destructive font-medium"
-            >
-              {errors.fullName}
-            </span>
-          )}
-        </div>
+    <div className="grid gap-4 @lg:grid-cols-2">
+      <Field label="Full name" required error={errors.fullName}>
+        <InputGroupInput
+          id="lead-name"
+          aria-label="Full name"
+          aria-invalid={errors.fullName ? true : undefined}
+          autoComplete="name"
+          placeholder="e.g. Mohamed Afras"
+          value={fullName}
+          onChange={(event) => onFullNameChange(event.target.value)}
+        />
+      </Field>
 
-        <div className="flex flex-col gap-1">
-          <InputGroup
-            className={
-              errors.mobile
-                ? "border-destructive ring-1 ring-destructive/30"
-                : ""
-            }
-          >
-            <InputGroupAddon align="block-start">
-              <InputGroupText>
-                {" "}
-                WhatsApp / Mobile Number{" "}
-                <span className="text-destructive">*</span>
-              </InputGroupText>
-            </InputGroupAddon>
-            <ButtonGroup className="w-full">
-              <InputGroupInput value={"+94"} readOnly className="flex-1" />
-              <InputGroupInput
-                id="lead-mobile"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="77 123 4567"
-                value={mobile}
-                onChange={(event) => onMobileChange(event.target.value)}
-                // aria-invalid={Boolean(errors.mobile)}
-                // aria-describedby={
-                //   errors.mobile ? "lead-mobile-error" : undefined
-                // }
-                className="text-sm tabular-nums flex-6"
-              />
-            </ButtonGroup>
-          </InputGroup>
-          {errors.mobile && (
-            <span
-              id="lead-mobile-error"
-              className="text-[11px] text-destructive font-medium"
-            >
-              {errors.mobile}
-            </span>
-          )}
-        </div>
+      <Field label="WhatsApp / mobile number" required error={errors.mobile}>
+        <ButtonGroup className="w-full">
+          <InputGroupInput
+            value="+94"
+            readOnly
+            tabIndex={-1}
+            aria-label="Country code"
+            className="flex-1"
+          />
+          <InputGroupInput
+            id="lead-mobile"
+            aria-label="WhatsApp or mobile number"
+            aria-invalid={errors.mobile ? true : undefined}
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="77 123 4567"
+            value={mobile}
+            onChange={(event) => onMobileChange(event.target.value)}
+            className="flex-6 tabular-nums"
+          />
+        </ButtonGroup>
+      </Field>
 
-        <div className="flex flex-col gap-1">
-          <InputGroup>
-            <InputGroupAddon align="block-start">
-              <InputGroupText> Email Address</InputGroupText>
-            </InputGroupAddon>
-            <InputGroupInput
-              id="lead-email"
-              type="email"
-              autoComplete="email"
-              placeholder="e.g. afras@gmail.com"
-              value={email}
-              onChange={(event) => onEmailChange(event.target.value)}
-            />
-          </InputGroup>
-          {errors.email && (
-            <span
-              id="lead-email-error"
-              className="text-[11px] text-destructive font-medium"
-            >
-              {errors.email}
-            </span>
-          )}
-        </div>
+      <Field label="Email address" error={errors.email}>
+        <InputGroupInput
+          id="lead-email"
+          aria-label="Email address"
+          aria-invalid={errors.email ? true : undefined}
+          type="email"
+          autoComplete="email"
+          placeholder="e.g. afras@gmail.com"
+          value={email}
+          onChange={(event) => onEmailChange(event.target.value)}
+        />
+      </Field>
 
-        <div className="flex flex-col gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <InputGroup className="cursor-pointer">
-                <InputGroupAddon align={"block-start"}>
-                  <InputGroupText> City / Branch</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  className="cursor-pointer"
-                  value={city}
-                  readOnly
-                />
-              </InputGroup>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {CITIES.map((option) => {
-                return (
-                  <DropdownMenuItem
-                    key={option}
-                    onClick={() => onCityChange(option)}
-                  >
-                    {option}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+      <Field label="City / branch">
+        <SelectMenu
+          label="City / branch"
+          value={city}
+          options={CITIES.map((option) => ({ value: option, label: option }))}
+          onChange={onCityChange}
+        />
+      </Field>
 
-        <div className="flex flex-col gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <InputGroup>
-                <InputGroupAddon align={"block-start"}>
-                  <InputGroupText> Preferred Contact Channel</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  value={CONTACT_CHANNEL_LABELS[preferredChannel]}
-                  readOnly
-                  className="cursor-pointer"
-                />
-              </InputGroup>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {CONTACT_CHANNELS.map((channel) => {
-                return (
-                  <DropdownMenuItem
-                    key={channel}
-                    onClick={() => onPreferredChannelChange(channel)}
-                  >
-                    {CONTACT_CHANNEL_LABELS[channel]}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+      <Field label="Preferred contact channel">
+        <SelectMenu
+          label="Preferred contact channel"
+          value={preferredChannel}
+          options={CONTACT_CHANNELS.map((channel) => ({
+            value: channel,
+            label: CONTACT_CHANNEL_LABELS[channel],
+          }))}
+          onChange={(value) => onPreferredChannelChange(value as LeadContactChannel)}
+        />
+      </Field>
 
-        <div className="flex flex-col gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <InputGroup>
-                <InputGroupAddon align={"block-start"}>
-                  <InputGroupText>Preferred Language</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  value={preferredLanguage}
-                  readOnly
-                  className="cursor-pointer"
-                />
-              </InputGroup>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {LANGUAGES.map((lang) => {
-                return (
-                  <DropdownMenuItem
-                    onClick={() => onPreferredLanguageChange(lang)}
-                    key={lang}
-                  >
-                    {lang}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
+      <Field label="Preferred language">
+        <SelectMenu
+          label="Preferred language"
+          value={preferredLanguage}
+          options={LANGUAGES.map((option) => ({ value: option, label: option }))}
+          onChange={onPreferredLanguageChange}
+        />
+      </Field>
     </div>
   );
 }

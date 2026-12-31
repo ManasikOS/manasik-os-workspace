@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AiAgentAnalyticsSummary } from "./ai-agent-analytics-summary";
 import { AiMonthlyCostCard } from "./ai-monthly-cost-card";
 import { ResponseTimeCard } from "./response-time-card";
+import { UI_ROW, UI_STACK } from "@/design-tokens";
 
 function AiAgentAnalyticsHeading() {
   return (
@@ -30,7 +31,7 @@ function AiAgentAnalyticsHeading() {
 /** Loading state — mirrors the layout of AiAgentAnalyticsSummary so the page doesn't jump. */
 export function AiAgentAnalyticsSkeleton() {
   return (
-    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading assistant performance">
+    <div className={UI_STACK.card} aria-busy="true" aria-label="Loading assistant performance">
       <AiAgentAnalyticsHeading />
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {Array.from({ length: 4 }, (_, index) => (
@@ -49,7 +50,7 @@ export function AiAgentAnalyticsSkeleton() {
 function AiAgentChannelFilter({ active }: { active: AgentChannel | null }) {
   const options: Array<{ channel: AgentChannel | null; label: string }> = [{ channel: null, label: "All channels" }, ...AGENT_CHANNELS.map((channel) => ({ channel, label: CHANNEL_LABEL[channel] }))];
   return (
-    <nav aria-label="Show figures for" className="flex flex-wrap items-center gap-2">
+    <nav aria-label="Show figures for" className={UI_ROW.actions}>
       {options.map((option) => (
         <Link
           key={option.label}
@@ -87,7 +88,7 @@ export async function AiAgentAnalyticsSection({ agencyId, channel = null }: { ag
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
       <AiAgentAnalyticsHeading />
       <AiAgentChannelFilter active={channel} />
       {summary ? (

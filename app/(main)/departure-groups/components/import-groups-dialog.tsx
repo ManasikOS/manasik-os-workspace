@@ -53,6 +53,7 @@ import { matrixToXlsx, readSpreadsheetFile, XLSX_MIME } from "../xlsx";
 import { importInChunks } from "@/lib/import/chunked-import";
 import type { PackageTemplateOption } from "../types";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 interface PreviewRow {
   candidate: ImportCandidate;
@@ -249,46 +250,46 @@ const ImportGroupsDialog = ({
             Upload an Excel (.xlsx) or CSV file to create several groups at
             once. Each row is created from its package template exactly like the
             Create form — package defaults are copied into an independent
-            snapshot.
+            copy.
           </DialogDescription>
         </DialogHeader>
 
         {/* Phase 3: results */}
         {results ? (
-          <div className="flex flex-col gap-3">
+          <div className={UI_STACK.md}>
             <div
               className={`flex items-center gap-2 rounded-sm px-3 py-2.5 text-sm ${TONE_CLASS.success}`}
             >
-              <CheckCircle2 className="size-4" />
+              <CheckCircle2 className={UI_ICON.md} />
               {createdCount} group{createdCount === 1 ? "" : "s"} created.
             </div>
             {results.some((r) => !r.ok) && (
               <div className="max-h-60 overflow-y-auto custom-scroll rounded-sm border border-border/40">
                 <Table>
                   <TableHeader>
-                    <TableRow className="hover:bg-transparent border-none!">
+                    <TableRow className={UI_TABLE.headerRow}>
                       {["Row", "Code", "Result"].map((label) => (
                         <TableHead
                           key={label}
-                          className="h-9 px-3 text-xs font-medium text-muted-foreground"
+                          className={UI_TABLE.headCompact}
                         >
                           {label}
                         </TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>
-                  <TableBody className="divide-y divide-border/20">
+                  <TableBody className={UI_TABLE.body}>
                     {results
                       .filter((r) => !r.ok)
                       .map((row) => (
                         <TableRow key={row.rowNumber}>
-                          <TableCell className="px-3 py-2 text-xs tabular-nums text-muted-foreground">
+                          <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2`}>
                             {row.rowNumber}
                           </TableCell>
-                          <TableCell className="px-3 py-2 text-xs tabular-nums text-foreground">
+                          <TableCell className={`${UI_TEXT.number} px-3 py-2`}>
                             {row.groupCode}
                           </TableCell>
-                          <TableCell className="px-3 py-2 text-xs text-destructive">
+                          <TableCell className={`${UI_TEXT.error} px-3 py-2`}>
                             {row.error}
                           </TableCell>
                         </TableRow>
@@ -299,9 +300,9 @@ const ImportGroupsDialog = ({
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className={UI_STACK.md}>
             {/* Upload row */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={UI_ROW.actions}>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -334,7 +335,7 @@ const ImportGroupsDialog = ({
                 </DropdownMenuContent>
               </DropdownMenu>
               {fileName && (
-                <span className="text-xs text-muted-foreground truncate max-w-40">
+                <span className={`${UI_TEXT.meta} truncate max-w-40`}>
                   {fileName}
                 </span>
               )}
@@ -344,10 +345,10 @@ const ImportGroupsDialog = ({
             {!fileName && (
               <div className="rounded-md border border-dashed border-border/60 px-4 py-6 text-center">
                 <FileUp className="size-6 text-muted-foreground/60 mx-auto" />
-                <p className="text-sm font-medium text-foreground mt-2">
+                <p className={`${UI_TEXT.bodyStrong} mt-2`}>
                   Upload an Excel or CSV file to preview it here
                 </p>
-                <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
+                <p className={`${UI_TEXT.meta} mt-1 max-w-md mx-auto`}>
                   Required columns:{" "}
                   <span className="tabular-nums">group_name</span>,{" "}
                   <span className="tabular-nums">group_code</span>,{" "}
@@ -359,8 +360,8 @@ const ImportGroupsDialog = ({
             )}
 
             {headerError && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{headerError}</span>
               </div>
             )}
@@ -372,12 +373,12 @@ const ImportGroupsDialog = ({
                   <span
                     className={`inline-flex items-center gap-1.5 ${TONE_TEXT.success}`}
                   >
-                    <CheckCircle2 className="size-3.5" />
+                    <CheckCircle2 className={UI_ICON.sm} />
                     {validRows.length} ready
                   </span>
                   {invalidCount > 0 && (
                     <span className="inline-flex items-center gap-1.5 text-destructive">
-                      <CircleAlert className="size-3.5" />
+                      <CircleAlert className={UI_ICON.sm} />
                       {invalidCount} with errors
                     </span>
                   )}
@@ -386,50 +387,50 @@ const ImportGroupsDialog = ({
                 <div className="max-h-72 overflow-y-auto custom-scroll rounded-sm border border-border/40">
                   <Table>
                     <TableHeader>
-                      <TableRow className="hover:bg-transparent border-none!">
+                      <TableRow className={UI_TABLE.headerRow}>
                         {["Row", "Group", "Package", "Status"].map((label) => (
                           <TableHead
                             key={label}
-                            className="h-9 px-3 text-xs font-medium text-muted-foreground"
+                            className={UI_TABLE.headCompact}
                           >
                             {label}
                           </TableHead>
                         ))}
                       </TableRow>
                     </TableHeader>
-                    <TableBody className="divide-y divide-border/20">
+                    <TableBody className={UI_TABLE.body}>
                       {previewRows.map((row) => (
                         <TableRow
                           key={row.candidate.rowNumber}
                           className={cn(!row.valid && "bg-destructive/5")}
                         >
-                          <TableCell className="px-3 py-2 text-xs tabular-nums text-muted-foreground align-top">
+                          <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2 align-top`}>
                             {row.candidate.rowNumber}
                           </TableCell>
                           <TableCell className="px-3 py-2 align-top">
-                            <p className="text-xs font-medium text-foreground">
+                            <p className={UI_TEXT.label}>
                               {row.candidate.groupName}
                             </p>
-                            <p className="text-[11px] tabular-nums text-muted-foreground">
+                            <p className={`${UI_TEXT.caption} tabular-nums`}>
                               {row.candidate.groupCode}
                             </p>
                           </TableCell>
-                          <TableCell className="px-3 py-2 text-xs text-muted-foreground align-top max-w-40 truncate">
+                          <TableCell className={`${UI_TEXT.meta} px-3 py-2 align-top max-w-40 truncate`}>
                             {row.candidate.packageLabel}
                           </TableCell>
                           <TableCell className="px-3 py-2 align-top">
                             {row.valid ? (
                               <Badge
-                                className={`${TONE_CLASS.success} border-none rounded-sm text-[10px]`}
+                                className={`${TONE_CLASS.success} border-none rounded-sm text-xs`}
                               >
                                 Ready
                               </Badge>
                             ) : (
-                              <div className="flex flex-col gap-0.5">
+                              <div className={UI_STACK.xxs}>
                                 {row.errors.map((error, i) => (
                                   <span
                                     key={i}
-                                    className="text-[11px] text-destructive"
+                                    className={UI_TEXT.errorCaption}
                                   >
                                     {error}
                                   </span>

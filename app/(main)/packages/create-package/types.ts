@@ -15,17 +15,11 @@ import type {
 // Re-exported so existing imports of these types from this module keep working.
 export type {
   DocumentRequirement,
-  FlightLeg,
-  FlightOption,
-  FlightRoute,
   GroupReadinessRequirement,
   ItineraryItem,
   JourneyType,
   PackageCategory,
-  PackageStatus,
-  PackageVisibility,
   PaymentMilestone,
-  SeatHoldExpiry,
   TransportRequirement,
 } from "@/lib/types/packages";
 
@@ -111,101 +105,6 @@ export interface PackageFormData {
   endDate: string;
   guide: string;
 }
-
-export const GUIDES = [
-  { title: "M.S.M Shafaath" },
-  { title: "M.N.M Ajmal" },
-  { title: "M. Nilfath" },
-  { title: "M.S.M Shahrin" },
-];
-
-
-export const DESCRIPTION_TEMPLATE = [
-  {
-    template: "Standard Umrah",
-    category: "Umrah",
-    best: "Regular group Umrah",
-    content: "A guided Umrah journey designed for pilgrims seeking a comfortable and well-organised stay in Makkah and Madinah. The package includes accommodation, local transport, guided religious support, and a planned itinerary.",
-  },
-  {
-    template: "Ramadan Umrah",
-    category: "Umrah",
-    best: "Ramadan departures",
-    content: "A spiritually focused Ramadan Umrah journey with organised accommodation, transport, guidance, and a planned Makkah and Madinah itinerary. Designed to help pilgrims concentrate on worship during the blessed month.",
-  },
-  {
-    template: "Economy Umrah",
-    category: "Umrah",
-    best: "Price-sensitive groups",
-    content: "A value-focused Umrah package offering essential travel, accommodation, transport, and guidance services for pilgrims seeking a reliable and affordable journey.",
-  },
-  {
-    template: "Premium Umrah",
-    category: "Umrah",
-    best: "Higher-end offer",
-    content: "A premium Umrah experience with carefully selected accommodation, comfortable travel arrangements, guided support, and a thoughtfully planned pilgrimage itinerary.",
-  },
-  {
-    template: "Private Family Umrah",
-    category: "Umrah",
-    best: "Family/custom bookings",
-    content: "A flexible private Umrah package tailored for families or small groups, with customisable travel dates, accommodation preferences, transport arrangements, and guided support.",
-  },
-  {
-    template: "School Holiday Umrah",
-    category: "Umrah",
-    best: "Family vacation period",
-    content: "An Umrah journey scheduled during school holidays, tailored for families traveling together with dedicated child support and family rooming options.",
-  },
-  {
-    template: "Standard Hajj",
-    category: "Hajj",
-    best: "Main Hajj offer",
-    content: "A comprehensive Hajj pilgrimage package including Aziziyah / Makkah hotel stay, Mina & Arafat tent arrangements, full board catering, Mutawwif guidance, and transfers.",
-  },
-  {
-    template: "Premium Hajj",
-    category: "Hajj",
-    best: "Luxury Hajj package",
-    content: "An upgraded Hajj package featuring 5-star Makkah & Madinah hotels near the Harams, upgraded VIP Mina tents with private bath facilities, and dedicated religious scholars.",
-  },
-  {
-    template: "VIP Hajj",
-    category: "Hajj",
-    best: "Exclusive VIP offer",
-    content: "An elite VIP Hajj experience with luxury suite accommodations, private bullet train / VIP Bus transport, private scholars, and personalized concierge services.",
-  },
-  {
-    template: "Hajj Early Registration",
-    category: "Early Registration",
-    best: "Advance queueing for Hajj",
-    content: "Reserve your spot early for the upcoming Hajj season. Secure your priority placement while ministry quotas, flight schedules, and hotel allocations are finalized.",
-  },
-  {
-    template: "Hajj Waitlist",
-    category: "Early Registration",
-    best: "Backup queue",
-    content: "Join the official waitlist for Hajj quota allocations. In case of cancellations or additional quota releases, waitlisted pilgrims will be processed first.",
-  },
-  {
-    template: "Guided Pilgrimage",
-    category: "Umrah",
-    best: "First-time pilgrims",
-    content: "An intensive guided Umrah journey led by senior scholars with step-by-step Tawaaf, Sa'i, and historical Ziyarah guidance.",
-  },
-  {
-    template: "Ziyarah Included",
-    category: "Umrah",
-    best: "Comprehensive sightseeing",
-    content: "An extended Umrah package including full historical Ziyarah in Makkah (Jabal Al-Noor, Jabal Thawr, Mina) and Madinah (Quba, Uhud, Qiblatain, Badar).",
-  },
-  {
-    template: "Custom / TBC Services",
-    category: "Early Registration",
-    best: "Bespoke packages",
-    content: "A customizable package framework where final hotel standards, flights, and dates can be tailored to group requirements upon confirmation.",
-  },
-];
 
 export const PACKAGE_CATEGORY: PackageCategory[] = [
   "Economy",
@@ -505,7 +404,7 @@ export const INITIAL_PACKAGE_FORM_DATA: PackageFormData = {
     "Welcome kit / Ihram kit",
   ],
   makkahAccommodationStandard: "4-star",
-  makkahCustomerWording: "4-star accommodation near Masjid al-Haram (within 350m) or similar",
+  makkahCustomerWording: "4-star accommodation near Masjid al-Haram or similar",
   makkahNights: 6,
   makkahOccupancies: ["Quad", "Triple", "Double", "Single"],
   makkahTargetDistance: "Within 500m",
@@ -514,7 +413,7 @@ export const INITIAL_PACKAGE_FORM_DATA: PackageFormData = {
   makkahHotel: "Pullman Zamzam Makkah",
   makkahExactDisplayName: "Pullman Zamzam Makkah (Guaranteed)",
   madinahAccommodationStandard: "4-star",
-  madinahCustomerWording: "4-star accommodation near Prophet's Mosque (within 200m) or similar",
+  madinahCustomerWording: "4-star accommodation near Prophet's Mosque or similar",
   madinahNights: 4,
   madinahOccupancies: ["Quad", "Triple", "Double", "Single"],
   madinahTargetDistance: "Within 250m",

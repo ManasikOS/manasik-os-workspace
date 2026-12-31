@@ -29,6 +29,7 @@ import type { PackageCapabilities } from "@/lib/access/packages-access";
 import { PACKAGE_TIER_LABELS } from "@/lib/access/package-field-tiers";
 import type { PackageChangeRequest } from "@/lib/data/packages/packages-repository";
 import { PACKAGE_COLUMN_LABELS } from "@/lib/packages/change-diff";
+import { formatDateTime } from "@/app/(main)/departure-groups/utils";
 import type { PackageContentColumn } from "@/lib/access/package-field-tiers";
 
 import {
@@ -36,6 +37,7 @@ import {
   withdrawPackageChangeAction,
 } from "../actions";
 import PackageChangeDiffView from "./package-change-diff-view";
+import { UI_DIALOG, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * Changes to a package that is on sale, waiting for an administrator's approval (TASK-043).
@@ -50,13 +52,6 @@ interface PackageChangeRequestsPanelProps {
   currentUserId: string | null;
   /** Show the package name above each request (for a list that spans packages). */
   showPackageName?: boolean;
-}
-
-function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
 }
 
 function daysLeft(iso: string): number {
@@ -90,7 +85,10 @@ export default function PackageChangeRequestsPanel({
           shouldDismissSilently: (response) => response.ok,
         },
       );
-      if (!result?.ok) return;
+      if (!result?.ok) {
+        if (result?.code === "STALE") router.refresh();
+        return;
+      }
       toast.add(
         result.status === "EXPIRED"
           ? {
@@ -102,7 +100,6 @@ export default function PackageChangeRequestsPanel({
               description: "It now applies to the package.",
             },
       );
-      router.refresh();
     });
 
   const reject = () => {
@@ -124,10 +121,11 @@ export default function PackageChangeRequestsPanel({
             response.ok ? undefined : response.error,
         },
       );
-      if (!result?.ok) return;
+      if (!result?.ok) {
+        if (result?.code === "STALE") router.refresh();
+        return;
+      }
       setRejecting(null);
-      setRejectNote("");
-      router.refresh();
     });
   };
 
@@ -143,12 +141,12 @@ export default function PackageChangeRequestsPanel({
             response.ok ? undefined : response.error,
         },
       );
-      if (result?.ok) router.refresh();
+      if (result && !result.ok && result.code === "STALE") router.refresh();
     });
 
   return (
     <div
-      className="flex flex-col gap-4"
+      className={UI_STACK.card}
       aria-label="Changes waiting for approval"
     >
       {requests.map((request) => {
@@ -164,8 +162,8 @@ export default function PackageChangeRequestsPanel({
             className="gap-4 border border-border/60 px-4 py-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 space-y-1">
-                <p className="flex items-center gap-2 text-sm font-semibold">
+              <div className={`${UI_STACK.xs} min-w-0`}>
+                <p className={`${UI_ROW.default} text-sm font-semibold`}>
                   <ShieldAlert
                     className={cn("size-4", TONE_TEXT.warning)}
                     aria-hidden
@@ -180,10 +178,11 @@ export default function PackageChangeRequestsPanel({
                   ) : null}
                   {showPackageName ? " · " : ""}Change waiting for approval
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className={UI_TEXT.meta}>
                   Requested by {request.requestedByName} on{" "}
-                  {formatWhen(request.createdAt)} ·{" "}
-                  <span className="inline-flex items-center gap-1">
+                  {formatDateTime(request.createdAt)} ·{" "}
+                  {/* Counts from "now", so server and browser may differ by a day at the boundary. */}
+                  <span className="inline-flex items-center gap-1" suppressHydrationWarning>
                     <Clock className="size-3" aria-hidden />{" "}
                     {daysLeft(request.expiresAt)} day
                     {daysLeft(request.expiresAt) === 1 ? "" : "s"} left
@@ -197,13 +196,13 @@ export default function PackageChangeRequestsPanel({
             </div>
 
             <div className="rounded-sm bg-muted/50 px-3 py-2 text-sm">
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className={UI_TEXT.labelMuted}>
                 Reason:{" "}
               </span>
               {request.reason}
             </div>
 
-            <div className="space-y-3">
+            <div className={UI_STACK.md}>
               {columns.map(([column, change]) => (
                 <Card key={column} variant="md-shadow" className="px-3 py-3">
                   <PackageChangeDiffView
@@ -218,9 +217,9 @@ export default function PackageChangeRequestsPanel({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className={`${UI_ROW.actions} justify-end`}>
               {isMine && !canDecide ? (
-                <span className="me-auto text-xs text-muted-foreground">
+                <span className={`${UI_TEXT.meta} me-auto`}>
                   You asked for this change, so someone else has to approve it.
                 </span>
               ) : null}
@@ -240,7 +239,11 @@ export default function PackageChangeRequestsPanel({
                     variant="outline_without_border"
                     size="sm"
                     disabled={isPending}
-                    onClick={() => setRejecting(request)}
+                    onClick={() => {
+                      // A note typed for one request must never carry to another.
+                      setRejectNote("");
+                      setRejecting(request);
+                    }}
                   >
                     Reject
                   </Button>
@@ -262,7 +265,7 @@ export default function PackageChangeRequestsPanel({
         open={rejecting !== null}
         onOpenChange={(next) => !next && !isPending && setRejecting(null)}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>Reject this change?</DialogTitle>
             <DialogDescription>

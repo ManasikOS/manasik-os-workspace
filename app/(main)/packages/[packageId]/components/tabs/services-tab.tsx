@@ -1,21 +1,27 @@
 "use client";
 
 import React from "react";
-import { Bus, CheckCircle2, Hotel, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import { Badge } from "@/components/ui/badge";
-import { DetailSection, Field, FieldGrid, TabEmpty } from "../detail-field";
-import { Card } from "@/components/ui/card";
+import {
+  DetailSection,
+  Field,
+  FieldGrid,
+  Row,
+  RowList,
+  TabEmpty,
+} from "@/components/shared/detail-field";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 import { cn } from "@/lib/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 
 export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className={UI_STACK.page}>
       <DetailSection
         title="Makkah Accommodation"
-        icon={<Hotel className="size-4 text-primary" />}
       >
         <FieldGrid>
           <Field label="Standard" value={pkg.makkah_accommodation_standard} />
@@ -39,7 +45,6 @@ export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
 
       <DetailSection
         title="Madinah Accommodation"
-        icon={<Hotel className="size-4 text-primary" />}
       >
         <FieldGrid>
           <Field label="Standard" value={pkg.madinah_accommodation_standard} />
@@ -63,46 +68,41 @@ export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
 
       <DetailSection
         title="Transport"
-        icon={<Bus className="size-4 text-primary" />}
       >
-        <Field label="Transport Type" value={pkg.transport_type} />
+        <FieldGrid>
+          <Field label="Transport Type" value={pkg.transport_type} />
+        </FieldGrid>
         {pkg.transport_requirements.length === 0 ? (
           <TabEmpty title="No transport requirements defined" />
         ) : (
-          <div className="flex flex-col gap-2 mt-3">
+          <RowList>
             {pkg.transport_requirements.map((t) => (
-              <Card
+              <Row
                 key={t.id}
-                variant="md-shadow"
-                className="gap-2 px-4 py-3 text-sm"
-              >
-                <p className="font-medium text-foreground">{t.routeLabel}</p>
-                <p className="text-xs text-muted-foreground">
-                  {t.startLocation} → {t.destination} · {t.vehicleStandard}
-                </p>
-              </Card>
+                title={t.routeLabel}
+                meta={`${t.startLocation} → ${t.destination} · ${t.vehicleStandard}`}
+              />
             ))}
-          </div>
+          </RowList>
         )}
       </DetailSection>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <DetailSection
           title="Inclusions"
-          icon={<CheckCircle2 className={cn("size-4", TONE_TEXT.success)} />}
         >
           {pkg.inclusions.length === 0 ? (
             <TabEmpty title="No inclusions listed" />
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className={UI_STACK.sm}>
               {pkg.inclusions.map((i) => (
                 <li
                   key={i}
-                  className="text-sm text-foreground flex items-start gap-2"
+                  className={`${UI_TEXT.body} flex items-start gap-2`}
                 >
                   <CheckCircle2
                     className={cn(
-                      "size-3.5 mt-0.5 shrink-0",
+                      UI_ICON.lead,
                       TONE_TEXT.success,
                     )}
                   />{" "}
@@ -114,18 +114,17 @@ export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
         </DetailSection>
         <DetailSection
           title="Exclusions"
-          icon={<XCircle className="size-4 text-destructive" />}
         >
           {pkg.exclusions.length === 0 ? (
             <TabEmpty title="No exclusions listed" />
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className={UI_STACK.sm}>
               {pkg.exclusions.map((e) => (
                 <li
                   key={e}
-                  className="text-sm text-foreground flex items-start gap-2"
+                  className={`${UI_TEXT.body} flex items-start gap-2`}
                 >
-                  <XCircle className="size-3.5 text-destructive mt-0.5 shrink-0" />{" "}
+                  <XCircle className={cn(UI_ICON.lead, "text-destructive")} />{" "}
                   {e}
                 </li>
               ))}
@@ -138,9 +137,9 @@ export default function ServicesTab({ pkg }: { pkg: PackageRow }) {
         {pkg.included_services.length === 0 ? (
           <TabEmpty title="No included services listed" />
         ) : (
-          <div className="flex flex-wrap gap-3">
+          <div className={UI_ROW.actions}>
             {pkg.included_services.map((s) => (
-              <Badge key={s} variant="outline" className="text-sm px-3 py-3">
+              <Badge key={s} variant="outline" className={UI_TEXT.label}>
                 {s}
               </Badge>
             ))}

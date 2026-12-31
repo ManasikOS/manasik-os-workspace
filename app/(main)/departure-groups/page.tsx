@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 
 import {
-  capabilitiesFor,
+  visibleTabsFor,
   filterGroupsForRole,
 } from "@/lib/access/departure-groups-access";
 import {
@@ -42,7 +42,7 @@ export default async function DepartureGroupsPage({
   const [everyGroup, templates, assignedGroupIds] = await Promise.all([
     // Archived groups are fetched too, then split — the archived view reads from
     // the same list rather than a second round trip.
-    listDepartureGroups({ includeArchived: true }),
+    listDepartureGroups({ includeArchived: true, visibleTabs: visibleTabsFor(role, can) }),
     // Only fetched for roles that can actually start a group (the import
     // dialog maps CSV rows to them). Drafts are only ever included for ADMIN.
     can.createGroup

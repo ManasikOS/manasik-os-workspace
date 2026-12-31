@@ -18,7 +18,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { ExternalLink, UserRound } from "lucide-react";
+import {
+  ExternalLink,
+  UserRound,
+  Activity,
+  MousePointerClick,
+  UserPlus,
+  Users,
+} from "lucide-react";
 
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 import type {
@@ -32,6 +39,7 @@ import {
   markPilgrimPortalActivatedAction,
   revokePilgrimPortalAccessAction,
 } from "../actions";
+import { UI_ICON } from "@/design-tokens";
 
 const STATUS_LABELS: Record<PortalAccountStatus, string> = {
   NOT_INVITED: "Not invited",
@@ -109,10 +117,10 @@ export default function PilgrimPortalView({
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Pilgrims" value={String(pilgrims.length)} />
-        <KpiCard title="Invited or active" value={String(invitedOrActive)} />
-        <KpiCard title="Active" value={String(active)} />
-        <KpiCard title="Engagement events" value={String(totalEvents)} />
+        <KpiCard icon={<Users className={UI_ICON.mdMuted} />} title="Pilgrims" value={String(pilgrims.length)} />
+        <KpiCard icon={<UserPlus className={UI_ICON.mdMuted} />} title="Invited or active" value={String(invitedOrActive)} />
+        <KpiCard icon={<Activity className={UI_ICON.mdMuted} />} title="Active" value={String(active)} />
+        <KpiCard icon={<MousePointerClick className={UI_ICON.mdMuted} />} title="Engagement events" value={String(totalEvents)} />
       </div>
 
       <SearchInput

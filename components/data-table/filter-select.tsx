@@ -62,12 +62,12 @@ export function FilterSelect({
         className="min-w-48 max-h-80 overflow-y-auto"
       >
         <DropdownMenuLabel>{label}</DropdownMenuLabel>
-        <DropdownMenuItem onClick={() => onChange(ALL_FILTER_VALUE)}>
+        <DropdownMenuItem selected={value === ALL_FILTER_VALUE} onClick={() => onChange(ALL_FILTER_VALUE)}>
           All
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {options.map((option) => (
-          <DropdownMenuItem
+          <DropdownMenuItem selected={value === option.value}
             key={option.value}
             onClick={() => onChange(option.value)}
           >

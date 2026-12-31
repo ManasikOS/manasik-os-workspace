@@ -41,8 +41,12 @@ async function db(): Promise<Db> {
   return createClient(await cookies());
 }
 
-function revalidateVisa() {
+function revalidateVisa(groupId?: string) {
   revalidatePath("/visa");
+  if (groupId) {
+    revalidatePath("/departure-groups");
+    revalidatePath("/departure-groups/" + groupId);
+  }
 }
 
 export interface ActionResult {
@@ -125,7 +129,7 @@ export async function createBatchAction(input: unknown): Promise<ActionResult & 
     });
   }
 
-  revalidateVisa();
+  revalidateVisa(batch.departure_group_id);
   return { ok: true, batchId: batch.id };
 }
 
@@ -173,7 +177,7 @@ export async function markBatchSubmittedAction(input: unknown): Promise<ActionRe
     .select("id, visa_status")
     .eq("visa_batch_id", batch.id);
   if (afterError) {
-    revalidateVisa();
+    revalidateVisa(batch.departure_group_id);
     return {
       ok: false,
       error: "The applications were marked submitted, but their history could not be recorded. Refresh the page to see their status.",
@@ -199,7 +203,7 @@ export async function markBatchSubmittedAction(input: unknown): Promise<ActionRe
     });
   }
 
-  revalidateVisa();
+  revalidateVisa(batch.departure_group_id);
   return { ok: true };
 }
 
@@ -283,7 +287,7 @@ export async function moveVisaUnderReviewAction(journeyId: string): Promise<Acti
   await updateVisaFields(supabase, journeyId, { visa_last_update_at: now, visa_status_checked_at: now });
   await logEvent(supabase, journeyId, row.departure_group_id, "MOVED_UNDER_REVIEW", { to_status: "UNDER_REVIEW" });
 
-  revalidateVisa();
+  revalidateVisa(row.departure_group_id);
   return { ok: true };
 }
 
@@ -334,12 +338,12 @@ export async function recordIssueAction(input: unknown): Promise<ActionResult> {
   });
 
   await logEvent(supabase, parsed.data.id, parsed.data.departureGroupId, isAmend ? "ISSUE_AMENDED" : "ISSUE_RECORDED", {
-    to_status: "APPROVED",
+    to_status: "UNDER_REVIEW",
     note: isAmend ? `Amended from ${before.visaId ?? "—"} / ${before.expiry ?? "—"}` : parsed.data.issueNote ?? null,
     evidence_path: parsed.data.filePath ?? null,
   });
 
-  revalidateVisa();
+  revalidateVisa(row.departure_group_id);
   return { ok: true };
 }
 
@@ -410,7 +414,7 @@ export async function recordRejectionAction(input: unknown): Promise<ActionResul
     },
   );
 
-  revalidateVisa();
+  revalidateVisa(parsed.data.departureGroupId);
   return { ok: true };
 }
 

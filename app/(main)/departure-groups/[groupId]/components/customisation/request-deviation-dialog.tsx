@@ -42,6 +42,7 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { DialogFooter } from "@/components/ui/dialog";
+import { UI_GRID, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /* ── ServiceAddon catalogue row (from DB) ─────────────────────────────── */
 
@@ -544,8 +545,8 @@ export default function RequestDeviationForm({
 
   return (
     <div className="flex flex-col gap-0">
-      <div className="flex flex-col gap-4 overflow-y-auto custom-scroll flex-1 min-h-0 pb-2">
-      <p className="text-xs text-muted-foreground">
+      <div className={`${UI_STACK.card} overflow-y-auto custom-scroll flex-1 min-h-0 pb-2`}>
+      <p className={UI_TEXT.meta}>
         Choose a category, then the specific change.
       </p>
 
@@ -566,7 +567,7 @@ export default function RequestDeviationForm({
                 : "text-muted-foreground hover:bg-muted/50",
             )}
           >
-            <meta.Icon className="size-3.5" />
+            <meta.Icon className={UI_ICON.sm} />
             {meta.label}
           </button>
         ))}
@@ -574,7 +575,7 @@ export default function RequestDeviationForm({
 
       {/* Type picker */}
       {!selectedType && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className={UI_GRID.pair}>
           {entries.map((entry) => (
             <button
               key={entry.type}
@@ -590,8 +591,8 @@ export default function RequestDeviationForm({
 
       {/* Type-specific form */}
       {selectedType && (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+        <div className={UI_STACK.md}>
+          <div className={UI_ROW.between}>
             <h4 className="text-sm font-medium">{selectedType.label}</h4>
             <Button
               variant="ghost"
@@ -604,7 +605,7 @@ export default function RequestDeviationForm({
 
           {/* ── Accommodation forms ─────────────────────────────── */}
           {selectedType.type === "EXTRA_NIGHTS" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               <div className="grid grid-cols-3 gap-2">
                 <Select value={accCity} onValueChange={(value) => setAccCity(value as string)}>
                   <SelectTrigger className="w-full text-xs">
@@ -661,7 +662,7 @@ export default function RequestDeviationForm({
                   </SelectContent>
                 </Select>
               )}
-              <div className="grid grid-cols-2 gap-2">
+              <div className={UI_GRID.pair}>
                 <Input
                   type="date"
                   placeholder="Check-in"
@@ -679,7 +680,7 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "HOTEL_UPGRADE" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {accommodations.length > 0 && (
                 <Select
                   value={accAccommodationId}
@@ -715,7 +716,7 @@ export default function RequestDeviationForm({
                 value={accHotelName}
                 onChange={(e) => setAccHotelName(e.target.value)}
               />
-              <div className="grid grid-cols-2 gap-2">
+              <div className={UI_GRID.pair}>
                 <Input
                   placeholder="Supplier (optional)"
                   value={accSupplierName}
@@ -727,7 +728,7 @@ export default function RequestDeviationForm({
                   onChange={(e) => setAccDistance(e.target.value)}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className={UI_GRID.pair}>
                 <Input
                   type="date"
                   placeholder="Check-in"
@@ -745,7 +746,7 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "MEAL_PLAN" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {accommodations.length > 0 && (
                 <Select
                   value={accAccommodationId}
@@ -772,11 +773,11 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "ROOMMATE_REQUEST" && (
-            <div className="flex flex-col gap-2">
-              <p className="text-xs text-muted-foreground">
+            <div className={UI_STACK.sm}>
+              <p className={UI_TEXT.meta}>
                 Select travellers this person wants to room with:
               </p>
-              <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
+              <div className={`${UI_STACK.xs} max-h-40 overflow-y-auto`}>
                 {groupTravellers
                   .filter((t) => t.id !== pilgrim.id)
                   .map((t) => (
@@ -808,7 +809,7 @@ export default function RequestDeviationForm({
 
           {/* ── Flight forms ─────────────────────────────────────── */}
           {selectedType.type === "OWN_FLIGHT" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               <Select
                 value={flightDirection}
                 onValueChange={(value) => setFlightDirection(value as string)}
@@ -829,8 +830,8 @@ export default function RequestDeviationForm({
                 </SelectContent>
               </Select>
               {flights.length > 0 && (
-                <div className="flex flex-col gap-1">
-                  <p className="text-xs text-muted-foreground">
+                <div className={UI_STACK.xs}>
+                  <p className={UI_TEXT.meta}>
                     Replaces which group flight(s)?
                   </p>
                   {flights.map((f) => (
@@ -858,7 +859,7 @@ export default function RequestDeviationForm({
                 value={flightAirline}
                 onChange={(e) => setFlightAirline(e.target.value)}
               />
-              <div className="grid grid-cols-2 gap-2">
+              <div className={UI_GRID.pair}>
                 <Input
                   placeholder="Flight number"
                   value={flightNumber}
@@ -870,7 +871,7 @@ export default function RequestDeviationForm({
                   onChange={(e) => setFlightPnr(e.target.value)}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className={UI_GRID.pair}>
                 <Input
                   placeholder="Origin (e.g. CMB)"
                   value={flightOrigin}
@@ -882,7 +883,7 @@ export default function RequestDeviationForm({
                   onChange={(e) => setFlightDest(e.target.value)}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className={UI_GRID.pair}>
                 <Input
                   type="datetime-local"
                   placeholder="Departure"
@@ -907,10 +908,10 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "LAND_ONLY" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {flights.length > 0 && (
-                <div className="flex flex-col gap-1">
-                  <p className="text-xs text-muted-foreground">
+                <div className={UI_STACK.xs}>
+                  <p className={UI_TEXT.meta}>
                     Which group flight(s) does this replace?
                   </p>
                   {flights.map((f) => (
@@ -942,7 +943,7 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "CABIN_UPGRADE" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {flights.length > 0 && (
                 <Select value={flightId} onValueChange={(value) => setFlightId(value as string)}>
                   <SelectTrigger className="w-full text-xs">
@@ -957,7 +958,7 @@ export default function RequestDeviationForm({
                   </SelectContent>
                 </Select>
               )}
-              <div className="grid grid-cols-2 gap-2">
+              <div className={UI_GRID.pair}>
                 <Input
                   placeholder="From cabin class"
                   value={cabinFrom}
@@ -978,7 +979,7 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "SEAT_PREFERENCE" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {flights.length > 0 && (
                 <Select value={flightId} onValueChange={(value) => setFlightId(value as string)}>
                   <SelectTrigger className="w-full text-xs">
@@ -1021,7 +1022,7 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "EXTENDED_STAY" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {flights.length > 0 && (
                 <Select value={flightId} onValueChange={(value) => setFlightId(value as string)}>
                   <SelectTrigger className="w-full text-xs">
@@ -1054,9 +1055,9 @@ export default function RequestDeviationForm({
 
           {/* ── Itinerary forms ──────────────────────────────────── */}
           {selectedType.type === "ITINERARY_OPT_OUT" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {itinerary.length > 0 ? (
-                <div className="flex flex-col gap-1 max-h-48 overflow-y-auto">
+                <div className={`${UI_STACK.xs} max-h-48 overflow-y-auto`}>
                   {itinerary.map((item) => (
                     <label
                       key={item.id}
@@ -1077,8 +1078,8 @@ export default function RequestDeviationForm({
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  No itinerary items in the package snapshot.
+                <p className={UI_TEXT.meta}>
+                  No itinerary items in this group&apos;s package.
                 </p>
               )}
               <Input
@@ -1090,13 +1091,13 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "ITINERARY_ADDITION" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               <Input
                 placeholder="Activity title"
                 value={addTitle}
                 onChange={(e) => setAddTitle(e.target.value)}
               />
-              <div className="grid grid-cols-2 gap-2">
+              <div className={UI_GRID.pair}>
                 <Input
                   type="number"
                   min={1}
@@ -1130,7 +1131,7 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "SERVICE_ADDON" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {addons.length > 0 ? (
                 <Select
                   value={addonId}
@@ -1159,11 +1160,11 @@ export default function RequestDeviationForm({
                   </SelectContent>
                 </Select>
               ) : (
-                <p className="text-xs text-muted-foreground">
+                <p className={UI_TEXT.meta}>
                   No add-ons configured. Type a description below.
                 </p>
               )}
-              <div className="grid grid-cols-2 gap-2">
+              <div className={UI_GRID.pair}>
                 <Input
                   type="number"
                   min={1}
@@ -1181,7 +1182,7 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "PRIVATE_TRANSFER" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {transports.length > 0 && (
                 <Select
                   value={transportId}
@@ -1223,7 +1224,7 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "PICKUP_POINT" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {transports.length > 0 && (
                 <Select
                   value={transportId}
@@ -1251,7 +1252,7 @@ export default function RequestDeviationForm({
 
           {/* ── Other forms ──────────────────────────────────────── */}
           {selectedType.type === "DOCUMENT_REQUIREMENT" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               <InputGroup>
                 <InputGroupAddon align={"block-start"}>
                   <InputGroupText>Document Name</InputGroupText>
@@ -1285,7 +1286,7 @@ export default function RequestDeviationForm({
           )}
 
           {selectedType.type === "ASSISTANCE" && (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               <Select value={assistType} onValueChange={(value) => setAssistType(value as string)}>
                 <SelectTrigger className="w-full text-xs">
                   <SelectValue />
@@ -1319,8 +1320,8 @@ export default function RequestDeviationForm({
           )}
 
           {/* ── Summary ─────────────────────────────────────────── */}
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted-foreground">
+          <div className={UI_STACK.xs}>
+            <label className={UI_TEXT.meta}>
               Summary (auto-generated, editable)
             </label>
             <Input
@@ -1336,7 +1337,7 @@ export default function RequestDeviationForm({
           </div>
 
           {/* ── Charge block ────────────────────────────────────── */}
-          <div className="rounded-md border border-border/40 p-3 flex flex-col gap-2">
+          <div className={`${UI_STACK.sm} rounded-md border border-border/40 p-3`}>
             <label className="flex items-center gap-2 text-xs font-medium">
               <Checkbox
                 checked={addCharge}
@@ -1345,13 +1346,13 @@ export default function RequestDeviationForm({
               Add a charge for this
             </label>
             {addCharge && (
-              <div className="flex flex-col gap-2 pl-5">
+              <div className={`${UI_STACK.sm} pl-5`}>
                 <Input
                   placeholder="Charge label"
                   value={chargeLabel}
                   onChange={(e) => setChargeLabel(e.target.value)}
                 />
-                <div className="grid grid-cols-2 gap-2">
+                <div className={UI_GRID.pair}>
                   <Input
                     type="number"
                     placeholder="Amount (LKR)"
@@ -1389,7 +1390,7 @@ export default function RequestDeviationForm({
       </div>
 
       {/* ── Footer — always visible ──────────────────────────────── */}
-      <DialogFooter className="flex justify-end gap-2 pt-3 border-t border-border/40">
+      <DialogFooter>
             <Button variant="ghost" size="sm" onClick={handleClose}>
               Cancel
             </Button>

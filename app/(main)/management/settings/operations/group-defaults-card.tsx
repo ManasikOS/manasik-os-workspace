@@ -1,7 +1,3 @@
-import { Users2 } from "lucide-react";
-
-import { Input } from "@/components/ui/input";
-import InputFormCard from "@/components/ui/input-form-card";
 import {
   GROUP_STATUS_OPTIONS,
   SALES_STATUS_OPTIONS,
@@ -9,8 +5,8 @@ import {
 
 import { Field } from "../components/field";
 import { SelectDropdown } from "../components/select-dropdown";
-import { SettingToggleRow } from "../components/setting-toggle-row";
-import SectionHeading from "@/components/shared/section-heading";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingsGroup } from "../components/settings-group";
 import { InputGroupInput } from "@/components/ui/input-group";
 
 export interface GroupDefaultsValue {
@@ -38,9 +34,8 @@ export function GroupDefaultsCard({
   fieldErrors: Record<string, string>;
 }) {
   return (
-    <div>
-      <SectionHeading title="Departure group defaults" />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+    <SettingsGroup title="Departure group defaults">
+      <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
         <Field
           label="Default Group Capacity"
           error={fieldErrors.defaultGroupCapacity}
@@ -103,7 +98,7 @@ export function GroupDefaultsCard({
           label="Default Sales Status"
         />
       </div>
-      <div className="mt-2">
+      <SettingToggleList>
         <SettingToggleRow
           label="Enable waitlists by default"
           checked={value.waitlistsEnabledByDefault}
@@ -112,7 +107,7 @@ export function GroupDefaultsCard({
           }
           disabled={!canEdit}
         />
-      </div>
-    </div>
+      </SettingToggleList>
+    </SettingsGroup>
   );
 }

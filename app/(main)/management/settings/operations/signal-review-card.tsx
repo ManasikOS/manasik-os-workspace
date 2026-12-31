@@ -3,15 +3,8 @@
 import { Check, X } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import type { SignalForReview } from "@/lib/data/inbox/inbox-signal-review-repository";
 import { SIGNAL_LABELS } from "@/lib/inbox/intelligence/rail-view";
@@ -22,6 +15,8 @@ import type {
 } from "@/lib/inbox/risk/precision";
 
 import { reviewInboxSignalAction } from "./signal-review-actions";
+import { UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { SettingsGroup } from "../components/settings-group";
 
 const signalName = (code: string) =>
   SIGNAL_LABELS[code as SignalCode] ?? code.toLowerCase().replaceAll("_", " ");
@@ -67,49 +62,40 @@ export function SignalReviewCard({
   const waiting = queue.filter((signal) => !judged.has(signal.id));
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Copilot accuracy check</CardTitle>
-        <CardDescription>
-          Tell us whether each warning Copilot raised was right. A check is only
-          switched on for your team once enough of its warnings have been judged
-          correct.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <section className="space-y-2">
-          <p className="text-sm font-semibold">How accurate each check is</p>
+    <SettingsGroup
+      title="Copilot accuracy check"
+      description="Tell us whether each warning Copilot raised was right. A check is only switched on for your team once enough of its warnings have been judged correct."
+    >
+        <section className={UI_STACK.sm}>
+          <h4 className={UI_TEXT.labelMuted}>How accurate each check is</h4>
           {precision.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               No warnings have been raised yet, so there is nothing to measure.
             </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-border/20">
               {precision.map((row) => (
                 <li
                   key={row.signalCode}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                 >
-                  <span className="font-medium">
+                  <span className={UI_TEXT.bodyStrong}>
                     {signalName(row.signalCode)}
                   </span>
-                  <span className="flex items-center gap-2 text-muted-foreground">
+                  <span className={`${UI_ROW.actions} ${UI_TEXT.meta}`}>
                     <span className="tabular-nums">
                       {row.reviewed === 0
                         ? "Not judged yet"
                         : `${row.correct} of ${row.reviewed} correct (${Math.round((row.precision ?? 0) * 100)}%)`}
                     </span>
-                    <Badge
-                      variant={row.gate === "MET" ? "secondary" : "outline"}
-                    >
-                      {GATE_TEXT[row.gate]}
-                      {row.gate === "NEEDS_MORE_REVIEWS"
-                        ? ` · ${row.reviewsStillNeeded} more`
-                        : ""}
-                      {row.target
-                        ? ` · target ${Math.round(row.target * 100)}%`
-                        : ""}
-                    </Badge>
+                    <ToneBadge
+                      tone={row.gate === "MET" ? "success" : "neutral"}
+                      label={`${GATE_TEXT[row.gate]}${
+                        row.gate === "NEEDS_MORE_REVIEWS"
+                          ? ` · ${row.reviewsStillNeeded} more`
+                          : ""
+                      }${row.target ? ` · target ${Math.round(row.target * 100)}%` : ""}`}
+                    />
                   </span>
                 </li>
               ))}
@@ -117,45 +103,48 @@ export function SignalReviewCard({
           )}
         </section>
 
-        <section className="space-y-2">
-          <p className="text-sm font-semibold">
+        <section className={UI_STACK.sm}>
+          <h4 className={UI_TEXT.labelMuted}>
             Warnings waiting for your judgement
-          </p>
+          </h4>
           {waiting.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               Nothing is waiting. New warnings appear here as customers write
               in.
             </p>
           ) : (
-            <ul className="space-y-3">
+            <ul className={UI_STACK.sm}>
               {waiting.map((signal) => (
                 <li
                   key={signal.id}
-                  className="space-y-2 rounded-md border px-3 py-3 text-sm"
+                  className={`${UI_PANEL.summary} ${UI_STACK.sm}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">
+                    <span className={UI_TEXT.bodyStrong}>
                       {signalName(signal.signalCode)}
                     </span>
-                    <Badge variant="outline">
-                      {signal.detector === "MODEL"
-                        ? `AI reading · ${Math.round(signal.confidence * 100)}% sure`
-                        : "Keyword match"}
-                    </Badge>
+                    <ToneBadge
+                      tone="neutral"
+                      label={
+                        signal.detector === "MODEL"
+                          ? `AI reading · ${Math.round(signal.confidence * 100)}% sure`
+                          : "Keyword match"
+                      }
+                    />
                   </div>
                   {signal.snippets.length > 0 ? (
-                    <blockquote className="border-l-2 pl-3 text-muted-foreground">
+                    <blockquote className={`${UI_TEXT.bodyMuted} border-l-2 pl-3`}>
                       {signal.snippets.map((snippet) => (
                         <p key={snippet}>{snippet}</p>
                       ))}
                     </blockquote>
                   ) : (
-                    <p className="text-muted-foreground">
+                    <p className={UI_TEXT.bodyMuted}>
                       No quote was saved with this warning.
                     </p>
                   )}
                   {canReview && (
-                    <div className="flex gap-2">
+                    <div className={UI_ROW.actions}>
                       <Button
                         type="button"
                         size="sm"
@@ -163,7 +152,7 @@ export function SignalReviewCard({
                         disabled={pending}
                         onClick={() => judge(signal.id, "CORRECT")}
                       >
-                        <Check className="size-3.5" />
+                        <Check className={UI_ICON.sm} />
                         Warning was right
                       </Button>
                       <Button
@@ -173,7 +162,7 @@ export function SignalReviewCard({
                         disabled={pending}
                         onClick={() => judge(signal.id, "WRONG")}
                       >
-                        <X className="size-3.5" />
+                        <X className={UI_ICON.sm} />
                         Warning was wrong
                       </Button>
                     </div>
@@ -183,12 +172,11 @@ export function SignalReviewCard({
             </ul>
           )}
           {!canReview && (
-            <p className="text-xs text-muted-foreground">
+            <p className={UI_TEXT.meta}>
               Only Sales, Operations, Finance and admins can judge warnings.
             </p>
           )}
         </section>
-      </CardContent>
-    </Card>
+    </SettingsGroup>
   );
 }

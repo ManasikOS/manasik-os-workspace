@@ -1,11 +1,11 @@
 "use client";
 
+import { focusFirstProblem } from "@/lib/focus-first-problem";
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { Card } from "@/components/ui/card";
-import { HorizontalStepper } from "@/components/ui/horizontal-stepper";
 import { toast } from "@/components/ui/toast";
+import { VerticalStepperCard } from "@/components/ui/vertical-stepper-card";
 import {
   useUnsavedChangesGuard,
   type BlockedNavigation,
@@ -36,6 +36,7 @@ const DETAILS_FIELD_KEYS = new Set([
   "returnDate",
   "capacity",
   "minimumGroupSize",
+  "minimumSizeDecisionDate",
   "salesStatus",
   "branch",
   "operationsOwnerName",
@@ -59,9 +60,8 @@ interface GroupEditorWorkspaceProps {
 }
 
 /**
- * The departure group editor: a horizontal stepper across the top, the open
- * step below it, and the actions pinned to the bottom of the screen, plus the
- * "unsaved changes" prompt.
+ * The departure group editor: one card with the steps down the left, the open
+ * step and its actions on the right, plus the "unsaved changes" prompt.
  *
  * Nothing is saved until the person creates the group; there are no drafts.
  * The form lives in the browser, and leaving with edits asks first.
@@ -176,7 +176,7 @@ export function GroupEditorWorkspace({
   };
 
   // --- Focus and scroll -------------------------------------------------
-  // On a step change, bring the stepper bar into view and focus the step's
+  // On a step change, bring the top of the card into view and focus the step's
   // heading. Compared with the previous step so Strict Mode's second effect
   // run does not move focus.
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -194,21 +194,9 @@ export function GroupEditorWorkspace({
   const stepContentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (revealCount === 0) return;
-    const firstProblem = stepContentRef.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"], [role="alert"], .text-destructive',
-    );
-    if (!firstProblem) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    firstProblem.scrollIntoView({
-      block: "center",
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
-    if (firstProblem.matches("input, textarea, select, button, [tabindex]")) {
-      firstProblem.focus({ preventScroll: true });
-    }
+    focusFirstProblem(stepContentRef.current);
   }, [revealCount]);
 
-  const currentStep = GROUP_EDITOR_STEPS[activeStep];
   const showErrors = triedSteps.has(activeStep);
   const stepProblem = form.stepProblems[activeStep];
 
@@ -220,40 +208,37 @@ export function GroupEditorWorkspace({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-4">
-        {/* One bar holds the stepper and the open step's title, so the form
-            starts as high as it can. */}
-        <Card className="w-full scroll-mt-20 gap-4 py-4">
-          <HorizontalStepper
-            steps={[...GROUP_EDITOR_STEPS]}
-            activeStep={activeStep}
-            onStepSelect={goToStep}
-            getStepState={(index) => ({
-              isLocked: isStepLocked(index),
-              lockedReason: isStepLocked(index)
-                ? `Finish "${GROUP_EDITOR_STEPS[firstInvalidStep]?.label}" first.`
-                : undefined,
-              isCompleted:
-                index < activeStep && index < LAST_STEP && form.stepValidity[index],
-              hasError:
-                index !== activeStep &&
-                index < LAST_STEP &&
-                triedSteps.has(index) &&
-                !form.stepValidity[index],
-            })}
+      <VerticalStepperCard
+        steps={GROUP_EDITOR_STEPS}
+        activeStep={activeStep}
+        onStepSelect={goToStep}
+        headingRef={stepHeadingRef}
+        getStepState={(index) => ({
+          isLocked: isStepLocked(index),
+          lockedReason: isStepLocked(index)
+            ? `Finish "${GROUP_EDITOR_STEPS[firstInvalidStep]?.label}" first.`
+            : undefined,
+          isCompleted:
+            index < activeStep && index < LAST_STEP && form.stepValidity[index],
+          hasError:
+            index !== activeStep &&
+            index < LAST_STEP &&
+            triedSteps.has(index) &&
+            !form.stepValidity[index],
+        })}
+        footer={
+          <GroupEditorFooter
+            isWorking={isCreating}
+            isFirstStep={activeStep === 0}
+            isLastStep={activeStep === LAST_STEP}
+            hint={hint}
+            onCancel={attemptCancel}
+            onBack={() => goToStep(activeStep - 1)}
+            onContinue={attemptContinue}
+            onCreate={attemptCreate}
           />
-          <header className="flex flex-col gap-0.5 border-t border-border/50 pt-4">
-            <h2
-              ref={stepHeadingRef}
-              tabIndex={-1}
-              className="rounded-sm text-xl font-medium leading-tight tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              {currentStep.label}
-            </h2>
-            <p className="text-sm text-muted-foreground">{currentStep.description}</p>
-          </header>
-        </Card>
-
+        }
+      >
         <motion.div
           ref={stepContentRef}
           key={activeStep}
@@ -277,24 +262,13 @@ export function GroupEditorWorkspace({
             <StepReview form={form} onEditStep={goToStep} />
           )}
         </motion.div>
+      </VerticalStepperCard>
 
-        <GroupEditorFooter
-          isWorking={isCreating}
-          isFirstStep={activeStep === 0}
-          isLastStep={activeStep === LAST_STEP}
-          hint={hint}
-          onCancel={attemptCancel}
-          onBack={() => goToStep(activeStep - 1)}
-          onContinue={attemptContinue}
-          onCreate={attemptCreate}
-        />
-
-        <GroupLeaveConfirmDialog
-          open={leavePromptOpen}
-          onKeepEditing={() => setLeavePromptOpen(false)}
-          onConfirmDiscard={leaveWithoutSaving}
-        />
-      </div>
+      <GroupLeaveConfirmDialog
+        open={leavePromptOpen}
+        onKeepEditing={() => setLeavePromptOpen(false)}
+        onConfirmDiscard={leaveWithoutSaving}
+      />
     </MotionConfig>
   );
 }

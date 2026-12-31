@@ -10,14 +10,15 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
-import { ArchiveRestore, Eye, Loader2, PackageOpen } from "lucide-react";
+import { Loader2, PackageOpen } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import React, { useState, useTransition } from "react";
+import React, { startTransition, useEffect, useRef, useState } from "react";
 
 import type { PackageListItem } from "@/lib/types/packages";
 import { restorePackageAction } from "../actions";
 import { JourneyTypeBadge, PackageStatusBadge } from "./package-status-badges";
 import { Card } from "@/components/ui/card";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ArchivedPackagesSheetProps {
   open: boolean;
@@ -37,28 +38,38 @@ const ArchivedPackagesSheet = ({
   canRestore,
 }: ArchivedPackagesSheetProps) => {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [restoringId, setRestoringId] = useState<string | null>(null);
+  // Several restores can run at once, each with its own spinner.
+  const inFlight = useRef(new Set<string>());
+  const [restoring, setRestoring] = useState<ReadonlySet<string>>(new Set());
+  const latestPackages = useRef(packages);
+  useEffect(() => {
+    latestPackages.current = packages;
+  }, [packages]);
 
   const restore = (pkg: PackageListItem) => {
-    setRestoringId(pkg.id);
+    if (inFlight.current.has(pkg.id)) return;
+    inFlight.current.add(pkg.id);
+    setRestoring(new Set(inFlight.current));
     startTransition(async () => {
-      const result = await restorePackageAction(pkg.id);
-      setRestoringId(null);
+      try {
+        const result = await restorePackageAction(pkg.id);
+        if (!result.ok) {
+          toast.add({ title: "Could not restore package", description: result.error });
+          if (result.code === "STALE") router.refresh();
+          return;
+        }
 
-      if (!result.ok) {
         toast.add({
-          title: "Could not restore package",
-          description: result.error,
+          title: "Package restored",
+          description: `${pkg.title} is back on the active list with the status it had before it was archived.`,
         });
-        return;
+        if (latestPackages.current.every((p) => p.id === pkg.id)) onOpenChange(false);
+      } catch {
+        toast.add({ title: "Could not restore package", description: "Something went wrong. Try again." });
+      } finally {
+        inFlight.current.delete(pkg.id);
+        setRestoring(new Set(inFlight.current));
       }
-
-      toast.add({
-        title: "Package restored",
-        description: `${pkg.title} is back on the active list with the status it had before it was archived.`,
-      });
-      if (packages.length <= 1) onOpenChange(false);
     });
   };
 
@@ -79,17 +90,17 @@ const ArchivedPackagesSheet = ({
 
         <div className="flex-1 overflow-y-auto custom-scroll px-4 py-4">
           {packages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+            <div className={`${UI_STACK.sm} items-center justify-center py-16 text-center`}>
               <PackageOpen className="size-6 text-muted-foreground/60" />
-              <p className="text-sm font-medium text-foreground">
+              <p className={UI_TEXT.bodyStrong}>
                 No archived packages
               </p>
-              <p className="text-xs text-muted-foreground max-w-xs">
+              <p className={`${UI_TEXT.meta} max-w-xs`}>
                 Archiving a package from the list moves it here.
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {packages.map((pkg) => (
                 <Card
                   key={pkg.id}
@@ -97,13 +108,13 @@ const ArchivedPackagesSheet = ({
                   className="gap-0 px-3 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
+                    <p className={`${UI_TEXT.bodyStrong} truncate`}>
                       {pkg.title}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                    <div className={`${UI_ROW.actions} mt-1.5`}>
                       <Badge
                         variant="outline"
-                        className="text-[10px] tabular-nums text-muted-foreground"
+                        className={`${UI_TEXT.micro} tabular-nums`}
                       >
                         {pkg.code}
                       </Badge>
@@ -112,7 +123,7 @@ const ArchivedPackagesSheet = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 mt-3">
+                  <div className={`${UI_ROW.default} justify-end mt-3`}>
                     <Button
                       variant="ghost"
                       onClick={() => router.push(`/packages/${pkg.id}`)}
@@ -122,10 +133,10 @@ const ArchivedPackagesSheet = ({
                     {canRestore && (
                       <Button
                         variant="secondary"
-                        disabled={isPending && restoringId === pkg.id}
+                        disabled={restoring.has(pkg.id)}
                         onClick={() => restore(pkg)}
                       >
-                        {isPending && restoringId === pkg.id && (
+                        {restoring.has(pkg.id) && (
                           <Loader2 className="animate-spin" />
                         )}
                         Restore

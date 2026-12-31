@@ -23,6 +23,7 @@ import React, { useState } from "react";
 import type { FollowUpType, LeadListItem } from "../types";
 import { useLeads } from "../leads-store";
 import { FOLLOW_UP_TYPE_LABELS, defaultFollowUpInput, isoToLocalInput, localInputToIso } from "../utils";
+import { UI_DIALOG, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface SetFollowUpDialogProps {
   lead: LeadListItem | null;
@@ -72,51 +73,50 @@ function SetFollowUpForm({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CalendarClock className="size-4 text-primary" /> Set follow-up
+          <DialogTitle className={UI_ROW.default}>
+            <CalendarClock className={`${UI_ICON.md} text-primary`} /> Set follow-up
           </DialogTitle>
           <DialogDescription>
             {lead.name} · {lead.reference}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3">
+        <div className={UI_STACK.md}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="set-followup-when" className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.xs}>
+              <label htmlFor="set-followup-when" className={UI_TEXT.label}>
                 When
               </label>
               <InputGroup>
                 <InputGroupAddon align="inline-start" className="pl-2.5">
-                  <CalendarClock className="size-3.5 text-muted-foreground" />
+                  <CalendarClock className={UI_ICON.smMuted} />
                 </InputGroupAddon>
                 <InputGroupInput
                   id="set-followup-when"
                   type="datetime-local"
                   value={followUpAt}
                   onChange={(event) => setFollowUpAt(event.target.value)}
-                  className="text-xs"
                 />
               </InputGroup>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="set-followup-type" className="text-xs font-medium text-foreground">
+            <div className={UI_STACK.xs}>
+              <label htmlFor="set-followup-type" className={UI_TEXT.label}>
                 Type
               </label>
               <Select
                 value={followUpType}
                 onValueChange={(value) => setFollowUpType(value as FollowUpType)}
               >
-                <SelectTrigger id="set-followup-type" className="w-full text-xs">
-                  <SelectValue />
+                <SelectTrigger id="set-followup-type" className="w-full">
+                  <SelectValue>{() => FOLLOW_UP_TYPE_LABELS[followUpType]}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {(Object.entries(FOLLOW_UP_TYPE_LABELS) as [FollowUpType, string][]).map(
                     ([value, label]) => (
-                      <SelectItem key={value} value={value} className="text-xs">
+                      <SelectItem key={value} value={value}>
                         {label}
                       </SelectItem>
                     ),
@@ -126,17 +126,17 @@ function SetFollowUpForm({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="set-followup-owner" className="text-xs font-medium text-foreground">
+          <div className={UI_STACK.xs}>
+            <label htmlFor="set-followup-owner" className={UI_TEXT.label}>
               Follow-up owner
             </label>
             <Select value={ownerId} onValueChange={(value) => setOwnerId(value ?? "")}>
-              <SelectTrigger id="set-followup-owner" className="w-full text-xs">
-                <SelectValue />
+              <SelectTrigger id="set-followup-owner" className="w-full">
+                <SelectValue>{() => staffOptions.find((staff) => staff.id === ownerId)?.name ?? "Select an owner"}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {staffOptions.map((staff) => (
-                  <SelectItem key={staff.id} value={staff.id} className="text-xs">
+                  <SelectItem key={staff.id} value={staff.id}>
                     {staff.name}
                   </SelectItem>
                 ))}
@@ -145,18 +145,18 @@ function SetFollowUpForm({
           </div>
 
           {error && (
-            <p role="alert" className="text-[11px] text-destructive font-medium flex items-center gap-1">
-              <AlertCircle className="size-3" />
+            <p role="alert" className={`${UI_ROW.tight} ${UI_TEXT.errorCaption} font-medium`}>
+              <AlertCircle className={UI_ICON.xs} />
               {error}
             </p>
           )}
         </div>
 
-        <DialogFooter className="gap-2 border-t pt-3 border-border/40">
-          <Button variant="outline" onClick={onClose} className="text-xs font-semibold">
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit} className="text-xs font-semibold">
+          <Button onClick={submit}>
             Save follow-up
           </Button>
         </DialogFooter>

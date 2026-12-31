@@ -55,6 +55,10 @@ function exceedsThreshold(sample: RejectionSample): boolean {
   return sample.decided >= MIN_SAMPLE && sample.rejected / sample.decided > THRESHOLD;
 }
 
+function demotionReason(sample: RejectionSample): string {
+  return `Changed from Active to Propose: ${sample.rejected} of ${sample.decided} proposals were rejected in the last ${WINDOW_DAYS} days.`;
+}
+
 export interface AutoDemotionResult {
   agenciesDemoted: number;
   groupsDemoted: number;
@@ -83,7 +87,11 @@ export async function checkAutoDemotion(client: Db): Promise<AutoDemotionResult>
 
     const { error } = await client
       .from("ai_settings")
-      .update({ departure_ops_mode: "PROPOSE" })
+      .update({
+        departure_ops_mode: "PROPOSE",
+        departure_ops_mode_changed_at: new Date().toISOString(),
+        departure_ops_mode_reason: demotionReason(sample),
+      })
       .eq("agency_id", row.agency_id)
       .eq("departure_ops_mode", "ACTIVE"); // guards a race against a human changing it in between
     if (!error) {
@@ -106,7 +114,7 @@ export async function checkAutoDemotion(client: Db): Promise<AutoDemotionResult>
 
     const { error } = await client
       .from("departure_group_agent_state")
-      .update({ mode: "PROPOSE" })
+      .update({ mode: "PROPOSE", mode_changed_at: new Date().toISOString(), mode_change_reason: demotionReason(sample) })
       .eq("departure_group_id", row.departure_group_id)
       .eq("mode", "ACTIVE");
     if (!error) {

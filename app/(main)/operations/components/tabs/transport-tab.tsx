@@ -1,5 +1,8 @@
 "use client";
 
+import { ToneBadge } from "@/components/ui/tone-badge";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useDeferredValue, useMemo, useState } from "react";
@@ -7,8 +10,7 @@ import React, { useDeferredValue, useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
-import { ToneBadge } from "@/components/ui/tone-badge";
-import { SavedViewBar } from "@/components/data-table/saved-view-bar";
+import SectionHeading from "@/components/shared/section-heading";
 import { TriangleAlert } from "lucide-react";
 
 import { supplierStatusTone } from "@/lib/data/operations/operations";
@@ -20,28 +22,25 @@ import type { OperationsTransportItem } from "../../types";
 import {
   TRANSPORT_QUEUE_VIEWS,
   filterTransportQueue,
+  type TransportQueueViewId,
 } from "../../transport-queue";
 import {
   SUPPLIER_STATUS_LABELS,
   daysRemainingLabel,
   formatDateTime,
 } from "../../utils";
-
-const VIEW_LABELS = TRANSPORT_QUEUE_VIEWS.map((entry) => entry.label);
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /** Real transport operations across every live group — pickup risk,
  *  capacity mismatches and missing driver contacts, all in one queue. */
-const TransportTab = () => {
+const TransportTab = ({ initialView }: { initialView: string | null }) => {
   const router = useRouter();
   const { snapshot } = useOperations();
   const [searchInput, setSearchInput] = useState("");
   const search = useDeferredValue(searchInput);
 
-  const [viewLabel, setViewLabel] =
-    useState<(typeof VIEW_LABELS)[number]>("All Routes");
-  const view =
-    TRANSPORT_QUEUE_VIEWS.find((entry) => entry.label === viewLabel)?.id ??
-    "ALL";
+  const { filters, setFilter, clearFilters } = useTableFilters("transport", { view: initialView ?? "ALL" }, initialView !== null);
+  const view = filters.view as TransportQueueViewId;
 
   const filtered = useMemo(
     () => filterTransportQueue(snapshot.transports, { view, search }),
@@ -63,11 +62,11 @@ const TransportTab = () => {
       id: "group",
       header: header("Group"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>
             {row.original.groupName}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className={UI_TEXT.caption}>
             {daysRemainingLabel(row.original.daysUntilDeparture)}
           </span>
         </div>
@@ -77,7 +76,7 @@ const TransportTab = () => {
       id: "route",
       header: header("Route"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {row.original.routeLabel}
         </span>
       ),
@@ -86,7 +85,7 @@ const TransportTab = () => {
       id: "supplier",
       header: header("Supplier"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {row.original.supplierName ?? "—"}
         </span>
       ),
@@ -95,7 +94,7 @@ const TransportTab = () => {
       id: "vehicle",
       header: header("Vehicle"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.vehicleCapacity ?? "—"} seats /{" "}
           {row.original.passengerCount ?? "—"} pax
         </span>
@@ -105,7 +104,7 @@ const TransportTab = () => {
       id: "pickup",
       header: header("Pickup Date / Time"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {formatDateTime(row.original.pickupAt)}
         </span>
       ),
@@ -114,11 +113,11 @@ const TransportTab = () => {
       id: "driver",
       header: header("Driver"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.body}>
             {row.original.driverName ?? "—"}
           </span>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className={`${UI_TEXT.caption} tabular-nums`}>
             {row.original.driverPhone ?? "No contact"}
           </span>
         </div>
@@ -130,7 +129,7 @@ const TransportTab = () => {
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-1">
+          <div className={UI_STACK.xs}>
             <ToneBadge
               tone={supplierStatusTone(item.status)}
               label={SUPPLIER_STATUS_LABELS[item.status] ?? item.status}
@@ -152,6 +151,7 @@ const TransportTab = () => {
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => (
         <Button
@@ -172,18 +172,23 @@ const TransportTab = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <SavedViewBar
-        views={VIEW_LABELS}
-        active={viewLabel}
-        onChange={setViewLabel}
-      />
+    <div className={UI_STACK.card}>
       <DataTable
+        heading={<SectionHeading title="Transport Routes" />}
         columns={columns}
         data={sorted}
         search={search}
         onSearchChange={setSearchInput}
         searchPlaceholder="Search group, route, supplier…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              { key: "view", label: "View", value: filters.view, options: TRANSPORT_QUEUE_VIEWS.filter((v) => v.id !== "ALL").map((v) => ({ value: v.id, label: v.label })) },
+            ]}
+            onChange={(key, value) => setFilter(key, value)}
+            onClear={clearFilters}
+          />
+        }
         resetPageToken={`${view}-${search}`}
         emptyMessage="No transport routes match this view."
       />

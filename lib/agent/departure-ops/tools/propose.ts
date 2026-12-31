@@ -36,7 +36,7 @@ const KIND_REFERENCE = `Payload shape per kind:
 - ROOMS_GENERATE: { accommodationId, roomType, occupancyCapacity, count, startingRoomNumber? }
 - ROOMS_AUTO_ASSIGN: { accommodationId }
 - ROOM_SWAP_SUGGESTED: { deviationId, pilgrimId, roomId, requesterName, requesterCurrentRoomLabel, roommateName, targetRoomLabel }
-- BOOKING_SEND_REMINDER: { bookingId, kind: "PAYMENT"|"DOCUMENT", channel: "WHATSAPP"|"SMS"|"EMAIL", message, recipientName, recipientPhone }
+- BOOKING_SEND_REMINDER: { bookingId, kind: "PAYMENT"|"DOCUMENT", channel: "WHATSAPP"|"SMS"|"EMAIL", message, recipientName, recipientPhone } — approving only saves this as a draft for staff to send; nothing is transmitted
 - DOCUMENT_REWORK_REQUEST_DRAFTED: { pilgrimId, pilgrimName, documentType: "TICKET"|"VISA", issueSummary, draftMessage, taskTitle, ownerName, ownerId?, dueAt }
 - PAYMENT_PLAN_FLAG_FOR_REVIEW: { bookingId, bookingReference, contactName, overdueMilestoneCount (>=2), outstandingBalance, taskTitle, ownerName, ownerId?, dueAt }
 - GROUP_MARK_READY: {}
@@ -64,8 +64,11 @@ export function createProposeTool(buffer: StagedBuffer, nextStagedId: (kind: str
             type: "object",
             properties: {
               label: { type: "string" },
-              tab: { type: "string" },
-              filter: { type: "string" },
+              tab: { type: "string", description: "Use the destination tab from the group snapshot." },
+              filter: {
+                type: "string",
+                description: "Use the exact blocker ID from the group snapshot when it supports the proposal. Otherwise use a record ID returned by a read tool, if available.",
+              },
             },
             required: ["label", "tab"],
             additionalProperties: false,

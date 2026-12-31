@@ -17,6 +17,7 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
@@ -24,6 +25,7 @@ import {
 import { SelectMenu } from "@/app/(main)/departure-groups/components/add-booking-sheet";
 import { DatePicker } from "@/components/shared/date-time-picker";
 import { InputGroupInput } from "@/components/ui/input-group";
+import { UI_DIALOG } from "@/design-tokens";
 
 interface ExtendedStayDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -126,6 +128,7 @@ const ExtendedStayDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -133,8 +136,8 @@ const ExtendedStayDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Extended Stay</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

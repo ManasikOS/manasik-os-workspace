@@ -18,6 +18,7 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   deviationGrid2Cls,
   useDeviationCommonFields,
@@ -151,7 +152,7 @@ const HotelUpgradeDialog = ({
         <div className={deviationGrid2Cls}>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Supplier (Optional)</InputGroupText>
+              <InputGroupText>Supplier (optional)</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               placeholder="e.g Raffles"
@@ -161,7 +162,7 @@ const HotelUpgradeDialog = ({
           </InputGroup>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Distance (Optional)</InputGroupText>
+              <InputGroupText>Distance (optional)</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               placeholder="e.g 450m to Haram"
@@ -192,6 +193,7 @@ const HotelUpgradeDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -199,7 +201,7 @@ const HotelUpgradeDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-lg! flex! max-h-[85vh] flex-col! overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>Different Hotel</DialogTitle>

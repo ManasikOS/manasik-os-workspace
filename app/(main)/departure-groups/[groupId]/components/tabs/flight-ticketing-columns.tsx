@@ -1,5 +1,6 @@
 "use client";
 
+import { passportText } from "../../../utils";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { header } from "@/components/data-table/sortable-header";
@@ -11,9 +12,11 @@ import PilgrimTicketCell from "../pilgrim-ticket-cell";
 export function buildFlightTicketingColumns({
   departureGroupId,
   canManage,
+  canViewPassports,
 }: {
   departureGroupId: string;
   canManage: boolean;
+  canViewPassports: boolean;
 }): ColumnDef<DepartureGroupManifestRow>[] {
   return [
     {
@@ -30,7 +33,7 @@ export function buildFlightTicketingColumns({
       header: header("Passport"),
       cell: ({ row }) => (
         <span className="tabular-nums text-muted-foreground">
-          {row.original.passportNumber ?? "Restricted"}
+          {passportText(row.original.passportNumber, canViewPassports)}
         </span>
       ),
     },

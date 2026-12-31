@@ -15,11 +15,13 @@ import type { DepartureGroupManifestRow } from "../../../../types";
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
 } from "./common";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
+import { UI_DIALOG, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 interface RoommateRequestDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -77,7 +79,7 @@ const RoommateRequestDialog = ({
   const body = (
     <>
       <div className={deviationFieldsCls}>
-        <p className="text-xs text-muted-foreground">
+        <p className={UI_TEXT.meta}>
           Select travellers this person wants to room with:
         </p>
 
@@ -85,7 +87,7 @@ const RoommateRequestDialog = ({
           {groupTravellers
             .filter((t) => t.id !== row.id)
             .map((t) => (
-              <label key={t.id} className="flex items-center gap-2 text-sm">
+              <label key={t.id} className={`${UI_ROW.default} ${UI_TEXT.body}`}>
                 <Checkbox
                   checked={roommateIds.includes(t.id)}
                   onCheckedChange={(checked) =>
@@ -117,6 +119,7 @@ const RoommateRequestDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -124,8 +127,8 @@ const RoommateRequestDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Roommate Request</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

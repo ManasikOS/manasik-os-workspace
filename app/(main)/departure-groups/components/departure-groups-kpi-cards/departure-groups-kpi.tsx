@@ -3,28 +3,45 @@
 import React from "react";
 
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
-import type { DepartureGroupListKpis } from "../../types";
+import type {
+  DepartureGroupListKpis,
+  DepartureGroupSavedView,
+} from "../../types";
 import { AlertTriangle, PlaneTakeoff, User, Users } from "lucide-react";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ICON } from "@/design-tokens";
 
 interface DepartureGroupsKPIProps {
+  /** Counted over every group, so a card shows what clicking it will list. */
   kpis: DepartureGroupListKpis;
-  /** Total in view, used for the "of N groups" captions. */
-  groupCount: number;
+  activeView: DepartureGroupSavedView;
+  onSelectView: (view: DepartureGroupSavedView) => void;
 }
 
-const DepartureGroupsKPI = ({ kpis, groupCount }: DepartureGroupsKPIProps) => {
-  const cards = [
+const DepartureGroupsKPI = ({
+  kpis,
+  activeView,
+  onSelectView,
+}: DepartureGroupsKPIProps) => {
+  const cards: {
+    view: DepartureGroupSavedView;
+    title: string;
+    value: number;
+    desc: string;
+    icon: React.ReactNode;
+  }[] = [
     {
-      title: "Upcoming departures",
-      value: String(kpis.upcomingDepartures),
-      desc: `of ${groupCount} groups in view`,
-      icon: <PlaneTakeoff className="size-4 text-muted-foreground" />,
+      view: "Departing in 14 Days",
+      title: "Departing in 14 days",
+      value: kpis.departingInFourteenDays,
+      desc: "Need final checks",
+      icon: <PlaneTakeoff className={UI_ICON.mdMuted} />,
     },
     {
+      view: "At Risk",
       title: "At-risk groups",
-      value: String(kpis.atRiskGroups),
+      value: kpis.atRiskGroups,
       desc:
         kpis.atRiskGroups > 0
           ? "Readiness at risk or blocked"
@@ -32,33 +49,34 @@ const DepartureGroupsKPI = ({ kpis, groupCount }: DepartureGroupsKPIProps) => {
       icon: <AlertTriangle className={cn("size-4", TONE_TEXT.warning)} />,
     },
     {
-      title: "Seats available",
-      value: String(kpis.seatsAvailable),
+      view: "Open for Sale",
+      title: "Seats to sell",
+      value: kpis.seatsAvailable,
       desc: "Across groups open for sale",
-      icon: <User className="size-4 text-muted-foreground" />,
+      icon: <User className={UI_ICON.mdMuted} />,
     },
     {
+      view: "Preparing",
       title: "Groups preparing",
-      value: String(kpis.groupsPreparing),
-      desc: "Operational status: Preparing",
-      icon: <Users className="size-4 text-muted-foreground" />,
+      value: kpis.groupsPreparing,
+      desc: "Not yet ready to depart",
+      icon: <Users className={UI_ICON.mdMuted} />,
     },
-    // {
-    //   title: "Departing in 14 days",
-    //   value: String(kpis.departingInFourteenDays),
-    //   desc: "Needs final checks",
-    // },
   ];
 
   return (
-    <KpiRow>
+    <KpiRow className="grid-cols-2">
       {cards.map((card) => (
         <KpiCard
-          key={card.title}
+          key={card.view}
           title={card.title}
-          value={card.value}
+          value={String(card.value)}
           icon={card.icon}
           desc={card.desc}
+          selected={activeView === card.view}
+          onSelect={() =>
+            onSelectView(activeView === card.view ? "All Groups" : card.view)
+          }
         />
       ))}
     </KpiRow>

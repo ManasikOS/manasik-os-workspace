@@ -2,20 +2,9 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react";
+import { Field, SelectMenu } from "@/components/shared/form-field";
+import { InputGroupInput } from "@/components/ui/input-group";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 
 import type { DuplicateLeadSummary } from "@/lib/data/leads/leads-repository";
 import { STAGE_LABELS } from "../../utils";
@@ -27,7 +16,7 @@ import {
 } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Card } from "@/components/ui/card";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface DuplicateCheckSectionProps {
   mobile: string;
@@ -75,15 +64,12 @@ export default function DuplicateCheckSection({
   const showClear = checked && !duplicate && !isChecking && !checkFailed;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-start justify-start flex-col gap-2 w-full">
-        <InputGroup className="w-fit">
-          <InputGroupAddon align="block-start">
-            <InputGroupText>WhatsApp / Mobile Number</InputGroupText>
-          </InputGroupAddon>
+    <div className={UI_STACK.md}>
+      <div className={`${UI_STACK.sm} items-start justify-start w-full`}>
+        <Field label="WhatsApp / mobile number" required className="w-full max-w-md">
           {/* `type="tel"`, not `type="number"`: a number input rejects spaces,
               eats leading zeros and changes value on scroll. */}
-          <ButtonGroup>
+          <ButtonGroup className="w-full">
             <InputGroupInput
               value="+94"
               className="flex-1"
@@ -93,6 +79,7 @@ export default function DuplicateCheckSection({
             />
             <InputGroupInput
               id="duplicate-mobile"
+              aria-label="WhatsApp or mobile number"
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
@@ -100,10 +87,10 @@ export default function DuplicateCheckSection({
               aria-describedby="duplicate-mobile-status"
               value={mobile}
               onChange={(event) => onMobileChange(event.target.value)}
-              className="text-sm flex-6"
+              className="flex-6 tabular-nums"
             />
           </ButtonGroup>
-        </InputGroup>
+        </Field>
 
         <p
           id="duplicate-mobile-status"
@@ -119,7 +106,7 @@ export default function DuplicateCheckSection({
         >
           {showClear ? (
             <>
-              <CheckCircle2 className="size-3.5" /> No existing lead uses this
+              <CheckCircle2 className={UI_ICON.sm} /> No existing lead uses this
               number. You can continue.
             </>
           ) : isChecking ? (
@@ -132,18 +119,17 @@ export default function DuplicateCheckSection({
         </p>
 
         {duplicate && (
-          <Card
+          <div
             role="alert"
-            variant="md-shadow"
             className={cn(
-              "p-4 text-sm flex flex-col gap-2.5",
+              "w-full rounded-sm p-4 text-sm flex flex-col gap-2.5",
               TONE_STAT_CARD.warning,
             )}
           >
             <div className="flex items-start justify-between gap-2">
               <div
                 className={cn(
-                  "flex items-center gap-2 font-semibold text-xs uppercase tracking-wide",
+                  "flex items-center gap-2 text-xs font-semibold",
                   TONE_TEXT.warning,
                 )}
               >
@@ -165,14 +151,13 @@ export default function DuplicateCheckSection({
               </Badge>
             </div>
 
-            <Card
-              variant="md-shadow"
+            <div
               className={cn(
                 "bg-background/60 p-2.5 rounded-sm border text-xs flex flex-col gap-0.5",
                 TONE_BADGE_BORDER.warning,
               )}
             >
-              <span className="font-semibold text-foreground text-sm">
+              <span className={UI_TEXT.emphasis}>
                 {duplicate.lead.name}{" "}
                 <span className="tabular-nums text-muted-foreground font-normal">
                   ({duplicate.lead.reference})
@@ -182,14 +167,14 @@ export default function DuplicateCheckSection({
                 {duplicate.lead.mobile}
                 {duplicate.lead.email ? ` · ${duplicate.lead.email}` : ""}
               </span>
-              <span className="text-[11px] text-muted-foreground mt-0.5">
+              <span className={`${UI_TEXT.caption} mt-0.5`}>
                 Owner:{" "}
                 <strong className="text-foreground">
                   {duplicate.lead.assignedToName}
                 </strong>{" "}
                 · Interested in <strong>{duplicate.lead.interestedIn}</strong>
               </span>
-            </Card>
+            </div>
 
             <div
               className={cn(
@@ -197,47 +182,21 @@ export default function DuplicateCheckSection({
                 TONE_BADGE_BORDER.warning,
               )}
             >
-              <label
-                htmlFor="duplicate-reason"
-                className={cn("text-xs font-medium", TONE_TEXT.warning)}
-              >
+              <p className={cn("text-xs font-medium", TONE_TEXT.warning)}>
                 To create a separate lead anyway, choose a reason:
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    id="duplicate-reason"
-                    render={<Button type="button" variant="outline" />}
-                  >
-                    <span
-                      className={cn(
-                        "truncate text-start",
-                        !duplicateReason && "text-muted-foreground",
-                      )}
-                    >
-                      {DUPLICATE_REASONS.find(
-                        (reason) => reason.value === duplicateReason,
-                      )?.label ?? "Select a reason"}
-                    </span>
-                    <ChevronDown
-                      className="size-3.5 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    {DUPLICATE_REASONS.map((reason) => (
-                      <DropdownMenuItem
-                        onClick={() => onDuplicateReasonChange(reason.value)}
-                        key={reason.value}
-                      >
-                        {reason.label}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+              </p>
+              <div className={UI_ROW.actions}>
+                <Field label="Reason" className="w-full max-w-md">
+                  <SelectMenu
+                    label="Reason for a separate lead"
+                    value={duplicateReason}
+                    options={DUPLICATE_REASONS}
+                    onChange={onDuplicateReasonChange}
+                  />
+                </Field>
 
                 {duplicateReason && (
-                  <label className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer font-medium select-none">
+                  <label className={`${UI_TEXT.label} ${UI_ROW.icon} cursor-pointer select-none`}>
                     <Checkbox
                       checked={createAnyway}
                       onCheckedChange={(value) =>
@@ -249,7 +208,7 @@ export default function DuplicateCheckSection({
                 )}
               </div>
             </div>
-          </Card>
+          </div>
         )}
       </div>
     </div>

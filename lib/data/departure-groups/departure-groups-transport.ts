@@ -38,6 +38,7 @@ export interface UpsertTransportInput {
   driverPhone?: string | null;
   coordinatorName?: string | null;
   coordinatorPhone?: string | null;
+  /** On update, omitted keeps the stored cost and `null` clears it. */
   internalCost?: number | null;
   notes?: string | null;
 }
@@ -106,7 +107,7 @@ export function upsertTransportInStore(
     transport.driver_phone = input.driverPhone?.trim() || null;
     transport.coordinator_name = input.coordinatorName?.trim() || null;
     transport.coordinator_phone = input.coordinatorPhone?.trim() || null;
-    transport.internal_cost = input.internalCost ?? null;
+    if (input.internalCost !== undefined) transport.internal_cost = input.internalCost;
     transport.notes = input.notes?.trim() || null;
 
     group.updated_at = now;

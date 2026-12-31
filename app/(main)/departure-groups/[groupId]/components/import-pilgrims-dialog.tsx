@@ -58,6 +58,7 @@ import { ROOM_TYPE_LABELS } from "../../utils";
 import { matrixToXlsx, readSpreadsheetFile, XLSX_MIME } from "../../xlsx";
 import { importInChunks } from "@/lib/import/chunked-import";
 import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
+import { UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
 
 interface PreviewRow {
   candidate: PilgrimImportCandidate;
@@ -297,11 +298,11 @@ const ImportPilgrimsDialog = ({
 
         {/* Phase 3: results */}
         {results ? (
-          <div className="flex flex-col gap-3">
+          <div className={UI_STACK.md}>
             <div
               className={`flex items-center gap-2 rounded-sm px-3 py-2.5 text-sm ${TONE_CLASS.success}`}
             >
-              <CheckCircle2 className="size-4" />
+              <CheckCircle2 className={UI_ICON.md} />
               {createdTravellers} pilgrim{createdTravellers === 1 ? "" : "s"}{" "}
               added across {createdCount} booking
               {createdCount === 1 ? "" : "s"}.
@@ -310,29 +311,29 @@ const ImportPilgrimsDialog = ({
               <div className="max-h-60 overflow-y-auto custom-scroll rounded-sm border border-border/40">
                 <Table>
                   <TableHeader>
-                    <TableRow className="hover:bg-transparent border-none!">
+                    <TableRow className={UI_TABLE.headerRow}>
                       {["Booking", "Contact", "Result"].map((label) => (
                         <TableHead
                           key={label}
-                          className="h-9 px-3 text-xs font-medium text-muted-foreground"
+                          className={UI_TABLE.headCompact}
                         >
                           {label}
                         </TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>
-                  <TableBody className="divide-y divide-border/20">
+                  <TableBody className={UI_TABLE.body}>
                     {results
                       .filter((row) => !row.ok)
                       .map((row) => (
                         <TableRow key={row.bookingNumber}>
-                          <TableCell className="px-3 py-2 text-xs tabular-nums text-foreground">
+                          <TableCell className={`${UI_TEXT.number} px-3 py-2`}>
                             {row.bookingReference}
                           </TableCell>
-                          <TableCell className="px-3 py-2 text-xs text-muted-foreground">
+                          <TableCell className={`${UI_TEXT.meta} px-3 py-2`}>
                             {row.primaryContactName}
                           </TableCell>
-                          <TableCell className="px-3 py-2 text-xs text-destructive">
+                          <TableCell className={`${UI_TEXT.error} px-3 py-2`}>
                             {row.error}
                           </TableCell>
                         </TableRow>
@@ -343,9 +344,9 @@ const ImportPilgrimsDialog = ({
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className={UI_STACK.md}>
             {/* Upload row */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={UI_ROW.actions}>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -378,7 +379,7 @@ const ImportPilgrimsDialog = ({
                 </DropdownMenuContent>
               </DropdownMenu>
               {fileName && (
-                <span className="text-xs text-muted-foreground truncate max-w-40">
+                <span className={`${UI_TEXT.meta} truncate max-w-40`}>
                   {fileName}
                 </span>
               )}
@@ -388,10 +389,10 @@ const ImportPilgrimsDialog = ({
             {!fileName && (
               <div className="rounded-md border border-dashed border-border/60 px-4 py-6 mt-5 text-center">
                 <FileUp className="size-6 text-muted-foreground/60 mx-auto" />
-                <p className="text-sm font-medium text-foreground mt-2">
+                <p className={`${UI_TEXT.bodyStrong} mt-2`}>
                   Upload an Excel or CSV file to preview it here
                 </p>
-                <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
+                <p className={`${UI_TEXT.meta} mt-1 max-w-md mx-auto`}>
                   Required column:{" "}
                   <span className="tabular-nums">full_name</span>. Room type,
                   status and price fall back to this group&apos;s current
@@ -399,7 +400,7 @@ const ImportPilgrimsDialog = ({
                   <span className="tabular-nums">primary_contact_phone</span> or{" "}
                   <span className="tabular-nums">phone</span>.
                 </p>
-                <p className="text-xs text-muted-foreground mt-2 tabular-nums">
+                <p className={`${UI_TEXT.numberMuted} mt-2`}>
                   {group.availableSeats} seat
                   {group.availableSeats === 1 ? "" : "s"} available
                 </p>
@@ -407,8 +408,8 @@ const ImportPilgrimsDialog = ({
             )}
 
             {headerError && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{headerError}</span>
               </div>
             )}
@@ -420,14 +421,14 @@ const ImportPilgrimsDialog = ({
                   <span
                     className={`inline-flex items-center gap-1.5 ${TONE_TEXT.success}`}
                   >
-                    <CheckCircle2 className="size-3.5" />
+                    <CheckCircle2 className={UI_ICON.sm} />
                     {validRows.length} booking
                     {validRows.length === 1 ? "" : "s"} ready ({validTravellers}{" "}
                     pilgrim{validTravellers === 1 ? "" : "s"})
                   </span>
                   {invalidCount > 0 && (
                     <span className="inline-flex items-center gap-1.5 text-destructive">
-                      <CircleAlert className="size-3.5" />
+                      <CircleAlert className={UI_ICON.sm} />
                       {invalidCount} with errors
                     </span>
                   )}
@@ -440,7 +441,7 @@ const ImportPilgrimsDialog = ({
                 <div className="max-h-72 overflow-y-auto custom-scroll rounded-sm border border-border/40">
                   <Table>
                     <TableHeader>
-                      <TableRow className="hover:bg-transparent border-none!">
+                      <TableRow className={UI_TABLE.headerRow}>
                         {[
                           "#",
                           "Booking",
@@ -450,47 +451,47 @@ const ImportPilgrimsDialog = ({
                         ].map((label) => (
                           <TableHead
                             key={label}
-                            className="h-9 px-3 text-xs font-medium text-muted-foreground"
+                            className={UI_TABLE.headCompact}
                           >
                             {label}
                           </TableHead>
                         ))}
                       </TableRow>
                     </TableHeader>
-                    <TableBody className="divide-y divide-border/20">
+                    <TableBody className={UI_TABLE.body}>
                       {previewRows.map((row) => (
                         <TableRow
                           key={row.candidate.bookingNumber}
                           className={cn(!row.valid && "bg-destructive/5")}
                         >
-                          <TableCell className="px-3 py-2 text-xs tabular-nums text-muted-foreground align-top">
+                          <TableCell className={`${UI_TEXT.numberMuted} px-3 py-2 align-top`}>
                             {row.candidate.bookingNumber}
                           </TableCell>
                           <TableCell className="px-3 py-2 align-top">
-                            <p className="text-xs tabular-nums text-foreground">
+                            <p className={UI_TEXT.number}>
                               {row.candidate.payload.bookingReference}
                               {row.candidate.referenceGenerated && (
-                                <span className="ml-1.5 text-[10px] text-muted-foreground font-sans">
+                                <span className={`${UI_TEXT.micro} ml-1.5 font-sans`}>
                                   auto
                                 </span>
                               )}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className={UI_TEXT.caption}>
                               {row.candidate.payload.primaryContactName ||
                                 "(no contact)"}
                             </p>
                           </TableCell>
                           <TableCell className="px-3 py-2 align-top">
-                            <p className="text-xs tabular-nums text-foreground">
+                            <p className={UI_TEXT.number}>
                               {row.candidate.travellers.length}
                             </p>
-                            <p className="text-[11px] text-muted-foreground max-w-40 truncate">
+                            <p className={`${UI_TEXT.caption} max-w-40 truncate`}>
                               {row.candidate.travellers
                                 .map((traveller) => traveller.fullName || "—")
                                 .join(", ")}
                             </p>
                           </TableCell>
-                          <TableCell className="px-3 py-2 text-xs text-muted-foreground align-top">
+                          <TableCell className={`${UI_TEXT.meta} px-3 py-2 align-top`}>
                             {
                               ROOM_TYPE_LABELS[
                                 row.candidate.payload.roomOccupancyPreference
@@ -500,16 +501,16 @@ const ImportPilgrimsDialog = ({
                           <TableCell className="px-3 py-2 align-top">
                             {row.valid ? (
                               <Badge
-                                className={`${TONE_CLASS.success} border-none rounded-sm text-[10px]`}
+                                className={`${TONE_CLASS.success} border-none rounded-sm text-xs`}
                               >
                                 Ready
                               </Badge>
                             ) : (
-                              <div className="flex flex-col gap-0.5">
+                              <div className={UI_STACK.xxs}>
                                 {row.errors.map((error, i) => (
                                   <span
                                     key={i}
-                                    className="text-[11px] text-destructive"
+                                    className={UI_TEXT.errorCaption}
                                   >
                                     {error}
                                   </span>

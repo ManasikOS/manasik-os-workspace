@@ -1,11 +1,9 @@
 "use client";
 
-import { Landmark } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { Button } from "@/components/ui/button";
-import InputFormCard from "@/components/ui/input-form-card";
 import {
   InputGroup,
   InputGroupAddon,
@@ -19,6 +17,9 @@ import {
   addApprovedPaymentAccountAction,
   setApprovedPaymentAccountActiveAction,
 } from "./payment-accounts-actions";
+import { UI_ROW, UI_TEXT } from "@/design-tokens";
+import { SettingsError } from "../components/settings-error";
+import { SettingsEmptyState, SettingsGroup } from "../components/settings-group";
 
 /**
  * The bank accounts your agency really uses — MI4.1. When a customer quotes an account number that is NOT on this list, the Inbox
@@ -72,24 +73,23 @@ export function ApprovedPaymentAccountsCard({
   }
 
   return (
-    <InputFormCard
+    <SettingsGroup
       title="Approved bank accounts"
-      icon={<Landmark className="size-4" />}
-      desc="The only accounts your team may give customers to pay into. Anything else a customer quotes is flagged."
+      description="The only accounts your team may give customers to pay into. Anything else a customer quotes is flagged."
     >
       {accounts.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">
+        <SettingsEmptyState>
           No accounts listed yet, so every account number a customer mentions is
           flagged for review.
-        </p>
+        </SettingsEmptyState>
       ) : (
-        <ul className="mt-2 space-y-2">
+        <ul className="divide-y divide-border/20">
           {accounts.map((account) => (
             <li
               key={account.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+              className="flex flex-wrap items-center justify-between gap-2 py-2.5"
             >
-              <span>
+              <span className={UI_TEXT.body}>
                 <span className="font-medium">{account.label}</span>
                 {account.bankName && (
                   <span className="text-muted-foreground">
@@ -102,10 +102,11 @@ export function ApprovedPaymentAccountsCard({
                   · {account.maskedAccount}
                 </span>
               </span>
-              <span className="flex items-center gap-2">
-                <Badge variant={account.active ? "secondary" : "outline"}>
-                  {account.active ? "In use" : "Switched off"}
-                </Badge>
+              <span className={UI_ROW.default}>
+                <ToneBadge
+                  tone={account.active ? "success" : "neutral"}
+                  label={account.active ? "In use" : "Switched off"}
+                />
                 {canEdit && (
                   <Button
                     type="button"
@@ -123,7 +124,7 @@ export function ApprovedPaymentAccountsCard({
         </ul>
       )}
       {canEdit && (
-        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 @3xl/settings:grid-cols-3">
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>Account name</InputGroupText>
@@ -160,13 +161,12 @@ export function ApprovedPaymentAccountsCard({
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-xs text-destructive">
-          {error}
-        </p>
+        <SettingsError>{error}</SettingsError>
       )}
       {canEdit && (
-        <div className="mt-3 flex justify-end">
+        <div className={UI_ROW.footer}>
           <Button
+            size="sm"
             onClick={add}
             disabled={
               pending || label.trim() === "" || accountNumber.trim() === ""
@@ -177,10 +177,10 @@ export function ApprovedPaymentAccountsCard({
         </div>
       )}
       {!canEdit && (
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className={UI_TEXT.meta}>
           Only Finance and admins can change this list.
         </p>
       )}
-    </InputFormCard>
+    </SettingsGroup>
   );
 }

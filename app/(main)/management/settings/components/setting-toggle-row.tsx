@@ -1,4 +1,6 @@
 import { Switch } from "@/components/ui/switch";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
+import { cn } from "@/lib/utils";
 import { useId } from "react";
 
 /** One `[✓] Label` row from the spec — a Switch plus a label and optional description. */
@@ -15,27 +17,32 @@ export function SettingToggleRow({
   onCheckedChange?: (checked: boolean) => void;
   disabled?: boolean;
 }) {
-  const descriptionId = useId();
+  const id = useId();
 
   return (
-    <div className="flex min-h-12 items-start justify-between gap-4 py-2.5">
-      <div className="flex flex-col gap-0.5">
-        <label htmlFor={descriptionId} className="cursor-pointer text-sm font-medium text-foreground">
+    <div className={cn(UI_ROW.split, "min-h-11 py-2.5")}>
+      <div className={UI_STACK.xxs}>
+        <label htmlFor={id} className={cn(UI_TEXT.bodyStrong, "cursor-pointer")}>
           {label}
         </label>
         {description && (
-          <span id={`${descriptionId}-description`} className="text-xs leading-relaxed text-muted-foreground">
+          <span id={`${id}-description`} className={cn(UI_TEXT.meta, "leading-relaxed")}>
             {description}
           </span>
         )}
       </div>
       <Switch
-        id={descriptionId}
-        aria-describedby={description ? `${descriptionId}-description` : undefined}
+        id={id}
+        aria-describedby={description ? `${id}-description` : undefined}
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
       />
     </div>
   );
+}
+
+/** Toggle rows separated by hairlines. */
+export function SettingToggleList({ children }: { children: React.ReactNode }) {
+  return <div className="divide-y divide-border/20">{children}</div>;
 }

@@ -23,6 +23,7 @@ import React, { useState, useTransition } from "react";
 
 import { setAccommodationVoucherAction } from "../../actions";
 import type { DepartureGroupAccommodation } from "../../types";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface AccommodationVoucherDialogProps {
   accommodation: DepartureGroupAccommodation | null;
@@ -78,14 +79,14 @@ const AccommodationVoucherDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Upload Voucher</DialogTitle>
           <DialogDescription>{accommodation?.hotelName}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
+        <div className={UI_STACK.card}>
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
@@ -99,14 +100,14 @@ const AccommodationVoucherDialog = ({
               autoFocus
             />
           </InputGroup>
-          <p className="text-[11px] text-muted-foreground">
+          <p className={UI_TEXT.caption}>
             Paste a link to the voucher document (Drive, email attachment, or
             supplier portal).
           </p>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}

@@ -36,6 +36,13 @@ export interface OperationsActionResult {
   ok: boolean;
   error?: string;
   fieldErrors?: Record<string, string>;
+  /** The change was saved, but a follow-on step failed and can be retried. */
+  warning?: string;
+}
+
+export interface AutoAssignActionResult extends OperationsActionResult {
+  assigned?: string[];
+  skipped?: { name: string; reason: string }[];
 }
 
 function revalidateOperations() {
@@ -150,11 +157,12 @@ export async function recordSupplierDetailsAction(input: unknown): Promise<Opera
       : await guarded("Could not save the supplier details. Please try again.", () => setGroupTransportReference({ id, departureGroupId, supplierName, supplierId, bookingReference }));
   if (!result.ok) return { ok: false, error: result.error };
 
+  let warning: string | undefined;
   if (supplierId) {
     const { name } = await getCurrentStaffRole();
     try {
       const supabase = createClient(await cookies());
-      await syncCommitmentForLinkedEntity(
+      const synced = await syncCommitmentForLinkedEntity(
         supabase,
         {
           supplierId,
@@ -166,13 +174,15 @@ export async function recordSupplierDetailsAction(input: unknown): Promise<Opera
         },
         { id: user.id, name: name ?? "Staff" },
       );
+      if (!synced.ok) warning = synced.error;
     } catch (error) {
+      warning = "The supplier commitment did not sync.";
       console.error(`[operations] failed to sync supplier commitment for ${serviceKind} ${id}:`, error);
     }
   }
 
   revalidateOperations();
-  return { ok: true };
+  return { ok: true, warning };
 }
 
 export async function confirmSupplierServiceAction(input: unknown): Promise<OperationsActionResult> {
@@ -190,6 +200,7 @@ export async function confirmSupplierServiceAction(input: unknown): Promise<Oper
       : await guarded("Could not confirm the service. Please try again.", () => markGroupTransportConfirmed({ id, departureGroupId }));
   if (!result.ok) return { ok: false, error: result.error };
 
+  let warning: string | undefined;
   const { name } = await getCurrentStaffRole();
   try {
     const supabase = createClient(await cookies());
@@ -199,11 +210,12 @@ export async function confirmSupplierServiceAction(input: unknown): Promise<Oper
       { id: user.id, name: name ?? "Staff" },
     );
   } catch (error) {
+    warning = "The supplier commitment was not marked confirmed.";
     console.error(`[operations] failed to confirm linked commitment for ${serviceKind} ${id}:`, error);
   }
 
   revalidateOperations();
-  return { ok: true };
+  return { ok: true, warning };
 }
 
 /* ── Rooming ──────────────────────────────────────────────────────────────── */
@@ -211,7 +223,7 @@ export async function confirmSupplierServiceAction(input: unknown): Promise<Oper
 export async function autoAssignRoomsAction(
   departureGroupId: string,
   accommodationId: string,
-): Promise<OperationsActionResult> {
+): Promise<AutoAssignActionResult> {
   const { can } = await currentCapabilities();
   if (!can.manageRooming) return { ok: false, error: "Your role cannot assign rooming." };
 
@@ -219,7 +231,7 @@ export async function autoAssignRoomsAction(
   if (!result.ok) return { ok: false, error: result.error };
 
   revalidateOperations();
-  return { ok: true };
+  return { ok: true, assigned: result.result.assignedTravellers, skipped: result.result.skippedTravellers };
 }
 
 /* ── Guides ───────────────────────────────────────────────────────────────── */

@@ -133,6 +133,7 @@ function TabsHighlight({
 
 type TabsListProps = React.ComponentProps<"div"> & {
   children: React.ReactNode;
+  mdShadow?: boolean;
 };
 
 function TabsList(props: TabsListProps) {
@@ -160,6 +161,27 @@ type TabsTriggerProps = WithAsChild<
   } & HTMLMotionProps<"button">
 >;
 
+/** Left/Right/Home/End move to and select another tab in the same list. */
+function handleTabKeys(event: React.KeyboardEvent<HTMLElement>) {
+  const list = event.currentTarget.closest('[role="tablist"]');
+  if (!list) return;
+  // Tabs tucked into the "More" menu are hidden and can't take focus.
+  const tabs = Array.from(
+    list.querySelectorAll<HTMLElement>('[role="tab"]:not(:disabled)'),
+  ).filter((tab) => getComputedStyle(tab).visibility !== "hidden");
+  const current = tabs.indexOf(event.currentTarget);
+  const next = {
+    ArrowRight: (current + 1) % tabs.length,
+    ArrowLeft: (current - 1 + tabs.length) % tabs.length,
+    Home: 0,
+    End: tabs.length - 1,
+  }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+}
+
 function TabsTrigger({
   ref,
   value,
@@ -183,12 +205,14 @@ function TabsTrigger({
       ref={localRef}
       data-slot="tabs-trigger"
       role="tab"
+      aria-selected={activeValue === value}
       // A trigger rendered as a real <button> defaults to "submit" the moment it sits inside a <form> — clicking
       // it to switch tabs would submit that form with whatever the form's other fields currently hold. Every
       // caller of this component gets that protection unless it explicitly asks for something else.
       type={asChild ? undefined : "button"}
       className="ring-0! min-h-full border-none! outline-transparent!"
       onClick={() => handleValueChange(value)}
+      onKeyDown={handleTabKeys}
       data-state={activeValue === value ? "active" : "inactive"}
       {...props}
     />

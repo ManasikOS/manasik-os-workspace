@@ -18,11 +18,13 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
 } from "./common";
 import { InputGroupInput } from "@/components/ui/input-group";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ItineraryOptOutDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -63,9 +65,9 @@ const ItineraryOptOutDialog = ({
       : null;
 
   const autoSummary = detail
-    ? `Opts out of ${detail.itineraryItemIds.length} itinerary day(s)${
-        detail.reason ? `: ${detail.reason}` : ""
-      }`
+    ? `Opts out of ${detail.itineraryItemIds.length} itinerary day${
+        detail.itineraryItemIds.length === 1 ? "" : "s"
+      }${detail.reason ? ` · ${detail.reason}` : ""}`
     : "";
 
   const { submit, isPending } = useDeviationSubmit({
@@ -81,9 +83,9 @@ const ItineraryOptOutDialog = ({
     <>
       <div className={deviationFieldsCls}>
         {itinerary.length > 0 ? (
-          <div className="flex flex-col gap-4 ">
+          <div className={UI_STACK.card}>
             {itinerary.map((item) => (
-              <label key={item.id} className="flex items-center gap-2 text-sm">
+              <label key={item.id} className={`${UI_ROW.default} ${UI_TEXT.body}`}>
                 <Checkbox
                   checked={itemIds.includes(item.id)}
                   onCheckedChange={(checked) =>
@@ -99,18 +101,21 @@ const ItineraryOptOutDialog = ({
             ))}
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">
-            No itinerary items in the package snapshot.
+          <p className={UI_TEXT.meta}>
+            No itinerary items in this group&apos;s package.
           </p>
         )}
-        <InputGroupInput
-          placeholder="Reason (optional)"
-          value={reason}
-          className="mt-3"
-          onChange={(e) => setReason(e.target.value)}
+        <DeviationCommonFields
+          common={common}
+          autoSummary={autoSummary}
+          notesLead={
+            <InputGroupInput
+              placeholder="Reason (optional)"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          }
         />
-
-        <DeviationCommonFields common={common} autoSummary={autoSummary} />
       </div>
 
       <DeviationFormFooter
@@ -119,6 +124,7 @@ const ItineraryOptOutDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -126,7 +132,7 @@ const ItineraryOptOutDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-xl! flex! max-h-[85vh] flex-col! overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>Opt Out of Itinerary Day(s)</DialogTitle>

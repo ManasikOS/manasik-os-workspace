@@ -17,6 +17,7 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
@@ -33,6 +34,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UI_DIALOG } from "@/design-tokens";
 
 interface DocumentRequirementDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -119,7 +121,7 @@ const DocumentRequirementDialog = ({
 
           <DropdownMenuContent>
             {STAGES.map((s, index) => (
-              <DropdownMenuItem
+              <DropdownMenuItem selected={stage === s.value}
                 key={index}
                 onClick={() => setStage(s.value)}
                 className="cursor-pointer"
@@ -139,6 +141,7 @@ const DocumentRequirementDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -146,8 +149,8 @@ const DocumentRequirementDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Document Requirement</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>

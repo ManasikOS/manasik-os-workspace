@@ -3,11 +3,10 @@
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-import { Card } from "@/components/ui/card";
-import { HorizontalStepper } from "@/components/ui/horizontal-stepper";
+import { VerticalStepperCard } from "@/components/ui/vertical-stepper-card";
 
+import { isStepValid } from "../../create-package/schemas";
 import type { PackageFormData } from "../../create-package/types";
-import PackageChangeReviewSheet from "../package-change-review-sheet";
 import { PackageEditorFooter } from "./package-editor-footer";
 import { PackageEditorNotices, type PendingChangeSummary } from "./package-editor-notices";
 import { PACKAGE_EDITOR_STEPS, PackageEditorStepContent } from "./package-editor-steps";
@@ -16,6 +15,12 @@ import { usePackageEditorForm } from "./use-package-editor-form";
 import { usePackageEditorSave } from "./use-package-editor-save";
 import { usePackageEditorStepper } from "./use-package-editor-stepper";
 import { useUnsavedChangesGuard, type BlockedNavigation } from "@/hooks/use-unsaved-changes-guard";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_STACK } from "@/design-tokens";
+
+const loadPackageChangeReviewSheet = () =>
+  import("../package-change-review-sheet");
+const PackageChangeReviewSheet = lazyDialog(loadPackageChangeReviewSheet);
 
 export interface PackageEditorWorkspaceProps {
   mode: "create" | "edit";
@@ -35,8 +40,8 @@ export interface PackageEditorWorkspaceProps {
 }
 
 /**
- * The package editor: a horizontal stepper across the top, the open step at
- * full width below it, and the actions pinned to the bottom of the screen —
+ * The package editor: one card with the steps down the left, the open step and
+ * its actions on the right —
  * plus the change review sheet and the "unsaved changes" prompt. The editor
  * page decides what "leaving" means through `onClose`.
  *
@@ -60,7 +65,7 @@ export function PackageEditorWorkspace({
 }: PackageEditorWorkspaceProps) {
   const isLive = initialStatus === "Open for Sale" || initialStatus === "Sales Closed";
 
-  const form = usePackageEditorForm(initialFormData);
+  const form = usePackageEditorForm(initialFormData, initialPackageId === null);
   const steps = usePackageEditorStepper(form.formData);
   const saving = usePackageEditorSave({
     initialPackageId,
@@ -72,6 +77,7 @@ export function PackageEditorWorkspace({
     onOpenStepNumber: steps.openStepNumber,
     onClose,
     onDraftSaved,
+    onStepOneRejected: form.recheckCode,
     onPublished,
   });
 
@@ -108,7 +114,7 @@ export function PackageEditorWorkspace({
     );
   };
 
-  // When the step changes, show the stepper bar at the top of the screen and focus the new step's heading.
+  // When the step changes, show the top of the card and focus the new step's heading.
   // Compared with the previous step rather than "is this the first run", so React Strict Mode's second
   // effect run on load does not move focus.
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -118,20 +124,21 @@ export function PackageEditorWorkspace({
     previousStepRef.current = steps.activeStep;
 
     const heading = stepHeadingRef.current;
-    const stepperBar = heading?.closest<HTMLElement>('[data-slot="card"]');
-    stepperBar?.scrollIntoView({ block: "start" });
+    const stepperCard = heading?.closest<HTMLElement>('[data-slot="card"]');
+    stepperCard?.scrollIntoView({ block: "start" });
     heading?.focus({ preventScroll: true });
   }, [steps.activeStep]);
 
   // Continue and Publish stay available on an incomplete step: pressing them shows what is missing and takes the
   // person to the first problem, instead of leaving a greyed-out button to puzzle over.
   const stepContentRef = useRef<HTMLDivElement>(null);
+  const isOpenStepValidNow = () => isStepValid(steps.activeStep + 1, form.formData);
   const attemptContinue = () => {
-    if (steps.isCurrentStepValid) return steps.goToStep(steps.activeStep + 1);
+    if (isOpenStepValidNow()) return steps.goToStep(steps.activeStep + 1);
     steps.revealCurrentStepErrors();
   };
   const attemptPublish = () => {
-    if (steps.isCurrentStepValid) return saving.publish();
+    if (isOpenStepValidNow()) return saving.publish();
     // On the review step the problem is on an earlier step, so go there.
     if (steps.firstIncompleteStepNumber !== null) return steps.openStepNumber(steps.firstIncompleteStepNumber);
     steps.revealCurrentStepErrors();
@@ -142,7 +149,8 @@ export function PackageEditorWorkspace({
   useEffect(() => {
     if (steps.revealCount === 0) return;
     const firstProblem = stepContentRef.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"], [role="alert"], .text-destructive',
+      // `p`: the required-field asterisks are red spans, not problems.
+      '[aria-invalid="true"], [role="alert"], p.text-destructive',
     );
     if (!firstProblem) return;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -152,11 +160,9 @@ export function PackageEditorWorkspace({
     }
   }, [steps.revealCount]);
 
-  const currentStep = PACKAGE_EDITOR_STEPS[steps.activeStep];
-
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col gap-4">
+      <div className={UI_STACK.card}>
         <div className="flex flex-col overflow-hidden rounded-md empty:hidden">
           <PackageEditorNotices
             mode={mode}
@@ -167,79 +173,71 @@ export function PackageEditorWorkspace({
           />
         </div>
 
-        {/* One bar holds the stepper and the open step's title, so the form starts as high as it can.
-            The step's content sits directly on the page below it: each step already builds its content
-            out of cards, so wrapping it in another one would nest them. */}
-        <Card className="scroll-mt-20 gap-4 py-4">
-          <HorizontalStepper
-            steps={PACKAGE_EDITOR_STEPS}
-            activeStep={steps.activeStep}
-            onStepSelect={steps.goToStep}
-            getStepState={(index) => ({
-              isLocked: !steps.canOpenStep(index),
-              lockedReason: steps.lockedReasonFor(index),
-              isCompleted: index < steps.activeStep && steps.stepValidity[index + 1],
-              // The open step shows its problems in the footer and on its fields.
-              hasError: index !== steps.activeStep && steps.stepShowsProblem(index),
-            })}
-          />
-          <header className="flex flex-col gap-0.5 border-t border-border/50 pt-4">
-            <h2
-              ref={stepHeadingRef}
-              tabIndex={-1}
-              className="rounded-sm text-xl font-medium leading-tight tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              {currentStep.label}
-            </h2>
-            <p className="text-sm text-muted-foreground">{currentStep.description}</p>
-          </header>
-        </Card>
-
-        <motion.div
-          ref={stepContentRef}
-          key={steps.activeStep}
-          initial={{ opacity: 0, x: steps.direction >= 0 ? 16 : -16 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="flex flex-col gap-4"
+        <VerticalStepperCard
+          steps={PACKAGE_EDITOR_STEPS}
+          activeStep={steps.activeStep}
+          onStepSelect={steps.goToStep}
+          headingRef={stepHeadingRef}
+          getStepState={(index) => ({
+            isLocked: !steps.canOpenStep(index),
+            lockedReason: steps.lockedReasonFor(index),
+            isCompleted: index < steps.activeStep && steps.stepValidity[index + 1],
+            // The open step shows its problems in the footer and on its fields.
+            hasError: index !== steps.activeStep && steps.stepShowsProblem(index),
+          })}
+          footer={
+            <PackageEditorFooter
+              isLive={isLive}
+              isDirty={form.isDirty}
+              hasSavedPackage={saving.packageId !== null}
+              isWorking={saving.isWorking}
+              isFirstStep={steps.activeStep === 0}
+              isLastStep={steps.isLastStep}
+              isStepValid={steps.isCurrentStepValid}
+              stepProblem={steps.firstStepErrorMessage}
+              onCancel={attemptCancel}
+              onBack={() => steps.goToStep(steps.activeStep - 1)}
+              onContinue={attemptContinue}
+              onSave={saving.save}
+              onPublish={attemptPublish}
+            />
+          }
         >
-          <PackageEditorStepContent
-            stepIndex={steps.activeStep}
-            formData={form.formData}
-            setFormData={form.setFormData}
-            packageId={saving.packageId}
-            fieldErrors={steps.inlineFieldErrors}
-            onGoToStep={steps.openStepNumber}
+          <motion.div
+            ref={stepContentRef}
+            key={steps.activeStep}
+            // A package on sale is not edited while its save is on the way.
+            inert={isLive && saving.isWorking}
+            initial={{ opacity: 0, x: steps.direction >= 0 ? 16 : -16 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className={UI_STACK.card}
+          >
+            <PackageEditorStepContent
+              stepIndex={steps.activeStep}
+              formData={form.formData}
+              setFormData={form.setFormData}
+              packageId={saving.packageId}
+              packageCode={form.packageCode}
+              fieldErrors={steps.inlineFieldErrors}
+              onGoToStep={steps.openStepNumber}
+            />
+          </motion.div>
+        </VerticalStepperCard>
+
+        {saving.review.used ? (
+          <PackageChangeReviewSheet
+            open={saving.review.open}
+            packageTitle={form.formData.title}
+            changes={form.changes}
+            policy={saving.review.policy}
+            canEditSensitiveTerms={canEditSensitiveTerms}
+            pendingChangeExists={saving.review.pendingConflict || initialPendingChange !== null}
+            isSaving={saving.isWorking}
+            onCancel={saving.review.close}
+            onConfirm={saving.review.confirm}
           />
-        </motion.div>
-
-        <PackageEditorFooter
-          isLive={isLive}
-          isDirty={form.isDirty}
-          hasSavedPackage={saving.packageId !== null}
-          isWorking={saving.isWorking}
-          isFirstStep={steps.activeStep === 0}
-          isLastStep={steps.isLastStep}
-          isStepValid={steps.isCurrentStepValid}
-          stepProblem={steps.firstStepErrorMessage}
-          onCancel={attemptCancel}
-          onBack={() => steps.goToStep(steps.activeStep - 1)}
-          onContinue={attemptContinue}
-          onSave={saving.save}
-          onPublish={attemptPublish}
-        />
-
-        <PackageChangeReviewSheet
-          open={saving.review.open}
-          packageTitle={form.formData.title}
-          changes={form.changes}
-          policy={saving.review.policy}
-          canEditSensitiveTerms={canEditSensitiveTerms}
-          pendingChangeExists={saving.review.pendingConflict || initialPendingChange !== null}
-          isSaving={saving.isWorking}
-          onCancel={saving.review.close}
-          onConfirm={saving.review.confirm}
-        />
+        ) : null}
 
         <PackageLeaveConfirmDialog
           open={leavePromptOpen}

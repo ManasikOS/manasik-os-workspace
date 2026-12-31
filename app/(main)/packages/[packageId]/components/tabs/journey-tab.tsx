@@ -1,20 +1,23 @@
 "use client";
 
 import React from "react";
-import { CalendarDays, Plane } from "lucide-react";
 
 import type { PackageRow } from "@/lib/types/database";
 import { Badge } from "@/components/ui/badge";
-import { DetailSection, Field, FieldGrid, TabEmpty } from "../detail-field";
-import { Card } from "@/components/ui/card";
+import {
+  DetailSection,
+  Field,
+  FieldGrid,
+  Row,
+  RowList,
+  TabEmpty,
+} from "@/components/shared/detail-field";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export default function JourneyTab({ pkg }: { pkg: PackageRow }) {
   return (
-    <div className="flex flex-col gap-5">
-      <DetailSection
-        title="Journey"
-        icon={<Plane className="size-4 text-primary" />}
-      >
+    <div className={UI_STACK.page}>
+      <DetailSection title="Journey">
         <FieldGrid>
           <Field label="Duration" value={pkg.duration} />
           <Field
@@ -22,57 +25,38 @@ export default function JourneyTab({ pkg }: { pkg: PackageRow }) {
             value={`${pkg.days}D / ${pkg.nights}N`}
           />
         </FieldGrid>
-        <p className="text-xs text-muted-foreground mt-2">
+        <p className={UI_TEXT.meta}>
           Flight routing (origin, gateway, airline, cabin class) is set per
           Departure Group, not on the template — see the group&apos;s own
           Flights tab.
         </p>
       </DetailSection>
 
-      <DetailSection
-        title="Itinerary"
-        icon={<CalendarDays className="size-4 text-primary" />}
-      >
+      <DetailSection title="Itinerary">
         {pkg.itinerary.length === 0 ? (
           <TabEmpty title="No itinerary days added yet" />
         ) : (
-          <div className="flex flex-col gap-2">
+          <RowList>
             {pkg.itinerary
               .slice()
               .sort((a, b) => a.dayNumber - b.dayNumber)
               .map((day) => (
-                <Card
+                <Row
                   key={day.id}
-                  variant="md-shadow"
-                  className="px-4 py-3 gap-2"
-                >
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] tabular-nums"
-                    >
-                      Day {day.dayNumber}
-                    </Badge>
-                    <p className="text-sm font-medium text-foreground">
-                      {day.title}
-                    </p>
-                    {day.category && (
-                      <Badge variant="outline" className="text-[10px]">
+                  title={`Day ${day.dayNumber} · ${day.title}`}
+                  meta={day.location}
+                  aside={
+                    day.category && (
+                      <Badge variant="outline" className={UI_TEXT.micro}>
                         {day.category}
                       </Badge>
-                    )}
-                  </div>
-                  {day.location && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {day.location}
-                    </p>
-                  )}
-                  <p className="text-xs text-foreground mt-1">
-                    {day.description}
-                  </p>
-                </Card>
+                    )
+                  }
+                >
+                  <p className={UI_TEXT.bodyMuted}>{day.description}</p>
+                </Row>
               ))}
-          </div>
+          </RowList>
         )}
       </DetailSection>
     </div>

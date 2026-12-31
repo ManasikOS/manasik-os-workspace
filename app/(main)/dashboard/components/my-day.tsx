@@ -84,7 +84,7 @@ export default function MyDay({ data }: { data: MyDayData }) {
       </div>
 
       <Tabs value={tab} onValueChange={(next) => setTab(next as MyDayTab)}>
-        <TabsList className="flex-wrap h-auto">
+        <TabsList>
           {tabs.map((t) => (
             <TabsTrigger key={t.id} value={t.id}>
               {t.label} {t.count > 0 ? `(${t.count})` : ""}

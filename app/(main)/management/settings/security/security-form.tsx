@@ -11,6 +11,7 @@ import { updateSecurityDefaultsAction } from "../actions";
 import { SectionShell } from "../components/section-shell";
 import { AccessDefaultsCard, type AccessDefaultsValue } from "./access-defaults-card";
 import { AccountSecurityCard } from "./account-security-card";
+import { SettingsError } from "../components/settings-error";
 
 export function SecurityForm({ settings, canEdit }: { settings: AgencySettingsRow; canEdit: boolean }) {
   const [sessionIdleTimeoutMinutes, setSessionIdleTimeoutMinutes] = useState(settings.session_idle_timeout_minutes);
@@ -48,12 +49,11 @@ export function SecurityForm({ settings, canEdit }: { settings: AgencySettingsRo
 
   return (
     <SectionShell
-      title="Security & Access"
-      description="Admin-only. Password policy and 2FA are configured in the Supabase Auth project — everything below is what this application can actually enforce."
+      section="security"
       footer={
         canEdit && (
           <>
-            {error && <p className="text-xs text-destructive mr-auto">{error}</p>}
+            <SettingsError className="mr-auto">{error}</SettingsError>
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>

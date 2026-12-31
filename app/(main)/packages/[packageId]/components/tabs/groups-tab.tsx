@@ -17,7 +17,7 @@ import {
   SALES_STATUS_LABELS,
   groupStatusTone,
   salesTone,
-  formatShortDate,
+  formatDate,
   formatCurrency,
 } from "@/app/(main)/departure-groups/utils";
 import type {
@@ -25,6 +25,8 @@ import type {
   GroupSalesStatus,
 } from "@/app/(main)/departure-groups/types";
 import { Card } from "@/components/ui/card";
+import SectionHeading from "@/components/shared/section-heading";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * Every group falls into exactly one bucket — `archived` wins over status,
@@ -88,30 +90,37 @@ export default function GroupsTab({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Tabs
-        value={filter}
-        onValueChange={(value) => setFilter(value as GroupBucket | "all")}
-      >
-        <TabsList>
-          {FILTERS.map(({ key, label }) => {
-            const count = key === "all" ? groups.length : counts[key];
-            return (
-              <TabsTrigger key={key} value={key}>
-                {label}
-                <span className="tabular-nums opacity-70">{count}</span>
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-      </Tabs>
+    <Card className="gap-4">
+      <SectionHeading title="Departure Groups" />
+
+      {/* A row of its own: the tab list measures its parent to decide what fits. */}
+      <div className="max-w-full">
+        <Tabs
+          value={filter}
+          onValueChange={(value) => setFilter(value as GroupBucket | "all")}
+        >
+          <TabsList
+            aria-label="Filter departure groups"
+            // Bare pills: the card is already the frame.
+            className="bg-transparent! dark:bg-transparent! border-none! shadow-none! p-0!"
+          >
+            {FILTERS.map(({ key, label }) => {
+              const count = key === "all" ? groups.length : counts[key];
+              return (
+                <TabsTrigger key={key} value={key}>
+                  {label}
+                  <span className="tabular-nums opacity-70">{count}</span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
+      </div>
 
       {filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-8 text-center">
-          No departure groups in this view.
-        </p>
+        <EmptyState title="No departure groups in this view" />
       ) : (
-        <div className="flex flex-col gap-2">
+        <ul className="flex flex-col divide-y divide-border/30">
           {filtered.map((g) => {
             const status = g.groupStatus as DepartureGroupStatus;
             const sales = g.salesStatus as GroupSalesStatus;
@@ -120,27 +129,26 @@ export default function GroupsTab({
                 ? Math.round((g.bookedSeats / g.capacity) * 100)
                 : 0;
             return (
-              <Card
-                variant="md-shadow"
+              <li
                 key={g.id}
-                className="flex flex-row px-5 py-3"
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-foreground truncate">
+                <div className={`${UI_STACK.xs} min-w-48 flex-1`}>
+                  <div className={UI_ROW.default}>
+                    <p className={`${UI_TEXT.bodyStrong} truncate`}>
                       {g.groupName}
                     </p>
-                    <span className="text-[10px] tabular-nums text-muted-foreground">
+                    <span className={`${UI_TEXT.micro} shrink-0 whitespace-nowrap tabular-nums`}>
                       {g.groupCode}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-1">
-                    <CalendarDays className="size-3" />{" "}
-                    {formatShortDate(g.departureDate)}
+                  <p className={`${UI_TEXT.meta} ${UI_ROW.icon}`}>
+                    <CalendarDays className={UI_ICON.xs} />
+                    {formatDate(g.departureDate)}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className={UI_ROW.actions}>
                   <ToneBadge
                     tone={groupStatusTone(status)}
                     label={GROUP_STATUS_LABELS[status] ?? g.groupStatus}
@@ -151,8 +159,8 @@ export default function GroupsTab({
                   />
                 </div>
 
-                <div className="flex flex-col gap-1 w-32">
-                  <span className="text-xs tabular-nums text-foreground">
+                <div className={`${UI_STACK.xs} w-32`}>
+                  <span className={UI_TEXT.number}>
                     {g.bookedSeats} / {g.capacity}
                   </span>
                   <ProgressBar
@@ -164,25 +172,26 @@ export default function GroupsTab({
 
                 {g.expectedRevenue !== null && (
                   <div className="w-28 text-right">
-                    <p className="text-xs tabular-nums text-foreground">
-                      {formatCurrency(g.expectedRevenue)}
+                    <p className={UI_TEXT.number}>
+                      {formatCurrency(g.expectedRevenue, g.currency ?? undefined)}
                     </p>
-                    <p className="text-[10px] text-muted-foreground">revenue</p>
+                    <p className={UI_TEXT.micro}>revenue</p>
                   </div>
                 )}
 
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={`Open ${g.groupName}`}
                   onClick={() => router.push(`/departure-groups/${g.id}`)}
                 >
-                  <Eye className="size-3.5" /> Open
+                  <Eye className={UI_ICON.sm} /> Open
                 </Button>
-              </Card>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </div>
+    </Card>
   );
 }

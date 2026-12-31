@@ -28,6 +28,7 @@ import BuildOfferSheet from "./build-offer-sheet";
 import CompareOptionsDialog from "./compare-options-dialog";
 import DraftReplyDialog from "./draft-reply-dialog";
 import QuoteBuilderSheet from "./quote-builder-sheet";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 type Panel =
   | { kind: "analyse"; adjust: boolean }
@@ -100,25 +101,25 @@ export default function ManasikDecision({ lead, onViewAllGroups }: ManasikDecisi
 
   return (
     <Card className="p-3 gap-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Manasik Decision</h3>
+      <h3 className={`${UI_TEXT.emphasis}`}>Manasik Decision</h3>
 
       {suggestion && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-md border border-primary/15 bg-primary/[0.03] px-2.5 py-1.5"
+          className={`${UI_ROW.default} rounded-sm border border-primary/15 bg-primary/[0.03] px-2.5 py-1.5`}
         >
           <p className="flex-1 text-xs text-foreground">{suggestion.message}</p>
           <Button size="xs" variant="secondary" onClick={() => runSuggestion(suggestion)}>
             {suggestion.actionLabel}
           </Button>
           <Button size="icon-xs" variant="ghost" aria-label="Dismiss alert" onClick={() => dismiss(suggestion)}>
-            <X className="size-3.5" />
+            <X className={UI_ICON.sm} />
           </Button>
         </div>
       )}
 
       {selectedOffer && (
-        <p className="text-xs text-muted-foreground">
+        <p className={UI_TEXT.meta}>
           Offer: {selectedOffer.groupName}
           {selectedOffer.roomType ? ` · ${OCCUPANCY_LABELS[selectedOffer.roomType]}` : ""} · departs{" "}
           {formatShortDate(selectedOffer.departureDate)}

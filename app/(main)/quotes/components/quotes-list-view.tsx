@@ -3,40 +3,35 @@
 import { useMemo, useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
-import PageHeader from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
-import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
-import { DataTableSurface } from "@/components/data-table/data-table-surface";
 import {
   Tabs,
   TabsList,
   TabsTrigger,
 } from "@/components/animate-ui/components/animate/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { KpiCard } from "@/components/data-table/kpi-card";
-import { FileSignature, TriangleAlert } from "lucide-react";
-
-import {
-  formatDate,
-  formatExactCurrency,
-} from "@/app/(main)/departure-groups/utils";
-import { updateQuoteStatusFromDetailAction } from "@/app/(main)/quotes/[quoteId]/actions";
+import { DataTable } from "@/components/data-table/data-table";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
+import PageHeader from "@/components/shared/page-header";
+import SectionHeading from "@/components/shared/section-heading";
 import { toast } from "@/components/ui/toast";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
+import {
+  CircleCheck,
+  Percent,
+  Send,
+  TriangleAlert,
+} from "lucide-react";
+
+import { updateQuoteStatusFromDetailAction } from "@/app/(main)/quotes/[quoteId]/actions";
 import type { QuoteStatus } from "@/lib/copilot/sales/types";
 import {
   QUOTE_STATUS_LABEL as STATUS_LABELS,
-  QUOTE_STATUS_TONE as STATUS_TONE,
   OPEN_QUOTE_STATUSES,
 } from "@/lib/quotes/status";
 import { isQuoteExpiringSoon } from "@/lib/quotes/pipeline";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { cn } from "@/lib/utils";
+
+import { buildQuoteColumns } from "./quotes-columns";
 
 export interface QuoteListRow {
   id: string;
@@ -59,6 +54,26 @@ export interface QuoteListRow {
 }
 
 type StatusFilter = "OPEN" | QuoteStatus | "ALL";
+
+const STATUS_FILTERS: readonly StatusFilter[] = [
+  "OPEN",
+  "DRAFT",
+  "PENDING_APPROVAL",
+  "SENT",
+  "VIEWED",
+  "ACCEPTED",
+  "DECLINED",
+  "EXPIRED",
+  "SUPERSEDED",
+  "CANCELLED",
+  "ALL",
+];
+
+function filterLabel(filter: StatusFilter): string {
+  if (filter === "OPEN") return "Open";
+  if (filter === "ALL") return "All";
+  return STATUS_LABELS[filter];
+}
 
 interface QuotesListViewProps {
   quotes: QuoteListRow[];
@@ -110,178 +125,96 @@ export default function QuotesListView({
     toast.add({ title: `Quote marked ${STATUS_LABELS[next].toLowerCase()}` });
   };
 
+  const columns = useMemo(
+    () => buildQuoteColumns({ canManage, now, onDecide: decide }),
+    [canManage, now],
+  );
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full flex-col gap-8 pb-10">
       <PageHeader
         title="Quotes"
         breadcrumb={[
-          { title: "Sell", link: "#" },
+          { title: "Home", link: "/dashboard" },
           { title: "Quotes", link: "/quotes" },
         ]}
         subTitle="Every quote across every lead. Quotes are still drafted and sent from each lead's own Send Quote sheet."
         action={null}
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Sent" value={String(sentCount)} />
-        <KpiCard title="Accepted" value={String(acceptedCount)} />
+      <KpiRow>
+        <KpiCard
+          title="Sent"
+          value={String(sentCount)}
+          icon={<Send className={UI_ICON.mdMuted} />}
+          desc="Awaiting a customer decision"
+        />
+        <KpiCard
+          title="Accepted"
+          value={String(acceptedCount)}
+          icon={<CircleCheck className={UI_ICON.mdMuted} />}
+          desc={`of ${quotes.length} quote${quotes.length === 1 ? "" : "s"} in total`}
+        />
         <KpiCard
           title="Expiring within 2 days"
           value={String(expiringSoonCount)}
+          icon={<TriangleAlert className={cn(UI_ICON.md, TONE_TEXT.warning)} />}
           desc={
             expiringSoonCount > 0 ? (
-              <span className={`flex items-center gap-1 ${TONE_TEXT.warning}`}>
-                <TriangleAlert className="size-3" /> Follow up before these
-                lapse
+              <span className={cn(UI_ROW.tight, TONE_TEXT.warning)}>
+                Follow up before these lapse
               </span>
-            ) : undefined
+            ) : (
+              "Nothing about to lapse"
+            )
           }
         />
-        <KpiCard title="Accept rate" value={`${conversionRate}%`} />
-      </div>
+        <KpiCard
+          title="Accept rate"
+          value={`${conversionRate}%`}
+          icon={<Percent className={UI_ICON.mdMuted} />}
+          desc="Accepted out of all quotes"
+        />
+      </KpiRow>
 
       <Tabs
         value={status}
         onValueChange={(value) => setStatus(value as StatusFilter)}
       >
-        <TabsList>
-          {(
-            [
-              "OPEN",
-              "DRAFT",
-              "PENDING_APPROVAL",
-              "SENT",
-              "VIEWED",
-              "ACCEPTED",
-              "DECLINED",
-              "EXPIRED",
-              "SUPERSEDED",
-              "CANCELLED",
-              "ALL",
-            ] as const
-          ).map((key) => (
+        <TabsList mdShadow className="w-full">
+          {STATUS_FILTERS.map((key) => (
             <TabsTrigger key={key} value={key}>
-              {key === "OPEN"
-                ? "Open"
-                : key === "ALL"
-                  ? "All"
-                  : STATUS_LABELS[key]}
+              {filterLabel(key)}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
 
-      <DataTableSurface
+      <DataTable<QuoteListRow>
+        heading={
+          <div className="flex items-end justify-between">
+            <SectionHeading title={`${filterLabel(status)} quotes`} />
+            <span className={`${UI_TEXT.meta} min-w-fit`}>
+              {filtered.length} quote{filtered.length === 1 ? "" : "s"}
+            </span>
+          </div>
+        }
+        columns={columns}
+        data={filtered}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search reference, contact, or package…"
-        rowCount={filtered.length}
-      >
-        {filtered.length === 0 ? (
-          <EmptyState
-            icon={<FileSignature className="size-8" />}
-            title="No quotes found"
-            description="Try a different search or filter."
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent border-none!">
-                {[
-                  "Quote",
-                  "Lead",
-                  "Package / Group",
-                  "Pax",
-                  "Total",
-                  "Valid Until",
-                  "Status",
-                  ...(canManage ? [""] : []),
-                ].map((label) => (
-                  <TableHead
-                    key={label}
-                    className="h-9 px-3 text-xs font-medium text-muted-foreground"
-                  >
-                    {label}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-border/20">
-              {filtered.map((q) => (
-                <TableRow
-                  key={q.id}
-                  className="hover:bg-muted/40 cursor-pointer"
-                  onClick={() => router.push(`/quotes/${q.id}`)}
-                >
-                  <TableCell className="px-3 py-3 text-sm text-foreground">
-                    {q.reference}
-                  </TableCell>
-                  <TableCell className="px-3 py-3">
-                    <p className="text-sm text-foreground">{q.contactName}</p>
-                    <p className="text-[11px] text-muted-foreground tabular-nums">
-                      {q.contactPhone}
-                    </p>
-                  </TableCell>
-                  <TableCell className="px-3 py-3 text-xs text-foreground">
-                    {q.packageName}
-                    {q.groupLabel && (
-                      <p className="text-[11px] text-muted-foreground">
-                        {q.groupLabel}
-                      </p>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-3 py-3 text-xs tabular-nums text-foreground">
-                    {q.adults + q.children}
-                  </TableCell>
-                  <TableCell className="px-3 py-3 text-sm text-foreground">
-                    {formatExactCurrency(q.totalLkr, q.currency)}
-                  </TableCell>
-                  <TableCell className="px-3 py-3 text-xs tabular-nums text-foreground">
-                    <span
-                      className={
-                        isExpiringSoon(q) ? TONE_TEXT.warning : undefined
-                      }
-                    >
-                      {formatDate(q.validUntil)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-3">
-                    <ToneBadge
-                      tone={STATUS_TONE[q.status]}
-                      label={STATUS_LABELS[q.status]}
-                    />
-                  </TableCell>
-                  {canManage && (
-                    <TableCell
-                      className="px-3 py-3"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {(q.status === "SENT" || q.status === "VIEWED") && (
-                        <div className="flex gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline_without_border"
-                            onClick={() => decide(q, "ACCEPTED")}
-                          >
-                            Accept
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => decide(q, "DECLINED")}
-                          >
-                            Decline
-                          </Button>
-                        </div>
-                      )}
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </DataTableSurface>
+        searchPlaceholder="Search reference, contact, or package..."
+        emptyMessage={
+          quotes.length
+            ? "No quotes match this search or filter."
+            : "No quotes yet. Send one from a lead's Send Quote sheet."
+        }
+        onRowClick={(quote) => router.push(`/quotes/${quote.id}`)}
+        getRowId={(quote) => quote.id}
+        resetPageToken={`${status}|${search}`}
+        rowsAreButtons
+        rowAriaLabel={(quote) => `Open quote ${quote.reference}`}
+      />
     </div>
   );
 }

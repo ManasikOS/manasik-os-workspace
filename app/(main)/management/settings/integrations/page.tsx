@@ -78,10 +78,9 @@ export default async function IntegrationsSettingsPage() {
 
   return (
     <SectionShell
-      title="Integrations"
-      description="Only the integrations the agency can actually use today. Never shows a full API key after saving."
+      section="integrations"
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-4">
         <WhatsAppConnectCard
           status={
             (whatsapp.data?.status as

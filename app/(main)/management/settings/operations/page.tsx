@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 
+import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
 import { capabilitiesForSettings } from "@/lib/access/settings-access";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { listRoutingStaff, listStaffAvailability, loadRoutingPolicy } from "@/lib/data/inbox/inbox-routing-repository";
@@ -17,6 +18,7 @@ import { InboxSlaForm } from "./inbox-sla-form";
 import { SignalReviewCard } from "./signal-review-card";
 import { OperationalDefaultsForm } from "./operational-defaults-form";
 import { PackageApprovalPolicyCard } from "./package-approval-policy-card";
+import { UI_STACK } from "@/design-tokens";
 
 /**
  * Departure group defaults, readiness thresholds and document/visa defaults
@@ -25,7 +27,7 @@ import { PackageApprovalPolicyCard } from "./package-approval-policy-card";
 export const dynamic = "force-dynamic";
 
 export default async function OperationsSettingsPage() {
-  const { role, agencyId } = await getCurrentStaffRole();
+  const { role, roleId, agencyId } = await getCurrentStaffRole();
   const can = capabilitiesForSettings(role);
 
   if (!can.viewOperations) {
@@ -33,6 +35,8 @@ export default async function OperationsSettingsPage() {
   }
 
   const supabase = createClient(await cookies());
+  // Same custom-role overrides the approval-policy action checks, so the switches never look editable when they are not.
+  const approvalCan = await loadDynamicCapabilities(supabase, roleId, "settings", can);
   const settings = await getAgencySettings(supabase);
   const sla = agencyId ? await loadSlaSettings(supabase, agencyId) : null;
   const { data: aiRow } = agencyId ? await supabase.from("ai_settings").select("working_hours").eq("agency_id", agencyId).maybeSingle() : { data: null };
@@ -54,14 +58,14 @@ export default async function OperationsSettingsPage() {
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className={`${UI_STACK.page} @container/settings`}>
       <OperationalDefaultsForm settings={settings} canEdit={can.editOperations} />
       {agencyId && (
         <PackageApprovalPolicyCard
           moneyAndContract={approvalRow?.package_approval_money_contract ?? true}
           bookingsAndOperations={approvalRow?.package_approval_bookings_ops ?? true}
           approverCount={approverCount ?? 0}
-          canEdit={can.managePackageApprovalPolicy}
+          canEdit={approvalCan.managePackageApprovalPolicy}
         />
       )}
       {agencyId && <InboxRoutingForm policy={await loadRoutingPolicy(supabase, agencyId)} canEdit={can.editOperations} />}

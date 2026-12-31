@@ -17,7 +17,6 @@ import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cancelBookingSchema } from "@/lib/validations/departure-groups";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Loader2, TriangleAlert } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useState, useTransition } from "react";
 
 import { cancelGroupBookingAction } from "../../actions";
@@ -26,7 +25,6 @@ import type {
   DepartureGroupManifestRow,
 } from "../../types";
 import { formatExactCurrency } from "../../utils";
-import { Card } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupAddon,
@@ -34,6 +32,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface CancelBookingDialogProps {
   booking: DepartureGroupBooking | null;
@@ -43,6 +42,8 @@ interface CancelBookingDialogProps {
   currency?: string;
   open: boolean;
   onClose: () => void;
+  /** Called only after something was saved, so callers can reload just then. */
+  onSaved?: () => void;
 }
 
 /**
@@ -62,9 +63,9 @@ const CancelBookingDialog = ({
   currency = "LKR",
   open,
   onClose,
+  onSaved,
 }: CancelBookingDialogProps) => {
   const can = useDepartureCapabilities(role);
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const [typedReference, setTypedReference] = useState("");
@@ -174,13 +175,13 @@ const CancelBookingDialog = ({
         description: parts.join(" "),
       });
       onClose();
-      router.refresh();
+      onSaved?.();
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
           <DialogTitle>Cancel this booking?</DialogTitle>
           <DialogDescription>
@@ -191,12 +192,12 @@ const CancelBookingDialog = ({
         </DialogHeader>
 
         {alreadyCancelled ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             This booking is already cancelled.
           </p>
         ) : (
-          <div className="flex flex-col gap-4 max-h-[70vh] overflow-y-auto custom-scroll">
-            <ul className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
+            <ul className={`${UI_PANEL.summary} ${UI_STACK.xs} ${UI_TEXT.meta}`}>
               {holdsSeats ? (
                 <li>
                   {booking?.travellerCount} seat
@@ -225,22 +226,19 @@ const CancelBookingDialog = ({
             </ul>
 
             {can.viewFinance && collected > 0 && (
-              <Card
-                variant="md-shadow"
-                className="flex flex-col gap-2 rounded-md border border-border/50 px-3 py-3"
-              >
-                <div className="flex items-center justify-between gap-4 text-sm">
-                  <span className="text-muted-foreground">
+              <div className={`${UI_PANEL.summary} ${UI_STACK.sm}`}>
+                <div className={UI_ROW.split}>
+                  <span className={UI_TEXT.bodyMuted}>
                     Collected on this booking
                   </span>
-                  <span className="tabular-nums font-semibold text-foreground">
+                  <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                     {formatExactCurrency(collected, currency)}
                   </span>
                 </div>
 
                 {canRefund ? (
                   <>
-                    <div className="flex flex-col gap-1.5">
+                    <div className={UI_STACK.field}>
                       <InputGroup>
                         <InputGroupAddon align={"block-start"}>
                           <InputGroupText> Refund amount</InputGroupText>
@@ -258,7 +256,7 @@ const CancelBookingDialog = ({
                           className="tabular-nums"
                         />
                       </InputGroup>
-                      <div className="flex items-center gap-2">
+                      <div className={UI_ROW.default}>
                         <Button
                           variant="ghost"
                           size="xs"
@@ -275,22 +273,22 @@ const CancelBookingDialog = ({
                         </Button>
                       </div>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className={UI_TEXT.caption}>
                       {refundAmount > 0
                         ? `${formatExactCurrency(refundAmount, currency)} is marked refund-pending for finance to pay out; the payout itself is recorded in Payments.`
                         : "Nothing is marked for refund — the money collected stays with the agency as a cancellation charge."}
                     </p>
                   </>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className={UI_TEXT.caption}>
                     Your role cannot commit a refund. The booking is cancelled
                     with the money left as collected, for finance to resolve.
                   </p>
                 )}
-              </Card>
+              </div>
             )}
 
-            <div className="flex flex-col gap-1.5">
+            <div className={UI_STACK.field}>
               <InputGroup>
                 <InputGroupAddon align={"block-start"}>
                   <InputGroupText>
@@ -332,8 +330,8 @@ const CancelBookingDialog = ({
             </InputGroup>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}
@@ -341,7 +339,7 @@ const CancelBookingDialog = ({
         )}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={isPending}>
             Keep Booking
           </Button>
           <Button

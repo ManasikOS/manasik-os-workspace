@@ -1,5 +1,8 @@
 "use client";
 
+import { ToneBadge } from "@/components/ui/tone-badge";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { useTableFilters } from "../../use-table-filters";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, {
@@ -17,13 +20,14 @@ import {
 } from "@/components/animate-ui/components/animate/tabs";
 import { Button } from "@/components/ui/button";
 import { header } from "@/components/data-table/sortable-header";
-import { ToneBadge } from "@/components/ui/tone-badge";
+import SectionHeading from "@/components/shared/section-heading";
 import { toast } from "@/components/ui/toast";
 
 import { supplierStatusTone } from "@/lib/data/operations/operations";
 
 import { autoAssignRoomsAction } from "../../actions";
 import RoomingBoardPanel from "./rooming-board-panel";
+import RoomAssignmentOutcomeDialog from "../room-assignment-outcome-dialog";
 import {
   operationsWorkspaceHref,
   type OperationsWorkspaceView,
@@ -35,6 +39,7 @@ import {
   daysRemainingLabel,
   formatDate,
 } from "../../utils";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /**
  * Combines hotel confirmation and room allocation risk. The detailed rooming
@@ -43,25 +48,29 @@ import {
  */
 const AccommodationRoomingTab = ({
   view,
+  initialRooming,
 }: {
   view: OperationsWorkspaceView | null;
+  initialRooming: string | null;
 }) => {
   const router = useRouter();
   const { snapshot, can, roomingBoardRooms } = useOperations();
   const [isPending, startTransition] = useTransition();
   const [searchInput, setSearchInput] = useState("");
+  const [outcome, setOutcome] = useState<{ hotel: string; assigned: string[]; skipped: { name: string; reason: string }[] } | null>(null);
   const search = useDeferredValue(searchInput);
+  const { filters, setFilter, clearFilters } = useTableFilters("stays", { city: "ALL", status: "ALL", rooming: initialRooming ?? "ALL" }, initialRooming !== null);
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return snapshot.accommodations;
     const q = search.trim().toLowerCase();
     return snapshot.accommodations.filter(
       (a) =>
-        a.groupName.toLowerCase().includes(q) ||
-        a.hotelName.toLowerCase().includes(q) ||
-        (a.supplierName ?? "").toLowerCase().includes(q),
+        (filters.city === "ALL" || a.city === filters.city) &&
+        (filters.status === "ALL" || a.status === filters.status) &&
+        (filters.rooming === "ALL" || a.roomingTone !== "success") &&
+        (!q || [a.groupName, a.hotelName, a.supplierName ?? ""].some((value) => value.toLowerCase().includes(q))),
     );
-  }, [snapshot.accommodations, search]);
+  }, [snapshot.accommodations, search, filters]);
 
   const sorted = useMemo(
     () =>
@@ -70,6 +79,7 @@ const AccommodationRoomingTab = ({
   );
 
   const autoAssign = (groupId: string, accommodationId: string) => {
+    const hotel = snapshot.accommodations.find((a) => a.id === accommodationId)?.hotelName ?? "this hotel";
     startTransition(async () => {
       const result = await autoAssignRoomsAction(groupId, accommodationId);
       if (!result.ok) {
@@ -79,7 +89,7 @@ const AccommodationRoomingTab = ({
         });
         return;
       }
-      toast.add({ title: "Rooms auto-assigned" });
+      setOutcome({ hotel, assigned: result.assigned ?? [], skipped: result.skipped ?? [] });
     });
   };
 
@@ -88,11 +98,11 @@ const AccommodationRoomingTab = ({
       id: "group",
       header: header("Group"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.bodyStrong}>
             {row.original.groupName}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className={UI_TEXT.caption}>
             {daysRemainingLabel(row.original.daysUntilDeparture)}
           </span>
         </div>
@@ -102,7 +112,7 @@ const AccommodationRoomingTab = ({
       id: "city",
       header: header("City"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {row.original.city.charAt(0) +
             row.original.city.slice(1).toLowerCase()}
         </span>
@@ -112,11 +122,11 @@ const AccommodationRoomingTab = ({
       id: "hotel",
       header: header("Hotel"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-foreground">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.body}>
             {row.original.hotelName}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className={UI_TEXT.caption}>
             {row.original.supplierName ?? "No supplier recorded"}
           </span>
         </div>
@@ -126,7 +136,7 @@ const AccommodationRoomingTab = ({
       id: "dates",
       header: header("Check-in / Check-out"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground">
+        <span className={UI_TEXT.body}>
           {formatDate(row.original.checkInDate)} –{" "}
           {formatDate(row.original.checkOutDate)}
         </span>
@@ -136,11 +146,11 @@ const AccommodationRoomingTab = ({
       id: "rooms",
       header: header("Rooms Reserved"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-foreground tabular-nums">
+        <div className={UI_STACK.xxs}>
+          <span className={UI_TEXT.figure}>
             {row.original.roomsReserved}
           </span>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className={`${UI_TEXT.caption} tabular-nums`}>
             {row.original.roomsAllocated} allocated · capacity{" "}
             {row.original.roomCapacity}
           </span>
@@ -151,7 +161,7 @@ const AccommodationRoomingTab = ({
       id: "assigned",
       header: header("Pilgrims Assigned"),
       cell: ({ row }) => (
-        <span className="text-sm text-foreground tabular-nums">
+        <span className={UI_TEXT.figure}>
           {row.original.pilgrimsAssigned} / {row.original.pilgrimCount}
         </span>
       ),
@@ -180,12 +190,13 @@ const AccommodationRoomingTab = ({
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => {
         const item = row.original;
         return (
           <div
-            className="flex items-center gap-1"
+            className={UI_ROW.tight}
             onClick={(e) => e.stopPropagation()}
           >
             {can.manageRooming && (
@@ -195,7 +206,7 @@ const AccommodationRoomingTab = ({
                 disabled={isPending}
                 onClick={() => autoAssign(item.groupId, item.id)}
               >
-                Auto-Assign Rooms
+                Auto-Assign
               </Button>
             )}
             <Button
@@ -205,7 +216,7 @@ const AccommodationRoomingTab = ({
                 router.push(`/departure-groups/${item.groupId}?tab=hotels`)
               }
             >
-              Open Rooming Board
+              Open Hotels
             </Button>
           </div>
         );
@@ -217,7 +228,8 @@ const AccommodationRoomingTab = ({
   const activeView = view ?? "stay-risks";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
+      <RoomAssignmentOutcomeDialog outcome={outcome} onClose={() => setOutcome(null)} />
       <Tabs
         value={activeView}
         onValueChange={(next) =>
@@ -239,18 +251,30 @@ const AccommodationRoomingTab = ({
         roomingBoardRooms ? (
           <RoomingBoardPanel rooms={roomingBoardRooms} />
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             Loading the rooming board…
           </p>
         )
       ) : (
         <DataTable
+          heading={<SectionHeading title="Stay Risk Queue" />}
           columns={columns}
           data={sorted}
           search={search}
           onSearchChange={setSearchInput}
           searchPlaceholder="Search group, hotel, supplier…"
-          resetPageToken={search}
+          toolbar={
+            <FilterMenu
+              groups={[
+                { key: "rooming", label: "Rooming", value: filters.rooming, options: [{ value: "GAPS", label: "Has gaps" }] },
+            { key: "city", label: "City", value: filters.city, options: [...new Set(snapshot.accommodations.map((a) => a.city))].map((city) => ({ value: city, label: city.charAt(0) + city.slice(1).toLowerCase() })) },
+                { key: "status", label: "Confirmation", value: filters.status, options: Object.entries(SUPPLIER_STATUS_LABELS).map(([value, label]) => ({ value, label })) },
+              ]}
+              onChange={(key, value) => setFilter(key, value)}
+              onClear={clearFilters}
+            />
+          }
+          resetPageToken={`${search}-${JSON.stringify(filters)}`}
           emptyMessage="No accommodation blocks on active groups."
         />
       )}

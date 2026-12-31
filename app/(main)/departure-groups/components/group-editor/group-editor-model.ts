@@ -51,6 +51,7 @@ export interface GroupDetailsState {
   returnDate: Date;
   capacity: string;
   minimumGroupSize: string;
+  minimumSizeDecisionDate: string;
   salesStatus: GroupSalesStatus;
   branch: string;
   operationsOwnerName: string;
@@ -136,6 +137,7 @@ export function emptyDetails(branch: string): GroupDetailsState {
     returnDate: new Date(),
     capacity: "",
     minimumGroupSize: "",
+    minimumSizeDecisionDate: "",
     salesStatus: "SELLING",
     branch,
     operationsOwnerName: "",

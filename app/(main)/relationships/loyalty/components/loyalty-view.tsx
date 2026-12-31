@@ -32,7 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { Heart, Plus } from "lucide-react";
+import { Heart, Plus, Award, Gift, Repeat, Users } from "lucide-react";
 
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 import type {
@@ -49,6 +49,7 @@ import {
   createRedemptionAction,
   updateRedemptionStatusAction,
 } from "../actions";
+import { UI_ICON } from "@/design-tokens";
 
 const REDEMPTION_STATUS_TONE: Record<LoyaltyRedemptionStatus, Tone> = {
   PENDING: "warning",
@@ -115,10 +116,11 @@ export default function LoyaltyView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Pilgrims tracked" value={String(pilgrims.length)} />
-        <KpiCard title="Repeat pilgrims" value={String(repeatCount)} />
-        <KpiCard title="Tiers" value={String(tiers.length)} />
+        <KpiCard icon={<Users className={UI_ICON.mdMuted} />} title="Pilgrims tracked" value={String(pilgrims.length)} />
+        <KpiCard icon={<Repeat className={UI_ICON.mdMuted} />} title="Repeat pilgrims" value={String(repeatCount)} />
+        <KpiCard icon={<Award className={UI_ICON.mdMuted} />} title="Tiers" value={String(tiers.length)} />
         <KpiCard
+          icon={<Gift className={UI_ICON.mdMuted} />}
           title="Pending redemptions"
           value={String(pendingRedemptions)}
         />

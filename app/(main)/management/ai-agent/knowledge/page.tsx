@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
-import Link from "next/link";
 
+import PageHeader from "@/components/shared/page-header";
 import SectionHeading from "@/components/shared/section-heading";
 import { PermissionDenied } from "@/components/ui/tone-badge";
 import { capabilitiesForAiAgent } from "@/lib/access/ai-agent-access";
@@ -18,6 +18,8 @@ import { capabilitiesForInsights } from "@/lib/access/insights-access";
 import { loadDynamicCapabilities } from "@/lib/access/dynamic-capabilities";
 import { resolveEntitlements } from "@/lib/billing/entitlements";
 import { resolveInboxFeatureAvailability } from "@/lib/inbox/feature-availability";
+import { UI_ROW, UI_STACK } from "@/design-tokens";
+import { SettingsError } from "../../settings/components/settings-error";
 
 export const dynamic = "force-dynamic";
 
@@ -56,17 +58,16 @@ export default async function KnowledgeBasePage() {
   const knowledgeBaseEnabled = (settingsRow as { knowledge_base_enabled: boolean } | null)?.knowledge_base_enabled ?? false;
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6">
-      <div>
-        <Link href="/management/ai-agent" className="text-xs text-muted-foreground underline">
-          Back to Manasik Copilot
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold">Assistant documents</h1>
-        <p className="text-sm text-muted-foreground">
-          Give the assistant your own written policies and guides — it uses them on every channel. It answers questions about them in plain language and says
-          which document it used.
-        </p>
-      </div>
+    <div className={`${UI_STACK.page} p-4 md:p-6`}>
+      <PageHeader
+        title="Assistant documents"
+        breadcrumb={[
+          { title: "Manasik Copilot", link: "/management/ai-agent" },
+          { title: "Documents", link: "/management/ai-agent/knowledge" },
+        ]}
+        subTitle="Give the assistant your own written policies and guides — it uses them on every channel. It answers questions about them in plain language and says which document it used."
+        action={null}
+      />
 
       <KnowledgeBaseSwitch initiallyEnabled={knowledgeBaseEnabled} canManage={can.manageKnowledgeBase} />
 
@@ -75,7 +76,7 @@ export default async function KnowledgeBasePage() {
         description="PDF, text and Markdown files up to 10 MB. Scanned PDFs can't be read — use a PDF saved from a document."
         act={
           can.manageKnowledgeBase && agencyId ? (
-            <div className="flex gap-2">
+            <div className={`${UI_ROW.actions} sm:flex-nowrap`}>
               <KnowledgeArticleSheet />
               <KnowledgeUploadSheet agencyId={agencyId} />
             </div>
@@ -84,9 +85,7 @@ export default async function KnowledgeBasePage() {
       />
 
       {documentsError ? (
-        <p role="alert" className="text-sm text-destructive">
-          We could not load your documents. Reload the page to try again.
-        </p>
+        <SettingsError>We could not load your documents. Reload the page to try again.</SettingsError>
       ) : (
         <KnowledgeDocumentList documents={documents} canManage={can.manageKnowledgeBase} />
       )}

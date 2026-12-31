@@ -12,6 +12,7 @@ import { SectionShell } from "../components/section-shell";
 import { DocumentDefaultsCard, type DocumentDefaultsValue } from "./document-defaults-card";
 import { GroupDefaultsCard, type GroupDefaultsValue } from "./group-defaults-card";
 import { ReadinessThresholdsCard } from "./readiness-thresholds-card";
+import { SettingsError } from "../components/settings-error";
 
 export function OperationalDefaultsForm({ settings, canEdit }: { settings: AgencySettingsRow; canEdit: boolean }) {
   const [groupDefaults, setGroupDefaults] = useState<GroupDefaultsValue>({
@@ -74,12 +75,11 @@ export function OperationalDefaultsForm({ settings, canEdit }: { settings: Agenc
 
   return (
     <SectionShell
-      title="Operational Defaults"
-      description="The reusable rules new departure groups, readiness bands and document/visa checklists start from. Changing these never rewrites an existing group."
+      section="operations"
       footer={
         canEdit && (
           <>
-            {error && <p className="text-xs text-destructive mr-auto">{error}</p>}
+            <SettingsError className="mr-auto">{error}</SettingsError>
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>

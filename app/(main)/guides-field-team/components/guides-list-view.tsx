@@ -21,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { UserCog } from "lucide-react";
+import { UserCog, ClipboardCheck, TriangleAlert, UserCheck, UserX } from "lucide-react";
 
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
@@ -30,6 +30,7 @@ import type {
   StaffAssignmentResponsibility,
   StaffBranch,
 } from "@/lib/types/team";
+import { UI_ICON } from "@/design-tokens";
 
 const RESPONSIBILITY_LABELS: Record<StaffAssignmentResponsibility, string> = {
   PRIMARY_GUIDE: "Primary Guide",
@@ -112,10 +113,11 @@ export default function GuidesListView({
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Active guides" value={String(guides.length)} />
-        <KpiCard title="Currently assigned" value={String(assignedCount)} />
-        <KpiCard title="Unassigned" value={String(unassignedCount)} />
+        <KpiCard icon={<UserCheck className={UI_ICON.mdMuted} />} title="Active guides" value={String(guides.length)} />
+        <KpiCard icon={<ClipboardCheck className={UI_ICON.mdMuted} />} title="Currently assigned" value={String(assignedCount)} />
+        <KpiCard icon={<UserX className={UI_ICON.mdMuted} />} title="Unassigned" value={String(unassignedCount)} />
         <KpiCard
+          icon={<TriangleAlert className={UI_ICON.mdMuted} />}
           title="Overdue tasks"
           value={String(overdueTaskCount)}
           desc={

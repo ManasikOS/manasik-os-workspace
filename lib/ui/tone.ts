@@ -32,7 +32,7 @@ export const TONE_BAR: Record<Tone, string> = {
 export const TONE_TEXT: Record<Tone, string> = {
   neutral: "text-muted-foreground",
   info: "text-sky-600 dark:text-sky-400",
-  success: "text-emerald-600 dark:text-emerald-400",
+  success: "text-emerald-700 dark:text-emerald-400",
   warning: "text-amber-600 dark:text-amber-400",
   danger: "text-destructive",
   brand: "text-primary",

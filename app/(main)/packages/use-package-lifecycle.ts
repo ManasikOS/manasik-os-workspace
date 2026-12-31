@@ -1,7 +1,7 @@
 "use client";
 
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
-import { useState, useTransition } from "react";
+import { startTransition, useRef, useState } from "react";
 
 import { runWithLoadingToast } from "@/components/ui/toast";
 
@@ -15,6 +15,7 @@ import {
   unpublishPackageAction,
 } from "./actions";
 import type { PendingPackageAction } from "./components/confirm-package-action-dialog";
+import { canForceArchivePackageAction } from "./force-archive-access";
 
 /**
  * The minimal shape every lifecycle action needs — deliberately narrower
@@ -30,6 +31,7 @@ export interface PackageLifecycleTarget {
   code: string;
   status: string;
   featured: boolean;
+  archived: boolean;
   groupCount: number;
   liveGroupCount: number;
 }
@@ -43,143 +45,127 @@ export interface PackageLifecycleTarget {
  * and Delete entirely (finding E5 in
  * docs/modules/packages-production-readiness-plan.md). Every destructive or
  * customer-visible action still goes through a confirm dialog
- * (`ConfirmPackageActionDialog`/`ForceArchivePackageDialog`) — this hook
+ * (`PackageLifecycleDialogs`) — this hook
  * only decides when to open one and what to do once confirmed.
  *
- * Callers render `<ConfirmPackageActionDialog>` and
- * `<ForceArchivePackageDialog>` once, wired to this hook's `pending`/
- * `forceArchiveTarget` state and `confirmPending`/`forceArchive` handlers,
- * and pass `actions` to whatever row/menu component needs the handlers
- * (`PackageRowActions`-shaped for the list's columns/context menu, or
- * called directly from the detail page's own dropdown).
+ * Callers render `<PackageLifecycleDialogs>` once with this hook's return value,
+ * and pass `actions` to whatever row/menu component needs the handlers.
  */
 export function usePackageLifecycle() {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  // Keys of the actions still running, so a double click cannot submit one twice (e.g. two duplicates).
+  const inFlight = useRef(new Set<string>());
   const [pending, setPending] = useState<PendingPackageAction | null>(null);
   // Deleting is its own dialog (type the code, say why, see what it touches): delete-package-dialog.tsx.
   const [deleteTarget, setDeleteTarget] = useState<PackageLifecycleTarget | null>(null);
   const [forceArchiveTarget, setForceArchiveTarget] = useState<{
     pkg: PackageLifecycleTarget;
     liveGroupCount: number;
+    canForce: boolean;
   } | null>(null);
 
-  const runAction = (
-    label: string,
-    run: () => Promise<{ ok: boolean; error?: string }>,
-    messages: { loading: string; success: string },
+  /** Every action revalidates on success; only a stale refusal needs a refresh from here. */
+  const run = <R extends { ok: boolean; error?: string; code?: string }>(
+    key: string,
+    task: () => Promise<R>,
+    text: { loading: string; success: string; error: string },
+    /** A refusal the caller deals with itself, instead of an error toast. */
+    handled?: { when: (result: R) => boolean; then: (result: R) => Promise<void> },
   ) => {
+    if (inFlight.current.has(key)) return;
+    inFlight.current.add(key);
     startTransition(async () => {
-      const res = await runWithLoadingToast(run, {
-        loadingTitle: messages.loading,
-        successTitle: messages.success,
-        errorTitle: `Could not ${label}`,
-        getFailureMessage: (result) => (result.ok ? undefined : result.error),
-      });
-      if (res?.ok) router.refresh();
+      try {
+        const res = await runWithLoadingToast(task, {
+          loadingTitle: text.loading,
+          successTitle: text.success,
+          errorTitle: text.error,
+          shouldDismissSilently: handled?.when,
+          getFailureMessage: (result) => (result.ok ? undefined : result.error),
+        });
+        if (!res || res.ok) return;
+        if (handled?.when(res)) await handled.then(res);
+        else if (res.code === "STALE") router.refresh();
+      } finally {
+        inFlight.current.delete(key);
+      }
     });
   };
 
-  const confirmPending = (action: PendingPackageAction) => {
-    if (action.type === "ARCHIVE") {
-      startTransition(async () => {
-        const res = await runWithLoadingToast(
-          () => archivePackageAction(action.pkg.id),
-          {
-            loadingTitle: "Archiving package…",
-            successTitle: "Package archived",
-            errorTitle: "Could not archive package",
-            // Not a failure to just toast — offer the ADMIN-only
-            // force-archive-with-a-reason path instead. The actual ADMIN
-            // requirement is enforced server-side when it is submitted.
-            shouldDismissSilently: (result) =>
-              !result.ok && result.code === "LIVE_GROUPS",
-            getFailureMessage: (result) => (result.ok ? undefined : result.error),
+  const archive = (pkg: PackageLifecycleTarget, options?: { force: boolean; reason: string }) =>
+    run(
+      `archive:${pkg.id}`,
+      () => archivePackageAction(pkg.id, options),
+      { loading: "Archiving package…", success: "Package archived", error: "Could not archive package" },
+      // Live departure groups: offer the ADMIN-only force-archive instead. The server enforces the role again.
+      options
+        ? undefined
+        : {
+            when: (result) => !result.ok && result.code === "LIVE_GROUPS",
+            then: async (result) => {
+              if (result.ok || result.code !== "LIVE_GROUPS") return;
+              const canForce = await canForceArchivePackageAction().catch(() => false);
+              setForceArchiveTarget({ pkg, liveGroupCount: result.liveGroupCount, canForce });
+            },
           },
-        );
-        if (!res) return;
-        if (!res.ok) {
-          if (res.code === "LIVE_GROUPS") {
-            setForceArchiveTarget({
-              pkg: action.pkg,
-              liveGroupCount: res.liveGroupCount,
-            });
-          }
-          return;
-        }
-        router.refresh();
-      });
-    } else if (action.type === "UNPUBLISH") {
-      runAction("unpublish package", () => unpublishPackageAction(action.pkg.id), {
+    );
+
+  const confirmPending = ({ type, pkg }: PendingPackageAction) => {
+    if (type === "ARCHIVE") archive(pkg);
+    else
+      run(`unpublish:${pkg.id}`, () => unpublishPackageAction(pkg.id), {
         loading: "Unpublishing package…",
         success: "Package unpublished",
+        error: "Could not unpublish package",
       });
-    }
   };
 
   const forceArchive = (reason: string) => {
-    const target = forceArchiveTarget;
-    if (!target) return;
-    startTransition(async () => {
-      const res = await runWithLoadingToast(
-        () => archivePackageAction(target.pkg.id, { force: true, reason }),
-        {
-          loadingTitle: "Archiving package…",
-          successTitle: "Package archived",
-          errorTitle: "Could not archive package",
-          getFailureMessage: (result) => (result.ok ? undefined : result.error),
-        },
-      );
-      if (res?.ok) router.refresh();
-    });
+    if (forceArchiveTarget) archive(forceArchiveTarget.pkg, { force: true, reason });
   };
 
   const actions = {
     onPublish: (pkg: PackageLifecycleTarget) =>
-      runAction("publish package", () => publishExistingPackageAction(pkg.id), {
+      run(`publish:${pkg.id}`, () => publishExistingPackageAction(pkg.id), {
         loading: "Publishing package…",
         success: "Package published",
+        error: "Could not publish package",
       }),
     onUnpublish: (pkg: PackageLifecycleTarget) => setPending({ type: "UNPUBLISH", pkg }),
     onReopen: (pkg: PackageLifecycleTarget) =>
-      runAction("reopen package", () => reopenPackageAction(pkg.id), {
+      run(`reopen:${pkg.id}`, () => reopenPackageAction(pkg.id), {
         loading: "Reopening package for sale…",
         success: "Package reopened for sale",
+        error: "Could not reopen package",
       }),
     onToggleFeatured: (pkg: PackageLifecycleTarget) =>
-      runAction(
-        "update package",
-        () => setPackageFeaturedAction(pkg.id, !pkg.featured),
-        {
-          loading: pkg.featured ? "Removing from featured…" : "Marking as featured…",
-          success: pkg.featured ? "Removed from featured" : "Marked as featured",
-        },
-      ),
+      run(`feature:${pkg.id}`, () => setPackageFeaturedAction(pkg.id, !pkg.featured), {
+        loading: pkg.featured ? "Removing from featured…" : "Marking as featured…",
+        success: pkg.featured ? "Removed from featured" : "Marked as featured",
+        error: "Could not update package",
+      }),
     onDuplicate: (pkg: PackageLifecycleTarget) =>
-      runAction("duplicate package", () => duplicatePackageAction(pkg.id), {
+      run(`duplicate:${pkg.id}`, () => duplicatePackageAction(pkg.id), {
         loading: "Duplicating package…",
         success: "Package duplicated",
+        error: "Could not duplicate package",
       }),
     onArchive: (pkg: PackageLifecycleTarget) => setPending({ type: "ARCHIVE", pkg }),
     onRestore: (pkg: PackageLifecycleTarget) =>
-      runAction("restore package", () => restorePackageAction(pkg.id), {
+      run(`restore:${pkg.id}`, () => restorePackageAction(pkg.id), {
         loading: "Restoring package…",
         success: "Package restored",
+        error: "Could not restore package",
       }),
     onDelete: (pkg: PackageLifecycleTarget) => setDeleteTarget(pkg),
   };
 
   return {
-    isPending,
     actions,
     pending,
     closePending: () => setPending(null),
     deleteTarget,
     closeDelete: () => setDeleteTarget(null),
-    finishDelete: () => {
-      setDeleteTarget(null);
-      router.refresh();
-    },
     confirmPending,
     forceArchiveTarget,
     closeForceArchive: () => setForceArchiveTarget(null),

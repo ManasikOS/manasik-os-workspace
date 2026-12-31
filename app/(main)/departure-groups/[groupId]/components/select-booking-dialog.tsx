@@ -15,19 +15,22 @@ import {
 } from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
-import { Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 import { EmptyState } from "../../components/status-badges";
 import type { DepartureGroupBooking } from "../../types";
-import { formatDate, formatExactCurrency, initialsOf } from "../../utils";
+import { formatDate, formatLedgerAmount, initialsOf } from "../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
+import { UI_DIALOG, UI_ICON, UI_TEXT } from "@/design-tokens";
 
 interface SelectBookingDialogProps {
   title: string;
   description: string;
   bookings: DepartureGroupBooking[];
   currency: string;
+  /** The server's overdue decision, so the picker and the ledger agree. */
+  overdueBookingIds: ReadonlySet<string>;
   /** Show the balance and due date on each row. */
   showBalance?: boolean;
   open: boolean;
@@ -48,6 +51,7 @@ const SelectBookingDialog = ({
   description,
   bookings,
   currency,
+  overdueBookingIds,
   showBalance = true,
   open,
   onSelect,
@@ -86,7 +90,7 @@ const SelectBookingDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-lg!">
+      <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -96,10 +100,11 @@ const SelectBookingDialog = ({
           <InputGroup className="shadow-xs">
             <InputGroupAddon>
               <InputGroupText>
-                <Search className="size-4 text-muted-foreground" />
+                <Search className={UI_ICON.mdMuted} />
               </InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
+            data-no-guard
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search name, reference or phone…"
@@ -111,55 +116,69 @@ const SelectBookingDialog = ({
         {rows.length === 0 ? (
           <EmptyState title="No bookings match that search" />
         ) : (
-          <div className="flex max-h-96 flex-col gap-1 overflow-y-auto custom-scroll">
-            {rows.map((booking) => (
-              <button
-                key={booking.id}
-                type="button"
-                className="flex items-center justify-between gap-3 rounded-sm px-2.5 py-2 text-left hover:bg-muted/60 transition-colors"
-                onClick={() => onSelect(booking.id)}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
+          <div className="max-h-96 divide-y divide-border/60 overflow-y-auto custom-scroll">
+            {rows.map((booking) => {
+              const overdue = overdueBookingIds.has(booking.id);
+              return (
+                <button
+                  key={booking.id}
+                  type="button"
+                  className="group flex w-full cursor-pointer items-center gap-3 px-2.5 py-2.5 text-left transition-colors outline-none hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+                  onClick={() => onSelect(booking.id)}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
+                  >
                     {initialsOf(booking.primaryContactName)}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm text-foreground truncate">
+                  <div className="min-w-0 flex-1">
+                    <p className={`${UI_TEXT.body} truncate`}>
                       {booking.primaryContactName}
                     </p>
-                    <p className="text-[11px] text-muted-foreground tabular-nums truncate">
+                    <p className={`${UI_TEXT.caption} tabular-nums truncate`}>
                       {booking.bookingReference} · {booking.travellerCount}{" "}
                       traveller{booking.travellerCount === 1 ? "" : "s"}
                     </p>
                   </div>
-                </div>
 
-                {showBalance && (
-                  <div className="text-right shrink-0">
-                    <p
-                      className={cn(
-                        "text-sm tabular-nums font-semibold",
-                        booking.outstandingBalance > 0
-                          ? "text-destructive"
-                          : TONE_TEXT.success,
-                      )}
-                    >
-                      {formatExactCurrency(
-                        booking.outstandingBalance,
-                        currency,
-                      )}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {booking.outstandingBalance > 0
-                        ? booking.nextDueAt
-                          ? `Due ${formatDate(booking.nextDueAt)}`
-                          : "No due date"
-                        : "Paid in full"}
-                    </p>
-                  </div>
-                )}
-              </button>
-            ))}
+                  {showBalance && (
+                    <div className="shrink-0 text-right tabular-nums">
+                      <p
+                        className={cn(
+                          "text-sm font-semibold",
+                          booking.outstandingBalance > 0
+                            ? "text-destructive"
+                            : TONE_TEXT.success,
+                        )}
+                      >
+                        {formatLedgerAmount(booking.outstandingBalance, currency)}
+                      </p>
+                      <p
+                        className={cn(
+                          UI_TEXT.caption,
+                          overdue && TONE_TEXT.warning,
+                        )}
+                      >
+                        {booking.outstandingBalance <= 0
+                          ? "Paid in full"
+                          : booking.nextDueAt
+                            ? `${overdue ? "Overdue ·" : "Due"} ${formatDate(booking.nextDueAt)}`
+                            : "No due date"}
+                      </p>
+                    </div>
+                  )}
+
+                  <ChevronRight
+                    aria-hidden="true"
+                    className={cn(
+                      UI_ICON.mdMuted,
+                      "shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
+                    )}
+                  />
+                </button>
+              );
+            })}
           </div>
         )}
       </DialogContent>

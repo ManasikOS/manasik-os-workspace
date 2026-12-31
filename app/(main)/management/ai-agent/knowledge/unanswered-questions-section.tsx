@@ -17,6 +17,8 @@ import {
   UNANSWERED_LOOKBACK_DAYS,
 } from "@/lib/data/ai/knowledge-unanswered";
 import { createClient } from "@/lib/supabase/server";
+import { UI_STACK, UI_TABLE } from "@/design-tokens";
+import { cn } from "@/lib/utils";
 
 function formatLastAsked(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", {
@@ -42,7 +44,7 @@ export async function UnansweredQuestionsSection({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
       <SectionHeading
         title="Topics the assistant couldn't answer"
         description={`Subjects customers asked about in the last ${UNANSWERED_LOOKBACK_DAYS} days that none of your documents covered. Add a document or write a short policy for the ones that come up most.`}
@@ -61,22 +63,22 @@ export async function UnansweredQuestionsSection({
         ) : (
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Topic</TableHead>
-                <TableHead className="text-right">Times asked</TableHead>
-                <TableHead className="text-right">Last asked</TableHead>
+              <TableRow className={UI_TABLE.headerRow}>
+                <TableHead className={UI_TABLE.head}>Topic</TableHead>
+                <TableHead className={cn(UI_TABLE.head, "text-right")}>Times asked</TableHead>
+                <TableHead className={cn(UI_TABLE.head, "text-right")}>Last asked</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className={UI_TABLE.body}>
               {questions.map((question) => (
                 <TableRow key={question.topic}>
-                  <TableCell className="font-medium">
+                  <TableCell className={cn(UI_TABLE.cell, "font-medium")}>
                     {question.topic}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className={cn(UI_TABLE.cell, "text-right tabular-nums")}>
                     {question.timesAsked}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className={cn(UI_TABLE.cell, "text-right")}>
                     {formatLastAsked(question.lastAskedAt)}
                   </TableCell>
                 </TableRow>

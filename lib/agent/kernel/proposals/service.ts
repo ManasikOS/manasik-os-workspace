@@ -258,7 +258,9 @@ export async function approveProposal(
   }
 
   const decidedAt = new Date().toISOString();
-  await client
+  // Only the call that moves the row out of PROPOSED may execute it: a double click, or two
+  // approvers at once, would otherwise both run the change.
+  const { data: claimed, error: claimError } = await client
     .from("agent_proposals")
     .update({
       status: "APPROVED",
@@ -267,7 +269,12 @@ export async function approveProposal(
       decided_at: decidedAt,
     })
     .eq("id", row.id)
-    .eq("status", "PROPOSED");
+    .eq("status", "PROPOSED")
+    .select("id");
+  if (claimError) return { ok: false, status: "REFUSED", error: `Failed to approve proposal: ${claimError.message}` };
+  if (!claimed || claimed.length === 0) {
+    return { ok: false, status: "REFUSED", error: "This proposal has already been decided." };
+  }
   await writeEvent(client, ctx.agencyId, row.id, "APPROVED", ctx.actor.id, ctx.actor.name, {});
 
   const result = await executor.execute(payload, {
@@ -323,7 +330,7 @@ export async function rejectProposal(
     return { ok: false, error: "A rejection needs a reason for anything above LOW risk." };
   }
 
-  const { error } = await client
+  const { data: claimed, error } = await client
     .from("agent_proposals")
     .update({
       status: "REJECTED",
@@ -333,9 +340,11 @@ export async function rejectProposal(
       decision_note: decisionNote ?? null,
     })
     .eq("id", row.id)
-    .eq("status", "PROPOSED");
+    .eq("status", "PROPOSED")
+    .select("id");
 
   if (error) return { ok: false, error: `Failed to reject proposal: ${error.message}` };
+  if (!claimed?.length) return { ok: false, error: "This proposal has already been decided." };
 
   await writeEvent(client, ctx.agencyId, row.id, "REJECTED", ctx.actor.id, ctx.actor.name, {
     note: decisionNote ?? null,

@@ -39,8 +39,7 @@ export default async function WhatsAppBillingSettingsPage() {
 
   return (
     <SectionShell
-      title="WhatsApp Billing"
-      description="Meta bills your agency directly for WhatsApp usage — this is your spend, as Meta reports it, attributed to the leads and conversations that caused it."
+      section="whatsapp-billing"
     >
       <BillingDashboard
         summary={summary}

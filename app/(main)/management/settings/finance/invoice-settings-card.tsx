@@ -1,12 +1,10 @@
-import { Receipt } from "lucide-react";
-
 import { InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group";
-import InputFormCard from "@/components/ui/input-form-card";
+import { SettingsGroup } from "../components/settings-group";
 import { REFERENCE_PREFIX_FIELDS } from "@/lib/data/settings/settings-copy";
 import { previewReferenceNumber } from "@/lib/data/settings/settings";
 
 import { Field } from "../components/field";
-import { SettingToggleRow } from "../components/setting-toggle-row";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
 
 export interface PrefixValues {
   invoicePrefix: string;
@@ -39,8 +37,8 @@ export function InvoiceSettingsCard({
   fieldErrors: Record<string, string>;
 }) {
   return (
-    <InputFormCard title="Invoice settings" icon={<Receipt className="size-4" />}>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+    <SettingsGroup title="Invoice settings">
+      <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
         {REFERENCE_PREFIX_FIELDS.map((field) => (
           <Field
             key={field.key}
@@ -57,13 +55,11 @@ export function InvoiceSettingsCard({
         ))}
       </div>
 
-      <div className="mt-3">
-        <Field label="Invoice Footer">
-          <InputGroupTextarea value={invoiceFooter} onChange={(e) => onInvoiceFooterChange(e.target.value)} disabled={!canEdit} />
-        </Field>
-      </div>
+      <Field label="Invoice Footer">
+        <InputGroupTextarea value={invoiceFooter} onChange={(e) => onInvoiceFooterChange(e.target.value)} disabled={!canEdit} />
+      </Field>
 
-      <div className="flex flex-col divide-y divide-border/20 mt-2">
+      <SettingToggleList>
         <SettingToggleRow
           label="Generate receipt automatically when payment is recorded"
           checked={autoGenerateReceipt}
@@ -76,7 +72,7 @@ export function InvoiceSettingsCard({
           onCheckedChange={onRequireBankProofChange}
           disabled={!canEdit}
         />
-      </div>
-    </InputFormCard>
+      </SettingToggleList>
+    </SettingsGroup>
   );
 }

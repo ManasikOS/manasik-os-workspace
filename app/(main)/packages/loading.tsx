@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PackagesLoading() {
   return (
-    <div className="flex flex-col gap-6 w-full mx-auto pb-10">
+    <div className="mx-auto flex w-full flex-col gap-8 pb-10">
       <div className="flex items-end justify-between gap-5">
         <div className="flex flex-col gap-2">
           <Skeleton className="h-4 w-40" />
@@ -13,7 +13,7 @@ export default function PackagesLoading() {
         <Skeleton className="h-9 w-40" />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i} className="gap-2">
             <Skeleton className="h-4 w-24" />

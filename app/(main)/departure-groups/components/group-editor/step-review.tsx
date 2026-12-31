@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { TONE_CLASS } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +12,7 @@ import { JOURNEY_TYPE_LABELS, SALES_STATUS_LABELS, formatExactCurrency } from ".
 import { COPY_LABELS, toNullableNumber } from "./group-editor-model";
 import { marginSummary } from "./step-pricing";
 import type { GroupEditorForm } from "./use-group-editor-form";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 function Section({
   title,
@@ -24,24 +24,24 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Card className="gap-3">
+    <section className={`${UI_STACK.md} border-b border-border/50 pb-5`}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-base font-medium">{title}</h3>
         <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
           Edit
         </Button>
       </div>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
         {children}
       </dl>
-    </Card>
+    </section>
   );
 }
 
 function Item({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
+      <dt className={UI_TEXT.caption}>{label}</dt>
       <dd className="truncate text-sm font-medium">{value || "—"}</dd>
     </div>
   );
@@ -64,7 +64,7 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
   const copied = COPY_LABELS.filter(({ key }) => form.copyOptions[key]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.page}>
       <Section title="Package template" onEdit={() => onEditStep(0)}>
         <Item label="Package" value={selected?.name} />
         <Item
@@ -86,6 +86,9 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
         />
         <Item label="Capacity" value={details.capacity} />
         <Item label="Minimum group size" value={details.minimumGroupSize} />
+        {details.minimumSizeDecisionDate && (
+          <Item label="Minimum-size decision date" value={details.minimumSizeDecisionDate} />
+        )}
         <Item label="Sales status" value={SALES_STATUS_LABELS[details.salesStatus]} />
         <Item label="Operations owner" value={details.operationsOwnerName} />
         <Item label="Primary guide" value={details.primaryGuideName} />
@@ -102,7 +105,7 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
         <Item label="Early bird" value={money(pricing.earlyBirdPrice)} />
         <Item label="Advance deposit" value={money(pricing.advanceDeposit)} />
         <div className="min-w-0">
-          <dt className="text-[11px] text-muted-foreground">Margin</dt>
+          <dt className={UI_TEXT.caption}>Margin</dt>
           <dd>
             <Badge
               variant="outline"
@@ -114,15 +117,15 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
         </div>
       </Section>
 
-      <Card className="gap-2">
+      <section className={UI_STACK.sm}>
         <h3 className="text-base font-medium">What the group is created with</h3>
-        <p className="text-xs text-muted-foreground">
+        <p className={UI_TEXT.meta}>
           {copied.length > 0
             ? `Copied from the template: ${copied.map(({ label }) => label.toLowerCase()).join(", ")}.`
             : "Nothing is copied from the template."}
         </p>
         {form.copyOptions.flights && flightRouting.flightsIncluded ? (
-          <p className="text-xs text-muted-foreground">
+          <p className={UI_TEXT.meta}>
             Two draft flights are seeded
             {flightRouting.departureOrigin
               ? ` from ${flightRouting.departureOrigin}`
@@ -131,7 +134,7 @@ export default function StepReview({ form, onEditStep }: StepReviewProps) {
             .
           </p>
         ) : null}
-      </Card>
+      </section>
     </div>
   );
 }

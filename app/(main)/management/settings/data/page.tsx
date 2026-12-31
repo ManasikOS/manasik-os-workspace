@@ -42,8 +42,7 @@ export default async function DataSettingsPage() {
 
   return (
     <SectionShell
-      title="Data & Audit"
-      description="Accountability and safe data handling — who changed what, and how long records are kept."
+      section="data"
     >
       <AuditLogTable rows={audit.rows} />
 

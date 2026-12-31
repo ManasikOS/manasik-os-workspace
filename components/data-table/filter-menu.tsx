@@ -61,15 +61,15 @@ export function FilterMenu<TKey extends string>({
           <Button
             variant="outline"
             className={cn(
-              "h-10 gap-2 bg-background shadow-xs",
+              "h-10 gap-2 bg-background shadow-xs max-sm:min-w-10 max-sm:px-2.5",
               activeCount > 0 && " text-primary",
               className,
             )}
           >
             <Filter className="size-4" />
-            <span>{label}</span>
+            <span className="max-sm:sr-only">{label}</span>
             {activeCount > 0 && (
-              <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+              <span className="flex size-5 items-center justify-center rounded-full bg-primary-solid text-[11px] font-semibold text-white">
                 {activeCount}
               </span>
             )}

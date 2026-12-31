@@ -27,7 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, History, UserX, Users } from "lucide-react";
 
 import { formatDate } from "@/app/(main)/departure-groups/utils";
 import {
@@ -52,6 +52,7 @@ import {
   updateAudienceFiltersAction,
 } from "../../actions";
 import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
+import { UI_ICON } from "@/design-tokens";
 
 const LEAD_SOURCES: LeadSource[] = [
   "WHATSAPP",
@@ -142,9 +143,10 @@ export default function AudienceDetailView({
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <KpiCard title="Live size" value={String(audience.liveCount)} />
-        <KpiCard title="Not contactable" value={String(notContactable)} />
+        <KpiCard icon={<Users className={UI_ICON.mdMuted} />} title="Live size" value={String(audience.liveCount)} />
+        <KpiCard icon={<UserX className={UI_ICON.mdMuted} />} title="Not contactable" value={String(notContactable)} />
         <KpiCard
+          icon={<History className={UI_ICON.mdMuted} />}
           title="Last computed"
           value={
             audience.audience_type === "DYNAMIC"

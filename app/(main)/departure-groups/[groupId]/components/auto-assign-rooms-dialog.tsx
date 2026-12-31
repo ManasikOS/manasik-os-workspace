@@ -21,6 +21,7 @@ import type {
   DepartureGroupManifestRow,
 } from "../../types";
 import { describeAutoAssignSkipped } from "../../utils";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface AutoAssignRoomsDialogProps {
   /** The accommodation (city) this run fills — one run, one hotel, so a
@@ -114,8 +115,8 @@ const AutoAssignRoomsDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>
             Auto Assign Rooms{cityLabel ? ` — ${cityLabel}` : ""}
@@ -128,13 +129,13 @@ const AutoAssignRoomsDialog = ({
         </DialogHeader>
 
         {unassigned.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             Every pilgrim already has a room in{" "}
             {cityLabel || "this accommodation"}.
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
-            <ul className="flex flex-col gap-1.5 text-[11px] text-muted-foreground">
+          <div className={UI_STACK.md}>
+            <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
               <li>
                 <strong className="tabular-nums text-foreground">
                   {unassigned.length}
@@ -156,8 +157,8 @@ const AutoAssignRoomsDialog = ({
             </ul>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectMenu } from "@/components/shared/form-field";
 import { useState, useTransition } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import Link from "next/link";
@@ -410,17 +411,15 @@ export default function InvoiceDetailView({
             <label className="text-xs font-medium text-muted-foreground">
               Channel
             </label>
-            <select
-              className="text-sm border rounded-md px-2 py-1.5 bg-background"
+            <SelectMenu
+              label="Channel"
               value={channel}
-              onChange={(e) => setChannel(e.target.value as InvoiceSentChannel)}
-            >
-              {SENT_CHANNELS.map((c) => (
-                <option key={c} value={c}>
-                  {INVOICE_SENT_CHANNEL_LABELS[c]}
-                </option>
-              ))}
-            </select>
+              options={SENT_CHANNELS.map((option) => ({
+                value: option,
+                label: INVOICE_SENT_CHANNEL_LABELS[option],
+              }))}
+              onChange={(next) => setChannel(next as InvoiceSentChannel)}
+            />
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSending(false)}>

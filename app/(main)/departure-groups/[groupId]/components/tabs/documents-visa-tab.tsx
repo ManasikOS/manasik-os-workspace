@@ -1,12 +1,6 @@
 "use client";
 
-import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@/components/animate-ui/components/animate/tabs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -16,21 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
 import {
-  AlertTriangle,
-  BadgeCheck,
-  CheckCircle2,
+  ChevronRight,
   Download,
   Eye,
   Hourglass,
@@ -40,11 +24,15 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/components/data-table/data-table";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { ALL_FILTER_VALUE } from "@/components/data-table/filter-select";
+import { header } from "@/components/data-table/sortable-header";
 import React, { useMemo, useState, useTransition } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import AiIssuesPopover from "../ai-issues-popover";
 import {
-  EmptyState,
   PermissionDenied,
   ProgressBar,
   VisaStatusBadge,
@@ -60,13 +48,29 @@ import type {
   GroupActivityLog,
   PilgrimVisaStatus,
 } from "../../../types";
-import { formatDate } from "../../../utils";
-import { TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
-import MarkApplicationsSubmittedDialog from "../mark-applications-submitted-dialog";
-import PilgrimDocumentsDrawer from "../pilgrim-documents-drawer";
-import RejectVisaDialog from "../reject-visa-dialog";
-import SendReminderDialog from "../send-reminder-dialog";
-import UploadVisaDialog from "../upload-visa-dialog";
+import {
+  passportText, formatDate } from "../../../utils";
+import { TONE_TEXT } from "@/lib/ui/tone";
+import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_DIALOG, UI_STACK, UI_TEXT } from "@/design-tokens";
+
+const loadMarkApplicationsSubmittedDialog = () =>
+  import("../mark-applications-submitted-dialog");
+const MarkApplicationsSubmittedDialog = lazyDialog(loadMarkApplicationsSubmittedDialog);
+const loadPilgrimDocumentsDrawer = () =>
+  import("../pilgrim-documents-drawer");
+const PilgrimDocumentsDrawer = lazyDialog(loadPilgrimDocumentsDrawer);
+const loadRejectVisaDialog = () =>
+  import("../reject-visa-dialog");
+const RejectVisaDialog = lazyDialog(loadRejectVisaDialog);
+const loadSendReminderDialog = () =>
+  import("../send-reminder-dialog");
+const SendReminderDialog = lazyDialog(loadSendReminderDialog);
+const loadUploadVisaDialog = () =>
+  import("../upload-visa-dialog");
+const UploadVisaDialog = lazyDialog(loadUploadVisaDialog);
+const ReviewVisaDialog = lazyDialog(() => import("../review-visa-dialog"));
 
 interface DocumentsVisaTabProps {
   manifest: DepartureGroupManifestRow[];
@@ -76,7 +80,7 @@ interface DocumentsVisaTabProps {
   snapshot: DepartureGroupPackageSnapshot;
   role: StaffRole;
   /** Slice to open on, when arrived at from an Overview blocker. */
-  initialFilter?: string | null;
+  recordIds?: string[];
 }
 
 const SUBTABS = [
@@ -97,18 +101,14 @@ const UNRESOLVED_VISA: PilgrimVisaStatus[] = [
   "UNDER_REVIEW",
 ];
 
+const progressTone = (percent: number) =>
+  percent >= 100 ? "success" : "warning";
+
 /**
  * Document and visa completion is not a separate ledger — it is the same
  * manifest, sliced. Every change here feeds the pilgrim's status, the group
  * readiness score and the Overview blockers.
  */
-/** Blocker filters the Overview can send here, mapped to the slice they mean. */
-const FILTER_SUBTABS: Record<string, Subtab> = {
-  "visa-queue": "Visa Queue",
-  "missing-documents": "Missing Documents",
-  rejected: "Rejected / Issues",
-};
-
 const DocumentsVisaTab = ({
   manifest,
   bookings,
@@ -116,17 +116,17 @@ const DocumentsVisaTab = ({
   activity,
   snapshot,
   role,
-  initialFilter,
+  recordIds,
 }: DocumentsVisaTabProps) => {
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
   const [reviewingId, setReviewingId] = useState<string | null>(null);
-  const [subtab, setSubtab] = useState<Subtab>(
-    (initialFilter && FILTER_SUBTABS[initialFilter]) || "All Requirements",
-  );
+  const [subtab, setSubtab] = useState<Subtab>("All Requirements");
   // The per-document work happens in the drawer now: a traveller's checklist
   // is eight distinct decisions with eight distinct owners, not one button.
   const [openPilgrimId, setOpenPilgrimId] = useState<string | null>(null);
+  const [reviewingVisaId, setReviewingVisaId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [rejectingVisaFor, setRejectingVisaFor] =
     useState<DepartureGroupManifestRow | null>(null);
 
@@ -138,6 +138,10 @@ const DocumentsVisaTab = ({
   );
 
   const rows = useMemo(() => {
+    if (recordIds) {
+      const affected = new Set(recordIds);
+      return manifest.filter((row) => affected.has(row.id));
+    }
     switch (subtab) {
       case "Missing Documents":
         return manifest.filter(
@@ -161,7 +165,7 @@ const DocumentsVisaTab = ({
       default:
         return manifest;
     }
-  }, [manifest, subtab]);
+  }, [manifest, subtab, recordIds]);
 
   const bookingsById = useMemo(
     () => new Map(bookings.map((booking) => [booking.id, booking])),
@@ -180,7 +184,7 @@ const DocumentsVisaTab = ({
   const bookingsNeedingReminder = useMemo(() => {
     const seen = new Set<string>();
     const list: { booking: DepartureGroupBooking; outstanding: number }[] = [];
-    for (const row of manifest) {
+    for (const row of recordIds ? rows : manifest) {
       if (row.documentsCompleted >= row.documentsRequired) continue;
       if (seen.has(row.bookingId)) continue;
       seen.add(row.bookingId);
@@ -194,7 +198,7 @@ const DocumentsVisaTab = ({
       });
     }
     return list;
-  }, [manifest, bookingsById, travellersByBooking]);
+  }, [recordIds, rows, manifest, bookingsById, travellersByBooking]);
 
   const reminderBooking = reminderBookingId
     ? (bookingsById.get(reminderBookingId) ?? null)
@@ -204,7 +208,9 @@ const DocumentsVisaTab = ({
     if (bookingsNeedingReminder.length === 0) {
       toast.add({
         title: "Nothing to remind",
-        description: "Every booking on this group has complete documents.",
+        description: recordIds
+          ? "The affected bookings have no outstanding documents."
+          : "Every booking on this group has complete documents.",
       });
       return;
     }
@@ -293,7 +299,7 @@ const DocumentsVisaTab = ({
       ],
       ...rows.map((row) => [
         row.fullName,
-        row.passportNumber ?? "Restricted",
+        passportText(row.passportNumber, can.viewSensitiveTravellerData),
         row.bookingReference,
         String(row.documentsCompleted),
         String(row.documentsRequired),
@@ -340,267 +346,88 @@ const DocumentsVisaTab = ({
     (row) => row.documentsRequired !== documentsPerPilgrim,
   );
 
-  return (
-    <div className="flex flex-col gap-5">
-      <MarkApplicationsSubmittedDialog
-        manifest={manifest}
-        departureGroupId={group.id}
-        open={submittedDialogOpen}
-        onClose={() => setSubmittedDialogOpen(false)}
-      />
-      <UploadVisaDialog
-        manifest={manifest}
-        departureGroupId={group.id}
-        open={uploadVisaOpen}
-        onClose={() => setUploadVisaOpen(false)}
-      />
-      <PilgrimDocumentsDrawer
-        row={manifest.find((r) => r.id === openPilgrimId) ?? null}
-        departureGroupId={group.id}
-        role={role}
-        open={openPilgrimId !== null}
-        onClose={() => setOpenPilgrimId(null)}
-      />
-      <RejectVisaDialog
-        row={rejectingVisaFor}
-        departureGroupId={group.id}
-        open={rejectingVisaFor !== null}
-        onClose={() => setRejectingVisaFor(null)}
-      />
-      {can.sendGroupCommunications && (
-        <SendReminderDialog
-          kind={reminderBookingId ? "DOCUMENT" : null}
-          booking={reminderBooking}
-          travellers={travellersByBooking.get(reminderBookingId ?? "") ?? []}
-          group={group}
-          activity={activity}
-          role={role}
-          currency={snapshot.currency || "LKR"}
-          open={reminderBookingId !== null}
-          onClose={() => setReminderBookingId(null)}
-        />
-      )}
-      <Dialog
-        open={reminderPickerOpen}
-        onOpenChange={(open) => setReminderPickerOpen(open)}
-      >
-        <DialogContent className="max-w-md!">
-          <DialogHeader>
-            <DialogTitle>Select a booking to remind</DialogTitle>
-            <DialogDescription>
-              {bookingsNeedingReminder.length} booking
-              {bookingsNeedingReminder.length === 1 ? "" : "s"} still have
-              outstanding documents.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex max-h-80 flex-col gap-1 overflow-y-auto custom-scroll">
-            {bookingsNeedingReminder.map(({ booking, outstanding }) => (
-              <button
-                key={booking.id}
-                type="button"
-                className="flex items-center justify-between gap-3 rounded-sm px-2.5 py-2 text-left hover:bg-muted/50"
-                onClick={() => {
-                  setReminderPickerOpen(false);
-                  setReminderBookingId(booking.id);
-                }}
-              >
-                <div className="min-w-0">
-                  <p className="text-sm text-foreground truncate">
-                    {booking.bookingReference} · {booking.primaryContactName}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
-                    {booking.primaryContactPhone}
-                  </p>
-                </div>
-                <span className="text-xs tabular-nums text-muted-foreground shrink-0">
-                  {outstanding} outstanding
-                </span>
-              </button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
+  const searchTerm = search.trim().toLowerCase();
+  const searchedRows = searchTerm
+    ? rows.filter((row) =>
+        [
+          row.fullName,
+          passportText(row.passportNumber, can.viewSensitiveTravellerData),
+          row.bookingReference,
+          row.visaId ?? "",
+        ].some((value) => value.toLowerCase().includes(searchTerm)),
+      )
+    : rows;
 
-      <Card className="gap-4">
-        <SectionHeading
-          title="Documents & Visa"
-          act={
-            <div className="flex flex-wrap items-center gap-2">
-              {can.sendGroupCommunications && (
-                <Button variant="secondary" onClick={openReminder}>
-                  <MegaphoneIcon /> Send Document Reminder
-                </Button>
-              )}
-              {can.manageDocumentsAndVisa && (
-                <>
-                  <Button
-                    variant="outline_without_border"
-                    onClick={() => setSubmittedDialogOpen(true)}
-                  >
-                    <Send /> Mark Application Submitted
-                  </Button>
-                  <Button
-                    variant="outline_without_border"
-                    onClick={() => setUploadVisaOpen(true)}
-                  >
-                    <Upload /> Upload Visa
-                  </Button>
-                </>
-              )}
-              {can.exportReports && (
-                <Button variant="ghost" onClick={exportVisaBatch}>
-                  <Download /> Export Visa Batch
-                </Button>
-              )}
-            </div>
-          }
-        />
-
-        <div className="grid gap-4 sm:grid-cols-3 mt-2">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
-              Documents complete
-            </span>
-            <span className="text-sm tabular-nums text-foreground">
-              {documentsComplete} / {manifest.length} pilgrims
-            </span>
-            <ProgressBar
-              percent={
-                manifest.length === 0
-                  ? 0
-                  : Math.round((documentsComplete / manifest.length) * 100)
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">Visas issued</span>
-            <span className="text-sm tabular-nums text-foreground">
-              {visasApproved} / {manifest.length}
-            </span>
-            <ProgressBar
-              percent={
-                manifest.length === 0
-                  ? 0
-                  : Math.round((visasApproved / manifest.length) * 100)
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">
-              Snapshot requirements
-            </span>
-            <span className="text-sm tabular-nums text-foreground">
-              {manifest.length === 0
-                ? "No pilgrims yet"
-                : mixedRequirements
-                  ? "Varies by booking"
-                  : `${documentsPerPilgrim} document${
-                      documentsPerPilgrim === 1 ? "" : "s"
-                    } per pilgrim`}
-            </span>
-            <span className="text-[11px] text-muted-foreground">
-              Frozen from {snapshot.packageName || "the package template"}
-            </span>
-          </div>
-        </div>
-
-        <div className="max-w-full py-1 px-1 overflow-x-auto no-scrollbar">
-          <Tabs
-            value={subtab}
-            className=""
-            onValueChange={(next) => setSubtab(next as Subtab)}
-          >
-            <TabsList
-              aria-label="Filter document and visa requirements"
-              className="h-auto shadow-sm! w-max flex-nowrap justify-start"
-            >
-              {SUBTABS.map((entry) => (
-                <TabsTrigger key={entry} value={entry}>
-                  {entry}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
-
-        {rows.length === 0 ? (
-          <EmptyState
-            icon={<CheckCircle2 className={cn("size-6", TONE_TEXT.success)} />}
-            title={`Nothing in ${subtab}`}
-            description="Every pilgrim in this slice is clear."
+  const columns: ColumnDef<DepartureGroupManifestRow>[] = [
+    {
+      id: "pilgrim",
+      header: header("Pilgrim"),
+      cell: ({ row: { original: row } }) => <span className={UI_TEXT.body}>{row.fullName}</span>,
+    },
+    {
+      id: "passport",
+      header: header("Passport"),
+      cell: ({ row: { original: row } }) => (
+        <span className={UI_TEXT.numberMuted}>
+          {passportText(row.passportNumber, can.viewSensitiveTravellerData)}
+        </span>
+      ),
+    },
+    {
+      id: "documents",
+      header: header("Documents"),
+      cell: ({ row: { original: row } }) => (
+        <div className={`${UI_STACK.xs} min-w-24`}>
+          <span className={UI_TEXT.number}>
+            {row.documentsCompleted} / {row.documentsRequired}
+          </span>
+          <ProgressBar
+            percent={row.documentCompletionPercent}
+            tone={
+              row.visaStatus === "REJECTED" || row.visaStatus === "REWORK_REQUIRED"
+                ? "danger"
+                : progressTone(row.documentCompletionPercent)
+            }
           />
-        ) : (
-          <div className="overflow-x-auto no-scrollbar">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent border-none!">
-                  {[
-                    "Pilgrim",
-                    "Passport",
-                    "Documents",
-                    "Visa status",
-                    "Submitted",
-                    "Visa ID",
-                    "Issue",
-                    "",
-                  ].map((label) => (
-                    <TableHead
-                      key={label}
-                      className="h-10 px-3 text-xs font-medium text-muted-foreground"
-                    >
-                      {label}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-border/20">
-                {rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    onClick={() => setOpenPilgrimId(row.id)}
-                    className="hover:bg-muted/50"
-                  >
-                    <TableCell className="px-3 py-2.5 text-sm text-foreground">
-                      {row.fullName}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs tabular-nums text-muted-foreground">
-                      {row.passportNumber ?? "Restricted"}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5">
-                      <div className="flex flex-col gap-1 min-w-24">
-                        <span className="text-xs tabular-nums text-foreground">
-                          {row.documentsCompleted} / {row.documentsRequired}
-                        </span>
-                        <ProgressBar percent={row.documentCompletionPercent} />
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5">
-                      <VisaStatusBadge value={row.visaStatus} />
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">
-                      {formatDate(row.visaSubmittedAt)}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-xs tabular-nums text-muted-foreground">
-                      {row.visaId ?? "—"}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        "px-3 py-2.5 text-xs max-w-55 truncate",
-                        TONE_TEXT.warning,
-                      )}
-                    >
-                      {row.visaIssueNote ?? "—"}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5">
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          title="Open document checklist"
-                          onClick={() => setOpenPilgrimId(row.id)}
-                        >
-                          <BadgeCheck />
-                        </Button>
+        </div>
+      ),
+    },
+    {
+      id: "visaStatus",
+      header: header("Visa status"),
+      cell: ({ row: { original: row } }) => <VisaStatusBadge value={row.visaStatus} />,
+    },
+    {
+      id: "submitted",
+      header: header("Submitted"),
+      cell: ({ row: { original: row } }) => (
+        <span className={UI_TEXT.meta}>{formatDate(row.visaSubmittedAt)}</span>
+      ),
+    },
+    {
+      id: "visaId",
+      header: header("Visa ID"),
+      cell: ({ row: { original: row } }) => (
+        <span className={UI_TEXT.numberMuted}>{row.visaId ?? "—"}</span>
+      ),
+    },
+    {
+      id: "issue",
+      header: header("Issue"),
+      cell: ({ row: { original: row } }) => (
+        <span className={cn("block max-w-55 truncate text-xs", TONE_TEXT.warning)}>
+          {row.visaIssueNote ?? "—"}
+        </span>
+      ),
+    },
+    {
+      // Not "actions": the mobile card puts that id in its corner, which only fits one button.
+      id: "rowActions",
+      header: header("Actions"),
+      meta: { align: "right" },
+      cell: ({ row: { original: row } }) => (
+        <div onClick={(event) => event.stopPropagation()}>
+          <div className="flex items-center justify-end gap-1">
                         {row.visaFilePath && (
                           <Button
                             variant="ghost"
@@ -613,15 +440,19 @@ const DocumentsVisaTab = ({
                         )}
                         {row.visaAiStatus === "COMPLETE" &&
                           (row.visaAiIssues?.length ?? 0) > 0 && (
-                            <Badge
-                              className={cn(TONE_CLASS.warning, "text-[10px]")}
-                              title={row
-                                .visaAiIssues!.map((i) => i.message)
-                                .join(" · ")}
-                            >
-                              <AlertTriangle className="size-3" />{" "}
-                              {row.visaAiIssues!.length}
-                            </Badge>
+                            <AiIssuesPopover
+                              title={`Visa check: ${row.fullName}`}
+                              issues={row.visaAiIssues!}
+                            />
+                          )}
+                        {can.manageDocumentsAndVisa &&
+                          can.viewSensitiveTravellerData &&
+                          row.visaStatus === "UNDER_REVIEW" &&
+                          row.visaId &&
+                          row.visaFilePath && (
+                            <Button size="xs" onClick={() => setReviewingVisaId(row.id)}>
+                              Review
+                            </Button>
                           )}
                         {can.manageDocumentsAndVisa &&
                           row.visaStatus === "SUBMITTED" && (
@@ -651,15 +482,238 @@ const DocumentsVisaTab = ({
                               <XCircle />
                             </Button>
                           )}
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          title="Open document checklist"
+                          aria-label={`Open document checklist for ${row.fullName}`}
+                          onClick={() => setOpenPilgrimId(row.id)}
+                        >
+                          <ChevronRight />
+                        </Button>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className={UI_STACK.page}>
+      <MountWhenOpened open={submittedDialogOpen}>
+        <MarkApplicationsSubmittedDialog
+          manifest={recordIds ? rows : manifest}
+          departureGroupId={group.id}
+          open={submittedDialogOpen}
+          onClose={() => setSubmittedDialogOpen(false)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={uploadVisaOpen}>
+        <UploadVisaDialog
+          manifest={recordIds ? rows : manifest}
+          departureGroupId={group.id}
+          open={uploadVisaOpen}
+          onClose={() => setUploadVisaOpen(false)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={openPilgrimId !== null}>
+        <PilgrimDocumentsDrawer
+          row={manifest.find((r) => r.id === openPilgrimId) ?? null}
+          departureGroupId={group.id}
+          role={role}
+          open={openPilgrimId !== null}
+          onClose={() => setOpenPilgrimId(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={reviewingVisaId !== null}>
+        <ReviewVisaDialog
+          row={manifest.find((r) => r.id === reviewingVisaId) ?? null}
+          departureGroupId={group.id}
+          open={reviewingVisaId !== null}
+          onViewFile={viewVisaFile}
+          onClose={() => setReviewingVisaId(null)}
+        />
+      </MountWhenOpened>
+      <MountWhenOpened open={rejectingVisaFor !== null}>
+        <RejectVisaDialog
+          row={rejectingVisaFor}
+          departureGroupId={group.id}
+          open={rejectingVisaFor !== null}
+          onClose={() => setRejectingVisaFor(null)}
+        />
+      </MountWhenOpened>
+      {can.sendGroupCommunications && (
+        <MountWhenOpened open={reminderBookingId !== null}>
+          <SendReminderDialog
+            kind={reminderBookingId ? "DOCUMENT" : null}
+            booking={reminderBooking}
+            travellers={travellersByBooking.get(reminderBookingId ?? "") ?? []}
+            group={group}
+            activity={activity}
+            role={role}
+            currency={snapshot.currency || "LKR"}
+            open={reminderBookingId !== null}
+            onClose={() => setReminderBookingId(null)}
+          />
+        </MountWhenOpened>
+      )}
+      <Dialog
+        open={reminderPickerOpen}
+        onOpenChange={(open) => setReminderPickerOpen(open)}
+      >
+        <DialogContent className={UI_DIALOG.md}>
+          <DialogHeader>
+            <DialogTitle>Select a booking to remind</DialogTitle>
+            <DialogDescription>
+              {bookingsNeedingReminder.length} booking
+              {bookingsNeedingReminder.length === 1 ? "" : "s"} still have
+              outstanding documents.
+            </DialogDescription>
+          </DialogHeader>
+          <div className={`${UI_STACK.xs} max-h-80 overflow-y-auto custom-scroll`}>
+            {bookingsNeedingReminder.map(({ booking, outstanding }) => (
+              <button
+                key={booking.id}
+                type="button"
+                className="flex items-center justify-between gap-3 rounded-sm px-2.5 py-2 text-left hover:bg-muted/50"
+                onClick={() => {
+                  setReminderPickerOpen(false);
+                  setReminderBookingId(booking.id);
+                }}
+              >
+                <div className="min-w-0">
+                  <p className={`${UI_TEXT.body} truncate`}>
+                    {booking.bookingReference} · {booking.primaryContactName}
+                  </p>
+                  <p className={`${UI_TEXT.caption} truncate`}>
+                    {booking.primaryContactPhone}
+                  </p>
+                </div>
+                <span className={`${UI_TEXT.numberMuted} shrink-0`}>
+                  {outstanding} outstanding
+                </span>
+              </button>
+            ))}
           </div>
-        )}
-      </Card>
+        </DialogContent>
+      </Dialog>
+
+      <DataTable
+        header={{
+          title: "Documents & Visa",
+          actions: [
+            can.sendGroupCommunications && {
+              label: "Draft document reminder",
+              icon: <MegaphoneIcon />,
+              variant: bookingsNeedingReminder.length > 0 ? "secondary" : "outline_without_border",
+              onSelect: openReminder,
+            },
+            (can.manageDocumentsAndVisa || can.exportReports) && {
+              label: "Visa actions",
+              variant: "outline_without_border",
+              items: [
+                ...(can.manageDocumentsAndVisa
+                  ? [
+                      {
+                        label: "Mark Application Submitted",
+                        icon: <Send />,
+                        onSelect: () => setSubmittedDialogOpen(true),
+                      },
+                      { label: "Upload Visa", icon: <Upload />, onSelect: () => setUploadVisaOpen(true) },
+                    ]
+                  : []),
+                ...(can.exportReports
+                  ? [{ label: "Export Visa Batch", icon: <Download />, onSelect: exportVisaBatch }]
+                  : []),
+              ],
+            },
+          ],
+        }}
+        heading={
+          <div className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-3 mt-2">
+                <div className={UI_STACK.field}>
+                  <span className={UI_TEXT.meta}>
+                    Documents complete
+                  </span>
+                  <span className={UI_TEXT.figure}>
+                    {documentsComplete} / {manifest.length} pilgrims
+                  </span>
+                  <ProgressBar
+                    percent={
+                      manifest.length === 0
+                        ? 0
+                        : Math.round((documentsComplete / manifest.length) * 100)
+                    }
+                    tone={progressTone(
+                      manifest.length === 0 ? 0 : (documentsComplete / manifest.length) * 100,
+                    )}
+                  />
+                </div>
+                <div className={UI_STACK.field}>
+                  <span className={UI_TEXT.meta}>Visas issued</span>
+                  <span className={UI_TEXT.figure}>
+                    {visasApproved} / {manifest.length}
+                  </span>
+                  <ProgressBar
+                    percent={
+                      manifest.length === 0
+                        ? 0
+                        : Math.round((visasApproved / manifest.length) * 100)
+                    }
+                    tone={progressTone(
+                      manifest.length === 0 ? 0 : (visasApproved / manifest.length) * 100,
+                    )}
+                  />
+                </div>
+                <div className={UI_STACK.field}>
+                  <span className={UI_TEXT.meta}>
+                    Documents required
+                  </span>
+                  <span className={UI_TEXT.figure}>
+                    {manifest.length === 0
+                      ? "No pilgrims yet"
+                      : mixedRequirements
+                        ? "Varies by booking"
+                        : `${documentsPerPilgrim} document${
+                            documentsPerPilgrim === 1 ? "" : "s"
+                          } per pilgrim`}
+                  </span>
+                  <span className={UI_TEXT.caption}>
+                    Copied from {snapshot.packageName || "the package template"}
+                  </span>
+                </div>
+              </div>
+          </div>
+        }
+        toolbar={
+          !recordIds && (
+            <FilterMenu
+              groups={[
+                {
+                  key: "subtab",
+                  label: "Show",
+                  value: subtab === "All Requirements" ? ALL_FILTER_VALUE : subtab,
+                  options: SUBTABS.slice(1).map((entry) => ({ value: entry, label: entry })),
+                },
+              ]}
+              allLabel="All Requirements"
+              onChange={(_, value) =>
+                setSubtab(value === ALL_FILTER_VALUE ? "All Requirements" : (value as Subtab))
+              }
+              onClear={() => setSubtab("All Requirements")}
+            />
+          )
+        }
+        columns={columns}
+        data={searchedRows}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search pilgrim, passport, booking, or visa ID..."
+        emptyMessage={search ? undefined : `Nothing in ${subtab} — every pilgrim in this slice is clear.`}
+        onRowClick={(row) => setOpenPilgrimId(row.id)}
+        getRowId={(row) => row.id}
+        resetPageToken={subtab}
+      />
     </div>
   );
 };

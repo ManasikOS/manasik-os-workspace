@@ -3,9 +3,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import { AlertTriangle, Eye, Loader2, Upload } from "lucide-react";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import { Eye, Loader2, Upload } from "lucide-react";
 import React, { useRef, useState, useTransition } from "react";
+import AiIssuesPopover from "./ai-issues-popover";
 
 import {
   analysePilgrimTicketAction,
@@ -18,6 +18,7 @@ import {
 import type { DepartureGroupManifestRow } from "../../types";
 import { TONE_BADGE_BORDER, TONE_CLASS, TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 interface PilgrimTicketCellProps {
   departureGroupId: string;
@@ -37,7 +38,6 @@ const PilgrimTicketCell = ({
   row,
   canManage,
 }: PilgrimTicketCellProps) => {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isReviewing, setIsReviewing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -101,7 +101,6 @@ const PilgrimTicketCell = ({
           title: "Ticket uploaded",
           description: `Reviewing ${recorded.fullName}'s ticket…`,
         });
-        router.refresh();
 
         setIsReviewing(true);
         const review = await analysePilgrimTicketAction(
@@ -123,7 +122,6 @@ const PilgrimTicketCell = ({
         } else {
           toast.add({ title: "AI review found no issues" });
         }
-        router.refresh();
       } catch {
         toast.add({
           title: "Upload failed",
@@ -150,10 +148,10 @@ const PilgrimTicketCell = ({
   };
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className={UI_ROW.icon}>
       {hasTicket && (
         <Button variant="ghost" size="xs" title="View ticket" onClick={view}>
-          <Eye className="size-3.5" />
+          <Eye className={UI_ICON.sm} />
         </Button>
       )}
       {canManage && (
@@ -179,13 +177,13 @@ const PilgrimTicketCell = ({
             {isPending && !isReviewing ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Upload className="size-3.5" />
+              <Upload className={UI_ICON.sm} />
             )}
           </Button>
         </>
       )}
       {isReviewing && (
-        <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+        <span className="text-xs text-muted-foreground flex items-center gap-1">
           <Loader2 className="size-3 animate-spin" /> Reviewing…
         </span>
       )}
@@ -193,7 +191,7 @@ const PilgrimTicketCell = ({
         <Badge
           variant="outline"
           className={cn(
-            "text-[10px] tabular-nums",
+            "text-xs tabular-nums",
             pnrMismatch
               ? cn(TONE_BADGE_BORDER.warning, TONE_TEXT.warning)
               : "text-muted-foreground",
@@ -208,21 +206,19 @@ const PilgrimTicketCell = ({
         </Badge>
       )}
       {row.ticketAiStatus === "COMPLETE" && criticalOrWarning.length > 0 && (
-        <Badge
-          className={cn(TONE_CLASS.warning, "text-[10px]")}
-          title={criticalOrWarning.map((i) => i.message).join(" · ")}
-        >
-          <AlertTriangle className="size-3" /> {criticalOrWarning.length}
-        </Badge>
+        <AiIssuesPopover
+          title={`Ticket check: ${row.fullName}`}
+          issues={criticalOrWarning}
+        />
       )}
       {row.ticketAiStatus === "COMPLETE" && criticalOrWarning.length === 0 && (
-        <Badge className={cn(TONE_CLASS.success, "text-[10px]")}>
+        <Badge className={cn(TONE_CLASS.success, "text-xs")}>
           AI clear
         </Badge>
       )}
       {row.ticketAiStatus === "FAILED" && (
         <span
-          className="text-[10px] text-muted-foreground"
+          className={UI_TEXT.micro}
           title={row.ticketAiError ?? undefined}
         >
           Review failed

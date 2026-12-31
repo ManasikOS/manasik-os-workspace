@@ -40,12 +40,16 @@ export default async function PilgrimIdCardPage({
   if (!can.viewModule) notFound();
   if (!can.viewSensitiveTravellerData) notFound();
 
-  const detail = await getDepartureGroupDetail(groupId, role);
+  const supabase = createClient(await cookies());
+  const [detail, settings] = await Promise.all([
+    getDepartureGroupDetail(groupId, role),
+    getAgencySettings(supabase),
+  ]);
   if (!detail) notFound();
 
   const assignedGroupIds =
     role === "GUIDE" && staffId
-      ? await loadAssignedGroupIds(createClient(await cookies()), staffId)
+      ? await loadAssignedGroupIds(supabase, staffId)
       : [];
   if (!canRoleOpenGroup(detail.group, role, assignedGroupIds)) notFound();
 
@@ -63,8 +67,6 @@ export default async function PilgrimIdCardPage({
     };
   });
 
-  const supabase = createClient(await cookies());
-  const settings = await getAgencySettings(supabase);
   const logoUrl = settings.logo_path
     ? await agencyAssetSignedUrl(settings.logo_path)
     : null;

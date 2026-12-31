@@ -3,16 +3,12 @@
 import { Loader2 } from "lucide-react";
 import React, { useMemo, useState, useTransition } from "react";
 
+import { DateTimePicker, toLocalInputValue } from "@/components/shared/date-time-picker";
+import { Field, SelectMenu } from "@/components/shared/form-field";
+import SectionHeading from "@/components/shared/section-heading";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group";
 import {
   Sheet,
   SheetContent,
@@ -21,8 +17,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { UI_DIALOG, UI_GRID, UI_PANEL, UI_STACK, UI_TEXT } from "@/design-tokens";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 
 import { VISA_TYPE_CATALOGUE, batchDeadlineDefault, defaultVisaTypeFor } from "@/lib/data/visa/visa-copy";
@@ -66,7 +62,7 @@ const CreateBatchSheet = ({ applications, currentStaffName, open, onClose, prese
     setSelected(new Set());
     setOwnerName(currentStaffName ?? "");
     setBatchReference("");
-    setDeadline(batchDeadlineDefault().slice(0, 16));
+    setDeadline(toLocalInputValue(batchDeadlineDefault()));
     setNotes("");
   });
 
@@ -106,56 +102,52 @@ const CreateBatchSheet = ({ applications, currentStaffName, open, onClose, prese
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="sm:max-w-2xl overflow-y-auto">
+      <SheetContent side="right" className="data-[side=right]:sm:max-w-lg w-full p-0 gap-0">
         <SheetHeader>
-          <SheetTitle>Create Visa Submission Batch</SheetTitle>
-          <SheetDescription>Group applications ready to submit into one batch, with a named owner and deadline.</SheetDescription>
+          <SheetTitle className="pr-8 text-xl">Create Visa Batch</SheetTitle>
+          <SheetDescription className="mt-1">
+            Group applications ready to submit, with a named owner and deadline.
+          </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-4 px-4 overflow-y-auto">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-foreground">Departure Group *</label>
-              <Select
+        <div className={`${UI_DIALOG.scrollBody} ${UI_STACK.card} p-4`}>
+          <div className={UI_GRID.form}>
+            <Field label="Departure Group" required>
+              <SelectMenu
+                label="Departure Group"
                 value={groupId}
-                onValueChange={(value) => {
-                  const groupValue = value as string;
-                  setGroupId(groupValue);
+                options={groupOptions.map(([id, g]) => ({ value: id, label: `${g.groupName} (${g.groupCode})` }))}
+                onChange={(value) => {
+                  setGroupId(value);
                   setSelected(new Set());
-                  const group = groupOptions.find(([id]) => id === groupValue)?.[1];
+                  const group = groupOptions.find(([id]) => id === value)?.[1];
                   if (group) setVisaType(defaultVisaTypeFor(group.journeyType as keyof typeof VISA_TYPE_CATALOGUE));
                 }}
-              >
-                <SelectTrigger className="w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {groupOptions.map(([id, g]) => (
-                    <SelectItem key={id} value={id} className="text-xs">
-                      {g.groupName} ({g.groupCode})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-foreground">Visa Type *</label>
-              <Input value={visaType} onChange={(e) => setVisaType(e.target.value)} placeholder="Umrah Visa" />
-            </div>
+              />
+            </Field>
+            <Field label="Visa Type" required>
+              <InputGroupInput
+                aria-label="Visa Type"
+                value={visaType}
+                onChange={(e) => setVisaType(e.target.value)}
+                placeholder="Umrah Visa"
+              />
+            </Field>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-foreground">
-                Eligible Pilgrims — {eligible.length} ready to submit
-              </label>
-              <span className="text-[11px] text-muted-foreground">{selected.size} selected</span>
-            </div>
-            <div className="flex flex-col gap-1 max-h-72 overflow-y-auto custom-scroll rounded-md border border-border/40 p-1.5">
-              {groupApplications.length === 0 ? (
-                <p className="text-xs text-muted-foreground py-4 text-center">No applications on this group.</p>
-              ) : (
-                groupApplications.map((a) => {
+          <div className={UI_STACK.sm}>
+            <SectionHeading
+              title="Pilgrims"
+              description={`${eligible.length} of ${groupApplications.length} ready to submit · ${selected.size} selected`}
+            />
+            {groupApplications.length > 0 && eligible.length === 0 && (
+              <p className={UI_PANEL.note}>Verify the outstanding documents before creating a batch for this group.</p>
+            )}
+            {groupApplications.length === 0 ? (
+              <p className={`${UI_TEXT.meta} py-4 text-center`}>No applications on this group.</p>
+            ) : (
+              <ul className="max-h-72 shrink-0 overflow-y-auto custom-scroll divide-y divide-border/40">
+                {groupApplications.map((a) => {
                   const eligibleRow = a.visaStatus === "READY_TO_SUBMIT" || a.visaStatus === "REWORK_REQUIRED";
                   const blocker =
                     a.gatingOutstanding > 0
@@ -166,40 +158,59 @@ const CreateBatchSheet = ({ applications, currentStaffName, open, onClose, prese
                           ? "Already lodged"
                           : "Not ready";
                   return (
-                    <label
-                      key={a.journeyId}
-                      className={`flex items-center gap-2.5 rounded-sm px-2 py-1.5 ${eligibleRow ? "hover:bg-muted/50" : "opacity-60"}`}
-                    >
-                      <Checkbox
-                        checked={selected.has(a.journeyId)}
-                        disabled={!eligibleRow}
-                        onCheckedChange={() => toggle(a.journeyId)}
-                      />
-                      <span className="flex-1 text-sm text-foreground">{a.fullName}</span>
-                      {!eligibleRow && <span className="text-[11px] text-muted-foreground">{blocker}</span>}
-                    </label>
+                    <li key={a.journeyId}>
+                      <label
+                        className={`flex items-center gap-2.5 px-1 py-2 ${eligibleRow ? "cursor-pointer hover:bg-muted/50" : ""}`}
+                      >
+                        <Checkbox
+                          checked={selected.has(a.journeyId)}
+                          disabled={!eligibleRow}
+                          onCheckedChange={() => toggle(a.journeyId)}
+                        />
+                        <span className={`${eligibleRow ? UI_TEXT.body : UI_TEXT.bodyMuted} min-w-0 flex-1 truncate`}>
+                          {a.fullName}
+                        </span>
+                        {!eligibleRow && <span className={UI_TEXT.numberMuted}>{blocker}</span>}
+                      </label>
+                    </li>
                   );
-                })
-              )}
-            </div>
+                })}
+              </ul>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-foreground">Submission Owner *</label>
-              <Input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="S. Rizna" />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-foreground">Internal Batch Reference *</label>
-              <Input value={batchReference} onChange={(e) => setBatchReference(e.target.value)} placeholder="AUG-UMR-04-B02" />
-            </div>
-            <div className="flex flex-col gap-1 col-span-2">
-              <label className="text-xs font-medium text-foreground">Submission Deadline</label>
-              <Input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-            </div>
+          <div className={UI_GRID.form}>
+            <Field label="Submission Owner" required>
+              <InputGroupInput
+                aria-label="Submission Owner"
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+                placeholder="S. Rizna"
+              />
+            </Field>
+            <Field label="Batch Reference" required>
+              <InputGroupInput
+                aria-label="Batch Reference"
+                value={batchReference}
+                onChange={(e) => setBatchReference(e.target.value)}
+                placeholder="AUG-UMR-04-B02"
+              />
+            </Field>
           </div>
 
-          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Notes (optional)" />
+          <div className="shrink-0">
+            <DateTimePicker label="Submission Deadline" value={deadline} onChange={setDeadline} />
+          </div>
+
+          <Field label="Notes" className="shrink-0">
+            <InputGroupTextarea
+              aria-label="Notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              placeholder="Optional"
+            />
+          </Field>
         </div>
 
         <SheetFooter>

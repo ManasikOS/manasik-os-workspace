@@ -141,7 +141,7 @@ export default function ItineraryBuilderView({
         title={`Itinerary — ${group.groupName}`}
         breadcrumb={[
           { title: "Operations", link: "/operations" },
-          { title: "Itinerary & Services", link: "/itinerary-services" },
+          { title: "Operations", link: "/operations?tab=in-trip" },
           { title: group.groupName, link: "#" },
         ]}
         subTitle={

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { TONE_CLASS } from "@/lib/ui/tone";
 
 import type { PackageEditSnapshot } from "../../package-edit-snapshot";
+import { UI_ICON } from "@/design-tokens";
 
 export type PendingChangeSummary = NonNullable<PackageEditSnapshot["pendingChange"]>;
 
@@ -44,20 +45,20 @@ export function PackageEditorNotices({
   return (
     <>
       {pendingChange ? (
-        <PackageEditorNotice tone="info" icon={<ShieldAlert className="mt-0.5 size-3.5 shrink-0" />}>
+        <PackageEditorNotice tone="info" icon={<ShieldAlert className={UI_ICON.lead} />}>
           A change requested by {pendingChange.requestedByName} is waiting for approval. Fields it changes will show
           the values saved today until it is decided.
         </PackageEditorNotice>
       ) : null}
       {mode === "edit" && liveGroupCount > 0 ? (
-        <PackageEditorNotice tone="warning" icon={<TriangleAlert className="mt-0.5 size-3.5 shrink-0" />}>
+        <PackageEditorNotice tone="warning" icon={<TriangleAlert className={UI_ICON.lead} />}>
           {liveGroupCount} live departure group{liveGroupCount === 1 ? " is" : "s are"} already running off this
           template. Saving here never rewrites them — each keeps its own independent price and configuration — it only
           changes what the NEXT group created from this package copies.
         </PackageEditorNotice>
       ) : null}
       {isLive && !canEditSensitiveTerms ? (
-        <PackageEditorNotice tone="warning" icon={<TriangleAlert className="mt-0.5 size-3.5 shrink-0" />}>
+        <PackageEditorNotice tone="warning" icon={<TriangleAlert className={UI_ICON.lead} />}>
           This package is on sale. You can edit its display text, but your role cannot change its payment or booking
           terms.
         </PackageEditorNotice>

@@ -1,16 +1,12 @@
-import { SquareUserRound } from "lucide-react";
-
-import InputFormCard from "@/components/ui/input-form-card";
 import {
   PORTAL_FLAG_LABELS,
   PORTAL_FORBIDDEN_FIELDS,
 } from "@/lib/data/settings/settings-copy";
 import type { PortalFlags } from "@/lib/types/settings";
 
-import { SettingToggleRow } from "../components/setting-toggle-row";
-import { UnavailableNote } from "../components/unavailable-note";
-import { Card } from "@/components/ui/card";
-import SectionHeading from "@/components/shared/section-heading";
+import { SettingsGroup } from "../components/settings-group";
+import { SettingToggleList, SettingToggleRow } from "../components/setting-toggle-row";
+import { UI_PANEL, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export function PortalFlagsCard({
   flags,
@@ -22,11 +18,8 @@ export function PortalFlagsCard({
   canEdit: boolean;
 }) {
   return (
-    <Card>
-      <SectionHeading title="Portal controls" />
-      <UnavailableNote reason="No pilgrim portal exists in the application yet — these toggles define the contract the portal will be built against, and already control what a portal-facing payload is allowed to include." />
-
-      <div className="flex flex-col divide-y divide-border/20 mt-2">
+    <SettingsGroup title="Portal visibility" description="Choose which details can be included in the pilgrim portal.">
+      <SettingToggleList>
         {(Object.keys(PORTAL_FLAG_LABELS) as (keyof PortalFlags)[]).map(
           (key) => (
             <SettingToggleRow
@@ -38,18 +31,16 @@ export function PortalFlagsCard({
             />
           ),
         )}
-      </div>
+      </SettingToggleList>
 
-      <div className="mt-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          Never exposed to the portal
-        </span>
-        <ul className="mt-1.5 flex flex-col gap-1 text-xs text-muted-foreground">
+      <div className={`${UI_PANEL.summary} ${UI_STACK.field}`}>
+        <span className={UI_TEXT.labelMuted}>Never exposed to the portal</span>
+        <ul className={`${UI_STACK.xs} ${UI_TEXT.meta} list-disc pl-4`}>
           {PORTAL_FORBIDDEN_FIELDS.map((field) => (
-            <li key={field}>· {field}</li>
+            <li key={field}>{field}</li>
           ))}
         </ul>
       </div>
-    </Card>
+    </SettingsGroup>
   );
 }

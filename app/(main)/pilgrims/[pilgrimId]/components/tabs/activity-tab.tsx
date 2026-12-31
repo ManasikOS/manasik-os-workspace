@@ -1,12 +1,17 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import React from "react";
 
 import type { PilgrimProfile } from "../../../types";
 
 import { ActorChip } from "@/components/ui/copilot-mark";
+import {
+  DetailSection,
+  Row,
+  RowList,
+} from "@/components/shared/detail-field";
+
 function formatWhen(iso: string): string {
   const date = new Date(iso);
   const today = new Date();
@@ -22,19 +27,26 @@ export default function ActivityTab({ profile }: { profile: PilgrimProfile }) {
   }
 
   return (
-    <Card className="gap-0">
-      <div className="flex flex-col divide-y divide-border/40">
+    <DetailSection title="Activity">
+      <RowList>
         {profile.activity.map((entry) => (
-          <div key={entry.id} className="flex items-start justify-between gap-3 py-4">
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-muted-foreground">{formatWhen(entry.createdAt)}</span>
-              <span className="text-sm text-foreground">{entry.message}</span>
-              <span className="text-xs text-muted-foreground">by <ActorChip name={entry.actorName} inline /></span>
-            </div>
-            {entry.isSensitive && <ToneBadge tone="warning" label="Sensitive" />}
-          </div>
+          <Row
+            key={entry.id}
+            title={entry.message}
+            meta={
+              <>
+                {formatWhen(entry.createdAt)} · by{" "}
+                <ActorChip name={entry.actorName} inline />
+              </>
+            }
+            aside={
+              entry.isSensitive && (
+                <ToneBadge tone="warning" label="Sensitive" />
+              )
+            }
+          />
         ))}
-      </div>
-    </Card>
+      </RowList>
+    </DetailSection>
   );
 }

@@ -19,9 +19,9 @@ import {
 } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
-import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
 import { eraseTravellerDataAction } from "../../actions";
+import { UI_ICON } from "@/design-tokens";
 
 const CONFIRM_WORD = "ERASE";
 
@@ -43,7 +43,6 @@ const EraseTravellerDataDialog = ({
   open,
   onClose,
 }: EraseTravellerDataDialogProps) => {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +74,6 @@ const EraseTravellerDataDialog = ({
         } removed.`,
       });
       onClose();
-      router.refresh();
     });
   };
 
@@ -125,7 +123,7 @@ const EraseTravellerDataDialog = ({
 
           {error && (
             <p className="flex items-start gap-2 text-xs text-destructive">
-              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+              <TriangleAlert className={UI_ICON.lead} />
               {error}
             </p>
           )}

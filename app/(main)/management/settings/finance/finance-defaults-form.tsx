@@ -1,11 +1,10 @@
 "use client";
 
-import { CircleDollarSign, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import InputFormCard from "@/components/ui/input-form-card";
+import { SettingsGroup } from "../components/settings-group";
 import { InputGroupInput } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
@@ -18,6 +17,8 @@ import { SectionShell } from "../components/section-shell";
 import { SelectDropdown } from "../components/select-dropdown";
 import { InvoiceSettingsCard, type PrefixValues } from "./invoice-settings-card";
 import { MarginVisibilityCard } from "./margin-visibility-card";
+import { CheckboxGroup } from "../components/checkbox-group";
+import { SettingsError } from "../components/settings-error";
 
 const PAYMENT_METHODS = Object.keys(PAYMENT_METHOD_LABELS);
 
@@ -87,12 +88,11 @@ export function FinanceDefaultsForm({ settings, canEdit }: { settings: AgencySet
 
   return (
     <SectionShell
-      title="Finance Defaults"
-      description="Currency, numbering, payment methods and who can see internal cost and margin."
+      section="finance"
       footer={
         canEdit && (
           <>
-            {error && <p className="text-xs text-destructive mr-auto">{error}</p>}
+            <SettingsError className="mr-auto">{error}</SettingsError>
             <Button onClick={save} disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />} Save Changes
             </Button>
@@ -100,8 +100,8 @@ export function FinanceDefaultsForm({ settings, canEdit }: { settings: AgencySet
         )
       }
     >
-      <InputFormCard title="Currency & payment terms" icon={<CircleDollarSign className="size-4" />}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+      <SettingsGroup title="Currency & payment terms">
+        <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <Field label="Default Currency">
             <SelectDropdown value={defaultCurrency} onChange={setDefaultCurrency} options={CURRENCY_OPTIONS} disabled={!canEdit} />
           </Field>
@@ -110,41 +110,22 @@ export function FinanceDefaultsForm({ settings, canEdit }: { settings: AgencySet
           </Field>
         </div>
 
-        <div className="mt-3">
-          <span className="text-xs font-medium text-muted-foreground">Supported Currencies</span>
-          <div className="flex flex-wrap gap-4 mt-2">
-            {CURRENCY_OPTIONS.map((currency) => (
-              <label key={currency.value} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-                <Checkbox
-                  checked={supportedCurrencies.includes(currency.value)}
-                  onCheckedChange={() => toggleCurrency(currency.value)}
-                  disabled={!canEdit}
-                />
-                {currency.value}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-3">
-          <span className="text-xs font-medium text-muted-foreground">Default Payment Methods</span>
-          <div className="flex flex-wrap gap-4 mt-2">
-            {PAYMENT_METHODS.map((method) => (
-              <label key={method} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-                <Checkbox
-                  checked={enabledPaymentMethods.includes(method)}
-                  onCheckedChange={() => togglePaymentMethod(method)}
-                  disabled={!canEdit}
-                />
-                {PAYMENT_METHOD_LABELS[method]}
-              </label>
-            ))}
-          </div>
-          {fieldErrors.enabledPaymentMethods && (
-            <p className="text-xs text-destructive mt-1">{fieldErrors.enabledPaymentMethods}</p>
-          )}
-        </div>
-      </InputFormCard>
+        <CheckboxGroup
+          label="Supported currencies"
+          options={CURRENCY_OPTIONS.map(({ value }) => ({ value, label: value }))}
+          selected={supportedCurrencies}
+          onToggle={toggleCurrency}
+          disabled={!canEdit}
+        />
+        <CheckboxGroup
+          label="Default payment methods"
+          options={PAYMENT_METHODS.map((value) => ({ value, label: PAYMENT_METHOD_LABELS[value] }))}
+          selected={enabledPaymentMethods}
+          onToggle={togglePaymentMethod}
+          disabled={!canEdit}
+          error={fieldErrors.enabledPaymentMethods}
+        />
+      </SettingsGroup>
 
       <InvoiceSettingsCard
         prefixes={prefixes}

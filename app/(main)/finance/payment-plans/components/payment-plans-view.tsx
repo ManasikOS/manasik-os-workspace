@@ -1,14 +1,11 @@
 "use client";
 
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { ALL_FILTER_VALUE } from "@/components/data-table/filter-select";
 import { useMemo, useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
 import { DataTableSurface } from "@/components/data-table/data-table-surface";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@/components/animate-ui/components/animate/tabs";
 import { ToneBadge } from "@/components/ui/tone-badge";
 import {
   Table,
@@ -19,7 +16,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KpiCard } from "@/components/data-table/kpi-card";
-import { CalendarClock, History } from "lucide-react";
+import {
+  CalendarClock,
+  History,
+  Banknote,
+  CalendarSync,
+  TriangleAlert,
+} from "lucide-react";
 
 import { EmptyState } from "@/app/(main)/departure-groups/components/status-badges";
 import {
@@ -42,6 +45,7 @@ import type {
 
 import CollectionRiskBadge from "./collection-risk-badge";
 import RescheduleMilestoneDialog from "./reschedule-milestone-dialog";
+import { UI_ICON } from "@/design-tokens";
 
 type FilterId = "ALL" | PaymentPlanStatus | "EXCEPTIONS";
 
@@ -162,34 +166,36 @@ export default function PaymentPlansView({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <KpiCard title="Overdue" value={String(overdueCount)} />
-        <KpiCard title="Due this week" value={String(dueThisWeekCount)} />
+        <KpiCard icon={<TriangleAlert className={UI_ICON.mdMuted} />} title="Overdue" value={String(overdueCount)} />
+        <KpiCard icon={<CalendarClock className={UI_ICON.mdMuted} />} title="Due this week" value={String(dueThisWeekCount)} />
         {can.viewReceivables && (
           <KpiCard
+            icon={<Banknote className={UI_ICON.mdMuted} />}
             title="Overdue amount"
             value={formatTotals(overdueAmount, formatExactCurrency)}
           />
         )}
-        <KpiCard title="Rescheduled" value={String(exceptionsCount)} />
+        <KpiCard icon={<CalendarSync className={UI_ICON.mdMuted} />} title="Rescheduled" value={String(exceptionsCount)} />
       </div>
-
-      <Tabs
-        value={filter}
-        onValueChange={(value) => setFilter(value as FilterId)}
-      >
-        <TabsList>
-          {FILTERS.map((id) => (
-            <TabsTrigger key={id} value={id}>
-              {FILTER_LABELS[id]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
 
       <DataTableSurface
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search reference, contact, or group…"
+        toolbar={
+          <FilterMenu
+            groups={[
+              {
+                key: "view",
+                label: "View",
+                value: filter === "ALL" ? ALL_FILTER_VALUE : filter,
+                options: FILTERS.filter((id) => id !== "ALL").map((id) => ({ value: id, label: FILTER_LABELS[id] })),
+              },
+            ]}
+            onChange={(_, value) => setFilter(value === ALL_FILTER_VALUE ? "ALL" : (value as FilterId))}
+            onClear={() => setFilter("ALL")}
+          />
+        }
         rowCount={filtered.length}
       >
         {filtered.length === 0 ? (
@@ -228,7 +234,7 @@ export default function PaymentPlansView({
                   className="hover:bg-muted/40 cursor-pointer"
                   onClick={() =>
                     router.push(
-                      `/bookings?booking=${m.booking_id}`,
+                      `/bookings/${m.booking_id}`,
                     )
                   }
                 >

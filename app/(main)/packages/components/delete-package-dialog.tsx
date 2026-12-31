@@ -4,7 +4,6 @@ import { useEffect, useState, useTransition } from "react";
 import { TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +22,7 @@ import { deleteBlocker, deleteSideEffects, type PackageDeleteImpact } from "@/li
 
 import { deletePackageAction, getPackageDeleteImpactAction } from "../actions";
 import type { PackageLifecycleTarget } from "../use-package-lifecycle";
+import { UI_TEXT, UI_DIALOG, UI_ICON, UI_STACK } from "@/design-tokens";
 
 /**
  * Deleting a package (TASK-043). It is permanent, so it is slow on purpose: the person sees what the delete would touch, types the package code, and says
@@ -30,9 +30,9 @@ import type { PackageLifecycleTarget } from "../use-package-lifecycle";
  * anything else, and refuses while departure groups, lead quotes or agent submissions refer to the package.
  */
 interface DeletePackageDialogProps {
-  pkg: PackageLifecycleTarget | null;
+  pkg: PackageLifecycleTarget;
   onClose: () => void;
-  onDeleted: (pkg: PackageLifecycleTarget) => void;
+  onDeleted: () => void;
 }
 
 type ImpactState =
@@ -45,25 +45,26 @@ export default function DeletePackageDialog({ pkg, onClose, onDeleted }: DeleteP
   const [confirmCode, setConfirmCode] = useState("");
   const [reason, setReason] = useState("");
   const [isPending, startTransition] = useTransition();
-  const packageId = pkg?.id ?? null;
+  const packageId = pkg.id;
 
   useEffect(() => {
-    if (!packageId) return;
     let cancelled = false;
-    getPackageDeleteImpactAction(packageId).then((result) => {
-      if (cancelled) return;
-      setState(
-        result.ok
-          ? { phase: "ready", impact: result.impact, code: result.code, updatedAt: result.updatedAt }
-          : { phase: "error", message: result.error },
-      );
-    });
+    getPackageDeleteImpactAction(packageId)
+      .then((result) => {
+        if (cancelled) return;
+        setState(
+          result.ok
+            ? { phase: "ready", impact: result.impact, code: result.code, updatedAt: result.updatedAt }
+            : { phase: "error", message: result.error },
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setState({ phase: "error", message: "Could not check what deleting this package would affect. Close this and try again." });
+      });
     return () => {
       cancelled = true;
     };
   }, [packageId]);
-
-  if (!pkg) return null;
 
   const blocker = state.phase === "ready" ? deleteBlocker(state.impact) : null;
   const effects = state.phase === "ready" ? deleteSideEffects(state.impact) : [];
@@ -84,13 +85,13 @@ export default function DeletePackageDialog({ pkg, onClose, onDeleted }: DeleteP
           getFailureMessage: (response) => (response.ok ? undefined : response.error),
         },
       );
-      if (result?.ok) onDeleted(pkg);
+      if (result?.ok) onDeleted();
     });
   };
 
   return (
     <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
           <DialogTitle>Delete this package?</DialogTitle>
           <DialogDescription>
@@ -98,13 +99,13 @@ export default function DeletePackageDialog({ pkg, onClose, onDeleted }: DeleteP
           </DialogDescription>
         </DialogHeader>
 
-        <Card variant="md-shadow" className="gap-1 rounded-sm px-3 py-2">
-          <p className="font-medium text-foreground">{pkg.title}</p>
-          <p className="mt-0.5 tabular-nums text-muted-foreground">{pkg.code}</p>
-        </Card>
+        <div className="rounded-sm bg-muted/40 px-3 py-2">
+          <p className={UI_TEXT.label}>{pkg.title}</p>
+          <p className={`${UI_TEXT.meta} mt-0.5 tabular-nums`}>{pkg.code}</p>
+        </div>
 
         {state.phase === "loading" ? (
-          <div className="space-y-2">
+          <div className={UI_STACK.sm}>
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-2/3" />
           </div>
@@ -114,7 +115,7 @@ export default function DeletePackageDialog({ pkg, onClose, onDeleted }: DeleteP
 
         {blocker ? (
           <div className={cn("flex items-start gap-2 rounded-sm px-3 py-2 text-xs", TONE_CLASS.danger)}>
-            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+            <TriangleAlert className={UI_ICON.lead} />
             <span>This package cannot be deleted. {blocker}</span>
           </div>
         ) : null}
@@ -122,7 +123,7 @@ export default function DeletePackageDialog({ pkg, onClose, onDeleted }: DeleteP
         {state.phase === "ready" && !blocker ? (
           <>
             {effects.length > 0 ? (
-              <ul className={cn("space-y-1 rounded-sm px-3 py-2 text-xs", TONE_CLASS.warning)}>
+              <ul className={cn(UI_STACK.xs, "rounded-sm px-3 py-2 text-xs", TONE_CLASS.warning)}>
                 {effects.map((effect) => (
                   <li key={effect}>{effect}</li>
                 ))}

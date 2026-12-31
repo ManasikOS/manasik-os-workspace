@@ -125,7 +125,7 @@ export default function AssignGroupDialog({ member, groupOptions, onClose }: Ass
               <DropdownMenuContent align="start" className="min-w-64 max-h-72 overflow-y-auto custom-scroll">
                 {groupOptions.length === 0 && <DropdownMenuItem disabled>No open Departure Groups</DropdownMenuItem>}
                 {groupOptions.map((g) => (
-                  <DropdownMenuItem key={g.id} onClick={() => setDepartureGroupId(g.id)}>
+                  <DropdownMenuItem selected={departureGroupId === g.id} key={g.id} onClick={() => setDepartureGroupId(g.id)}>
                     {g.groupName} <span className="text-muted-foreground ml-1">{g.groupCode}</span>
                   </DropdownMenuItem>
                 ))}
@@ -143,7 +143,7 @@ export default function AssignGroupDialog({ member, groupOptions, onClose }: Ass
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="min-w-56">
                 {RESPONSIBILITIES.map((r) => (
-                  <DropdownMenuItem key={r} onClick={() => setResponsibility(r)}>
+                  <DropdownMenuItem selected={responsibility === r} key={r} onClick={() => setResponsibility(r)}>
                     {RESPONSIBILITY_LABELS[r]}
                   </DropdownMenuItem>
                 ))}

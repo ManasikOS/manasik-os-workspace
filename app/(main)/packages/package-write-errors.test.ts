@@ -126,6 +126,15 @@ describe("describePackageWriteFailure", () => {
     ).toContain("status can only change");
   });
 
+  it("shows the archive-blocked message with its live group count, and nothing that only resembles it", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const message = "This package has 3 live departure group(s). Close sales instead, or force-archive with a reason.";
+    expect(describePackageWriteFailure({ code: "22023", message }).error).toBe(message);
+    expect(describePackageWriteFailure({ code: "22023", message: "That package no longer exists!" }).error).toBe(
+      "This package could not be saved. Please try again.",
+    );
+  });
+
   it("logs and hides an unexpected error", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const result = describePackageWriteFailure({ code: "XX000", message: 'relation "packages" is on fire' });

@@ -17,6 +17,7 @@ import React, { useState, useTransition } from "react";
 
 import { rejectVisaAction } from "../../actions";
 import type { DepartureGroupManifestRow } from "../../types";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface RejectVisaDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -87,8 +88,8 @@ const RejectVisaDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-md!">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>Record a visa refusal</DialogTitle>
           <DialogDescription>
@@ -96,11 +97,11 @@ const RejectVisaDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
+        <div className={UI_STACK.md}>
+          <div className={UI_STACK.field}>
             <label
               htmlFor="refusal-reason"
-              className="text-xs font-medium text-foreground"
+              className={UI_TEXT.label}
             >
               Reason given by the consulate
             </label>
@@ -113,8 +114,8 @@ const RejectVisaDialog = ({
             />
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-foreground">
+          <div className={UI_STACK.sm}>
+            <span className={UI_TEXT.label}>
               What happens next
             </span>
             <label className="flex items-start gap-2.5 rounded-md border border-border/50 p-2.5 cursor-pointer">
@@ -153,7 +154,7 @@ const RejectVisaDialog = ({
           {!canReapply && (
             <div className="flex items-start gap-2.5 rounded-md bg-destructive/10 p-3">
               <AlertTriangle className="size-4 shrink-0 text-destructive mt-0.5" />
-              <p className="text-xs text-destructive">
+              <p className={UI_TEXT.error}>
                 Recording a final refusal does not release the seat or raise a
                 refund — cancel the booking to do that, so the money decision
                 stays deliberate.
@@ -162,14 +163,14 @@ const RejectVisaDialog = ({
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+            <div className={UI_FEEDBACK.errorBanner}>
+              <TriangleAlert className={UI_ICON.lead} />
               <span>{error}</span>
             </div>
           )}
         </div>
 
-        <div className="flex justify-end gap-2">
+        <div className={UI_ROW.footer}>
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>

@@ -135,7 +135,7 @@ It also tries to find **which traveller** the passport belongs to (from the cust
 2. If asked, pick the correct **Traveller**.
 3. **Review fields** (Administrator, Operations, Visa). Correct the **passport number** and **expiry date**, then **Save to traveller record**.
    - Only this click writes to the traveller's record.
-   - The record refuses an expiry that is before the departure date.
+   - The record refuses an expiry that is on or before the return date.
 4. **Save to Documents** (Administrator, Operations, Visa).
    - Copies the passport into that traveller's passport slot in **Documents**.
    - It is marked **submitted**, **not verified**. Someone must still verify it in the Documents section.

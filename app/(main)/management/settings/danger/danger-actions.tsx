@@ -1,6 +1,5 @@
 "use client";
 
-import { Archive, Download, ShieldOff, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +15,7 @@ import {
 } from "../actions";
 import { RESET_AGENCY_DATA_PHRASE } from "@/lib/validations/settings";
 import { ConfirmDangerDialog } from "./confirm-danger-dialog";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface BranchOption {
   id: string;
@@ -44,13 +44,11 @@ export function DangerActions({
   const selectedBranch = branches.find((b) => b.id === branchId);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="items-start justify-between gap-4 px-4 py-4 sm:flex-row sm:items-center">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-            <Archive className="size-4" /> Archive Branch
-          </span>
-          <span className="text-xs text-muted-foreground">
+    <Card className="gap-0 divide-y divide-border/20 py-1">
+      <section className="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4">
+        <div className={UI_STACK.xs}>
+          <h3 className={UI_TEXT.emphasis}>Archive Branch</h3>
+          <span className={UI_TEXT.meta}>
             Stops new bookings from this branch.
           </span>
           {branches.length > 0 && (
@@ -70,20 +68,18 @@ export function DangerActions({
         <Button
           variant="destructive"
           size="sm"
-          className="w-full sm:w-auto"
+          className="w-full max-sm:min-h-11 sm:w-auto"
           disabled={!selectedBranch}
           onClick={() => setPending("ARCHIVE_BRANCH")}
         >
           Archive Branch
         </Button>
-      </Card>
+      </section>
 
-      <Card className="items-start justify-between gap-4 px-4 py-4 sm:flex-row sm:items-center">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-            <ShieldOff className="size-4" /> Deactivate Agency Portal
-          </span>
-          <span className="text-xs text-muted-foreground">
+      <section className="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4">
+        <div className={UI_STACK.xs}>
+          <h3 className={UI_TEXT.emphasis}>Deactivate Agency Portal</h3>
+          <span className={UI_TEXT.meta}>
             {portalActive
               ? "Pilgrims cannot access the portal once this is off."
               : "The portal is currently deactivated."}
@@ -92,54 +88,49 @@ export function DangerActions({
         <Button
           variant={portalActive ? "destructive" : "default"}
           size="sm"
-          className="w-full sm:w-auto"
+          className="w-full max-sm:min-h-11 sm:w-auto"
           onClick={() => setPending("TOGGLE_PORTAL")}
         >
           {portalActive ? "Deactivate Portal" : "Reactivate Portal"}
         </Button>
-      </Card>
+      </section>
 
-      <Card className="items-start justify-between gap-4 px-4 py-4 sm:flex-row sm:items-center">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-            <Download className="size-4" /> Export All Agency Data
-          </span>
-          <span className="text-xs text-muted-foreground">
-            Creates a full export. Requires Admin confirmation.
+      <section className="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4">
+        <div className={UI_STACK.xs}>
+          <h3 className={UI_TEXT.emphasis}>Export All Agency Data</h3>
+          <span className={UI_TEXT.meta}>
+            Request an administrator-reviewed export of agency records.
           </span>
         </div>
         <Button
           variant="outline"
           size="sm"
-          className="w-full sm:w-auto"
+          className="w-full max-sm:min-h-11 sm:w-auto"
           onClick={() => setPending("EXPORT_ALL")}
         >
           Request Export
         </Button>
-      </Card>
+      </section>
 
-      <Card className="items-start justify-between gap-4 border-destructive/40 px-4 py-4 sm:flex-row sm:items-center">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-            <Trash2 className="size-4 text-destructive" /> Reset to Factory
-            State
-          </span>
-          <span className="text-xs text-muted-foreground max-w-md">
+      <section className="flex min-w-0 flex-wrap items-start justify-between gap-4 py-4">
+        <div className={UI_STACK.xs}>
+          <h3 className={UI_TEXT.emphasis}>Reset agency data</h3>
+          <span className={`${UI_TEXT.meta} max-w-md`}>
             {isDev
               ? "Permanently deletes every package, departure group, pilgrim, booking, payment, supplier, lead, visa record and activity log for this agency — as if the software were freshly installed. Staff logins, agency settings, branches and templates are kept. There is no undo."
-              : "Only available in development or demo environments — disabled here because this is a production build."}
+              : "Available in development and demo environments."}
           </span>
         </div>
         <Button
           variant="destructive"
           size="sm"
-          className="w-full sm:w-auto"
+          className="w-full max-sm:min-h-11 sm:w-auto"
           disabled={!isDev}
           onClick={() => setPending("RESET_ALL_DATA")}
         >
-          Reset to Factory State
+          Reset agency data
         </Button>
-      </Card>
+      </section>
 
       {pending === "ARCHIVE_BRANCH" && selectedBranch && (
         <ConfirmDangerDialog
@@ -246,6 +237,6 @@ export function DangerActions({
           }}
         />
       )}
-    </div>
+    </Card>
   );
 }

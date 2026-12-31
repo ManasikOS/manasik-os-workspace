@@ -3,4 +3,4 @@
  * Kept here so existing relative imports (`./server-schema`) inside the
  * packages route keep working without a wider rename.
  */
-export { packageFormSchema, packageFormPatchSchema, toPackageFormData } from "@/lib/validations/packages";
+export { packageFormSchema, toPackageFormData } from "@/lib/validations/packages";

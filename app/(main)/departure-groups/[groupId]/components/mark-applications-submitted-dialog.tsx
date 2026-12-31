@@ -19,6 +19,7 @@ import React, { useState, useTransition } from "react";
 import { VisaStatusBadge } from "../../components/status-badges";
 import { markApplicationsSubmittedAction } from "../../actions";
 import type { DepartureGroupManifestRow } from "../../types";
+import { UI_DIALOG, UI_FEEDBACK, UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface MarkApplicationsSubmittedDialogProps {
   manifest: DepartureGroupManifestRow[];
@@ -107,8 +108,8 @@ const MarkApplicationsSubmittedDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-lg!">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
           <DialogTitle>Mark Application Submitted</DialogTitle>
           <DialogDescription>
@@ -118,13 +119,13 @@ const MarkApplicationsSubmittedDialog = ({
         </DialogHeader>
 
         {eligible.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className={UI_TEXT.bodyMuted}>
             Nobody is ready to submit yet. Open a traveller&apos;s document
             checklist to see which requirement is still outstanding.
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
-            <div className="flex max-h-72 flex-col gap-1 overflow-y-auto custom-scroll rounded-md border border-border/40 p-1.5">
+          <div className={UI_STACK.md}>
+            <div className={`${UI_STACK.xs} max-h-72 overflow-y-auto custom-scroll rounded-md border border-border/40 p-1.5`}>
               {eligible.map((row) => (
                 <label
                   key={row.id}
@@ -136,10 +137,10 @@ const MarkApplicationsSubmittedDialog = ({
                       onCheckedChange={() => toggle(row.id)}
                     />
                     <div className="min-w-0">
-                      <p className="text-sm text-foreground truncate">
+                      <p className={`${UI_TEXT.body} truncate`}>
                         {row.fullName}
                       </p>
-                      <p className="text-[11px] text-muted-foreground truncate">
+                      <p className={`${UI_TEXT.caption} truncate`}>
                         {row.bookingReference}
                       </p>
                     </div>
@@ -148,13 +149,13 @@ const MarkApplicationsSubmittedDialog = ({
                 </label>
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className={UI_TEXT.caption}>
               {selected.size} of {eligible.length} selected.
             </p>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-sm bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <TriangleAlert className="size-3.5 mt-0.5 shrink-0" />
+              <div className={UI_FEEDBACK.errorBanner}>
+                <TriangleAlert className={UI_ICON.lead} />
                 <span>{error}</span>
               </div>
             )}

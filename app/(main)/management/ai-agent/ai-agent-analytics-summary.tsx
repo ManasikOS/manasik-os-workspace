@@ -24,7 +24,12 @@ import {
   type AgentChannelSummary,
   type AgentToolReliability,
 } from "@/lib/agent/whatsapp/analytics";
-import { TONE_BADGE_BORDER, TONE_CLASS, type Tone } from "@/lib/ui/tone";
+import { TONE_CLASS, type Tone } from "@/lib/ui/tone";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
+import { Bot, CalendarClock, Coins, MessageSquare, Repeat, Timer, UserPlus } from "lucide-react";
+import { UI_ICON, UI_PANEL, UI_ROW, UI_STACK, UI_TABLE, UI_TEXT } from "@/design-tokens";
+import { cn } from "@/lib/utils";
+import { SettingsGroup } from "../settings/components/settings-group";
 
 const REPLIES_CHART_CONFIG = {
   replies: { label: "Replies", color: "var(--primary)" },
@@ -109,83 +114,57 @@ function responseLimitCell(row: AgentChannelSummary) {
 /** The three channels side by side — always across every channel, so it stays a comparison whichever one is filtered above. */
 function AiAgentChannelBreakdown({ rows }: { rows: AgentChannelSummary[] }) {
   return (
-    <Card className="p-4 gap-3">
-      <div>
-        <p className="text-sm font-medium">How each channel is doing</p>
-        <p className="text-xs text-muted-foreground">
-          The same assistant, measured on each channel. Messenger and Instagram
-          must answer within 30 seconds to keep Meta&apos;s automated-assistant
-          status; this counts the assistant&apos;s own thinking time, so allow a
-          little more for delivery.
-        </p>
-      </div>
+    <SettingsGroup
+      title="How each channel is doing"
+      description="The same assistant, measured on each channel. Messenger and Instagram must answer within 30 seconds to keep Meta's automated-assistant status; this counts the assistant's own thinking time, so allow a little more for delivery."
+    >
       <Table>
         <TableHeader>
-          <TableRow>
-            <TableHead>Channel</TableHead>
-            <TableHead className="text-right">Conversations</TableHead>
-            <TableHead className="text-right">Replies</TableHead>
-            <TableHead className="text-right">
+          <TableRow className={UI_TABLE.headerRow}>
+            <TableHead className={UI_TABLE.head}>Channel</TableHead>
+            <TableHead className={cn(UI_TABLE.head, "text-right")}>Conversations</TableHead>
+            <TableHead className={cn(UI_TABLE.head, "text-right")}>Replies</TableHead>
+            <TableHead className={cn(UI_TABLE.head, "text-right")}>
               Handled without a person
             </TableHead>
-            <TableHead className="text-right">Typical reply time</TableHead>
-            <TableHead className="text-right">Slowest 1 in 20</TableHead>
-            <TableHead>Meta&apos;s 30-second rule</TableHead>
+            <TableHead className={cn(UI_TABLE.head, "text-right")}>Typical reply time</TableHead>
+            <TableHead className={cn(UI_TABLE.head, "text-right")}>Slowest 1 in 20</TableHead>
+            <TableHead className={UI_TABLE.head}>Meta&apos;s 30-second rule</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className={UI_TABLE.body}>
           {rows.map((row) => (
             <TableRow key={row.channel}>
-              <TableCell className="font-medium">
+              <TableCell className={cn(UI_TABLE.cell, "font-medium")}>
                 {CHANNEL_LABEL[row.channel]}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className={cn(UI_TABLE.cell, "text-right tabular-nums")}>
                 {row.conversationCount}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className={cn(UI_TABLE.cell, "text-right tabular-nums")}>
                 {row.replyCount}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className={cn(UI_TABLE.cell, "text-right tabular-nums")}>
                 {formatPercent(row.handledWithoutPersonPercent)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className={cn(UI_TABLE.cell, "text-right tabular-nums")}>
                 {formatDuration(row.typicalLatencyMs)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className={cn(UI_TABLE.cell, "text-right tabular-nums")}>
                 {formatDuration(row.slowestTwentiethLatencyMs)}
               </TableCell>
-              <TableCell>{responseLimitCell(row)}</TableCell>
+              <TableCell className={UI_TABLE.cell}>{responseLimitCell(row)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-    </Card>
+    </SettingsGroup>
   );
 }
 
 function toolFailureTone(tool: AgentToolReliability): Tone {
   if (tool.failures === 0) return "success";
   return tool.failurePercent >= 25 ? "danger" : "warning";
-}
-
-function AiAgentPerformanceTile({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <Card className="p-4 gap-1">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="text-3xl font-semibold tabular-nums tracking-tight">
-        {value}
-      </p>
-      <p className="text-xs text-muted-foreground">{detail}</p>
-    </Card>
-  );
 }
 
 function AiAgentDailyBarChart({
@@ -202,8 +181,7 @@ function AiAgentDailyBarChart({
   valueFormatter?: (value: number) => string;
 }) {
   return (
-    <Card className="p-4 gap-3">
-      <p className="text-sm font-medium">{title}</p>
+    <SettingsGroup title={title}>
       <ChartContainer config={config} className="h-48 w-full">
         <BarChart data={data}>
           <CartesianGrid vertical={false} />
@@ -237,7 +215,7 @@ function AiAgentDailyBarChart({
           <Bar dataKey={dataKey} fill={`var(--color-${dataKey})`} radius={4} />
         </BarChart>
       </ChartContainer>
-    </Card>
+    </SettingsGroup>
   );
 }
 
@@ -250,7 +228,7 @@ export function AiAgentAnalyticsSummary({
   const scope = summary.channel ? CHANNEL_LABEL[summary.channel] : null;
   if (summary.replyCount === 0) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className={UI_STACK.card}>
         {summary.byChannel.length > 0 && (
           <AiAgentChannelBreakdown rows={summary.byChannel} />
         )}
@@ -277,24 +255,18 @@ export function AiAgentAnalyticsSummary({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={UI_STACK.card}>
       {summary.truncated && (
-        <div
-          className={`rounded-lg border p-3 text-xs ${TONE_CLASS.warning} ${TONE_BADGE_BORDER.warning}`}
-        >
-          This period has more activity than can be shown at once, so the
-          figures below are a lower estimate.
+        <div role="status" className={cn(UI_PANEL.note, TONE_CLASS.warning)}>
+          This period has more activity than can be shown at once, so the figures below are a lower estimate.
         </div>
       )}
       {summary.unpricedRunCount > 0 && (
-        <div
-          className={`rounded-lg border p-3 text-xs ${TONE_CLASS.warning} ${TONE_BADGE_BORDER.warning}`}
-        >
-          {summary.unpricedRunCount}{" "}
-          {summary.unpricedRunCount === 1 ? "reply was" : "replies were"} made
-          with a model that has no price on file (
-          {summary.unpricedModels.join(", ")}), so the cost below is missing{" "}
-          {summary.unpricedRunCount === 1 ? "it" : "them"}.
+        <div role="status" className={cn(UI_PANEL.note, TONE_CLASS.warning)}>
+          <span>
+            {summary.unpricedRunCount} {summary.unpricedRunCount === 1 ? "reply was" : "replies were"} made with a model that has no price on file (
+            {summary.unpricedModels.join(", ")}), so the cost below is missing {summary.unpricedRunCount === 1 ? "it" : "them"}.
+          </span>
         </div>
       )}
 
@@ -302,28 +274,32 @@ export function AiAgentAnalyticsSummary({
         <AiAgentChannelBreakdown rows={summary.byChannel} />
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <AiAgentPerformanceTile
-          label="Conversations"
+      <KpiRow className="lg:grid-cols-2 xl:grid-cols-4">
+        <KpiCard
+          icon={<MessageSquare className={UI_ICON.mdMuted} />}
+          title="Conversations"
           value={String(summary.conversationCount)}
-          detail={`${summary.replyCount} ${summary.replyCount === 1 ? "reply" : "replies"} sent by the assistant`}
+          desc={`${summary.replyCount} ${summary.replyCount === 1 ? "reply" : "replies"} sent by the assistant`}
         />
-        <AiAgentPerformanceTile
-          label="Handled without a person"
+        <KpiCard
+          icon={<Bot className={UI_ICON.mdMuted} />}
+          title="Handled without a person"
           value={formatPercent(summary.handledWithoutPersonPercent)}
-          detail={`${summary.handledWithoutPersonCount} of ${summary.conversationCount} conversations. ${summary.passedToPersonCount} ${summary.passedToPersonCount === 1 ? "is" : "are"} with a person now`}
+          desc={`${summary.handledWithoutPersonCount} of ${summary.conversationCount} conversations. ${summary.passedToPersonCount} ${summary.passedToPersonCount === 1 ? "is" : "are"} with a person now`}
         />
-        <AiAgentPerformanceTile
-          label="Typical reply time"
+        <KpiCard
+          icon={<Timer className={UI_ICON.mdMuted} />}
+          title="Typical reply time"
           value={formatDuration(summary.typicalLatencyMs)}
-          detail={`Slowest 1 in 20 replies took ${formatDuration(summary.slowestTwentiethLatencyMs)}`}
+          desc={`Slowest 1 in 20 replies took ${formatDuration(summary.slowestTwentiethLatencyMs)}`}
         />
-        <AiAgentPerformanceTile
-          label="Assistant cost"
+        <KpiCard
+          icon={<Coins className={UI_ICON.mdMuted} />}
+          title="Assistant cost"
           value={formatUsd(summary.costUsd)}
-          detail="AI usage only. WhatsApp fees are on the Billing screen; Messenger and Instagram messages are free"
+          desc="AI usage only. WhatsApp fees are on the Billing screen; Messenger and Instagram messages are free"
         />
-      </div>
+      </KpiRow>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <AiAgentDailyBarChart
@@ -341,70 +317,69 @@ export function AiAgentAnalyticsSummary({
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <AiAgentPerformanceTile
-          label="Prompt reuse"
+      <KpiRow columns={3}>
+        <KpiCard
+          icon={<Repeat className={UI_ICON.mdMuted} />}
+          title="Prompt reuse"
           value={formatPercent(summary.cacheReusePercent)}
-          detail="Higher is cheaper and faster. Near 0% means something is changing the assistant's instructions on every reply"
+          desc="Higher is cheaper and faster. Near 0% means something is changing the assistant's instructions on every reply"
         />
-        <AiAgentPerformanceTile
-          label="Enquiries saved as leads"
+        <KpiCard
+          icon={<UserPlus className={UI_ICON.mdMuted} />}
+          title="Enquiries saved as leads"
           value={String(summary.leadsCaptured)}
-          detail={
+          desc={
             scope
               ? `New leads from ${scope} in this period`
               : "New leads from WhatsApp, Messenger and Instagram in this period"
           }
         />
-        <AiAgentPerformanceTile
-          label="Bookings held for customers"
+        <KpiCard
+          icon={<CalendarClock className={UI_ICON.mdMuted} />}
+          title="Bookings held for customers"
           value={String(summary.bookingsHeld)}
-          detail="Seats the assistant held after the customer confirmed"
+          desc="Seats the assistant held after the customer confirmed"
         />
-      </div>
+      </KpiRow>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <Card className="p-4 gap-3 xl:col-span-2">
-          <div>
-            <p className="text-sm font-medium">How reliable each tool is</p>
-            <p className="text-xs text-muted-foreground">
-              Tools are how the assistant looks things up and saves things. A
-              tool that often fails is the first place to look when replies feel
-              wrong. This covers every channel.
-            </p>
-          </div>
+        <div className="min-w-0 xl:col-span-2">
+        <SettingsGroup
+          title="How reliable each tool is"
+          description="Tools are how the assistant looks things up and saves things. A tool that often fails is the first place to look when replies feel wrong. This covers every channel."
+        >
           {summary.tools.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className={UI_TEXT.bodyMuted}>
               The assistant hasn&apos;t used any tools yet.
             </p>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Tool</TableHead>
-                  <TableHead className="text-right">Times used</TableHead>
-                  <TableHead className="text-right">Failed</TableHead>
-                  <TableHead>Result</TableHead>
+                <TableRow className={UI_TABLE.headerRow}>
+                  <TableHead className={UI_TABLE.head}>Tool</TableHead>
+                  <TableHead className={cn(UI_TABLE.head, "text-right")}>Times used</TableHead>
+                  <TableHead className={cn(UI_TABLE.head, "text-right")}>Failed</TableHead>
+                  <TableHead className={UI_TABLE.head}>Result</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className={UI_TABLE.body}>
                 {summary.tools.map((tool) => (
                   <TableRow key={tool.toolName}>
-                    <TableCell>
-                      <p className="text-sm">
+                    <TableCell className={UI_TABLE.cell}>
+                      <p className={UI_TEXT.body}>
                         {TOOL_LABELS[tool.toolName] ?? tool.toolName}
                       </p>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className={UI_TEXT.caption}>
                         {tool.toolName}
                       </p>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className={cn(UI_TABLE.cell, "text-right tabular-nums")}>
                       {tool.calls}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className={cn(UI_TABLE.cell, "text-right tabular-nums")}>
                       {tool.failures}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={UI_TABLE.cell}>
                       <ToneBadge
                         tone={toolFailureTone(tool)}
                         label={
@@ -419,24 +394,19 @@ export function AiAgentAnalyticsSummary({
               </TableBody>
             </Table>
           )}
-        </Card>
+        </SettingsGroup>
+        </div>
 
-        <Card className="p-4 gap-3">
-          <p className="text-sm font-medium">How replies ended</p>
-          <div className="flex flex-col gap-2">
+        <SettingsGroup title="How replies ended">
+          <dl className="divide-y divide-border/20">
             {outcomes.map(([status, count]) => (
-              <div
-                key={status}
-                className="flex items-center justify-between text-sm"
-              >
-                <span>{REPLY_OUTCOME_LABELS[status] ?? status}</span>
-                <span className="tabular-nums text-muted-foreground">
-                  {count}
-                </span>
+              <div key={status} className={cn(UI_ROW.split, "py-2")}>
+                <dt className={UI_TEXT.body}>{REPLY_OUTCOME_LABELS[status] ?? status}</dt>
+                <dd className={UI_TEXT.figure}>{count}</dd>
               </div>
             ))}
-          </div>
-        </Card>
+          </dl>
+        </SettingsGroup>
       </div>
     </div>
   );

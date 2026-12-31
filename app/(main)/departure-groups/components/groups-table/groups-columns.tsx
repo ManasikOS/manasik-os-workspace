@@ -1,5 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { blockerUrgencyLabel, departureBlockerHref } from "../../attention";
+import {
+  JOURNEY_TYPE_LABELS,
+  SALES_STATUS_LABELS, formatDateTime } from "../../utils";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,12 +36,12 @@ import { Calendar4 } from "reicon-react";
 import type { DepartureGroupListItem } from "../../types";
 import {
   GroupStatusBadge,
-  JourneyTypeBadge,
   PersonChip,
   ProgressBar,
   ReadinessStatusBadge,
-  SalesStatusBadge,
+  DepartureNotRecordedBadge,
 } from "../status-badges";
+import { departureNotRecorded, hasDeparted } from "../../booking-intake";
 import {
   departureCountdown,
   formatShortDate,
@@ -45,6 +51,7 @@ import {
 } from "../../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 /** Dropdown-flavoured slots for the shared GroupActionMenuItems. */
 const DROPDOWN_SLOTS: MenuSlots = {
@@ -73,11 +80,187 @@ export const GROUP_COLUMN_SORT_FIELDS: Record<string, GroupSortField> = {
   group: "groupName",
   dates: "departureDate",
   capacity: "occupancyRate",
-  salesStatus: "salesStatus",
-  groupStatus: "groupStatus",
+  status: "groupStatus",
   readiness: "readinessScore",
-  blocker: "readinessRisk",
+  blocker: "attention",
 };
+
+/** The same, for the narrower "Needs attention" columns. */
+export const ATTENTION_COLUMN_SORT_FIELDS: Record<string, GroupSortField> = {
+  group: "groupName",
+  departure: "departureDate",
+  blocker: "attention",
+};
+
+/** The row menu, shared by both column sets. */
+function actionsColumn(
+  can: DepartureGroupCapabilities,
+  actions: GroupRowActions,
+): ColumnDef<DepartureGroupListItem> {
+  return {
+    id: "actions",
+    meta: { pin: "right" },
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row }) => {
+      const group = row.original;
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            onClick={(event) => event.stopPropagation()}
+            render={
+              <Button variant="ghost" size="icon" aria-label="Group actions">
+                <MoreHorizontal />
+              </Button>
+            }
+          />
+          <DropdownMenuContent
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <GroupActionMenuItems
+              group={group}
+              can={can}
+              actions={actions}
+              slots={DROPDOWN_SLOTS}
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+    },
+  };
+}
+
+/**
+ * The "Needs attention" queue: which departure, what is in its way, by when and
+ * whose it is. The group name and the blocker are two separate links, one to the
+ * group's Overview and one to the records the blocker is about, so the rows in
+ * this view are not clickable as a whole.
+ */
+export function buildAttentionColumns(
+  can: DepartureGroupCapabilities,
+  actions: GroupRowActions,
+  sort: GroupSort,
+  onSortChange: (sort: DataTableSort) => void,
+): ColumnDef<DepartureGroupListItem>[] {
+  return [
+    {
+      id: "group",
+      meta: { pin: "left" },
+      header: sortableHeader("Group", "groupName", sort, onSortChange),
+      cell: ({ row }) => {
+        const group = row.original;
+        return (
+          <div className={`${UI_STACK.xs} min-w-32 max-w-48 py-1 whitespace-normal`}>
+            <Link
+              href={`/departure-groups/${group.id}?tab=overview`}
+              className={`${UI_TEXT.bodyStrong} underline-offset-2 hover:underline focus-visible:underline`}
+            >
+              {group.groupName}
+            </Link>
+            <span className={`${UI_TEXT.meta} tabular-nums`}>
+              {group.groupCode}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      id: "departure",
+      header: sortableHeader(
+        "Departure Date",
+        "departureDate",
+        sort,
+        onSortChange,
+      ),
+      cell: ({ row }) => {
+        const group = row.original;
+        return (
+          <div className={UI_STACK.xs}>
+            <span className="text-xs font-medium whitespace-nowrap">
+              {formatShortDate(group.departureDate)}
+            </span>
+            <span className={UI_TEXT.meta}>
+              {departureCountdown(group.daysUntilDeparture)}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      id: "blocker",
+      meta: { mobile: "stack" },
+      header: sortableHeader("Next Blocker", "attention", sort, onSortChange),
+      cell: ({ row }) => {
+        const group = row.original;
+        const action = group.primaryAction;
+        // The view only lists groups that have one.
+        if (!action) return null;
+        const more = (group.actionCount ?? 1) - 1;
+        return (
+          <div className={`${UI_STACK.xs} min-w-40 md:max-w-52 whitespace-normal`}>
+            <Link
+              href={departureBlockerHref(group.id, action)}
+              className="flex items-start gap-1.5 text-xs font-medium text-foreground underline underline-offset-2"
+            >
+              <CircleAlert
+                className={cn(
+                  "size-3.5 shrink-0",
+                  TONE_TEXT[action.severity === "CRITICAL" ? "danger" : "warning"],
+                )}
+              />
+              {action.message}
+            </Link>
+            {more > 0 && (
+              <span className={`${UI_TEXT.meta} pl-5`}>+{more} more</span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      id: "deadline",
+      header: header("Deadline"),
+      cell: ({ row }) => {
+        const action = row.original.primaryAction;
+        if (!action?.dueAt) {
+          return <span className={UI_TEXT.meta}>No deadline set</span>;
+        }
+        const pressing =
+          action.urgency === "OVERDUE" || action.urgency === "DUE_SOON";
+        return (
+          <div className={UI_STACK.xs}>
+            <time dateTime={action.dueAt} className="text-xs font-medium">
+              {formatDateTime(action.dueAt)}
+            </time>
+            {action.urgency !== "UPCOMING" && (
+              <span
+                className={cn(
+                  "text-xs font-medium",
+                  TONE_TEXT[pressing ? "danger" : "warning"],
+                )}
+              >
+                {blockerUrgencyLabel(action)}
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      id: "owner",
+      header: header("Owner"),
+      cell: ({ row }) => {
+        const owner = row.original.primaryAction?.owner;
+        return owner ? (
+          <PersonChip name={owner} />
+        ) : (
+          <span className={UI_TEXT.meta}>Unassigned</span>
+        );
+      },
+    },
+    actionsColumn(can, actions),
+  ];
+}
 
 export function buildGroupColumns(
   can: DepartureGroupCapabilities,
@@ -88,166 +271,66 @@ export function buildGroupColumns(
   return [
     {
       id: "group",
+      meta: { pin: "left" },
       header: sortableHeader("Group Info", "groupName", sort, onSortChange),
       cell: ({ row }) => {
         const group = row.original;
         return (
-          <div className="flex flex-col min-w-0 gap-1 py-1">
-            <span className="font-medium group-hover:text-primary transition-all duration-300 tracking-tight text-sm text-foreground truncate">
+          <div className={`${UI_STACK.xs} w-60 py-1`}>
+            <span className={`${UI_TEXT.bodyStrong} group-hover:text-primary transition-all duration-300 tracking-tight truncate`}>
               {group.groupName}
             </span>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Badge
                 variant="outline"
-                className="text-muted-foreground text-[10px] tabular-nums"
+                className={`${UI_TEXT.micro} tabular-nums`}
               >
                 {group.groupCode}
               </Badge>
-              <span className="truncate max-w-55">
-                From: {group.packageTemplateName}
+              <span className="truncate" title={group.packageTemplateName}>
+                {JOURNEY_TYPE_LABELS[group.journeyType]} · {group.packageTemplateName}
               </span>
             </div>
-          </div>
-        );
-      },
-    },
-    {
-      id: "dates",
-      header: sortableHeader(
-        "Travel Dates",
-        "departureDate",
-        sort,
-        onSortChange,
-      ),
-      cell: ({ row }) => {
-        const group = row.original;
-        const imminent =
-          group.daysUntilDeparture >= 0 && group.daysUntilDeparture <= 14;
-        return (
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
-              <Calendar4 className="size-3.5 text-muted-foreground" />
-              {formatShortDate(group.departureDate)} –{" "}
-              {formatShortDate(group.returnDate)}
-            </span>
-            <span
-              className={
-                imminent
-                  ? cn("text-[11px] font-medium", TONE_TEXT.warning)
-                  : "text-[11px] text-muted-foreground"
-              }
-            >
-              {departureCountdown(group.daysUntilDeparture)}
-            </span>
-          </div>
-        );
-      },
-    },
-    {
-      id: "journey",
-      header: header("Journey"),
-      cell: ({ row }) => <JourneyTypeBadge value={row.original.journeyType} />,
-    },
-    {
-      id: "capacity",
-      header: sortableHeader("Capacity", "occupancyRate", sort, onSortChange),
-      cell: ({ row }) => {
-        const group = row.original;
-        const bookedPct =
-          group.capacity === 0
-            ? 0
-            : Math.min(100, (group.bookedSeats / group.capacity) * 100);
-        const heldPct =
-          group.capacity === 0
-            ? 0
-            : Math.min(
-                100 - bookedPct,
-                (group.heldSeats / group.capacity) * 100,
-              );
-        return (
-          <div className="flex flex-col gap-1.5 min-w-28">
-            <span className="text-xs font-medium text-foreground tabular-nums">
-              {group.bookedSeats} / {group.capacity}
-            </span>
-            <div
-              className="w-full bg-muted h-1 rounded-full overflow-hidden border border-muted-foreground/2 flex"
-              role="progressbar"
-              aria-valuenow={Math.round(bookedPct + heldPct)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div
-                className="h-full bg-primary"
-                style={{ width: `${bookedPct}%` }}
-              />
-              {heldPct > 0 && (
-                <div
-                  className="h-full bg-primary/40"
-                  style={{ width: `${heldPct}%` }}
-                />
-              )}
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              {group.availableSeats === 0
-                ? "Full"
-                : `${group.availableSeats} seats left`}
-              {group.heldSeats > 0 ? ` · ${group.heldSeats} on hold` : ""}
-            </span>
-          </div>
-        );
-      },
-    },
-    {
-      id: "salesStatus",
-      header: sortableHeader("Sales Status", "salesStatus", sort, onSortChange),
-      cell: ({ row }) => <SalesStatusBadge value={row.original.salesStatus} />,
-    },
-    {
-      id: "groupStatus",
-      header: sortableHeader(
-        "Operations Status",
-        "groupStatus",
-        sort,
-        onSortChange,
-      ),
-      cell: ({ row }) => <GroupStatusBadge value={row.original.groupStatus} />,
-    },
-    {
-      id: "readiness",
-      header: sortableHeader("Readiness", "readinessScore", sort, onSortChange),
-      cell: ({ row }) => {
-        const group = row.original;
-        return (
-          <div className="flex flex-col gap-1.5 min-w-28">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-foreground tabular-nums">
-                {group.readinessScore}%
-              </span>
-              <ReadinessStatusBadge value={group.readinessStatus} />
-            </div>
-            <ProgressBar
-              percent={group.readinessScore}
-              tone={
-                group.readinessStatus === "NOT_STARTED"
-                  ? "neutral"
-                  : readinessTone(group.readinessStatus)
-              }
-              className="h-1"
-            />
           </div>
         );
       },
     },
     {
       id: "blocker",
+      meta: { mobile: "stack" },
       header: sortableHeader(
-        "Primary Blocker",
-        "readinessRisk",
+        "Next Blocker",
+        "attention",
         sort,
         onSortChange,
       ),
       cell: ({ row }) => {
-        const blocker = row.original.primaryBlocker;
+        const group = row.original;
+        const action = group.primaryAction;
+        if (action) {
+          return (
+            <div className={`${UI_STACK.xs} md:w-60 whitespace-normal`}>
+              <Link
+                href={departureBlockerHref(group.id, action)}
+                className="flex items-start gap-1.5 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:underline"
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
+              >
+                <CircleAlert className={cn("size-3.5 shrink-0", TONE_TEXT[action.severity === "CRITICAL" ? "danger" : "warning"])} />
+                {action.message}
+              </Link>
+              <span className={`${UI_TEXT.meta} pl-5`}>
+                {[
+                  blockerUrgencyLabel(action),
+                  action.dueAt && formatDateTime(action.dueAt),
+                  action.owner,
+                  (group.actionCount ?? 0) > 1 && "+" + ((group.actionCount ?? 0) - 1) + " more",
+                ].filter(Boolean).join(" · ")}
+              </span>
+            </div>
+          );
+        }
+        const blocker = group.primaryBlocker;
         const clear = blocker === "All clear";
         return (
           <span
@@ -269,40 +352,141 @@ export function buildGroupColumns(
       },
     },
     {
+      id: "dates",
+      header: sortableHeader(
+        "Travel Dates",
+        "departureDate",
+        sort,
+        onSortChange,
+      ),
+      cell: ({ row }) => {
+        const group = row.original;
+        const imminent =
+          group.daysUntilDeparture >= 0 && group.daysUntilDeparture <= 14;
+        return (
+          <div className={UI_STACK.xs}>
+            <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
+              <Calendar4 className={UI_ICON.smMuted} />
+              {formatShortDate(group.departureDate)} –{" "}
+              {formatShortDate(group.returnDate)}
+            </span>
+            <span
+              className={
+                imminent
+                  ? cn("text-xs font-medium", TONE_TEXT.warning)
+                  : "text-xs text-muted-foreground"
+              }
+            >
+              {departureCountdown(group.daysUntilDeparture)}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      id: "capacity",
+      header: sortableHeader("Capacity", "occupancyRate", sort, onSortChange),
+      cell: ({ row }) => {
+        const group = row.original;
+        const bookedPct =
+          group.capacity === 0
+            ? 0
+            : Math.min(100, (group.bookedSeats / group.capacity) * 100);
+        const heldPct =
+          group.capacity === 0
+            ? 0
+            : Math.min(
+                100 - bookedPct,
+                (group.heldSeats / group.capacity) * 100,
+              );
+        return (
+          <div className={`${UI_STACK.field} min-w-28`}>
+            <span className={`${UI_TEXT.label} tabular-nums`}>
+              {group.bookedSeats} / {group.capacity}
+            </span>
+            <div
+              className="w-full bg-muted h-1 rounded-full overflow-hidden border border-muted-foreground/2 flex"
+              role="progressbar"
+              aria-valuenow={Math.round(bookedPct + heldPct)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="h-full bg-primary"
+                style={{ width: `${bookedPct}%` }}
+              />
+              {heldPct > 0 && (
+                <div
+                  className="h-full bg-primary/40"
+                  style={{ width: `${heldPct}%` }}
+                />
+              )}
+            </div>
+            <span className={UI_TEXT.caption}>
+              {hasDeparted(group)
+                ? "Departed"
+                : group.availableSeats === 0
+                  ? "Full"
+                  : `${group.availableSeats} ${group.availableSeats === 1 ? "seat" : "seats"} left`}
+              {group.heldSeats > 0 ? ` · ${group.heldSeats} on hold` : ""}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      id: "status",
+      header: sortableHeader("Status", "groupStatus", sort, onSortChange),
+      cell: ({ row }) => {
+        const group = row.original;
+        return (
+          <div className={`${UI_STACK.xs} items-start`}>
+            {departureNotRecorded(group) ? (
+              <DepartureNotRecordedBadge />
+            ) : (
+              <GroupStatusBadge value={group.groupStatus} />
+            )}
+            {!hasDeparted(group) && (
+              <span className={UI_TEXT.meta}>
+                Sales: {SALES_STATUS_LABELS[group.salesStatus]}
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      id: "readiness",
+      header: sortableHeader("Readiness", "readinessScore", sort, onSortChange),
+      cell: ({ row }) => {
+        const group = row.original;
+        return (
+          <div className={`${UI_STACK.field} min-w-28`}>
+            <div className={UI_ROW.default}>
+              <span className="text-xs font-semibold text-foreground tabular-nums">
+                {group.readinessScore}%
+              </span>
+              <ReadinessStatusBadge value={group.readinessStatus} />
+            </div>
+            <ProgressBar
+              percent={group.readinessScore}
+              tone={
+                group.readinessStatus === "NOT_STARTED"
+                  ? "neutral"
+                  : readinessTone(group.readinessStatus)
+              }
+              className="h-1"
+            />
+          </div>
+        );
+      },
+    },
+    {
       id: "guide",
       header: header("Guide"),
       cell: ({ row }) => <PersonChip name={row.original.primaryGuideName} />,
     },
-    {
-      id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
-      cell: ({ row }) => {
-        const group = row.original;
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              onClick={(event) => event.stopPropagation()}
-              render={
-                <Button variant="ghost" size="icon" aria-label="Group actions">
-                  <MoreHorizontal />
-                </Button>
-              }
-            />
-            <DropdownMenuContent
-              align="end"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <GroupActionMenuItems
-                group={group}
-                can={can}
-                actions={actions}
-                slots={DROPDOWN_SLOTS}
-              />
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
-      },
-    },
+    actionsColumn(can, actions),
   ];
 }
 
@@ -310,7 +494,7 @@ export function buildGroupColumns(
 export function OpenGroupLink({ onClick }: { onClick: () => void }) {
   return (
     <Button variant="link" size="sm" onClick={onClick}>
-      Open group <ArrowRight className="size-3.5" />
+      Open group <ArrowRight className={UI_ICON.sm} />
     </Button>
   );
 }

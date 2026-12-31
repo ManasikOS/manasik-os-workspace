@@ -17,6 +17,7 @@ import type { PackageTemplateOption } from "../../types";
 import { JOURNEY_TYPE_LABELS } from "../../utils";
 import { COPY_LABELS } from "./group-editor-model";
 import type { GroupEditorForm } from "./use-group-editor-form";
+import { UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface StepTemplateProps {
   form: GroupEditorForm;
@@ -61,8 +62,8 @@ export default function StepTemplate({
   const hasDrafts = templates.some((template) => !template.isOpenForSale);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
-      <Card className="gap-4">
+    <div className="">
+      <div className={`${UI_STACK.card} min-w-0`}>
         {templates.length > 0 ? (
           <SearchInput
             value={form.templateSearch}
@@ -75,7 +76,7 @@ export default function StepTemplate({
           <div className="flex items-center justify-between gap-4 rounded-md border border-border/50 bg-muted/30 px-4 py-2">
             <div>
               <p className="text-sm font-medium">Include drafts</p>
-              <p className="text-xs text-muted-foreground">
+              <p className={UI_TEXT.meta}>
                 Admin-only. A group started from a Draft template can never
                 itself be put on sale.
               </p>
@@ -89,8 +90,8 @@ export default function StepTemplate({
         ) : null}
 
         {templates.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <p className="text-sm text-muted-foreground">
+          <div className={`${UI_STACK.md} items-center py-10 text-center`}>
+            <p className={UI_TEXT.bodyMuted}>
               No packages yet. Create a package first, then start a departure
               group from it.
             </p>
@@ -99,11 +100,11 @@ export default function StepTemplate({
             </Button>
           </div>
         ) : filtered.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
+          <p className={`${UI_TEXT.bodyMuted} py-8 text-center`}>
             No package templates match that search.
           </p>
         ) : (
-          <ul role="list" className="flex flex-col gap-3">
+          <ul role="list" className={UI_STACK.md}>
             {filtered.map((template) => {
               const isSelected = template.id === selectedId;
               return (
@@ -113,31 +114,33 @@ export default function StepTemplate({
                     variant="md-shadow"
                     onClick={() => form.chooseTemplate(template)}
                     className={cn(
-                      "flex flex-row w-full items-start justify-between gap-3 px-5 py-4",
+                      "flex flex-row w-full items-start  justify-between px-4 py-4",
                       "outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                      isSelected ? " bg-primary/5" : "hover:bg-muted/50",
+                      isSelected
+                        ? " bg-primary/20! border-primary/20! border-[0.1px]"
+                        : "hover:bg-muted/50",
                     )}
                   >
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex flex-col gap-0">
                       <span className="block truncate text-sm font-medium">
                         {template.name}
                       </span>
-                      <span className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <span className="flex flex-wrap items-center gap-2 mt-2">
                         <Badge
                           variant="outline"
-                          className="text-xs tabular-nums text-muted-foreground"
+                          className={UI_TEXT.numberMuted}
                         >
                           {template.code}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">
+                        <span className={UI_TEXT.meta}>
                           {template.category} · {template.durationLabel}
                         </span>
                       </span>
-                      <span className="mt-1.5 block text-xs text-muted-foreground">
+                      <span className={`${UI_TEXT.meta} mt-4 block`}>
                         Default capacity: {template.defaultCapacity}
                       </span>
                     </span>
-                    <span className="flex shrink-0 flex-col items-end gap-2">
+                    <span className={`${UI_STACK.sm} shrink-0 items-end`}>
                       <Badge
                         className={cn(
                           "rounded-sm border-none px-2 py-1 text-xs font-normal",
@@ -149,7 +152,7 @@ export default function StepTemplate({
                         {template.status}
                       </Badge>
                       {!template.isOpenForSale ? (
-                        <span className="text-[10px] tabular-nums text-muted-foreground">
+                        <span className={`${UI_TEXT.micro} tabular-nums`}>
                           {template.completeness}% complete
                         </span>
                       ) : null}
@@ -168,73 +171,11 @@ export default function StepTemplate({
         )}
 
         {problem ? (
-          <p role="alert" className="text-xs text-destructive">
+          <p role="alert" className={UI_TEXT.error}>
             {problem}
           </p>
         ) : null}
-      </Card>
-
-      <Card className="gap-1 lg:sticky lg:top-20">
-        {selected ? (
-          <>
-            <p className="text-sm font-medium text-muted-foreground">
-              Selected package template
-            </p>
-            <h3 className="text-lg font-medium">{selected.name}</h3>
-            <p className="text-xs text-muted-foreground">
-              {JOURNEY_TYPE_LABELS[selected.journeyType]} · {selected.category}{" "}
-              · {selected.durationLabel}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Default capacity: {selected.defaultCapacity}
-            </p>
-
-            <p className="mt-4 text-sm font-medium">This group will copy:</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              The payment schedule structure is copied in. This departure&apos;s
-              own price, cost estimate and flight routing are set in a later
-              step; a template has none of its own.
-            </p>
-            <ul className="mt-1.5 grid gap-1">
-              {COPY_LABELS.map(({ key, label }) => (
-                <li
-                  key={key}
-                  className="flex items-center gap-2 text-xs text-muted-foreground"
-                >
-                  <Check
-                    className={cn("size-3.5 shrink-0", TONE_TEXT.success)}
-                    aria-hidden
-                  />
-                  {label}
-                </li>
-              ))}
-            </ul>
-
-            {!selected.isOpenForSale ? (
-              <div
-                className={cn(
-                  "mt-3 flex items-start gap-2 rounded-sm px-2.5 py-2 text-xs",
-                  TONE_CLASS.warning,
-                )}
-              >
-                <TriangleAlert
-                  className="mt-0.5 size-3.5 shrink-0"
-                  aria-hidden
-                />
-                <span>
-                  This template is not open for sale. Only an administrator can
-                  create a planning group from it.
-                </span>
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            Choose a package on the left to see what the group will copy from
-            it.
-          </p>
-        )}
-      </Card>
+      </div>
     </div>
   );
 }

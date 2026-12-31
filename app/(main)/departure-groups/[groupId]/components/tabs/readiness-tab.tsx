@@ -2,22 +2,9 @@
 
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-} from "@/components/animate-ui/components/animate/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { type StaffRole } from "@/lib/access/departure-groups-access";
 import { cn } from "@/lib/utils";
@@ -30,6 +17,10 @@ import {
   MinusCircle,
   MoreHorizontal,
 } from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/components/data-table/data-table";
+import { FilterMenu } from "@/components/data-table/filter-menu";
+import { header } from "@/components/data-table/sortable-header";
 import React, { useMemo, useState, useTransition } from "react";
 
 import {
@@ -42,7 +33,6 @@ import {
 
 import { updateReadinessItemAction } from "../../../actions";
 import {
-  EmptyState,
   PersonChip,
   ProgressBar,
   ReadinessItemStatusBadge,
@@ -58,9 +48,16 @@ import {
   percentTone,
   readinessTone,
 } from "../../../utils";
-import ReadinessItemDrawer from "../readiness-item-drawer";
+import MountWhenOpened from "../../../components/mount-when-opened";
+import { lazyDialog } from "@/lib/lazy-dialog";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
+
+const loadReadinessItemDrawer = () =>
+  import("../readiness-item-drawer");
+const ReadinessItemDrawer = lazyDialog(loadReadinessItemDrawer);
 
 interface ReadinessTabProps {
+  recordIds?: string[];
   items: DepartureGroupReadinessItem[];
   summary: DepartureGroupReadinessSummary;
   role: StaffRole;
@@ -89,8 +86,7 @@ const ROLE_LABELS: Record<string, string> = {
   MARKETING: "Marketing",
 };
 
-const STATUS_FILTERS: (ReadinessItemStatus | "ALL")[] = [
-  "ALL",
+const STATUS_FILTERS: ReadinessItemStatus[] = [
   "BLOCKED",
   "AT_RISK",
   "IN_PROGRESS",
@@ -103,7 +99,7 @@ const STATUS_FILTERS: (ReadinessItemStatus | "ALL")[] = [
  * is weighted, not a raw item count — a blocked hotel confirmation cannot be
  * offset by finished communication tasks.
  */
-const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
+const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) => {
   const can = useDepartureCapabilities(role);
   const [statusFilter, setStatusFilter] = useState<ReadinessItemStatus | "ALL">(
     "ALL",
@@ -112,14 +108,18 @@ const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
     null,
   );
   const [isPending, startTransition] = useTransition();
+  const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const rows = useMemo(
-    () =>
-      statusFilter === "ALL"
-        ? items
-        : items.filter((item) => item.status === statusFilter),
-    [items, statusFilter],
+    () => {
+      if (recordIds) {
+        const affected = new Set(recordIds);
+        return items.filter((item) => affected.has(item.id));
+      }
+      return statusFilter === "ALL" ? items : items.filter((item) => item.status === statusFilter);
+    },
+    [items, recordIds, statusFilter],
   );
 
   /**
@@ -154,27 +154,208 @@ const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
     });
   };
 
+  const searchTerm = search.trim().toLowerCase();
+  const searchedRows = searchTerm
+    ? rows.filter((item) =>
+        [
+          item.label,
+          CATEGORY_LABELS[item.category],
+          item.assignedToName ?? "",
+          ROLE_LABELS[item.responsibleRole],
+        ].some((value) => value.toLowerCase().includes(searchTerm)),
+      )
+    : rows;
+
+  const columns: ColumnDef<DepartureGroupReadinessItem>[] = [
+    {
+      id: "requirement",
+      header: header("Requirement"),
+      cell: ({ row: { original: item } }) => (
+        <>
+          <p className={UI_TEXT.body}>{item.label}</p>
+          {!item.required && <span className={UI_TEXT.caption}>Optional</span>}
+        </>
+      ),
+    },
+    {
+      id: "category",
+      header: header("Category"),
+      cell: ({ row: { original: item } }) => (
+        <Badge variant="outline" className={UI_TEXT.micro}>
+          {CATEGORY_LABELS[item.category]}
+        </Badge>
+      ),
+    },
+    {
+      id: "owner",
+      header: header("Owner"),
+      cell: ({ row: { original: item } }) => (
+        <div className={UI_STACK.xs}>
+          <PersonChip name={item.assignedToName} />
+          <span className={UI_TEXT.caption}>{ROLE_LABELS[item.responsibleRole]}</span>
+        </div>
+      ),
+    },
+    {
+      id: "due",
+      header: header("Due"),
+      cell: ({ row: { original: item } }) => (
+        <>
+          <span className="text-xs text-foreground">{item.dueLabel}</span>
+          {item.dueAt && (
+            <span className={`${UI_TEXT.caption} block`}>{formatDate(item.dueAt)}</span>
+          )}
+        </>
+      ),
+    },
+    {
+      id: "status",
+      header: header("Status"),
+      cell: ({ row: { original: item } }) => (
+        <div className={UI_STACK.xs}>
+          <ReadinessItemStatusBadge value={item.status} />
+          {item.autoSourceHint && (
+            <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
+              <Lock className={UI_ICON.xs} /> Tracked from {item.autoSourceHint}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "evidence",
+      header: header("Evidence"),
+      cell: ({ row: { original: item } }) =>
+        item.evidenceUrl ? (
+          <a
+            href={item.evidenceUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(event) => event.stopPropagation()}
+            className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+          >
+            <FileText className={UI_ICON.sm} /> View
+          </a>
+        ) : (
+          <span className={UI_TEXT.meta}>—</span>
+        ),
+    },
+    {
+      id: "actions",
+      header: "",
+      meta: { align: "right" },
+      cell: ({ row: { original: item } }) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            onClick={(event) => event.stopPropagation()}
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Actions for ${item.label}`}
+              >
+                {isPending && busyId === item.id ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <MoreHorizontal />
+                )}
+              </Button>
+            }
+          />
+          <DropdownMenuContent
+            align="end"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DropdownMenuItem onClick={() => setSelected(item)}>
+              Open Requirement
+            </DropdownMenuItem>
+            {can.manageReadiness && (
+              <>
+                <DropdownMenuSeparator />
+                {/* A derived item reports what the hotel, flight,
+                    payment or document rows actually say, so its
+                    status is not offered here — only the scoping
+                    decision and the drawer fields are. */}
+                {!item.autoSource &&
+                  item.status !== "COMPLETE" && (
+                    <DropdownMenuItem
+                      onClick={() =>
+                        setStatus(
+                          item,
+                          "COMPLETE",
+                          "Requirement completed",
+                        )
+                      }
+                    >
+                      <CheckCircle2 /> Mark Complete
+                    </DropdownMenuItem>
+                  )}
+                {!item.autoSource &&
+                  item.status !== "BLOCKED" && (
+                    <DropdownMenuItem
+                      onClick={() =>
+                        setStatus(
+                          item,
+                          "BLOCKED",
+                          "Requirement marked blocked",
+                        )
+                      }
+                    >
+                      <Ban /> Mark Blocked
+                    </DropdownMenuItem>
+                  )}
+                {item.status !== "NOT_REQUIRED" && (
+                  <DropdownMenuItem
+                    onClick={() =>
+                      setStatus(
+                        item,
+                        "NOT_REQUIRED",
+                        "Requirement marked not required",
+                      )
+                    }
+                  >
+                    <MinusCircle /> Mark Not Required
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                {/* Owner, due date and evidence all need typing,
+                    so they belong in the drawer, not a menu. */}
+                <DropdownMenuItem
+                  onClick={() => setSelected(item)}
+                >
+                  Assign Owner / Due Date / Evidence
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-5">
-      <ReadinessItemDrawer
-        item={selected}
-        canEdit={can.manageReadiness}
-        open={selected !== null}
-        onClose={() => setSelected(null)}
-      />
+    <div className={UI_STACK.page}>
+      <MountWhenOpened open={selected !== null}>
+        <ReadinessItemDrawer
+          item={selected}
+          canEdit={can.manageReadiness}
+          open={selected !== null}
+          onClose={() => setSelected(null)}
+        />
+      </MountWhenOpened>
 
       {/* Score header */}
       <Card className="gap-4">
         <SectionHeading
           title="Departure readiness"
           act={
-            <span className="text-xs text-muted-foreground">
+            <span className={UI_TEXT.meta}>
               Weighted by category criticality
             </span>
           }
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-1.5">
+          <div className={UI_STACK.field}>
             <span className="text-4xl font-bold tabular-nums text-foreground">
               {summary.score}%
             </span>
@@ -187,8 +368,8 @@ const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
               }
             />
           </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">Blockers</span>
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.meta}>Blocked or at risk</span>
             <span
               className={cn(
                 "text-2xl font-bold tabular-nums",
@@ -200,14 +381,14 @@ const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
               {summary.blockerCount}
             </span>
           </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">Due today</span>
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.meta}>Due today</span>
             <span className="text-2xl font-bold tabular-nums text-foreground">
               {summary.dueTodayCount}
             </span>
           </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.meta}>
               Due in next 7 days
             </span>
             <span className="text-2xl font-bold tabular-nums text-foreground">
@@ -219,7 +400,7 @@ const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
         {summary.categories.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 pt-2">
             {summary.categories.map((category) => (
-              <div key={category.category} className="flex flex-col gap-1">
+              <div key={category.category} className={UI_STACK.xs}>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-foreground">{category.label}</span>
                   <span className="tabular-nums font-semibold text-foreground">
@@ -236,235 +417,55 @@ const ReadinessTab = ({ items, summary, role }: ReadinessTabProps) => {
         )}
       </Card>
 
-      <Card className="gap-4">
-        <SectionHeading
-          title="Readiness checklist"
-          act={
-            <span className="text-xs text-muted-foreground">
-              {items.length} requirement{items.length === 1 ? "" : "s"} copied
-              from the package snapshot
-            </span>
-          }
-        />
-
-        <div className="max-w-full px-1 py-1 overflow-x-auto no-scrollbar">
-          <Tabs
-            value={statusFilter}
-            onValueChange={(next) =>
-              setStatusFilter(next as ReadinessItemStatus | "ALL")
-            }
-          >
-            <TabsList
-              aria-label="Filter readiness requirements"
-              className="h-auto shadow-sm! w-max flex-nowrap justify-start"
-            >
-              {STATUS_FILTERS.map((status) => (
-                <TabsTrigger key={status} value={status}>
-                  {status === "ALL"
-                    ? "All"
-                    : READINESS_ITEM_STATUS_LABELS[status]}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
-
-        {rows.length === 0 ? (
-          <EmptyState
-            title={
-              items.length === 0
-                ? "No readiness checklist copied to this group"
-                : "No requirements in this status"
-            }
-            description={
-              items.length === 0
-                ? "Re-create the group with the readiness checklist copy option enabled, or add requirements manually."
-                : undefined
-            }
-          />
-        ) : (
-          <div className="overflow-x-auto no-scrollbar">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent border-none!">
-                  {[
-                    "Requirement",
-                    "Category",
-                    "Owner",
-                    "Due",
-                    "Status",
-                    "Evidence",
-                    "",
-                  ].map((label) => (
-                    <TableHead
-                      key={label}
-                      className="h-10 px-3 text-xs font-medium text-muted-foreground"
-                    >
-                      {label}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-border/20">
-                {rows.map((item) => (
-                  <TableRow
-                    key={item.id}
-                    className="hover:bg-muted/50 cursor-pointer"
-                    onClick={() => setSelected(item)}
-                  >
-                    <TableCell className="px-3 py-3">
-                      <p className="text-sm text-foreground">{item.label}</p>
-                      {!item.required && (
-                        <span className="text-[11px] text-muted-foreground">
-                          Optional
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="px-3 py-3">
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] text-muted-foreground"
-                      >
-                        {CATEGORY_LABELS[item.category]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="px-3 py-3">
-                      <div className="flex flex-col gap-1">
-                        <PersonChip name={item.assignedToName} />
-                        <span className="text-[11px] text-muted-foreground">
-                          {ROLE_LABELS[item.responsibleRole]}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-3 py-3">
-                      <span className="text-xs text-foreground">
-                        {item.dueLabel}
-                      </span>
-                      {item.dueAt && (
-                        <span className="block text-[11px] text-muted-foreground">
-                          {formatDate(item.dueAt)}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="px-3 py-3">
-                      <div className="flex flex-col gap-1">
-                        <ReadinessItemStatusBadge value={item.status} />
-                        {item.autoSourceHint && (
-                          <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
-                            <Lock className="size-3" /> Tracked from{" "}
-                            {item.autoSourceHint}
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-3 py-3">
-                      {item.evidenceUrl ? (
-                        <a
-                          href={item.evidenceUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(event) => event.stopPropagation()}
-                          className="text-xs text-primary hover:underline inline-flex items-center gap-1"
-                        >
-                          <FileText className="size-3.5" /> View
-                        </a>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="px-3 py-3">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          onClick={(event) => event.stopPropagation()}
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Actions for ${item.label}`}
-                            >
-                              {isPending && busyId === item.id ? (
-                                <Loader2 className="animate-spin" />
-                              ) : (
-                                <MoreHorizontal />
-                              )}
-                            </Button>
-                          }
-                        />
-                        <DropdownMenuContent
-                          align="end"
-                          onClick={(event) => event.stopPropagation()}
-                        >
-                          <DropdownMenuItem onClick={() => setSelected(item)}>
-                            Open Requirement
-                          </DropdownMenuItem>
-                          {can.manageReadiness && (
-                            <>
-                              <DropdownMenuSeparator />
-                              {/* A derived item reports what the hotel, flight,
-                                  payment or document rows actually say, so its
-                                  status is not offered here — only the scoping
-                                  decision and the drawer fields are. */}
-                              {!item.autoSource &&
-                                item.status !== "COMPLETE" && (
-                                  <DropdownMenuItem
-                                    onClick={() =>
-                                      setStatus(
-                                        item,
-                                        "COMPLETE",
-                                        "Requirement completed",
-                                      )
-                                    }
-                                  >
-                                    <CheckCircle2 /> Mark Complete
-                                  </DropdownMenuItem>
-                                )}
-                              {!item.autoSource &&
-                                item.status !== "BLOCKED" && (
-                                  <DropdownMenuItem
-                                    onClick={() =>
-                                      setStatus(
-                                        item,
-                                        "BLOCKED",
-                                        "Requirement marked blocked",
-                                      )
-                                    }
-                                  >
-                                    <Ban /> Mark Blocked
-                                  </DropdownMenuItem>
-                                )}
-                              {item.status !== "NOT_REQUIRED" && (
-                                <DropdownMenuItem
-                                  onClick={() =>
-                                    setStatus(
-                                      item,
-                                      "NOT_REQUIRED",
-                                      "Requirement marked not required",
-                                    )
-                                  }
-                                >
-                                  <MinusCircle /> Mark Not Required
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuSeparator />
-                              {/* Owner, due date and evidence all need typing,
-                                  so they belong in the drawer, not a menu. */}
-                              <DropdownMenuItem
-                                onClick={() => setSelected(item)}
-                              >
-                                Assign Owner / Due Date / Evidence
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+      <DataTable
+        heading={
+          <div className="flex flex-col gap-4">
+            <SectionHeading
+              title="Readiness checklist"
+              act={
+                <span className={UI_TEXT.meta}>
+                  {items.length} requirement{items.length === 1 ? "" : "s"} copied
+                  from the package
+                </span>
+              }
+            />
           </div>
-        )}
-      </Card>
+        }
+        toolbar={
+          !recordIds && (
+            <FilterMenu
+              groups={[
+                {
+                  key: "status",
+                  label: "Status",
+                  value: statusFilter,
+                  options: STATUS_FILTERS.map((status) => ({
+                    value: status,
+                    label: READINESS_ITEM_STATUS_LABELS[status],
+                  })),
+                },
+              ]}
+              onChange={(_, value) => setStatusFilter(value as ReadinessItemStatus | "ALL")}
+              onClear={() => setStatusFilter("ALL")}
+            />
+          )
+        }
+        columns={columns}
+        data={searchedRows}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search requirement, category, or owner..."
+        emptyMessage={
+          search
+            ? undefined
+            : items.length === 0
+              ? "No readiness checklist copied to this group."
+              : "No requirements in this status."
+        }
+        onRowClick={setSelected}
+        getRowId={(item) => item.id}
+        resetPageToken={statusFilter}
+      />
     </div>
   );
 };

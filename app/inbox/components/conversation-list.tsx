@@ -517,7 +517,7 @@ export default function ConversationList({
                           className={cn(
                             "mt-1 grid size-4 shrink-0 place-items-center rounded-sm border",
                             selectedIds.includes(conversation.id)
-                              ? "border-primary bg-primary text-primary-foreground"
+                              ? "border-primary bg-primary-solid text-white"
                               : "border-input",
                           )}
                         >

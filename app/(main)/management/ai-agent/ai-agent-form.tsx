@@ -3,16 +3,19 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
+import { UI_ROW, UI_STACK } from "@/design-tokens";
 
 import { parseAiBehaviour, type AiBehaviour } from "@/lib/validations/ai-behaviour";
 
+import { CheckboxGroup } from "../settings/components/checkbox-group";
+import { Field } from "../settings/components/field";
+import { SettingToggleList, SettingToggleRow } from "../settings/components/setting-toggle-row";
+import { SettingsGroup } from "../settings/components/settings-group";
 import { saveAiSettings } from "./actions";
 import { AiBehaviourFields } from "./ai-behaviour-fields";
+import { RadioField } from "./radio-field";
 import type { AiSettingsRow } from "./types";
 
 const LANGUAGE_OPTIONS = [
@@ -73,146 +76,85 @@ export function AiAgentForm({ settings, canEdit }: { settings: AiSettingsRow; ca
   }
 
   return (
-    <div className="rounded-lg border p-4 flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-sm font-semibold">Agent status</h3>
-          <p className="text-xs text-muted-foreground">
-            When off, messages on every channel still arrive and are stored — the Inbox works as a plain shared inbox,
-            they just aren&apos;t answered automatically. Messenger and Instagram also have their own switch under Settings → Integrations, off until you turn it on.
-          </p>
+    <div className={UI_STACK.page}>
+      <SettingsGroup title="Agent" description="Who the assistant is and whether it answers.">
+        <SettingToggleList>
+          <SettingToggleRow
+            label="Agent status"
+            description="When off, messages on every channel still arrive and are stored — the Inbox works as a plain shared inbox, they just aren't answered automatically. Messenger and Instagram also have their own switch under Settings → Integrations, off until you turn it on."
+            checked={enabled}
+            onCheckedChange={setEnabled}
+            disabled={!canEdit}
+          />
+        </SettingToggleList>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field label="Agent name">
+            <InputGroupInput value={agentName} onChange={(e) => setAgentName(e.target.value)} disabled={!canEdit} />
+          </Field>
+          <RadioField
+            label="Tone"
+            layout="inline"
+            value={tone}
+            onChange={setTone}
+            disabled={!canEdit}
+            options={TONE_OPTIONS.map((option) => ({ value: option.value, title: option.label }))}
+          />
         </div>
-        <Switch checked={enabled} onCheckedChange={setEnabled} disabled={!canEdit} />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium" htmlFor="agent-name">
-            Agent name
-          </label>
-          <Input id="agent-name" value={agentName} onChange={(e) => setAgentName(e.target.value)} disabled={!canEdit} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium">Tone</label>
-          <div className="flex gap-3 flex-wrap">
-            {TONE_OPTIONS.map((option) => (
-              <label key={option.value} className="flex items-center gap-1.5 text-sm">
-                <input
-                  type="radio"
-                  name="tone"
-                  checked={tone === option.value}
-                  onChange={() => setTone(option.value)}
-                  disabled={!canEdit}
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium" htmlFor="persona">
-          Persona instructions <span className="text-muted-foreground">(optional — added to every reply&apos;s system prompt)</span>
-        </label>
-        <Textarea
-          id="persona"
-          value={personaInstructions}
-          onChange={(e) => setPersonaInstructions(e.target.value)}
-          disabled={!canEdit}
-          rows={3}
-          placeholder="e.g. Always mention we specialise in group Umrah packages for families."
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium">Languages</label>
-        <div className="flex gap-4">
-          {LANGUAGE_OPTIONS.map((option) => (
-            <label key={option.value} className="flex items-center gap-1.5 text-sm">
-              <Checkbox
-                checked={languages.includes(option.value)}
-                onCheckedChange={() => toggleLanguage(option.value)}
-                disabled={!canEdit}
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      </div>
+        <Field label="Persona instructions (optional)" hint="Added to every reply's system prompt.">
+          <InputGroupTextarea
+            value={personaInstructions}
+            onChange={(e) => setPersonaInstructions(e.target.value)}
+            disabled={!canEdit}
+            rows={3}
+            placeholder="e.g. Always mention we specialise in group Umrah packages for families."
+          />
+        </Field>
+        <CheckboxGroup label="Languages" options={LANGUAGE_OPTIONS} selected={languages} onToggle={toggleLanguage} disabled={!canEdit} />
+      </SettingsGroup>
 
       <AiBehaviourFields behaviour={behaviour} onChange={setBehaviour} canEdit={canEdit} />
 
-      <div className="border-t pt-4 flex flex-col gap-3">
-        <h3 className="text-sm font-semibold">Capabilities</h3>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={leadCaptureEnabled} onCheckedChange={(v) => setLeadCaptureEnabled(Boolean(v))} disabled={!canEdit} />
-          Lead capture — create/update a lead from the conversation
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
+      <SettingsGroup title="Capabilities and limits" description="What the assistant may do in a chat, and when it stops.">
+        <SettingToggleList>
+          <SettingToggleRow
+            label="Lead capture"
+            description="Create or update a lead from the conversation."
+            checked={leadCaptureEnabled}
+            onCheckedChange={setLeadCaptureEnabled}
+            disabled={!canEdit}
+          />
+          <SettingToggleRow
+            label="Booking"
+            description={`Hold seats on a departure group (never confirms or takes payment).${leadCaptureEnabled ? "" : " Needs lead capture on."}`}
             checked={bookingEnabled}
-            onCheckedChange={(v) => setBookingEnabled(Boolean(v))}
+            onCheckedChange={setBookingEnabled}
             disabled={!canEdit || !leadCaptureEnabled}
           />
-          Booking — hold seats on a departure group (never confirms or takes payment)
-          {!leadCaptureEnabled && <span className="text-muted-foreground"> — needs lead capture on</span>}
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={handoffEnabled} onCheckedChange={(v) => setHandoffEnabled(Boolean(v))} disabled={!canEdit} />
-          Handoff — transfer to a staff member when it should
-        </label>
-      </div>
-
-      <div className="border-t pt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium" htmlFor="seat-hold-hours">
-            Seat hold duration (hours)
-          </label>
-          <Input
-            id="seat-hold-hours"
-            type="number"
-            min={1}
-            value={seatHoldHours}
-            onChange={(e) => setSeatHoldHours(Number(e.target.value) || 1)}
+          <SettingToggleRow
+            label="Handoff"
+            description="Transfer to a staff member when it should."
+            checked={handoffEnabled}
+            onCheckedChange={setHandoffEnabled}
             disabled={!canEdit}
           />
+        </SettingToggleList>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field label="Seat hold duration (hours)">
+            <InputGroupInput type="number" min={1} value={seatHoldHours} onChange={(e) => setSeatHoldHours(Number(e.target.value) || 1)} disabled={!canEdit} />
+          </Field>
+          <Field label="Replies per conversation" hint="After this many assistant replies in one chat, the assistant hands the chat to staff.">
+            <InputGroupInput type="number" min={1} value={maxTurns} onChange={(e) => setMaxTurns(Number(e.target.value) || 1)} disabled={!canEdit} />
+          </Field>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium" htmlFor="max-turns">
-            Replies per conversation
-          </label>
-          <Input
-            id="max-turns"
-            type="number"
-            min={1}
-            value={maxTurns}
-            onChange={(e) => setMaxTurns(Number(e.target.value) || 1)}
-            disabled={!canEdit}
-          />
-          <p className="text-xs text-muted-foreground">
-            After this many assistant replies in one chat, the assistant hands the chat to staff.
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium" htmlFor="out-of-hours">
-          Out-of-hours message <span className="text-muted-foreground">(optional)</span>
-        </label>
-        <Textarea
-          id="out-of-hours"
-          value={outOfHoursMessage}
-          onChange={(e) => setOutOfHoursMessage(e.target.value)}
-          disabled={!canEdit}
-          rows={2}
-        />
-      </div>
+        <Field label="Out-of-hours message (optional)">
+          <InputGroupTextarea value={outOfHoursMessage} onChange={(e) => setOutOfHoursMessage(e.target.value)} disabled={!canEdit} rows={2} />
+        </Field>
+      </SettingsGroup>
 
       {canEdit && (
-        <div>
-          <Button onClick={save} disabled={submitting}>
-            {submitting ? "Saving…" : "Save changes"}
+        <div className={UI_ROW.footer}>
+          <Button size="sm" onClick={save} disabled={submitting}>
+            {submitting ? "Saving…" : "Save agent settings"}
           </Button>
         </div>
       )}

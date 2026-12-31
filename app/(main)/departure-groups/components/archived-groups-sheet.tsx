@@ -24,6 +24,7 @@ import { restoreDepartureGroupAction } from "../actions";
 import type { DepartureGroupListItem } from "../types";
 import { GroupStatusBadge, JourneyTypeBadge } from "./status-badges";
 import { formatShortDate } from "../utils";
+import { UI_ICON, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface ArchivedGroupsSheetProps {
   open: boolean;
@@ -69,7 +70,6 @@ const ArchivedGroupsSheet = ({
       // The list underneath re-reads from the store; if that empties the
       // archive, close the sheet.
       if (groups.length <= 1) onOpenChange(false);
-      router.refresh();
     });
   };
 
@@ -89,18 +89,18 @@ const ArchivedGroupsSheet = ({
 
         <div className="flex-1 overflow-y-auto custom-scroll px-4 py-4">
           {groups.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+            <div className={`${UI_STACK.sm} items-center justify-center py-16 text-center`}>
               <PackageOpen className="size-6 text-muted-foreground/60" />
-              <p className="text-sm font-medium text-foreground">
+              <p className={UI_TEXT.bodyStrong}>
                 No archived groups
               </p>
-              <p className="text-xs text-muted-foreground max-w-xs">
+              <p className={`${UI_TEXT.meta} max-w-xs`}>
                 Archiving a group from the list or its control center moves it
                 here.
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className={UI_STACK.sm}>
               {groups.map((group) => (
                 <div
                   key={group.id}
@@ -108,21 +108,21 @@ const ArchivedGroupsSheet = ({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">
+                      <p className={`${UI_TEXT.bodyStrong} truncate`}>
                         {group.groupName}
                       </p>
                       <div className="flex flex-wrap items-center gap-2 mt-1.5">
                         <Badge
                           variant="outline"
-                          className="text-[10px] tabular-nums text-muted-foreground"
+                          className={`${UI_TEXT.micro} tabular-nums`}
                         >
                           {group.groupCode}
                         </Badge>
                         <JourneyTypeBadge value={group.journeyType} />
                         <GroupStatusBadge value={group.groupStatus} />
                       </div>
-                      <p className="text-[11px] text-muted-foreground mt-1.5 flex items-center gap-1.5">
-                        <CalendarDays className="size-3" />
+                      <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5">
+                        <CalendarDays className={UI_ICON.xs} />
                         {formatShortDate(group.departureDate)} –{" "}
                         {formatShortDate(group.returnDate)} · From{" "}
                         {group.packageTemplateName}

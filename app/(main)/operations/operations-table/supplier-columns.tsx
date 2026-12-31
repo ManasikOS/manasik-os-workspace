@@ -20,6 +20,7 @@ import type { OperationsSupplierRow } from "../types";
 import { SUPPLIER_STATUS_LABELS, daysRemainingLabel, formatDate } from "../utils";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
+import { UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 export interface SupplierRowActions {
   onOpen: (row: OperationsSupplierRow) => void;
@@ -36,9 +37,9 @@ export function buildSupplierColumns(actions: SupplierRowActions, canConfirm: bo
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium text-foreground">{item.groupName}</span>
-            <span className="text-[11px] text-muted-foreground">{daysRemainingLabel(item.daysUntilDeparture)}</span>
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.bodyStrong}>{item.groupName}</span>
+            <span className={UI_TEXT.caption}>{daysRemainingLabel(item.daysUntilDeparture)}</span>
           </div>
         );
       },
@@ -49,9 +50,9 @@ export function buildSupplierColumns(actions: SupplierRowActions, canConfirm: bo
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm text-foreground">{item.serviceLabel}</span>
-            <span className="text-[11px] text-muted-foreground">{SERVICE_KIND_LABELS[item.serviceKind] ?? item.serviceKind}</span>
+          <div className={UI_STACK.xxs}>
+            <span className={UI_TEXT.body}>{item.serviceLabel}</span>
+            <span className={UI_TEXT.caption}>{SERVICE_KIND_LABELS[item.serviceKind] ?? item.serviceKind}</span>
           </div>
         );
       },
@@ -59,17 +60,17 @@ export function buildSupplierColumns(actions: SupplierRowActions, canConfirm: bo
     {
       id: "supplier",
       header: header("Supplier / Broker"),
-      cell: ({ row }) => <span className="text-sm text-foreground">{row.original.supplierName ?? "—"}</span>,
+      cell: ({ row }) => <span className={UI_TEXT.body}>{row.original.supplierName ?? "—"}</span>,
     },
     {
       id: "reference",
       header: header("Reference"),
-      cell: ({ row }) => <span className="text-sm text-foreground">{row.original.reference ?? "—"}</span>,
+      cell: ({ row }) => <span className={UI_TEXT.body}>{row.original.reference ?? "—"}</span>,
     },
     {
       id: "due",
       header: header("Due"),
-      cell: ({ row }) => <span className="text-sm text-foreground">{formatDate(row.original.dueAt)}</span>,
+      cell: ({ row }) => <span className={UI_TEXT.body}>{formatDate(row.original.dueAt)}</span>,
     },
     {
       id: "status",
@@ -95,6 +96,7 @@ export function buildSupplierColumns(actions: SupplierRowActions, canConfirm: bo
     },
     {
       id: "actions",
+      meta: { pin: "right" },
       header: header(""),
       cell: ({ row }) => {
         const item = row.original;
@@ -106,7 +108,7 @@ export function buildSupplierColumns(actions: SupplierRowActions, canConfirm: bo
           item.evidencePresent &&
           !!item.supplierName;
         return (
-          <div className="flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
+          <div className={UI_ROW.tight} onClick={(event) => event.stopPropagation()}>
             {item.serviceKind !== "FLIGHT" && canConfirm && (
               <Button variant="ghost" size="sm" onClick={() => actions.onRecordDetails(item)}>
                 Update Supplier

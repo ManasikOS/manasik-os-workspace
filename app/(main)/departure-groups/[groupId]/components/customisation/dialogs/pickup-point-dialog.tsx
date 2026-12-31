@@ -25,10 +25,12 @@ import type {
 import {
   DeviationCommonFields,
   DeviationFormFooter,
+  deviationConsequence,
   deviationFieldsCls,
   useDeviationCommonFields,
   useDeviationSubmit,
 } from "./common";
+import { UI_DIALOG } from "@/design-tokens";
 
 interface PickupPointDialogProps {
   row: DepartureGroupManifestRow | null;
@@ -112,6 +114,7 @@ const PickupPointDialog = ({
         onSubmit={() => submit(detail, common, autoSummary)}
         disabled={!detail || isPending}
         isPending={isPending}
+        consequence={deviationConsequence(row, common, autoSummary)}
       />
     </>
   );
@@ -119,8 +122,8 @@ const PickupPointDialog = ({
   if (embedded) return body;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-md! flex! max-h-[85vh] flex-col! overflow-hidden">
+    <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
           <DialogTitle>Different Pickup Point</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
