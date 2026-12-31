@@ -58,12 +58,17 @@ function columnLabel<TData>(column: ColumnDef<TData>): string | null {
 /**
  * `meta: { align: "right" }` lines a column's heading and cells up on the right;
  * `meta: { pin: "right" }` keeps it in view while a wide table scrolls sideways.
+ * `meta.className` is applied last; a second pinned column uses it to offset
+ * itself by the width of the one to its right.
  */
 const columnClass = <TData,>(column: ColumnDef<TData>) => {
-  const meta = column.meta as { align?: "right"; pin?: "right" } | undefined;
+  const meta = column.meta as
+    | { align?: "right"; pin?: "right"; className?: string }
+    | undefined;
   return cn(
     meta?.align === "right" && "text-right",
     meta?.pin === "right" && "md:sticky md:right-0 md:z-10 md:bg-card",
+    meta?.className,
   );
 };
 
@@ -280,6 +285,9 @@ export function DataTable<TData>({
               className={cn(
                 "h-11 px-4 text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap",
                 columnClass(header.column.columnDef),
+                !semantic &&
+                  (header.column.columnDef.meta as { pin?: "right" } | undefined)?.pin &&
+                  styles.pinnedHeading,
               )}
             >
               {!header.isPlaceholder &&
@@ -291,6 +299,7 @@ export function DataTable<TData>({
     ));
   }
 
+  const totalWidth = columnWidths.reduce((total, width) => total + width, 0);
   const totalRows = serverPagination?.totalRows ?? data.length;
   const { pageIndex, pageSize } = table.getState().pagination;
 
@@ -362,12 +371,10 @@ export function DataTable<TData>({
           )}
           style={
             columnWidths.length === leafColumns.length
-              ? {
-                  width: columnWidths.reduce(
-                    (total, width) => total + width,
-                    0,
-                  ),
-                }
+              ? ({
+                  width: totalWidth,
+                  "--table-width": `${totalWidth}px`,
+                } as React.CSSProperties)
               : undefined
           }
           containerProps={{

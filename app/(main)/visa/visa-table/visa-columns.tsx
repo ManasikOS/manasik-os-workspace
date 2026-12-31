@@ -119,15 +119,12 @@ export function buildVisaColumns(
       id: "visaType",
       header: header("Visa Type"),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5">
-          <span className="text-sm text-foreground">
-            {row.original.visaType}
-          </span>
-          <span className="text-[11px] text-muted-foreground">
-            {JOURNEY_TYPE_LABELS[row.original.journeyType] ??
-              row.original.journeyType}
-          </span>
-        </div>
+        <span className="text-sm text-foreground">
+          {row.original.visaType === "—"
+            ? (JOURNEY_TYPE_LABELS[row.original.journeyType] ??
+              row.original.journeyType)
+            : row.original.visaType}
+        </span>
       ),
     },
     {
@@ -152,17 +149,17 @@ export function buildVisaColumns(
     },
     {
       id: "documentReadiness",
-      header: header("Document Readiness"),
+      header: header("Documents"),
       cell: ({ row }) => {
         const item = row.original;
         return (
-          <div className="flex flex-col gap-1 w-32">
+          <div className="flex flex-col gap-1 w-36">
             <span className="text-xs tabular-nums text-foreground">
               {item.documentsCompleted} / {item.documentsRequired} verified
             </span>
             <ProgressBar percent={item.documentCompletionPercent} />
             {item.gatingOutstanding > 0 && (
-              <span className="text-[11px] text-destructive">
+              <span className="text-[11px] tabular-nums text-destructive">
                 {item.gatingOutstanding} blocking
               </span>
             )}
@@ -245,6 +242,8 @@ export function buildVisaColumns(
     {
       id: "officer",
       header: header("Assigned Officer"),
+      // right-40 is the width of the actions column: w-32 plus its px-4.
+      meta: { pin: "right", className: "md:right-40" },
       cell: ({ row }) => (
         <PersonChip
           name={row.original.assignedToName ?? row.original.groupVisaOwnerName}
@@ -255,11 +254,12 @@ export function buildVisaColumns(
     {
       id: "actions",
       header: header(""),
+      meta: { pin: "right", className: "w-px" },
       cell: ({ row }) => {
         const item = row.original;
         return (
           <div
-            className="flex items-center gap-1"
+            className="flex w-32 items-center justify-end gap-1"
             onClick={(event) => event.stopPropagation()}
           >
             <Button

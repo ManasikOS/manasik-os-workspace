@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
+import { TONE_BAR, type Tone } from "@/lib/ui/tone";
+import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 import type { VisaAlert } from "../types";
 
@@ -24,38 +25,33 @@ const VisaAlerts = ({ alerts, onOpen }: VisaAlertsProps) => {
   if (alerts.length === 0) return null;
 
   return (
-    <Card className="gap-3">
-      <h3 className="text-sm font-semibold text-foreground">Critical Visa Alerts</h3>
-      <div className="flex flex-col gap-2">
-        {alerts.map((alert) => {
-          const tone = ALERT_SEVERITY_TONE[alert.severity];
-          return (
-          <div
-            key={alert.id}
-            className={cn(
-              "flex flex-wrap items-start justify-between gap-3 rounded-md p-3",
-              TONE_CLASS[tone],
-            )}
-          >
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle
-                className={cn(
-                  "size-4 shrink-0 mt-0.5",
-                  TONE_TEXT[tone],
-                )}
+    <Card className="gap-0 py-2">
+      <ul aria-label="Critical visa alerts" className="divide-y divide-border/40">
+        {alerts.map((alert) => (
+          <li key={alert.id} className={`${UI_ROW.split} py-1.5`}>
+            <p className={`${UI_ROW.default} min-w-0`}>
+              <span
+                aria-hidden
+                className={cn("size-1.5 shrink-0 rounded-full", TONE_BAR[ALERT_SEVERITY_TONE[alert.severity]])}
               />
-              <div>
-                <p className="text-sm font-medium text-foreground">{alert.title}</p>
-                <p className="text-xs text-muted-foreground">{alert.detail}</p>
-              </div>
-            </div>
-            <Button variant="outline_without_border" size="sm" onClick={() => onOpen(alert)}>
+              <span className="sr-only">{alert.severity === "critical" ? "Critical: " : "Warning: "}</span>
+              <span>
+                <span className={UI_TEXT.bodyStrong}>{alert.title}</span>
+                <span className={UI_TEXT.meta}> · {alert.detail}</span>
+              </span>
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="shrink-0 text-muted-foreground hover:text-foreground"
+              onClick={() => onOpen(alert)}
+            >
               {alert.actionLabel}
+              <ArrowRight className={UI_ICON.sm} />
             </Button>
-          </div>
-          );
-        })}
-      </div>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 };

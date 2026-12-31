@@ -65,9 +65,11 @@ export function KpiCard({
 export function KpiRow({
   children,
   columns = 4,
+  className,
 }: {
   children: React.ReactNode;
   columns?: number;
+  className?: string;
 }) {
   const desktopColumns =
     columns === 3
@@ -80,7 +82,7 @@ export function KpiRow({
 
   return (
     <div
-      className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", desktopColumns)}
+      className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", desktopColumns, className)}
     >
       {children}
     </div>

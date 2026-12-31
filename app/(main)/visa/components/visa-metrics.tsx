@@ -16,28 +16,30 @@ interface VisaMetricsProps {
  *  CEO / Finance / Marketing get the same five as plain, non-clickable cards. */
 const VisaMetrics = ({ kpis, activeQueue, onQueueChange, readOnly }: VisaMetricsProps) => {
   const cards: { title: string; icon: LucideIcon; value: number; desc: string; queue: VisaQueue }[] = [
-    { title: "Ready to Submit", icon: FileCheck, value: kpis.readyToSubmit, desc: "All required files verified", queue: "Ready to Submit" },
-    { title: "Submitted / Pending", icon: Clock, value: kpis.submittedPending, desc: "Awaiting decision or update", queue: "Submitted" },
-    { title: "Visa Issues", icon: TicketX, value: kpis.visaIssues, desc: "Rejected, rework, mismatch, or blocked", queue: "Rework Required" },
-    { title: "Issued", icon: CircleCheck, value: kpis.issued, desc: "Approved for active groups", queue: "Issued" },
-    { title: "Groups at Visa Risk", icon: TriangleAlert, value: kpis.groupsAtRisk, desc: "Departing soon with incomplete visas", queue: "By Group" },
+    { title: "Ready to Submit", icon: FileCheck, value: kpis.readyToSubmit, desc: "Verified files ready", queue: "Ready to Submit" },
+    { title: "Submitted / Pending", icon: Clock, value: kpis.submittedPending, desc: "Awaiting decision", queue: "Submitted" },
+    { title: "Visa Issues", icon: TicketX, value: kpis.visaIssues, desc: "Rejected or blocked", queue: "Rework Required" },
+    { title: "Issued", icon: CircleCheck, value: kpis.issued, desc: "Approved", queue: "Issued" },
+    { title: "Groups at Visa Risk", icon: TriangleAlert, value: kpis.groupsAtRisk, desc: "At-risk groups", queue: "By Group" },
   ];
 
   return (
-    <KpiRow>
-      {cards.map((card) =>
-        readOnly ? (
-          <KpiCard icon={<card.icon className={UI_ICON.mdMuted} />} key={card.title} title={card.title} value={String(card.value)} desc={card.desc} />
-        ) : (
-          <button
-            key={card.title}
-            className="text-left"
-            onClick={() => onQueueChange(activeQueue === card.queue ? "All Applications" : card.queue)}
-          >
-            <KpiCard icon={<card.icon className={UI_ICON.mdMuted} />} title={card.title} value={String(card.value)} desc={card.desc} />
-          </button>
-        ),
-      )}
+    <KpiRow columns={5} className="grid-cols-2">
+      {cards.map((card) => (
+        <KpiCard
+          key={card.title}
+          icon={<card.icon className={UI_ICON.mdMuted} />}
+          title={card.title}
+          value={String(card.value)}
+          desc={card.desc}
+          selected={activeQueue === card.queue}
+          onSelect={
+            readOnly
+              ? undefined
+              : () => onQueueChange(activeQueue === card.queue ? "All Applications" : card.queue)
+          }
+        />
+      ))}
     </KpiRow>
   );
 };
