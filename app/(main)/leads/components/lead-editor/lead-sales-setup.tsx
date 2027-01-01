@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Field, SelectMenu } from "@/components/shared/form-field";
 import { InputGroupInput } from "@/components/ui/input-group";
 import type { StaffRow } from "@/lib/types/leads";
@@ -55,11 +56,12 @@ export default function LeadSalesSetup({
   temperature,
   onTemperatureChange,
 }: LeadSalesSetupProps) {
+  const say = useDataLabel();
   return (
     <div className="grid gap-4 @lg:grid-cols-2">
-      <Field label="Lead source" required>
+      <Field label={say("Lead source")} required>
         <SelectMenu
-          label="Lead source"
+          label={say("Lead source")}
           value={source}
           options={Object.entries(SOURCE_LABELS).map(([value, label]) => ({ value, label }))}
           onChange={(value) => onSourceChange(value as LeadSource)}
@@ -67,10 +69,10 @@ export default function LeadSalesSetup({
       </Field>
 
       {source === "REFERRAL" && (
-        <Field label="Referred by (pilgrim / agent)">
+        <Field label={say("Referred by (pilgrim / agent)")}>
           <InputGroupInput
             id="lead-referral"
-            aria-label="Referred by"
+            aria-label={say("Referred by")}
             placeholder="e.g. Al-Haj Abdul Rahman (LD-2026-0003)"
             value={referralName}
             onChange={(event) => onReferralNameChange(event.target.value)}
@@ -78,28 +80,28 @@ export default function LeadSalesSetup({
         </Field>
       )}
 
-      <Field label="Campaign / reference">
+      <Field label={say("Campaign / reference")}>
         <InputGroupInput
           id="lead-campaign"
-          aria-label="Campaign or reference"
+          aria-label={say("Campaign or reference")}
           placeholder="e.g. Ramadan 2027 FB Ads"
           value={campaignReference}
           onChange={(event) => onCampaignReferenceChange(event.target.value)}
         />
       </Field>
 
-      <Field label="Assigned owner" required>
+      <Field label={say("Assigned owner")} required>
         <SelectMenu
-          label="Assigned owner"
+          label={say("Assigned owner")}
           value={assignedToId}
           options={staffOptions.map((staff) => ({ value: staff.id, label: staff.name }))}
           onChange={onAssignedToChange}
         />
       </Field>
 
-      <Field label="Pipeline stage">
+      <Field label={say("Pipeline stage")}>
         <SelectMenu
-          label="Pipeline stage"
+          label={say("Pipeline stage")}
           value={stage}
           options={CREATABLE_STAGES.map((value) => ({ value, label: STAGE_LABELS[value] }))}
           onChange={(value) => onStageChange(value as LeadStage)}
@@ -108,7 +110,7 @@ export default function LeadSalesSetup({
 
       <div className="@lg:col-span-2">
         <SegmentedControl
-          label="Lead temperature"
+          label={say("Lead temperature")}
           value={temperature}
           options={(["HOT", "WARM", "COLD"] as LeadTemperature[]).map((value) => ({
             value,

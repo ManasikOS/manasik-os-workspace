@@ -6,6 +6,7 @@
  * draft. Never sent from here.
  */
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Copy, Loader2 } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 
@@ -100,6 +101,7 @@ export default function DraftReplyDialog({
   onClose,
   onSaved,
 }: DraftReplyDialogProps) {
+  const say = useDataLabel();
   const [purpose, setPurpose] = useState<ReplyPurpose>(initialPurpose);
   const [tone, setTone] = useState<ReplyTone>("WARM");
   const [language, setLanguage] = useState<ReplyLanguage>(initialLanguage ?? languageFor(lead.preferredLanguage));
@@ -149,9 +151,9 @@ export default function DraftReplyDialog({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.add({ title: "Reply copied" });
+      toast.add({ title: say("Reply copied") });
     } catch {
-      toast.add({ title: "Could not copy", description: "Your browser blocked clipboard access." });
+      toast.add({ title: say("Could not copy"), description: say("Your browser blocked clipboard access.") });
     }
   };
 
@@ -160,10 +162,10 @@ export default function DraftReplyDialog({
     const result = await saveReplyDraftAction({ leadId: lead.id, body: text, purpose, tone, language, offerId });
     setSaving(false);
     if (!result.ok) {
-      toast.add({ title: "Could not save draft", description: result.error });
+      toast.add({ title: say("Could not save draft"), description: result.error });
       return;
     }
-    toast.add({ title: "Draft saved", description: "Saved on the lead — not sent." });
+    toast.add({ title: say("Draft saved"), description: say("Saved on the lead — not sent.") });
     onSaved();
     onClose();
   };
@@ -172,7 +174,7 @@ export default function DraftReplyDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={cn(UI_DIALOG.scrollingXl, "sm:max-w-2xl!")}>
         <DialogHeader>
-          <DialogTitle>Draft Customer Reply</DialogTitle>
+          <DialogTitle>{say("Draft Customer Reply")}</DialogTitle>
           <DialogDescription>
             {lead.name} · {lead.reference}
           </DialogDescription>
@@ -181,7 +183,7 @@ export default function DraftReplyDialog({
         <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className={UI_STACK.xs}>
-              <FieldLabel htmlFor="reply-purpose">Purpose</FieldLabel>
+              <FieldLabel htmlFor="reply-purpose">{say("Purpose")}</FieldLabel>
               <ChoiceSelect
                 id="reply-purpose"
                 value={purpose}
@@ -193,11 +195,11 @@ export default function DraftReplyDialog({
               />
             </div>
             <div className={UI_STACK.xs}>
-              <FieldLabel htmlFor="reply-tone">Tone</FieldLabel>
+              <FieldLabel htmlFor="reply-tone">{say("Tone")}</FieldLabel>
               <ChoiceSelect id="reply-tone" value={tone} choices={TONES} onChange={setTone} />
             </div>
             <div className={UI_STACK.xs}>
-              <FieldLabel htmlFor="reply-language">Language</FieldLabel>
+              <FieldLabel htmlFor="reply-language">{say("Language")}</FieldLabel>
               <ChoiceSelect id="reply-language" value={language} choices={LANGUAGES} onChange={setLanguage} />
             </div>
           </div>
@@ -216,7 +218,7 @@ export default function DraftReplyDialog({
 
           {reference && (
             <div className={UI_PANEL.summary}>
-              <SectionLabel>Manasik answer · internal reference</SectionLabel>
+              <SectionLabel>{say("Manasik answer · internal reference")}</SectionLabel>
               <p className={`${UI_TEXT.meta} whitespace-pre-wrap`}>{reference}</p>
             </div>
           )}
@@ -226,7 +228,7 @@ export default function DraftReplyDialog({
           <div className={UI_STACK.field}>
             {generating && (
               <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
-                <Loader2 className={`${UI_ICON.md} animate-spin`} /> Manasik Copilot is drafting a reply…
+                <Loader2 className={`${UI_ICON.md} animate-spin`} />{" "}{say("Manasik Copilot is drafting a reply…")}
               </p>
             )}
             <Textarea
@@ -234,7 +236,7 @@ export default function DraftReplyDialog({
               value={text}
               onChange={(event) => setText(event.target.value)}
               className="min-h-56 text-sm"
-              aria-label="Reply draft"
+              aria-label={say("Reply draft")}
               disabled={generating}
             />
             <SourceNote source={source} />
@@ -251,17 +253,17 @@ export default function DraftReplyDialog({
         <DialogFooter>
           <Button variant="outline" onClick={regenerate} disabled={generating}>
             {generating && <Loader2 className="animate-spin" />}
-            Regenerate
+            {say("Regenerate")}
           </Button>
           <Button variant="outline" onClick={() => textarea.current?.focus()} disabled={generating}>
-            Edit
+            {say("Edit")}
           </Button>
           <Button variant="outline" onClick={copy} disabled={!text || generating}>
-            <Copy /> Copy
+            <Copy />{" "}{say("Copy")}
           </Button>
           <Button onClick={save} disabled={!text.trim() || generating || saving}>
             {saving && <Loader2 className="animate-spin" />}
-            Save Draft
+            {say("Save Draft")}
           </Button>
         </DialogFooter>
       </DialogContent>

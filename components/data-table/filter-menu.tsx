@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Check, Filter, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -45,11 +46,12 @@ export function FilterMenu<TKey extends string>({
   groups,
   onChange,
   onClear,
-  label = "Filters",
-  allLabel = "All",
+  label,
+  allLabel,
   additionalActiveCount = 0,
   className,
 }: FilterMenuProps<TKey>) {
+  const t = useTranslations("table");
   const activeCount =
     groups.filter((group) => group.value !== ALL_FILTER_VALUE).length +
     additionalActiveCount;
@@ -67,7 +69,7 @@ export function FilterMenu<TKey extends string>({
             )}
           >
             <Filter className="size-4" />
-            <span className="max-sm:sr-only">{label}</span>
+            <span className="max-sm:sr-only">{label ?? t("filters")}</span>
             {activeCount > 0 && (
               <span className="flex size-5 items-center justify-center rounded-full bg-primary-solid text-[11px] font-semibold text-white">
                 {activeCount}
@@ -77,7 +79,7 @@ export function FilterMenu<TKey extends string>({
         }
       />
       <DropdownMenuContent align="end" className="min-w-52">
-        <DropdownMenuLabel>Filter by</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("filterBy")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {groups.map((group) => {
           const selected = group.options.find(
@@ -98,7 +100,7 @@ export function FilterMenu<TKey extends string>({
                 <DropdownMenuItem
                   onClick={() => onChange(group.key, ALL_FILTER_VALUE)}
                 >
-                  {allLabel}
+                  {allLabel ?? t("all")}
                   <Check
                     className={cn(
                       "size-4",
@@ -130,7 +132,7 @@ export function FilterMenu<TKey extends string>({
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onClear}>
               <RotateCcw className="size-4" />
-              Clear all filters
+              {t("clear")}
             </DropdownMenuItem>
           </>
         )}

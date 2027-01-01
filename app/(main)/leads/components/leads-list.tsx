@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useLeadText, type LeadWords } from "../use-lead-text";
 import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -110,8 +112,10 @@ function matchesQuickFilter(
 }
 
 /** What a partly successful bulk action left behind, if anything. */
-function notChanged(result: { failed?: number; error?: string }): string | undefined {
-  return result.failed ? `${result.failed} not changed: ${result.error ?? "unknown reason"}` : undefined;
+function notChanged(result: { failed?: number; error?: string }, t: LeadWords["t"]): string | undefined {
+  return result.failed
+    ? t("toast.notChanged", { count: result.failed, reason: result.error ?? t("toast.unknownReason") })
+    : undefined;
 }
 
 const LeadsList = () => {
@@ -127,6 +131,9 @@ const LeadsList = () => {
     importLeads,
     staffOptions,
   } = useLeads();
+  const words = useLeadText();
+  const { t, label } = words;
+  const tNav = useTranslations("nav");
 
   const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
 
@@ -221,11 +228,11 @@ const LeadsList = () => {
     }
     const result = await changeStage([lead.id], stage);
     if (!result.ok) {
-      toast.add({ title: "Could not update lead", description: result.error });
+      toast.add({ title: t("toast.updateFailed"), description: result.error });
       return;
     }
     toast.add({
-      title: `Moved to ${STAGE_LABELS[stage]}`,
+      title: t("toast.movedTo", { stage: label(STAGE_LABELS[stage]) }),
       description: `${lead.name} · ${lead.reference}`,
     });
   };
@@ -234,15 +241,15 @@ const LeadsList = () => {
     const result = await assignLeads([lead.id], staffId);
     if (!result.ok) {
       toast.add({
-        title: "Could not reassign lead",
+        title: t("toast.reassignFailed"),
         description: result.error,
       });
       return;
     }
     toast.add({
-      title: "Lead reassigned",
+      title: t("toast.reassigned"),
       description: `${lead.name} → ${
-        staffOptions.find((staff) => staff.id === staffId)?.name ?? "Unassigned"
+        staffOptions.find((staff) => staff.id === staffId)?.name ?? label("Unassigned")
       }`,
     });
   };
@@ -260,16 +267,14 @@ const LeadsList = () => {
     });
 
     if (!result.ok) {
-      toast.add({ title: "Could not log contact", description: result.error });
+      toast.add({ title: t("toast.contactFailed"), description: result.error });
       return;
     }
 
     setContactLeadId(null);
     toast.add({
-      title: "Contact logged",
-      description: submission.nextFollowUpAt
-        ? `${lead.name}: next follow-up scheduled.`
-        : `${lead.name}: no follow-up scheduled.`,
+      title: t("toast.contactLogged"),
+      description: t(submission.nextFollowUpAt ? "toast.scheduled" : "toast.notScheduled", { name: lead.name }),
     });
   };
 
@@ -285,25 +290,25 @@ const LeadsList = () => {
     );
 
     if (!result.ok) {
-      toast.add({ title: "Could not update leads", description: result.error });
+      toast.add({ title: t("toast.updateManyFailed"), description: result.error });
       return;
     }
 
     setLostLeadIds(null);
     toast.add({
-      title: `${result.changed} lead${result.changed === 1 ? "" : "s"} marked lost`,
-      description: notChanged(result) ?? targets.map((lead) => lead.reference).join(", "),
+      title: t("toast.markedLost", { count: result.changed ?? 0 }),
+      description: notChanged(result, t) ?? targets.map((lead) => lead.reference).join(", "),
     });
   };
 
   const handleImport = async (rows: CreateLeadInput[]) => {
     const result = await importLeads(rows);
     toast.add({
-      title: `${result.created} lead${result.created === 1 ? "" : "s"} imported`,
+      title: t("toast.imported", { count: result.created }),
       description:
         result.failures.length > 0
-          ? `${result.failures.length} row${result.failures.length === 1 ? "" : "s"} could not be created.`
-          : "All rows imported successfully.",
+          ? t("toast.rowsFailed", { count: result.failures.length })
+          : t("toast.allImported"),
     });
   };
 
@@ -317,8 +322,8 @@ const LeadsList = () => {
     if (!can.exportLeads) return;
     if (sorted.length === 0) {
       toast.add({
-        title: "Nothing to export",
-        description: "No leads match the current filters.",
+        title: t("toast.nothingToExport"),
+        description: t("toast.noMatch"),
       });
       return;
     }
@@ -330,14 +335,14 @@ const LeadsList = () => {
       quickFilter: quickFilter ? String(quickFilter) : null,
     });
     if (!authorised.ok) {
-      toast.add({ title: "Export not allowed", description: authorised.error });
+      toast.add({ title: t("toast.exportDenied"), description: authorised.error });
       return;
     }
 
     downloadTextFile(timestampedFilename("leads"), leadsToCsv(sorted, { includeValue: can.viewPipelineValue }));
     toast.add({
-      title: "Export ready",
-      description: `${sorted.length} lead${sorted.length === 1 ? "" : "s"} exported to CSV.`,
+      title: t("toast.exportReady"),
+      description: t("toast.exported", { count: sorted.length }),
     });
   };
 
@@ -363,9 +368,10 @@ const LeadsList = () => {
         (s) => setSort(s as LeadSort),
         staffOptions,
         can.viewPipelineValue,
+        words,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rowActions, sort, staffOptions, can.viewPipelineValue],
+    [rowActions, sort, staffOptions, can.viewPipelineValue, words.locale],
   );
 
   return (
@@ -389,7 +395,7 @@ const LeadsList = () => {
         onOpenChange={setSourcesOpen}
         sources={store.sources}
         onChanged={() => {
-          toast.add({ title: "Source updated" });
+          toast.add({ title: t("toast.sourceUpdated") });
         }}
       />
 
@@ -416,17 +422,17 @@ const LeadsList = () => {
 
       <div className="mx-auto flex w-full flex-col gap-8 pb-10">
         <PageHeader
-          subTitle="Track enquiries from first contact to confirmed booking"
-          title="Leads"
+          subTitle={t("subtitle")}
+          title={t("title")}
           breadcrumb={[
-            { title: "Home", link: "/dashboard" },
-            { title: "Leads", link: "/leads" },
+            { title: tNav("Home"), link: "/dashboard" },
+            { title: t("title"), link: "/leads" },
           ]}
           action={
             <div className="flex items-center gap-4">
               {can.createLead && (
                 <Button render={<Link href="/leads/new" />}>
-                  <Plus /> Add Lead
+                  <Plus /> {t("addLead")}
                 </Button>
               )}
               <DropdownMenu>
@@ -434,7 +440,7 @@ const LeadsList = () => {
                   render={
                     <Button
                       variant="outline_without_border"
-                      aria-label="More actions"
+                      aria-label={t("moreActions")}
                     >
                       <MoreVertical />
                     </Button>
@@ -443,23 +449,23 @@ const LeadsList = () => {
                 <DropdownMenuContent align="end">
                   {can.createLead && (
                     <DropdownMenuItem onClick={() => setImportOpen(true)}>
-                      <Import /> Import Leads
+                      <Import /> {t("importLeads")}
                     </DropdownMenuItem>
                   )}
                   {can.exportLeads && (
                     <DropdownMenuItem onClick={exportLeads}>
-                      <Download /> Export Leads
+                      <Download /> {t("exportLeads")}
                     </DropdownMenuItem>
                   )}
                   {can.manageSourcesAndAutomation && (
                     <DropdownMenuItem onClick={() => setSourcesOpen(true)}>
-                      <Radio /> Manage Lead Sources
+                      <Radio /> {t("manageSources")}
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem
                     onClick={() => setSavedView("Duplicate Review")}
                   >
-                    <Copy /> Duplicate Review Queue
+                    <Copy /> {t("duplicateQueue")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -469,21 +475,21 @@ const LeadsList = () => {
         <KpiRow columns={can.viewPipelineValue ? 3 : 4}>
           <KpiCard
             icon={<UserAdd2 className={UI_ICON.mdMuted} />}
-            title="New Leads (30d)"
+            title={t("kpi.new")}
             value={String(kpis.newLeads)}
             desc={
               kpis.newLeadsDeltaPct === null
-                ? `of ${sorted.length} lead${sorted.length === 1 ? "" : "s"} in view`
-                : `${kpis.newLeadsDeltaPct >= 0 ? "+" : ""}${kpis.newLeadsDeltaPct}% vs previous 30 days`
+                ? t("kpi.inView", { count: sorted.length })
+                : t("kpi.vsPrevious", { delta: `${kpis.newLeadsDeltaPct >= 0 ? "+" : ""}${kpis.newLeadsDeltaPct}` })
             }
             onSelect={() => handleQuickFilter("new")}
             selected={quickFilter === "new"}
           />
           <KpiCard
             icon={<PhoneOutgoing className={UI_ICON.mdMuted} />}
-            title="Contacted"
+            title={t("kpi.contacted")}
             value={`${kpis.contacted}/${sorted.length}`}
-            desc={`${kpis.contactRate}% first-contact rate`}
+            desc={t("kpi.contactRate", { rate: kpis.contactRate })}
             onSelect={() => handleQuickFilter("contacted")}
             selected={quickFilter === "contacted"}
           />
@@ -499,7 +505,7 @@ const LeadsList = () => {
                 )}
               />
             }
-            title="Follow-up Overdue"
+            title={t("kpi.overdue")}
             value={String(kpis.overdueFollowUps)}
             desc={
               <span
@@ -508,10 +514,12 @@ const LeadsList = () => {
                 }
               >
                 {kpis.overdueFollowUps > 0
-                  ? `Needs action${kpis.dueToday > 0 ? ` · ${kpis.dueToday} due today` : ""}`
+                  ? kpis.dueToday > 0
+                    ? t("kpi.needsActionToday", { count: kpis.dueToday })
+                    : t("kpi.needsAction")
                   : kpis.dueToday > 0
-                    ? `${kpis.dueToday} due today`
-                    : "Nothing overdue"}
+                    ? t("kpi.dueToday", { count: kpis.dueToday })
+                    : t("kpi.nothingOverdue")}
               </span>
             }
             onSelect={() => handleQuickFilter("overdue")}
@@ -519,18 +527,18 @@ const LeadsList = () => {
           />
           <KpiCard
             icon={<CheckCircle2 className={UI_ICON.mdMuted} />}
-            title="Booked"
+            title={t("kpi.booked")}
             value={String(kpis.booked)}
-            desc={`${kpis.conversionRate}% conversion rate`}
+            desc={t("kpi.conversion", { rate: kpis.conversionRate })}
             onSelect={() => handleQuickFilter("booked")}
             selected={quickFilter === "booked"}
           />
           {can.viewPipelineValue && (
             <KpiCard
               icon={<TrendingUp className={UI_ICON.mdMuted} />}
-              title="Estimated Pipeline Value"
+              title={t("kpi.pipeline")}
               value={formatCurrencyLKR(kpis.openPipelineLkr)}
-              desc="Open leads, not yet booked"
+              desc={t("kpi.pipelineDesc")}
             />
           )}
         </KpiRow>
@@ -553,19 +561,19 @@ const LeadsList = () => {
             search={list.search}
             heading={
               <div className="flex justify-between items-end gap-4">
-                <SectionHeading title={savedView} />
+                <SectionHeading title={label(savedView)} />
                 <span className={`${UI_TEXT.meta} hidden min-w-fit tabular-nums sm:inline`}>
-                  {sorted.length} of {leads.length} · Sorted by {sortLabel(sort).toLowerCase()}
+                  {t("list.counter", { shown: sorted.length, total: leads.length, sort: label(sortLabel(sort)).toLowerCase() })}
                 </span>
               </div>
             }
             onSearchChange={list.setSearch}
-            searchPlaceholder="Search by name, mobile, email, lead ID, package…"
+            searchPlaceholder={t("list.search")}
             onRowClick={(lead) => setOpenLeadId(lead.id)}
             getRowId={(lead) => lead.id}
             enableRowSelection
             rowsAreButtons
-            rowAriaLabel={(lead) => `Open ${lead.name}, ${lead.reference}`}
+            rowAriaLabel={(lead) => t("list.open", { name: lead.name, reference: lead.reference })}
             contextMenuContents={(lead) => (
               <LeadActionMenuItems
                 lead={lead}
@@ -580,12 +588,12 @@ const LeadsList = () => {
             resetPageToken={`${savedView}|${quickFilter}|${list.resetPageToken}`}
             emptyMessage={
               list.search
-                ? `No leads matching "${list.search}"`
+                ? t("list.noSearch", { search: list.search })
                 : filterCount > 0 || quickFilter
-                  ? "No leads match these filters."
+                  ? t("list.noFilters")
                   : savedView === "All Leads"
-                    ? "No leads yet — add your first one."
-                    : `Nothing in "${savedView}".`
+                    ? t("list.empty")
+                    : t("list.emptyView", { view: label(savedView) })
             }
             toolbar={
               <div className={`${UI_ROW.actions} justify-end`}>
@@ -593,7 +601,7 @@ const LeadsList = () => {
                   groups={[
                     {
                       key: "stage",
-                      label: "Stage",
+                      label: t("filters.stage"),
                       value: filters.stage,
                       options: ACTIVE_STAGE_ORDER.concat([
                         "LOST",
@@ -602,56 +610,56 @@ const LeadsList = () => {
                         "SPAM",
                       ]).map((stage) => ({
                         value: stage,
-                        label: STAGE_LABELS[stage],
+                        label: label(STAGE_LABELS[stage]),
                       })),
                     },
                     {
                       key: "journeyType",
-                      label: "Journey",
+                      label: t("filters.journey"),
                       value: filters.journeyType,
                       options: Object.entries(JOURNEY_TYPE_LABELS).map(
-                        ([value, label]) => ({ value, label }),
+                        ([value, name]) => ({ value, label: label(name) }),
                       ),
                     },
                     {
                       key: "packageId",
-                      label: "Package",
+                      label: t("filters.package"),
                       value: filters.packageId,
                       options: packageOptions,
                     },
                     {
                       key: "followUp",
-                      label: "Follow-up",
+                      label: t("filters.followUp"),
                       value: filters.followUp,
                       options: Object.entries(FOLLOW_UP_STATUS_LABELS).map(
-                        ([value, label]) => ({ value, label }),
+                        ([value, name]) => ({ value, label: label(name) }),
                       ),
                     },
                     {
                       key: "assignedTo",
-                      label: "Owner",
+                      label: t("filters.owner"),
                       value: filters.assignedTo,
                       options: ownerOptions,
                     },
                     {
                       key: "temperature",
-                      label: "Temperature",
+                      label: t("filters.temperature"),
                       value: filters.temperature,
                       options: Object.entries(TEMPERATURE_LABELS).map(
-                        ([value, label]) => ({ value, label }),
+                        ([value, name]) => ({ value, label: label(name) }),
                       ),
                     },
                     {
                       key: "source",
-                      label: "Source",
+                      label: t("filters.source"),
                       value: filters.source,
                       options: Object.entries(SOURCE_LABELS).map(
-                        ([value, label]) => ({ value, label }),
+                        ([value, name]) => ({ value, label: label(name) }),
                       ),
                     },
                     {
                       key: "city",
-                      label: "City",
+                      label: t("filters.city"),
                       value: filters.city,
                       options: cityOptions,
                     },
@@ -674,7 +682,7 @@ const LeadsList = () => {
                           <DropdownMenuTrigger
                             render={
                               <Button variant="ghost" size="sm">
-                                Move to stage <ChevronDown />
+                                {t("list.moveToStage")} <ChevronDown />
                               </Button>
                             }
                           />
@@ -689,21 +697,22 @@ const LeadsList = () => {
                                   );
                                   if (!result.ok) {
                                     toast.add({
-                                      title: "Could not move leads",
+                                      title: t("toast.moveFailed"),
                                       description: result.error,
                                     });
                                     return;
                                   }
                                   clear();
                                   toast.add({
-                                    title: `${result.changed} lead${
-                                      result.changed === 1 ? "" : "s"
-                                    } moved to ${STAGE_LABELS[stage]}`,
-                                    description: notChanged(result),
+                                    title: t("toast.movedMany", {
+                                      count: t("leadCount", { count: result.changed ?? 0 }),
+                                      stage: label(STAGE_LABELS[stage]),
+                                    }),
+                                    description: notChanged(result, t),
                                   });
                                 }}
                               >
-                                {STAGE_LABELS[stage]}
+                                {label(STAGE_LABELS[stage])}
                               </DropdownMenuItem>
                             ))}
                           </DropdownMenuContent>
@@ -715,7 +724,7 @@ const LeadsList = () => {
                           <DropdownMenuTrigger
                             render={
                               <Button variant="ghost" size="sm">
-                                <UserCheck /> Reassign <ChevronDown />
+                                <UserCheck /> {t("list.reassign")} <ChevronDown />
                               </Button>
                             }
                           />
@@ -730,17 +739,18 @@ const LeadsList = () => {
                                   );
                                   if (!result.ok) {
                                     toast.add({
-                                      title: "Could not reassign leads",
+                                      title: t("toast.reassignManyFailed"),
                                       description: result.error,
                                     });
                                     return;
                                   }
                                   clear();
                                   toast.add({
-                                    title: `${result.changed} lead${
-                                      result.changed === 1 ? "" : "s"
-                                    } reassigned to ${staff.name}`,
-                                    description: notChanged(result),
+                                    title: t("toast.reassignedMany", {
+                                      count: t("leadCount", { count: result.changed ?? 0 }),
+                                      name: staff.name,
+                                    }),
+                                    description: notChanged(result, t),
                                   });
                                 }}
                               >
@@ -760,7 +770,7 @@ const LeadsList = () => {
                             setLostLeadIds(selected.map((lead) => lead.id))
                           }
                         >
-                          <Ban /> Mark lost
+                          <Ban /> {t("list.markLost")}
                         </Button>
                       )}
                     </>

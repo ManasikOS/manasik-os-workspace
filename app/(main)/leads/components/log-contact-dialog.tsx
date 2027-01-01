@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -74,6 +76,8 @@ function LogContactForm({
   onClose: () => void;
   onSubmit: (lead: LeadListItem, submission: LogContactSubmission) => void;
 }) {
+  const t = useTranslations("leads.log");
+  const label = useDataLabel();
   const [summary, setSummary] = useState("");
   const [scheduleNext, setScheduleNext] = useState(true);
   const [followUpAt, setFollowUpAt] = useState(() =>
@@ -92,17 +96,17 @@ function LogContactForm({
 
   const submit = () => {
     if (!summary.trim()) {
-      setError("Add a short note describing the contact.");
+      setError(t("needNote"));
       return;
     }
 
     const iso = scheduleNext ? localInputToIso(followUpAt) : null;
     if (scheduleNext && !iso) {
-      setError("Enter a valid follow-up date and time.");
+      setError(t("invalidDate"));
       return;
     }
     if (iso && Date.parse(iso) < Date.now()) {
-      setError("The next follow-up cannot be in the past.");
+      setError(t("past"));
       return;
     }
 
@@ -119,7 +123,7 @@ function LogContactForm({
       <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
           <DialogTitle className={UI_ROW.default}>
-            <MessageSquare className={`${UI_ICON.md} text-primary`} /> Log contact
+            <MessageSquare className={`${UI_ICON.md} text-primary`} /> {t("title")}
           </DialogTitle>
           <DialogDescription>
             {lead.name} · {lead.reference}
@@ -132,7 +136,7 @@ function LogContactForm({
               htmlFor="log-contact-summary"
               className={UI_TEXT.label}
             >
-              What happened? <span className="text-destructive">*</span>
+              {t("happened")} <span className="text-destructive">*</span>
             </label>
             <InputGroup className="h-24">
               <InputGroupTextarea
@@ -140,7 +144,7 @@ function LogContactForm({
                 rows={3}
                 value={summary}
                 onChange={(event) => setSummary(event.target.value)}
-                placeholder="e.g. Called and shared the 14-day Executive quote. Wants to confirm with family this week."
+                placeholder={t("placeholder")}
                 className="p-2.5"
               />
             </InputGroup>
@@ -151,20 +155,19 @@ function LogContactForm({
               htmlFor="log-contact-stage"
               className={UI_TEXT.label}
             >
-              Move to stage
+              {t("stage")}
             </label>
             <Select
               value={stage}
               onValueChange={(value) => setStage(value as LeadStage)}
             >
               <SelectTrigger id="log-contact-stage" className="w-full">
-                <SelectValue>{() => STAGE_LABELS[stage]}</SelectValue>
+                <SelectValue>{() => label(STAGE_LABELS[stage])}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {ACTIVE_STAGE_ORDER.map((entry) => (
                   <SelectItem key={entry} value={entry}>
-                    {STAGE_LABELS[entry]}
-                    {entry === lead.stage ? " (no change)" : ""}
+                    {entry === lead.stage ? t("noChange", { stage: label(STAGE_LABELS[entry]) }) : label(STAGE_LABELS[entry])}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -176,7 +179,7 @@ function LogContactForm({
               checked={scheduleNext}
               onCheckedChange={(checked) => setScheduleNext(checked === true)}
             />
-            Schedule the next follow-up
+            {t("schedule")}
           </label>
 
           {scheduleNext && (
@@ -186,10 +189,10 @@ function LogContactForm({
                   htmlFor="log-contact-when"
                   className={UI_TEXT.label}
                 >
-                  When
+                  {t("when")}
                 </label>
                 <InputGroup>
-                  <InputGroupAddon align="inline-start" className="pl-2.5">
+                  <InputGroupAddon align="inline-start" className="ps-2.5">
                     <Calendar className={UI_ICON.smMuted} />
                   </InputGroupAddon>
                   <InputGroupInput
@@ -206,7 +209,7 @@ function LogContactForm({
                   htmlFor="log-contact-type"
                   className={UI_TEXT.label}
                 >
-                  Type
+                  {t("type")}
                 </label>
                 <Select
                   value={followUpType}
@@ -215,7 +218,7 @@ function LogContactForm({
                   }
                 >
                   <SelectTrigger id="log-contact-type" className="w-full">
-                    <SelectValue>{() => FOLLOW_UP_TYPE_LABELS[followUpType]}</SelectValue>
+                    <SelectValue>{() => label(FOLLOW_UP_TYPE_LABELS[followUpType])}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {(
@@ -223,9 +226,9 @@ function LogContactForm({
                         FollowUpType,
                         string,
                       ][]
-                    ).map(([value, label]) => (
+                    ).map(([value, name]) => (
                       <SelectItem key={value} value={value}>
-                        {label}
+                        {label(name)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -237,7 +240,7 @@ function LogContactForm({
           {!scheduleNext && (
             <p className={`${UI_ROW.tight} ${UI_TEXT.caption}`}>
               <AlertCircle className={UI_ICON.xs} />
-              This lead will show as having no follow-up scheduled.
+              {t("willShow")}
             </p>
           )}
 
@@ -254,10 +257,10 @@ function LogContactForm({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button onClick={submit}>
-            Save contact
+            {t("save")}
           </Button>
         </DialogFooter>
       </DialogContent>

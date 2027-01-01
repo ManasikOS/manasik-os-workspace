@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
@@ -81,6 +82,7 @@ export default function ConsentCard({
   embedded = false,
   onSave,
 }: ConsentCardProps) {
+  const say = useDataLabel();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<ConsentStatus>(consentStatus);
@@ -110,7 +112,7 @@ export default function ConsentCard({
   const submit = async () => {
     if (!onSave) return;
     if (!source.trim()) {
-      setError("Say where this decision came from (e.g. WhatsApp reply, verbal at check-in).");
+      setError(say("Say where this decision came from (e.g. WhatsApp reply, verbal at check-in)."));
       return;
     }
     setSubmitting(true);
@@ -124,10 +126,10 @@ export default function ConsentCard({
     });
     setSubmitting(false);
     if (!result.ok) {
-      setError(result.error ?? "Could not save this decision.");
+      setError(result.error ?? say("Could not save this decision."));
       return;
     }
-    toast.add({ title: "Consent updated" });
+    toast.add({ title: say("Consent updated") });
     setOpen(false);
     router.refresh();
   };
@@ -145,14 +147,14 @@ export default function ConsentCard({
       <div className="flex items-center justify-between gap-2">
         {embedded ? (
           <h3 className="text-sm font-semibold text-foreground">
-            Consent &amp; contactability
+            {say("Consent & contactability")}
           </h3>
         ) : (
-          <SectionHeading title="Consent & Contactability" />
+          <SectionHeading title={say("Consent & Contactability")} />
         )}
         {canManage && (
           <Button size="sm" variant="ghost" onClick={openDialog}>
-            <ShieldCheck /> Record Decision
+            <ShieldCheck />{" "}{say("Record Decision")}
           </Button>
         )}
       </div>
@@ -163,12 +165,12 @@ export default function ConsentCard({
               consentStatus === "OPTED_IN" ? "default" : consentStatus === "OPTED_OUT" ? "destructive" : "secondary"
             }
           >
-            {STATUS_LABELS[consentStatus]}
+            {say(STATUS_LABELS[consentStatus])}
           </Badge>
-          {doNotContact && <Badge variant="destructive">Do Not Contact</Badge>}
+          {doNotContact && <Badge variant="destructive">{say("Do Not Contact")}</Badge>}
           {contactableChannels.map((c) => (
             <Badge key={c} variant="outline">
-              {CHANNEL_LABELS[c]}
+              {say(CHANNEL_LABELS[c])}
             </Badge>
           ))}
         </div>
@@ -180,7 +182,7 @@ export default function ConsentCard({
         )}
         {consentStatus === "UNKNOWN" && !consentSource && (
           <p className={`text-[11px] ${TONE_TEXT.warning}`}>
-            No consent decision has been recorded yet — treat as not contactable for any broadcast or campaign.
+            {say("No consent decision has been recorded yet — treat as not contactable for any broadcast or campaign.")}
           </p>
         )}
       </div>
@@ -188,60 +190,60 @@ export default function ConsentCard({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md!">
           <DialogHeader>
-            <DialogTitle>Record Consent Decision</DialogTitle>
+            <DialogTitle>{say("Record Consent Decision")}</DialogTitle>
             <DialogDescription>
-              Only record what was actually said or done — never inferred from a reply existing.
+              {say("Only record what was actually said or done — never inferred from a reply existing.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Consent status</label>
+              <label className="text-xs font-medium text-muted-foreground">{say("Consent status")}</label>
               <Select value={status} onValueChange={(v) => setStatus(v as ConsentStatus)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="UNKNOWN">Unknown</SelectItem>
-                  <SelectItem value="OPTED_IN">Opted In</SelectItem>
-                  <SelectItem value="OPTED_OUT">Opted Out</SelectItem>
+                  <SelectItem value="UNKNOWN">{say("Unknown")}</SelectItem>
+                  <SelectItem value="OPTED_IN">{say("Opted In")}</SelectItem>
+                  <SelectItem value="OPTED_OUT">{say("Opted Out")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Contactable channels</label>
+              <label className="text-xs font-medium text-muted-foreground">{say("Contactable channels")}</label>
               <div className="flex flex-wrap gap-3">
                 {(Object.keys(CHANNEL_LABELS) as ConsentChannel[]).map((c) => (
                   <label key={c} className="flex items-center gap-1.5 text-xs text-foreground">
                     <Checkbox checked={channels.includes(c)} onCheckedChange={() => toggleChannel(c)} />
-                    {CHANNEL_LABELS[c]}
+                    {say(CHANNEL_LABELS[c])}
                   </label>
                 ))}
               </div>
             </div>
             <label className="flex items-center gap-2 text-xs text-foreground">
               <Switch checked={dnc} onCheckedChange={setDnc} />
-              Do not contact (overrides any opted-in channel above)
+              {say("Do not contact (overrides any opted-in channel above)")}
             </label>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Source *</label>
+              <label className="text-xs font-medium text-muted-foreground">{say("Source *")}</label>
               <Input
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
-                placeholder="e.g. WhatsApp reply, verbal at walk-in, website form"
+                placeholder={say("e.g. WhatsApp reply, verbal at walk-in, website form")}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Note (optional)</label>
+              <label className="text-xs font-medium text-muted-foreground">{say("Note (optional)")}</label>
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
             </div>
             {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={submitting}>
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button onClick={submit} disabled={submitting}>
-              {submitting ? "Saving…" : "Save Decision"}
+              {submitting ? say("Saving…") : say("Save Decision")}
             </Button>
           </DialogFooter>
         </DialogContent>

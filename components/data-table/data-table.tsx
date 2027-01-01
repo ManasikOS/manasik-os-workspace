@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import {
   ColumnDef,
@@ -192,7 +193,7 @@ export function DataTable<TData>({
   data,
   search,
   onSearchChange,
-  searchPlaceholder = "Search...",
+  searchPlaceholder,
   header,
   heading,
   toolbar,
@@ -211,6 +212,7 @@ export function DataTable<TData>({
   serverPagination,
   hidePaginationWhenFits = false,
 }: DataTableProps<TData>) {
+  const t = useTranslations("table");
   const [pagination, setPagination] = useRemembered(
     memoryKey && `${memoryKey}:page`,
     { pageIndex: 0, pageSize: 10 },
@@ -418,7 +420,7 @@ export function DataTable<TData>({
                 onSearchChange(e);
                 setPagination((p) => ({ ...p, pageIndex: 0 }));
               }}
-              placeholder={searchPlaceholder}
+              placeholder={searchPlaceholder ?? t("search")}
               value={search}
             />
           </div>
@@ -427,7 +429,7 @@ export function DataTable<TData>({
         {enableRowSelection && selectedRows.length > 0 && bulkBar && (
           <div className="flex flex-wrap items-center gap-2 px-4 py-2 bg-primary/5 border-b border-border/40">
             <span className="text-xs font-semibold text-primary">
-              {selectedRows.length} selected
+              {t("selected", { count: selectedRows.length })}
             </span>
             {bulkBar(selectedRows, clearSelection)}
             <Button
@@ -571,8 +573,8 @@ export function DataTable<TData>({
           <div className="px-4 py-10 text-center text-sm text-muted-foreground">
             {emptyMessage ??
               (search
-                ? `No results matching "${search}"`
-                : "No results found.")}
+                ? t("noMatch", { search })
+                : t("noResults"))}
           </div>
         )}
       </div>
@@ -707,8 +709,8 @@ export function DataTable<TData>({
                 >
                   {emptyMessage ??
                     (search
-                      ? `No results matching "${search}"`
-                      : "No results found.")}
+                      ? t("noMatch", { search })
+                      : t("noResults"))}
                 </TableCell>
               </TableRow>
             )}
@@ -725,17 +727,17 @@ export function DataTable<TData>({
         <div className="flex items-center gap-2">
           {search && (
             <span className="text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded font-medium">
-              Filtered
+              {t("filtered")}
             </span>
           )}
 
           {!serverPagination && (
           <DropdownMenu>
             <DropdownMenuTrigger
-              className="mr-2"
+              className="me-2"
               render={
                 <Button variant="ghost">
-                  Rows {pageSize} <ChevronDown />
+                  {t("rows", { count: pageSize })} <ChevronDown />
                 </Button>
               }
             />
@@ -760,8 +762,8 @@ export function DataTable<TData>({
           )}
 
           <div className="flex items-center justify-between sm:justify-end gap-3 text-sm">
-            <span className="font-medium text-foreground min-w-17.5 text-right tabular-nums">
-              {startRow}–{endRow} of {totalRows}
+            <span className="font-medium text-foreground min-w-17.5 text-end tabular-nums">
+              {t("range", { start: startRow, end: endRow, total: totalRows })}
             </span>
             <div className="flex items-center gap-1">
               <Button
@@ -770,10 +772,10 @@ export function DataTable<TData>({
                 className="bg-transparent! border-none!"
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
-                title="Previous page"
-                aria-label="Previous page"
+                title={t("previous")}
+                aria-label={t("previous")}
               >
-                <ChevronLeft className="size-4" />
+                <ChevronLeft className="size-4 rtl:rotate-180" />
               </Button>
               <Button
                 variant="outline"
@@ -781,10 +783,10 @@ export function DataTable<TData>({
                 className="bg-transparent! border-none!"
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
-                title="Next page"
-                aria-label="Next page"
+                title={t("next")}
+                aria-label={t("next")}
               >
-                <ChevronRight className="size-4" />
+                <ChevronRight className="size-4 rtl:rotate-180" />
               </Button>
             </div>
           </div>

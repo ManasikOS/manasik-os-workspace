@@ -5,6 +5,7 @@
  * side by side, with the engine's recommendation and the reason for it.
  */
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
@@ -89,6 +90,7 @@ export default function CompareOptionsDialog({
   onCreateQuote,
   onDraftComparison,
 }: CompareOptionsDialogProps) {
+  const say = useDataLabel();
   const { can } = useLeads();
   const [data, setData] = useState<BuildOffersResult | null>(null);
   const [selecting, setSelecting] = useState<string | null>(null);
@@ -121,13 +123,13 @@ export default function CompareOptionsDialog({
     setSelecting(null);
     if (!result.ok) {
       toast.add({
-        title: "Could not select option",
+        title: say("Could not select option"),
         description: result.error,
       });
       return;
     }
     toast.add({
-      title: "Option selected",
+      title: say("Option selected"),
       description: `${result.groupName} — no seats reserved.`,
     });
     onSelected();
@@ -138,7 +140,7 @@ export default function CompareOptionsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={cn(UI_DIALOG.scrollingXl, "sm:max-w-3xl!")}>
         <DialogHeader>
-          <DialogTitle>Compare Options</DialogTitle>
+          <DialogTitle>{say("Compare Options")}</DialogTitle>
           <DialogDescription>
             {lead.name} · {lead.reference}
           </DialogDescription>
@@ -147,8 +149,7 @@ export default function CompareOptionsDialog({
         <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
           {!data && (
             <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
-              <Loader2 className={`${UI_ICON.md} animate-spin`} /> Checking live departure
-              groups…
+              <Loader2 className={`${UI_ICON.md} animate-spin`} />{" "}{say("Checking live departure groups…")}
             </p>
           )}
           {data && !data.ok && (
@@ -156,7 +157,7 @@ export default function CompareOptionsDialog({
           )}
           {data?.ok && offers.length === 0 && (
             <p className={UI_TEXT.body}>
-              {data.result.noMatch?.reason ?? "No viable options to compare."}
+              {data.result.noMatch?.reason ?? say("No viable options to compare.")}
             </p>
           )}
 
@@ -167,7 +168,7 @@ export default function CompareOptionsDialog({
                   <thead>
                     <tr className="border-b border-border/60">
                       <th className={`${UI_TEXT.labelMuted} py-2 pr-3 text-left align-bottom`}>
-                        Package / Group
+                        {say("Package / Group")}
                       </th>
                       {offers.map((offer) => (
                         <th
@@ -177,7 +178,7 @@ export default function CompareOptionsDialog({
                           {offer.isRecommended && (
                             <ToneBadge
                               tone="success"
-                              label="Recommended"
+                              label={say("Recommended")}
                               className="mb-1"
                             />
                           )}
@@ -195,14 +196,14 @@ export default function CompareOptionsDialog({
                     {ROWS.map((row) => (
                       <tr key={row.label} className="border-b border-border/30">
                         <td className={`${UI_TEXT.meta} py-1.5 pr-3 whitespace-nowrap`}>
-                          {row.label}
+                          {say(row.label)}
                         </td>
                         {offers.map((offer) => (
                           <td
                             key={offer.id}
                             className="py-1.5 px-3 text-foreground tabular-nums"
                           >
-                            {row.value(offer)}
+                            {say(row.value(offer))}
                           </td>
                         ))}
                       </tr>
@@ -221,7 +222,7 @@ export default function CompareOptionsDialog({
                               {selecting === offer.id && (
                                 <Loader2 className="animate-spin" />
                               )}
-                              Select Option
+                              {say("Select Option")}
                             </Button>
                           </td>
                         ))}
@@ -232,13 +233,13 @@ export default function CompareOptionsDialog({
               </div>
               {offers.some((offer) => offer.roomTypeAssumed) && (
                 <p className={UI_TEXT.caption}>
-                  * Room type assumed — confirm with the customer.
+                  {say("* Room type assumed — confirm with the customer.")}
                 </p>
               )}
 
               {recommended && data?.ok && (
                 <div className={UI_STACK.xs}>
-                  <SectionLabel>Manasik recommendation</SectionLabel>
+                  <SectionLabel>{say("Manasik recommendation")}</SectionLabel>
                   <p className={UI_TEXT.bodyStrong}>
                     {recommended.packageName}
                   </p>
@@ -259,12 +260,12 @@ export default function CompareOptionsDialog({
               variant="outline"
               onClick={() => onCreateQuote(recommended.id)}
             >
-              Create Quote
+              {say("Create Quote")}
             </Button>
           )}
           {can.draftCustomerReply && offers.length > 0 && (
             <Button onClick={() => onDraftComparison(recommended?.id ?? null)}>
-              Draft Comparison Reply
+              {say("Draft Comparison Reply")}
             </Button>
           )}
         </DialogFooter>

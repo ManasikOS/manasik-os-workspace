@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { createContext, useContext, useId, type ReactNode } from "react";
 
 import {
@@ -36,13 +37,14 @@ export function Field({
   className?: string;
   children: ReactNode;
 }) {
+  const say = useDataLabel();
   const labelId = useId();
   return (
     <div className={cn(UI_STACK.field, className)}>
       <InputGroup>
         <InputGroupAddon align="block-start">
           <InputGroupText id={labelId}>
-            {label}
+            {say(label)}
             {required && <span className="text-destructive"> *</span>}
           </InputGroupText>
         </InputGroupAddon>
@@ -50,10 +52,10 @@ export function Field({
       </InputGroup>
       {error ? (
         <span role="alert" className={UI_TEXT.errorCaption}>
-          {error}
+          {say(error)}
         </span>
       ) : hint ? (
-        <span className={UI_TEXT.caption}>{hint}</span>
+        <span className={UI_TEXT.caption}>{say(hint)}</span>
       ) : null}
     </div>
   );
@@ -77,6 +79,7 @@ export function SelectMenu({
   /** Accessible name. Inside a `Field`, the field's own label is used. */
   label?: string;
 }) {
+  const say = useDataLabel();
   const fieldLabelId = useContext(FieldLabelContext);
   const name = label
     ? { "aria-label": label }
@@ -84,7 +87,7 @@ export function SelectMenu({
 
   return (
     <Select
-      items={options}
+      items={options.map((option) => ({ ...option, label: say(option.label) }))}
       value={value}
       onValueChange={(next) => next !== null && onChange(next as string)}
     >
@@ -94,12 +97,12 @@ export function SelectMenu({
         data-slot="input-group-control"
         className="w-full data-[size=default]:h-auto rounded-sm border-gray-200/30 bg-card/70 px-2 py-3 text-left dark:border-card/40 dark:bg-gray-100/3"
       >
-        <SelectValue placeholder="Select..." />
+        <SelectValue placeholder={say("Select...")} />
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
-            {option.label}
+            {say(option.label)}
           </SelectItem>
         ))}
       </SelectContent>

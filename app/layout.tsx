@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Noto_Kufi_Arabic, Plus_Jakarta_Sans } from "next/font/google";
+import { Noto_Kufi_Arabic, Plus_Jakarta_Sans, Readex_Pro } from "next/font/google";
 import "./globals.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
@@ -12,8 +12,13 @@ import { EnvironmentBanner } from "@/components/app-shell/environment-banner";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
-const arabic = Noto_Kufi_Arabic({
+const arabic = Readex_Pro({
   variable: "--font-arabic",
+  subsets: ["arabic", "latin"],
+});
+// The logo's Arabic wordmark keeps its own typeface whatever the interface uses.
+const logoArabic = Noto_Kufi_Arabic({
+  variable: "--font-logo-arabic",
   subsets: ["arabic"],
 });
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -52,7 +57,7 @@ export default async function RootLayout({
       lang={locale}
       dir={dir}
       suppressHydrationWarning
-      className={`${plusJakartaSans.variable} ${arabic.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${arabic.variable} ${logoArabic.variable} h-full antialiased`}
     >
       <body className="" suppressHydrationWarning>
         <ThemeProvider

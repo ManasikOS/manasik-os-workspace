@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ export function LeadEditorFooter({
   onCreate,
   onCreateAndAddAnother,
 }: LeadEditorFooterProps) {
+  const say = useDataLabel();
   return (
     <div
       className={cn(
@@ -59,7 +61,7 @@ export function LeadEditorFooter({
           )}
         >
           <AlertCircle className={`${UI_ICON.sm} shrink-0`} aria-hidden />
-          <span className="line-clamp-2">{hint.text}</span>
+          <span className="line-clamp-2">{say(hint.text)}</span>
         </p>
       ) : (
         <span className="hidden sm:order-2 sm:block sm:flex-1" />
@@ -73,7 +75,7 @@ export function LeadEditorFooter({
             onClick={onBack}
             disabled={isWorking}
           >
-            Back
+            {say("Back")}
           </Button>
         ) : null}
 
@@ -84,7 +86,7 @@ export function LeadEditorFooter({
             aria-describedby={hint ? HINT_ID : undefined}
             className="flex-1 sm:flex-none"
           >
-            Continue
+            {say("Continue")}
           </Button>
         ) : (
           <>
@@ -95,7 +97,7 @@ export function LeadEditorFooter({
               onClick={onCreateAndAddAnother}
               className="flex-1 sm:flex-none"
             >
-              Create and add another
+              {say("Create and add another")}
             </Button>
             <Button
               type="button"
@@ -103,7 +105,7 @@ export function LeadEditorFooter({
               onClick={onCreate}
               className="flex-1 sm:flex-none"
             >
-              {isWorking ? "Creating…" : "Create lead"}
+              {isWorking ? say("Creating…") : say("Create lead")}
             </Button>
           </>
         )}
@@ -115,7 +117,7 @@ export function LeadEditorFooter({
         onClick={onCancel}
         className="order-3 self-start sm:order-1 sm:self-auto"
       >
-        Cancel
+        {say("Cancel")}
       </Button>
     </div>
   );

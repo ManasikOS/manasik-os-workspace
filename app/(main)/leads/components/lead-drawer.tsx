@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useLeadText } from "../use-lead-text";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -66,11 +68,7 @@ import {
   STAGE_TONES,
   TEMPERATURE_LABELS,
   TEMPERATURE_TONES,
-  followUpLabel,
-  formatDateTime,
   formatExactLKR,
-  partySizeLabel,
-  pastLabel,
   whatsappLink,
 } from "../utils";
 import { dialDigits } from "@/lib/data/leads/leads";
@@ -96,6 +94,7 @@ interface LeadDrawerProps {
 
 /** Copy button that confirms in place rather than through a toast storm. */
 function CopyButton({ value, label }: { value: string; label: string }) {
+  const t = useTranslations("leads.drawer");
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -105,8 +104,8 @@ function CopyButton({ value, label }: { value: string; label: string }) {
       setTimeout(() => setCopied(false), 1500);
     } catch {
       toast.add({
-        title: "Could not copy",
-        description: "Your browser blocked clipboard access.",
+        title: t("copyFailed"),
+        description: t("clipboardBlocked"),
       });
     }
   };
@@ -116,8 +115,8 @@ function CopyButton({ value, label }: { value: string; label: string }) {
       variant="ghost"
       size="icon-xs"
       onClick={copy}
-      aria-label={`Copy ${label}`}
-      title={copied ? "Copied" : `Copy ${label}`}
+      aria-label={label}
+      title={copied ? t("copied") : label}
     >
       {copied ? (
         <Check className={cn("size-3.5", TONE_TEXT.success)} />
@@ -227,6 +226,9 @@ const LeadDrawer = ({
     campaignOptions,
   } = useLeads();
   const router = useRouter();
+  const words = useLeadText();
+  const { label } = words;
+  const t = useTranslations("leads.drawer");
 
   // Keyed by lead: a note typed on one lead must never be offered on the next one opened.
   const [draft, setDraft] = useState({ leadId: "", text: "" });
@@ -247,7 +249,7 @@ const LeadDrawer = ({
     const result = await addNote(leadId, noteDraft.trim());
     setAddingNote(false);
     if (!result.ok) {
-      toast.add({ title: "Could not add note", description: result.error });
+      toast.add({ title: t("noteFailed"), description: result.error });
       return;
     }
     setDraft({ leadId: "", text: "" });
@@ -264,11 +266,11 @@ const LeadDrawer = ({
     });
     setGroupSheetTarget(null);
     if (!result.ok) {
-      toast.add({ title: "Could not select group", description: result.error });
+      toast.add({ title: t("groupFailed"), description: result.error });
       return;
     }
     toast.add({
-      title: "Departure group selected",
+      title: t("groupSelectedTitle"),
       description: group.groupName,
     });
   };
@@ -296,12 +298,12 @@ const LeadDrawer = ({
           setFollowUpTarget(null);
           if (!result.ok) {
             toast.add({
-              title: "Could not schedule follow-up",
+              title: t("followUpFailed"),
               description: result.error,
             });
             return;
           }
-          toast.add({ title: "Follow-up scheduled" });
+          toast.add({ title: t("followUpScheduled") });
         }}
       />
 
@@ -330,7 +332,7 @@ const LeadDrawer = ({
           {lead && (
             <>
               <SheetHeader className="gap-4 px-6 pt-6 pb-5">
-                <div className="flex items-start gap-4 pr-10">
+                <div className="flex items-start gap-4 pe-10">
                   <div
                     className={cn(
                       "size-12 rounded-full flex items-center justify-center font-semibold text-sm shrink-0",
@@ -346,7 +348,7 @@ const LeadDrawer = ({
                     </SheetTitle>
                     <div className={`${UI_TEXT.numberMuted} mt-0.5 flex items-center gap-0.5`}>
                       {lead.reference}
-                      <CopyButton value={lead.reference} label="lead ID" />
+                      <CopyButton value={lead.reference} label={t("copyId")} />
                     </div>
                   </div>
                 </div>
@@ -363,21 +365,22 @@ const LeadDrawer = ({
                         aria-hidden
                       />
                     }
-                    label={STAGE_LABELS[lead.stage]}
+                    label={label(STAGE_LABELS[lead.stage])}
                   />
                   <ToneBadge
                     tone={TEMPERATURE_TONES[lead.temperature]}
-                    label={TEMPERATURE_LABELS[lead.temperature]}
+                    label={label(TEMPERATURE_LABELS[lead.temperature])}
                   />
                   <JourneyBadge lead={lead} />
                   {lead.quotaWaitlistInterest && (
-                    <ToneBadge tone="warning" label="Quota waitlist" />
+                    <ToneBadge tone="warning" label={t("quotaWaitlist")} />
                   )}
                 </div>
                 <p className={UI_TEXT.meta}>
-                  Owned by{" "}
-                  <span className="text-foreground">{lead.assignedToName}</span>{" "}
-                  · via {SOURCE_LABELS[lead.source]}
+                  {t.rich("ownedBy", {
+                    owner: () => <span className="text-foreground">{label(lead.assignedToName)}</span>,
+                    source: label(SOURCE_LABELS[lead.source]),
+                  })}
                 </p>
               </SheetHeader>
 
@@ -404,7 +407,7 @@ const LeadDrawer = ({
                         variant="outline_without_border"
                         render={<a href={`tel:+${dialDigits(lead.mobileRaw)}`} />}
                       >
-                        <PhoneCall /> Call
+                        <PhoneCall /> {t("call")}
                       </Button>
                     </>
                   )}
@@ -415,7 +418,7 @@ const LeadDrawer = ({
                       onClick={() => onLogContact(lead)}
                       disabled={lead.isClosed}
                     >
-                      <MessageSquare /> Log contact
+                      <MessageSquare /> {t("logContact")}
                     </Button>
                   )}
                   {can.sendQuote && (
@@ -425,7 +428,7 @@ const LeadDrawer = ({
                       onClick={() => setQuoteTarget(lead)}
                       disabled={lead.isClosed}
                     >
-                      <FileText /> Send quote
+                      <FileText /> {t("sendQuote")}
                     </Button>
                   )}
                   {can.logContact && (
@@ -435,7 +438,7 @@ const LeadDrawer = ({
                       onClick={() => setFollowUpTarget(lead)}
                       disabled={lead.isClosed}
                     >
-                      <Calendar /> Set follow-up
+                      <Calendar /> {t("setFollowUp")}
                     </Button>
                   )}
                 </div>
@@ -450,7 +453,7 @@ const LeadDrawer = ({
                           ? "warning"
                           : "neutral"
                     }
-                    title="Next follow-up"
+                    title={t("nextFollowUp")}
                   >
                     <p className={`${UI_TEXT.bodyStrong} ${UI_ROW.icon}`}>
                       {lead.followUpStatus === "OVERDUE" && (
@@ -459,23 +462,22 @@ const LeadDrawer = ({
                           aria-hidden
                         />
                       )}
-                      {followUpLabel(
+                      {words.followUp(
                         lead.nextFollowUpAt,
                         lead.daysUntilFollowUp,
                       )}
                     </p>
                     <p className={UI_TEXT.meta}>
                       {lead.followUpType
-                        ? FOLLOW_UP_TYPE_LABELS[lead.followUpType]
-                        : "Nothing scheduled"}
+                        ? label(FOLLOW_UP_TYPE_LABELS[lead.followUpType])
+                        : t("nothingScheduled")}
                       {lead.followUpOwnerName
                         ? ` · ${lead.followUpOwnerName}`
                         : ""}
-                      {" · Last contact "}
-                      {pastLabel(
-                        lead.lastContactedAt,
-                        lead.daysSinceLastContact,
-                      ).toLowerCase()}
+                      {" · "}
+                      {t("lastContact", {
+                        when: words.past(lead.lastContactedAt, lead.daysSinceLastContact).toLowerCase(),
+                      })}
                     </p>
 
                     {lead.followUpStatus === "OVERDUE" && (
@@ -483,27 +485,27 @@ const LeadDrawer = ({
                         <PendingActionButton
                           size="sm"
                           variant="secondary"
-                          pendingLabel="Completing…"
+                          pendingLabel={t("completing")}
                           onAction={async () => {
                             const result = await completeFollowUp(lead.id);
                             if (!result.ok) {
                               toast.add({
-                                title: "Could not complete follow-up",
+                                title: t("completeFailed"),
                                 description: result.error,
                               });
                               return;
                             }
-                            toast.add({ title: "Follow-up marked complete" });
+                            toast.add({ title: t("completed") });
                           }}
                         >
-                          <CheckCircle2 /> Complete
+                          <CheckCircle2 /> {t("complete")}
                         </PendingActionButton>
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => setFollowUpTarget(lead)}
                         >
-                          <Calendar /> Reschedule
+                          <Calendar /> {t("reschedule")}
                         </Button>
                       </div>
                     )}
@@ -511,11 +513,11 @@ const LeadDrawer = ({
                 )}
 
                 {lead.stage === "LOST" && (
-                  <Callout tone="danger" title="Marked lost">
+                  <Callout tone="danger" title={t("markedLost")}>
                     <p className={UI_TEXT.body}>
                       {lead.lostReason
-                        ? LOST_REASON_LABELS[lead.lostReason]
-                        : "No reason recorded"}
+                        ? label(LOST_REASON_LABELS[lead.lostReason])
+                        : t("noReason")}
                     </p>
                     {lead.lostNote && (
                       <p className={UI_TEXT.meta}>
@@ -526,59 +528,57 @@ const LeadDrawer = ({
                 )}
 
                 {canConvert && (
-                  <Callout tone="success" title="Ready to convert">
+                  <Callout tone="success" title={t("readyToConvert")}>
                     <p className={UI_TEXT.body}>
-                      A departure group is selected. Create the booking to hold{" "}
-                      {lead.partySize} seat{lead.partySize === 1 ? "" : "s"}.
+                      {t("holdSeats", { count: lead.partySize })}
                     </p>
                     <Button
                       size="sm"
                       className="mt-2 self-start"
                       onClick={() => setConvertTarget(lead)}
                     >
-                      <PackageCheck /> Create booking &amp; hold seats
+                      <PackageCheck /> {t("createBooking")}
                     </Button>
                   </Callout>
                 )}
 
                 {lead.bookingId && (
-                  <Callout tone="success" title="Booked">
+                  <Callout tone="success" title={t("booked")}>
                     <p className={UI_TEXT.body}>
-                      This lead converted to a booking. See Departure Groups for
-                      the pilgrim and payment record.
+                      {t("bookedDesc")}
                     </p>
                   </Callout>
                 )}
 
                 {/* Journey interest / opportunity */}
-                <DrawerSection title="Journey interest">
+                <DrawerSection title={t("journeyInterest")}>
                   <DetailList>
-                    <DetailRow label="Interested in">
+                    <DetailRow label={t("interestedIn")}>
                       {lead.interestedIn}
                     </DetailRow>
-                    <DetailRow label="Desired package">
-                      {lead.packageName}
+                    <DetailRow label={t("desiredPackage")}>
+                      {label(lead.packageName)}
                     </DetailRow>
-                    <DetailRow label="Preferred period">
+                    <DetailRow label={t("preferredPeriod")}>
                       {lead.preferredPeriod}
                     </DetailRow>
-                    <DetailRow label="Travellers">
+                    <DetailRow label={t("travellers")}>
                       <span className="inline-flex items-center gap-1.5">
                         <Users
                           className={UI_ICON.smMuted}
                           aria-hidden
                         />
-                        {partySizeLabel(lead.adults, lead.children)}
+                        {words.party(lead.adults, lead.children)}
                       </span>
                     </DetailRow>
-                    <DetailRow label="Room preference">
-                      {ROOM_PREFERENCE_LABELS[lead.roomPreference]}
+                    <DetailRow label={t("room")}>
+                      {label(ROOM_PREFERENCE_LABELS[lead.roomPreference])}
                     </DetailRow>
-                    <DetailRow label="Budget range">
+                    <DetailRow label={t("budget")}>
                       {lead.budgetRange}
                     </DetailRow>
                     {can.viewPipelineValue && (
-                      <DetailRow label="Estimated value">
+                      <DetailRow label={t("estimatedValue")}>
                         <span
                           className={cn(
                             "inline-flex items-center gap-1.5 font-semibold tabular-nums",
@@ -599,7 +599,7 @@ const LeadDrawer = ({
                         variant="secondary"
                         onClick={() => setGroupSheetTarget(lead)}
                       >
-                        <Search /> Find available groups
+                        <Search /> {t("findGroups")}
                       </Button>
                       {lead.selectedDepartureGroupId && (
                         <span className={`${UI_ROW.tight} ${UI_TEXT.meta}`}>
@@ -607,7 +607,7 @@ const LeadDrawer = ({
                             className={cn("size-3.5", TONE_TEXT.success)}
                             aria-hidden
                           />
-                          Group selected
+                          {t("groupSelected")}
                         </span>
                       )}
                     </div>
@@ -615,39 +615,39 @@ const LeadDrawer = ({
                 </DrawerSection>
 
                 {/* Contact */}
-                <DrawerSection title="Contact">
+                <DrawerSection title={t("contact")}>
                   <DetailList>
-                    <DetailRow label="Mobile / WhatsApp">
+                    <DetailRow label={t("mobile")}>
                       <span className="inline-flex items-center gap-1 tabular-nums">
-                        {lead.mobile || (
+                        {lead.mobile ? <bdi dir="ltr">{lead.mobile}</bdi> : (
                           <span className="font-sans text-muted-foreground">
-                            No phone yet
+                            {t("noPhone")}
                           </span>
                         )}
                         {lead.mobileRaw && (
                           <CopyButton
                             value={`+${dialDigits(lead.mobileRaw)}`}
-                            label="mobile number"
+                            label={t("copyMobile")}
                           />
                         )}
                       </span>
                     </DetailRow>
-                    <DetailRow label="Email">
+                    <DetailRow label={t("email")}>
                       {lead.email ? (
                         <span className="inline-flex items-center gap-1 break-all">
                           {lead.email}
                           <CopyButton
                             value={lead.email}
-                            label="email address"
+                            label={t("copyEmail")}
                           />
                         </span>
                       ) : (
                         <span className="text-muted-foreground">
-                          Not provided
+                          {t("notProvided")}
                         </span>
                       )}
                     </DetailRow>
-                    <DetailRow label="City">
+                    <DetailRow label={t("city")}>
                       <span className="inline-flex items-center gap-1.5">
                         <MapPin
                           className={UI_ICON.smMuted}
@@ -656,11 +656,11 @@ const LeadDrawer = ({
                         {lead.city}
                       </span>
                     </DetailRow>
-                    <DetailRow label="Language">
+                    <DetailRow label={t("language")}>
                       {lead.preferredLanguage}
                     </DetailRow>
-                    <DetailRow label="Preferred channel">
-                      {CONTACT_CHANNEL_LABELS[lead.preferredChannel]}
+                    <DetailRow label={t("channel")}>
+                      {label(CONTACT_CHANNEL_LABELS[lead.preferredChannel])}
                     </DetailRow>
                   </DetailList>
                 </DrawerSection>
@@ -688,7 +688,7 @@ const LeadDrawer = ({
                 )}
 
                 {can.viewQuotes && lead.quotes.length > 0 && (
-                  <DrawerSection title="Quotes">
+                  <DrawerSection title={t("quotes")}>
                     <ol className={UI_STACK.md}>
                       {lead.quotes.map((quote) => (
                         <li
@@ -701,15 +701,15 @@ const LeadDrawer = ({
                             </span>
                             <ToneBadge
                               tone={QUOTE_STATUS_TONE[quote.status]}
-                              label={QUOTE_STATUS_LABEL[quote.status]}
+                              label={label(QUOTE_STATUS_LABEL[quote.status])}
                             />
                           </span>
-                          <span className="text-right">
+                          <span className="text-end">
                             <span className="block tabular-nums text-foreground">
                               {formatExactLKR(quote.totalLkr)}
                             </span>
                             <span className={`${UI_TEXT.meta} block`}>
-                              Valid until {formatDateTime(quote.validUntil)}
+                              {t("validUntil", { date: words.dateTime(quote.validUntil) })}
                             </span>
                           </span>
                         </li>
@@ -721,8 +721,8 @@ const LeadDrawer = ({
                 {/* Stage control */}
                 {can.changeStage && (
                   <DrawerSection
-                    title="Pipeline"
-                    description="Move this lead to a different stage."
+                    title={t("pipeline")}
+                    description={t("pipelineDesc")}
                   >
                     <div className="flex flex-wrap gap-1.5">
                       {ACTIVE_STAGE_ORDER.map((stage) => {
@@ -748,7 +748,7 @@ const LeadDrawer = ({
                               )}
                               aria-hidden
                             />
-                            {STAGE_LABELS[stage]}
+                            {label(STAGE_LABELS[stage])}
                           </Button>
                         );
                       })}
@@ -760,7 +760,7 @@ const LeadDrawer = ({
                         className="self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => onMarkLost(lead)}
                       >
-                        <Ban /> Mark as lost…
+                        <Ban /> {t("markLost")}
                       </Button>
                     )}
                   </DrawerSection>
@@ -768,12 +768,12 @@ const LeadDrawer = ({
 
                 {/* Internal notes */}
                 <DrawerSection
-                  title="Internal notes"
-                  description="Visible to staff only — never shown to the customer."
+                  title={t("notes")}
+                  description={t("notesDesc")}
                 >
                   {lead.notes.length === 0 ? (
                     <p className={UI_TEXT.bodyMuted}>
-                      No notes yet.
+                      {t("noNotes")}
                     </p>
                   ) : (
                     <ol className={UI_STACK.card}>
@@ -783,7 +783,7 @@ const LeadDrawer = ({
                             {note.body}
                           </p>
                           <p className={`${UI_TEXT.meta} mt-1`}>
-                            {note.authorName} · {formatDateTime(note.createdAt)}
+                            {note.authorName} · {words.dateTime(note.createdAt)}
                           </p>
                         </li>
                       ))}
@@ -796,8 +796,8 @@ const LeadDrawer = ({
                           rows={2}
                           value={noteDraft}
                           onChange={(event) => setDraft({ leadId: lead.id, text: event.target.value })}
-                          placeholder="Add an internal note…"
-                          aria-label="Add an internal note"
+                          placeholder={t("notePlaceholder")}
+                          aria-label={t("noteAria")}
                           className="p-2.5 text-sm"
                         />
                       </InputGroup>
@@ -808,16 +808,16 @@ const LeadDrawer = ({
                         disabled={!noteDraft.trim() || addingNote}
                         onClick={() => submitNote(lead.id)}
                       >
-                        <Plus /> Add note
+                        <Plus /> {t("addNote")}
                       </Button>
                     </div>
                   )}
                 </DrawerSection>
 
                 {/* Ownership */}
-                <DrawerSection title="Ownership & source">
+                <DrawerSection title={t("ownership")}>
                   <DetailList>
-                    <DetailRow label="Assigned owner">
+                    <DetailRow label={t("assignedOwner")}>
                       {can.assignLeads ? (
                         <DropdownMenu>
                           <DropdownMenuTrigger
@@ -825,16 +825,16 @@ const LeadDrawer = ({
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="-ml-2 gap-1.5"
+                                className="-ms-2 gap-1.5"
                               >
                                 <UserCheck className={UI_ICON.sm} aria-hidden />
-                                {lead.assignedToName}
+                                {label(lead.assignedToName)}
                                 <ChevronDown className={UI_ICON.sm} aria-hidden />
                               </Button>
                             }
                           />
                           <DropdownMenuContent align="start">
-                            <DropdownMenuLabel>Reassign to</DropdownMenuLabel>
+                            <DropdownMenuLabel>{t("reassignTo")}</DropdownMenuLabel>
                             {staffOptions.map((staff) => (
                               <DropdownMenuItem
                                 key={staff.id}
@@ -847,31 +847,30 @@ const LeadDrawer = ({
                           </DropdownMenuContent>
                         </DropdownMenu>
                       ) : (
-                        lead.assignedToName
+                        label(lead.assignedToName)
                       )}
                     </DetailRow>
-                    <DetailRow label="Source">
-                      {SOURCE_LABELS[lead.source]}
+                    <DetailRow label={t("source")}>
+                      {label(SOURCE_LABELS[lead.source])}
                     </DetailRow>
                     {lead.campaignReference && (
-                      <DetailRow label="Campaign">
+                      <DetailRow label={t("campaign")}>
                         {lead.campaignReference}
                       </DetailRow>
                     )}
                     {lead.referralName && (
-                      <DetailRow label="Referred by">
+                      <DetailRow label={t("referredBy")}>
                         {lead.referralName}
                       </DetailRow>
                     )}
-                    <DetailRow label="Created">
-                      {formatDateTime(lead.createdAt)} · {lead.ageInDays} day
-                      {lead.ageInDays === 1 ? "" : "s"} old
+                    <DetailRow label={t("created")}>
+                      {words.dateTime(lead.createdAt)} · {t("age", { count: lead.ageInDays })}
                     </DetailRow>
                   </DetailList>
                 </DrawerSection>
 
                 {/* Campaign attribution */}
-                <DrawerSection title="Campaign attribution">
+                <DrawerSection title={t("attribution")}>
                   <div className={UI_STACK.sm}>
                     <Select
                       value={lead.campaignId ?? "NONE"}
@@ -883,7 +882,7 @@ const LeadDrawer = ({
                         }).then((result) => {
                           if (!result.ok) {
                             toast.add({
-                              title: "Could not attribute lead",
+                              title: t("attributeFailed"),
                               description: result.error,
                             });
                             return;
@@ -894,12 +893,12 @@ const LeadDrawer = ({
                     >
                       <SelectTrigger
                         className="h-9 text-sm"
-                        aria-label="Campaign"
+                        aria-label={t("campaign")}
                       >
-                        <SelectValue>{() => campaignOptions.find((c) => c.id === lead.campaignId)?.name ?? "No campaign"}</SelectValue>
+                        <SelectValue>{() => campaignOptions.find((c) => c.id === lead.campaignId)?.name ?? t("noCampaign")}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="NONE">No campaign</SelectItem>
+                        <SelectItem value="NONE">{t("noCampaign")}</SelectItem>
                         {campaignOptions.map((c) => (
                           <SelectItem key={c.id} value={c.id}>
                             {c.name}
@@ -919,7 +918,7 @@ const LeadDrawer = ({
                           }).then((result) => {
                             if (!result.ok) {
                               toast.add({
-                                title: "Could not update attribution",
+                                title: t("attributionFailed"),
                                 description: result.error,
                               });
                               return;
@@ -930,16 +929,16 @@ const LeadDrawer = ({
                       >
                         <SelectTrigger
                           className="h-9 text-sm"
-                          aria-label="Attribution certainty"
+                          aria-label={t("certainty")}
                         >
-                          <SelectValue>{() => ({ UNKNOWN: "Unknown certainty", DIRECT: "Direct", ASSISTED: "Assisted" })[lead.attributionType]}</SelectValue>
+                          <SelectValue>{() => ({ UNKNOWN: t("unknownCertainty"), DIRECT: t("direct"), ASSISTED: t("assisted") })[lead.attributionType]}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="UNKNOWN">
-                            Unknown certainty
+                            {t("unknownCertainty")}
                           </SelectItem>
-                          <SelectItem value="DIRECT">Direct</SelectItem>
-                          <SelectItem value="ASSISTED">Assisted</SelectItem>
+                          <SelectItem value="DIRECT">{t("direct")}</SelectItem>
+                          <SelectItem value="ASSISTED">{t("assisted")}</SelectItem>
                         </SelectContent>
                       </Select>
                     )}
@@ -947,17 +946,17 @@ const LeadDrawer = ({
                 </DrawerSection>
 
                 {/* Activity trail */}
-                <DrawerSection title="Activity">
+                <DrawerSection title={t("activity")}>
                   {lead.activity.length === 0 ? (
                     <p className={UI_TEXT.bodyMuted}>
-                      Nothing recorded yet.
+                      {t("noActivity")}
                     </p>
                   ) : (
-                    <ol className={`${UI_STACK.card} border-l border-border/60 pl-5`}>
+                    <ol className={`${UI_STACK.card} border-s border-border/60 ps-5`}>
                       {lead.activity.map((entry) => (
                         <li key={entry.id} className="relative">
                           <span
-                            className="absolute -left-[1.6875rem] top-1.5 size-1.5 rounded-full bg-muted-foreground/40 ring-4 ring-card"
+                            className="absolute -start-[1.6875rem] top-1.5 size-1.5 rounded-full bg-muted-foreground/40 ring-4 ring-card"
                             aria-hidden
                           />
                           <p className={UI_TEXT.body}>
@@ -965,7 +964,7 @@ const LeadDrawer = ({
                           </p>
                           <p className={`${UI_TEXT.meta} mt-0.5`}>
                             <ActorChip name={entry.actorName} inline /> ·{" "}
-                            {formatDateTime(entry.createdAt)}
+                            {words.dateTime(entry.createdAt)}
                           </p>
                         </li>
                       ))}

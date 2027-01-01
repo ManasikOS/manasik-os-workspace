@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import React from "react";
 import { AlertTriangle } from "lucide-react";
 import {
@@ -24,16 +25,16 @@ export default function LeadLeaveConfirmDialog({
   onKeepEditing,
   onConfirmDiscard,
 }: LeadLeaveConfirmDialogProps) {
+  const say = useDataLabel();
   return (
     <Dialog open={open} onOpenChange={(val) => !val && onKeepEditing()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle className={`${UI_ROW.default} text-destructive`}>
-            <AlertTriangle className="size-5" /> Discard unsaved lead?
+            <AlertTriangle className="size-5" />{" "}{say("Discard unsaved lead?")}
           </DialogTitle>
           <DialogDescription>
-            You have entered information for this new lead. If you close now,
-            all unsaved details will be lost.
+            {say("You have entered information for this new lead. If you close now, all unsaved details will be lost.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -43,14 +44,14 @@ export default function LeadLeaveConfirmDialog({
             variant="outline_without_border"
             onClick={onKeepEditing}
           >
-            Keep Editing
+            {say("Keep Editing")}
           </Button>
           <Button
             type="button"
             variant="destructive"
             onClick={onConfirmDiscard}
           >
-            Discard Changes
+            {say("Discard Changes")}
           </Button>
         </DialogFooter>
       </DialogContent>

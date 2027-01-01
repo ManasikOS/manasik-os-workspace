@@ -32,7 +32,7 @@ function LogoSvg({
         <style>{`
           .logo-arabic {
             font-size: 285.267px;
-            font-family: var(--font-arabic), "Noto Kufi Arabic";
+            font-family: var(--font-logo-arabic), "Noto Kufi Arabic";
             font-weight: 500;
             text-anchor: middle;
             text-transform: uppercase;

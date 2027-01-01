@@ -13,6 +13,9 @@
  *    is a hydration mismatch on every timestamp on the page.
  */
 
+import { createTranslator } from "next-intl";
+
+import en from "@/messages/en.json";
 import type { LeadListItem } from "@/lib/data/leads/leads";
 import { colomboDayDiff, dialDigits, normaliseMobile } from "@/lib/data/leads/leads";
 import { COLOMBO_TZ, colomboDayKey } from "@/lib/date";
@@ -187,30 +190,42 @@ export const FOLLOW_UP_TONES: Record<FollowUpStatus, Tone> = {
 
 /* ── Formatting ───────────────────────────────────────────────────────────── */
 
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  timeZone: COLOMBO_TZ,
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-});
-
-const timeFormatter = new Intl.DateTimeFormat("en-GB", {
-  timeZone: COLOMBO_TZ,
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: true,
-});
-
-export function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso));
+/** The words the sentences below use. Components pass the reader's language. */
+export interface LeadText {
+  locale: string;
+  t: (key: string, values?: Record<string, string | number>) => string;
 }
 
-export function formatTime(iso: string): string {
-  return timeFormatter.format(new Date(iso)).toUpperCase();
+const ENGLISH: LeadText = {
+  locale: "en",
+  t: createTranslator({ locale: "en", messages: en, namespace: "leads" }) as LeadText["t"],
+};
+
+/** Arabic keeps 0-9 digits, to match the money and reference numbers beside the dates. */
+const dateLocale = (locale: string) => (locale === "ar" ? "ar-u-nu-latn" : "en-GB");
+
+export function formatDate(iso: string, text: LeadText = ENGLISH): string {
+  return new Intl.DateTimeFormat(dateLocale(text.locale), {
+    timeZone: COLOMBO_TZ,
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(iso));
 }
 
-export function formatDateTime(iso: string): string {
-  return `${formatDate(iso)}, ${formatTime(iso)}`;
+export function formatTime(iso: string, text: LeadText = ENGLISH): string {
+  return new Intl.DateTimeFormat(dateLocale(text.locale), {
+    timeZone: COLOMBO_TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  })
+    .format(new Date(iso))
+    .toUpperCase();
+}
+
+export function formatDateTime(iso: string, text: LeadText = ENGLISH): string {
+  return `${formatDate(iso, text)}, ${formatTime(iso, text)}`;
 }
 
 /**
@@ -218,23 +233,26 @@ export function formatDateTime(iso: string): string {
  * `daysDiff` is the day-granularity offset already on the view model, so the
  * label agrees with the status badge next to it.
  */
-export function followUpLabel(iso: string | null, daysDiff: number | null): string {
-  if (!iso || daysDiff === null) return "No follow-up";
-  if (daysDiff === 0) return `Today, ${formatTime(iso)}`;
-  if (daysDiff === 1) return `Tomorrow, ${formatTime(iso)}`;
-  if (daysDiff === -1) return `Yesterday, ${formatTime(iso)}`;
-  if (daysDiff < 0) return `${formatDate(iso)} · ${-daysDiff} days overdue`;
-  if (daysDiff <= 6) return `In ${daysDiff} days, ${formatTime(iso)}`;
-  return formatDateTime(iso);
+export function followUpLabel(iso: string | null, daysDiff: number | null, text: LeadText = ENGLISH): string {
+  const { t } = text;
+  if (!iso || daysDiff === null) return t("time.noFollowUp");
+  const time = formatTime(iso, text);
+  if (daysDiff === 0) return t("time.today", { time });
+  if (daysDiff === 1) return t("time.tomorrow", { time });
+  if (daysDiff === -1) return t("time.yesterday", { time });
+  if (daysDiff < 0) return t("time.overdue", { date: formatDate(iso, text), days: -daysDiff });
+  if (daysDiff <= 6) return t("time.inDays", { days: daysDiff, time });
+  return formatDateTime(iso, text);
 }
 
 /** "Today", "Yesterday", "3 days ago", or an absolute date past a week. */
-export function pastLabel(iso: string | null, daysAgo: number | null): string {
-  if (!iso || daysAgo === null) return "Never contacted";
-  if (daysAgo <= 0) return `Today, ${formatTime(iso)}`;
-  if (daysAgo === 1) return `Yesterday, ${formatTime(iso)}`;
-  if (daysAgo <= 7) return `${daysAgo} days ago`;
-  return formatDate(iso);
+export function pastLabel(iso: string | null, daysAgo: number | null, text: LeadText = ENGLISH): string {
+  const { t } = text;
+  if (!iso || daysAgo === null) return t("time.never");
+  if (daysAgo <= 0) return t("time.today", { time: formatTime(iso, text) });
+  if (daysAgo === 1) return t("time.yesterday", { time: formatTime(iso, text) });
+  if (daysAgo <= 7) return t("time.daysAgo", { days: daysAgo });
+  return formatDate(iso, text);
 }
 
 const numberFormatter = new Intl.NumberFormat("en-US");
@@ -642,8 +660,8 @@ export function whatsappLink(mobileRaw: string): string {
   return `https://wa.me/${dialDigits(mobileRaw)}`;
 }
 
-export function partySizeLabel(adults: number, children: number): string {
-  const parts = [`${adults} adult${adults === 1 ? "" : "s"}`];
-  if (children > 0) parts.push(`${children} child${children === 1 ? "" : "ren"}`);
-  return parts.join(", ");
+export function partySizeLabel(adults: number, children: number, text: LeadText = ENGLISH): string {
+  const parts = [text.t("party.adults", { count: adults })];
+  if (children > 0) parts.push(text.t("party.children", { count: children }));
+  return parts.join(text.locale === "ar" ? "، " : ", ");
 }

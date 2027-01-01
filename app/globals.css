@@ -1,5 +1,5 @@
 /* All type in the app is self-hosted via next/font in app/layout.tsx —
-   Geist, Inter, Roboto Mono, Noto Kufi Arabic, Playfair Display and Plus
+   Geist, Inter, Roboto Mono, Readex Pro, Noto Kufi Arabic, Playfair Display and Plus
    Jakarta Sans. A CSS @import of eight Google Fonts families used to sit
    here too: five of them (DM Sans, Lato, Montserrat, Poppins, Raleway)
    were never referenced by any token below, and the other three duplicated
@@ -21,7 +21,7 @@
   --font-heading: var(--font-plusJakartaSans), sans-serif;
   --font-number: "Roboto Mono", monospace;
   --font-playfair: "Playfair Display", serif;
-  --font-arabic: var(--font-arabic), "Noto Kufi Arabic", serif;
+  --font-arabic: var(--font-arabic), "Readex Pro", sans-serif;
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -370,5 +370,5 @@ html[lang="ar"] * {
   letter-spacing: normal;
 }
 html[lang="ar"] .font-playfair {
-  font-family: var(--font-arabic), serif;
+  font-family: var(--font-arabic), sans-serif;
 }

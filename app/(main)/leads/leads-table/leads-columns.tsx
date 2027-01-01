@@ -1,5 +1,7 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
+import type { LeadWords } from "../use-lead-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,9 +45,7 @@ import {
   STAGE_TONES,
   TEMPERATURE_LABELS,
   TEMPERATURE_TONES,
-  followUpLabel,
   formatCurrencyLKR,
-  partySizeLabel,
   type LeadSort,
   type LeadSortField,
 } from "../utils";
@@ -77,12 +77,14 @@ export function buildLeadColumns(
   onSortChange: (sort: DataTableSort) => void,
   staffOptions: StaffRow[],
   /** Roles that never see money get no "Est. Value" column. */
-  showValue = true,
+  showValue: boolean,
+  words: LeadWords,
 ): ColumnDef<LeadListItem>[] {
+  const { t, label } = words;
   const columns: ColumnDef<LeadListItem>[] = [
     {
       id: "lead",
-      header: sortableHeader("Lead Info", "name", sort, onSortChange),
+      header: sortableHeader(t("columns.lead"), "name", sort, onSortChange),
       cell: ({ row }) => {
         const lead = row.original;
         return (
@@ -101,7 +103,7 @@ export function buildLeadColumns(
                 {lead.name}
                 <ToneBadge
                   tone={TEMPERATURE_TONES[lead.temperature]}
-                  label={TEMPERATURE_LABELS[lead.temperature]}
+                  label={label(TEMPERATURE_LABELS[lead.temperature])}
                   className={`${UI_TEXT.micro} px-1.5 py-0.5`}
                 />
               </span>
@@ -121,7 +123,7 @@ export function buildLeadColumns(
     },
     {
       id: "interest",
-      header: header("Interest"),
+      header: header(t("columns.interest")),
       cell: ({ row }) => {
         const lead = row.original;
         return (
@@ -137,7 +139,7 @@ export function buildLeadColumns(
             </span>
             <span className={`${UI_ROW.tight} ${UI_TEXT.caption}`}>
               <Users className={`${UI_ICON.xs} shrink-0`} />
-              {partySizeLabel(lead.adults, lead.children)}
+              {words.party(lead.adults, lead.children)}
             </span>
           </div>
         );
@@ -145,7 +147,7 @@ export function buildLeadColumns(
     },
     {
       id: "package",
-      header: header("Desired Package"),
+      header: header(t("columns.package")),
       cell: ({ row }) => {
         const lead = row.original;
         return (
@@ -158,14 +160,14 @@ export function buildLeadColumns(
             )}
             title={lead.packageName}
           >
-            {lead.packageName}
+            {label(lead.packageName)}
           </span>
         );
       },
     },
     {
       id: "stage",
-      header: sortableHeader("Pipeline Stage", "stage", sort, onSortChange),
+      header: sortableHeader(t("columns.stage"), "stage", sort, onSortChange),
       cell: ({ row }) => {
         const lead = row.original;
         const tone = STAGE_TONES[lead.stage];
@@ -174,7 +176,7 @@ export function buildLeadColumns(
           <DropdownMenu>
             <DropdownMenuTrigger
               onClick={(event) => event.stopPropagation()}
-              aria-label={`Change stage — currently ${STAGE_LABELS[lead.stage]}`}
+              aria-label={t("columns.changeStage", { stage: label(STAGE_LABELS[lead.stage]) })}
               render={
                 <Button
                   variant="ghost"
@@ -188,7 +190,7 @@ export function buildLeadColumns(
                     className={cn("size-1.5 rounded-full", TONE_BAR[tone])}
                     aria-hidden
                   />
-                  {STAGE_LABELS[lead.stage]}
+                  {label(STAGE_LABELS[lead.stage])}
                 </Button>
               }
             />
@@ -196,7 +198,7 @@ export function buildLeadColumns(
               align="start"
               onClick={(event) => event.stopPropagation()}
             >
-              <DropdownMenuLabel>Move to stage</DropdownMenuLabel>
+              <DropdownMenuLabel>{words.t("list.moveToStage")}</DropdownMenuLabel>
               {SELECTABLE_STAGES.map((stage) => (
                 <DropdownMenuItem
                   key={stage}
@@ -211,7 +213,7 @@ export function buildLeadColumns(
                     )}
                     aria-hidden
                   />
-                  {STAGE_LABELS[stage]}
+                  {label(STAGE_LABELS[stage])}
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
@@ -219,7 +221,7 @@ export function buildLeadColumns(
                 variant="destructive"
                 onClick={() => actions.onMarkLost(lead)}
               >
-                <Ban /> Mark as Lost…
+                <Ban /> {t("menu.markLost")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -228,15 +230,15 @@ export function buildLeadColumns(
     },
     {
       id: "owner",
-      header: sortableHeader("Assigned", "owner", sort, onSortChange),
-      cell: ({ row }) => <PersonChip name={row.original.assignedToName} />,
+      header: sortableHeader(t("columns.owner"), "owner", sort, onSortChange),
+      cell: ({ row }) => <PersonChip name={label(row.original.assignedToName)} />,
     },
     {
       id: "followUp",
-      header: sortableHeader("Next Follow-Up", "followUp", sort, onSortChange),
+      header: sortableHeader(t("columns.followUp"), "followUp", sort, onSortChange),
       cell: ({ row }) => {
         const lead = row.original;
-        const label = followUpLabel(
+        const due = words.followUp(
           lead.nextFollowUpAt,
           lead.daysUntilFollowUp,
         );
@@ -247,7 +249,7 @@ export function buildLeadColumns(
               <CheckCircle2
                 className={cn("size-3 shrink-0", TONE_TEXT.success)}
               />
-              {lead.stage === "LOST" ? "Closed — lost" : "Closed — converted"}
+              {t(lead.stage === "LOST" ? "columns.closedLost" : "columns.closedConverted")}
             </span>
           );
         }
@@ -256,7 +258,7 @@ export function buildLeadColumns(
           return (
             <span className={`${UI_ROW.tight} ${UI_TEXT.meta}`}>
               <CalendarClock className={`${UI_ICON.xs} shrink-0`} />
-              No follow-up scheduled
+              {t("columns.noFollowUp")}
             </span>
           );
         }
@@ -267,7 +269,7 @@ export function buildLeadColumns(
           <ToneBadge
             tone={FOLLOW_UP_TONES[lead.followUpStatus]}
             icon={<Icon className={`${UI_ICON.xs} shrink-0`} />}
-            label={label}
+            label={due}
             className="rounded-sm px-2 py-0.5"
           />
         );
@@ -275,7 +277,7 @@ export function buildLeadColumns(
     },
     {
       id: "value",
-      header: sortableHeader("Est. Value", "value", sort, onSortChange),
+      header: sortableHeader(t("columns.value"), "value", sort, onSortChange),
       cell: ({ row }) => (
         <ToneBadge
           tone="success"
@@ -287,7 +289,7 @@ export function buildLeadColumns(
     },
     {
       id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
+      header: () => <span className="sr-only">{t("columns.actions")}</span>,
       cell: ({ row }) => {
         const lead = row.original;
 
@@ -299,7 +301,7 @@ export function buildLeadColumns(
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Actions for ${lead.name}`}
+                  aria-label={t("columns.actionsFor", { name: lead.name })}
                 >
                   <MoreHorizontal />
                 </Button>
@@ -326,13 +328,14 @@ export function buildLeadColumns(
 
 /** Journey badge reused by the drawer header. */
 export function JourneyBadge({ lead }: { lead: LeadListItem }) {
+  const label = useDataLabel();
   return (
     <Badge variant="outline" className="gap-1 text-[11px]">
       {lead.journeyType === "HAJJ" && (
         // eslint-disable-next-line no-restricted-syntax -- Hajj journey-type marker, not a status/severity signal
         <Sparkles className={cn(UI_ICON.xs, "text-amber-500")} />
       )}
-      {JOURNEY_TYPE_LABELS[lead.journeyType]}
+      {label(JOURNEY_TYPE_LABELS[lead.journeyType])}
     </Badge>
   );
 }

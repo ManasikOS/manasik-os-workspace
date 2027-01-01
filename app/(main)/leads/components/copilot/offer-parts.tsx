@@ -5,6 +5,7 @@
  * No reasoning lives here — everything shown comes from a Server Action.
  */
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import React from "react";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,6 +31,7 @@ export function ChoiceSelect<T extends string>({
   onChange: (value: T) => void;
   disabled?: boolean;
 }) {
+  const say = useDataLabel();
   const label = choices.find((choice) => choice.value === value)?.label ?? value;
   return (
     <Select
@@ -40,12 +42,12 @@ export function ChoiceSelect<T extends string>({
       }}
     >
       <SelectTrigger id={id} size="sm" className="w-full">
-        <SelectValue>{() => label}</SelectValue>
+        <SelectValue>{() => say(label)}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {choices.map((choice) => (
           <SelectItem key={choice.value} value={choice.value}>
-            {choice.label}
+            {say(choice.label)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -66,6 +68,7 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 export function BulletList({ title, items, className }: { title: string; items: readonly string[]; className?: string }) {
+  const say = useDataLabel();
   if (items.length === 0) return null;
   return (
     <div className={cn("flex flex-col gap-1", className)}>
@@ -74,7 +77,7 @@ export function BulletList({ title, items, className }: { title: string; items: 
         {items.map((item) => (
           <li key={item} className="flex gap-2">
             <span className="mt-2 size-1 rounded-full bg-muted-foreground/60 shrink-0" aria-hidden />
-            <span>{item}</span>
+            <span>{say(item)}</span>
           </li>
         ))}
       </ul>
@@ -93,9 +96,10 @@ export function DetailLine({ label, children }: { label: string; children: React
 
 /** Says plainly where a result came from — rules or a model. */
 export function SourceNote({ source, note }: { source: ReasoningSource; note?: string | null }) {
+  const say = useDataLabel();
   return (
     <p className={UI_TEXT.caption}>
-      {source === "LLM" ? "AI-assisted via OpenRouter · review before using" : "Rule-based — no AI model used"}
+      {source === "LLM" ? say("AI-assisted via OpenRouter · review before using") : say("Rule-based — no AI model used")}
       {note ? ` · ${note}` : ""}
     </p>
   );
@@ -108,14 +112,15 @@ const STAGE_LABEL: Record<SalesStrategy["customerStage"], string> = {
 };
 
 export function StrategyBlock({ strategy }: { strategy: SalesStrategy }) {
+  const say = useDataLabel();
   return (
     <div className={`${UI_STACK.md} ${UI_PANEL.summary}`}>
-      <SectionLabel>Sales strategy · internal</SectionLabel>
-      <DetailLine label="Customer stage">{STAGE_LABEL[strategy.customerStage]}</DetailLine>
-      <DetailLine label="Sales angle">{strategy.recommendedSalesAngle}</DetailLine>
+      <SectionLabel>{say("Sales strategy · internal")}</SectionLabel>
+      <DetailLine label={say("Customer stage")}>{STAGE_LABEL[strategy.customerStage]}</DetailLine>
+      <DetailLine label={say("Sales angle")}>{strategy.recommendedSalesAngle}</DetailLine>
       {strategy.likelyObjections.length > 0 && (
         <div className={UI_STACK.field}>
-          <SectionLabel>Likely objections</SectionLabel>
+          <SectionLabel>{say("Likely objections")}</SectionLabel>
           {strategy.likelyObjections.map((objection, index) => (
             <div key={objection} className="text-sm">
               <p className="font-medium text-foreground">{objection}</p>
@@ -124,9 +129,9 @@ export function StrategyBlock({ strategy }: { strategy: SalesStrategy }) {
           ))}
         </div>
       )}
-      <DetailLine label="Conversation goal">{strategy.bestNextConversationGoal}</DetailLine>
-      <BulletList title="Information still needed" items={strategy.missingInformationToAsk} />
-      <DetailLine label="Suggested message">{strategy.suggestedMessageIntent}</DetailLine>
+      <DetailLine label={say("Conversation goal")}>{strategy.bestNextConversationGoal}</DetailLine>
+      <BulletList title={say("Information still needed")} items={strategy.missingInformationToAsk} />
+      <DetailLine label={say("Suggested message")}>{strategy.suggestedMessageIntent}</DetailLine>
     </div>
   );
 }

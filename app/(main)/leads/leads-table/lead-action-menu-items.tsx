@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import React from "react";
 import {
   Ban,
@@ -97,15 +99,18 @@ export function LeadActionMenuItems({
     MenuSubContent,
   } = slots;
   const advance = nextStage(lead.stage);
+  const t = useTranslations("leads.menu");
+  const tList = useTranslations("leads.list");
+  const label = useDataLabel();
 
   return (
     <>
       <MenuLabel>{lead.reference}</MenuLabel>
       <MenuItem onClick={() => actions.onOpen(lead)}>
-        <Eye /> Open Lead
+        <Eye /> {t("open")}
       </MenuItem>
       <MenuItem onClick={() => actions.onLogContact(lead)}>
-        <MessageSquare /> Log Contact…
+        <MessageSquare /> {t("logContact")}
       </MenuItem>
 
       {/* No number yet (Messenger/Instagram lead): nothing to call or open on WhatsApp. */}
@@ -113,7 +118,7 @@ export function LeadActionMenuItems({
         <>
           <MenuSeparator />
           <MenuItem render={<a href={`tel:+${dialDigits(lead.mobileRaw)}`} />}>
-            <PhoneCall /> Call {lead.mobile}
+            <PhoneCall /> {t("call")} <bdi dir="ltr">{lead.mobile}</bdi>
           </MenuItem>
           <MenuItem
             render={
@@ -124,7 +129,7 @@ export function LeadActionMenuItems({
               />
             }
           >
-            <MessageSquare /> Open WhatsApp
+            <MessageSquare /> {t("whatsapp")}
           </MenuItem>
         </>
       )}
@@ -132,12 +137,12 @@ export function LeadActionMenuItems({
       <MenuSeparator />
       {advance && (
         <MenuItem onClick={() => actions.onChangeStage(lead, advance)}>
-          <ChevronRight /> Advance to {STAGE_LABELS[advance]}
+          <ChevronRight className="rtl:rotate-180" /> {t("advance", { stage: label(STAGE_LABELS[advance]) })}
         </MenuItem>
       )}
       <MenuSub>
         <MenuSubTrigger>
-          <UserCheck /> Reassign
+          <UserCheck /> {tList("reassign")}
         </MenuSubTrigger>
         <MenuSubContent>
           {staffOptions.map((staff) => (
@@ -156,7 +161,7 @@ export function LeadActionMenuItems({
         <>
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => actions.onMarkLost(lead)}>
-            <Ban /> Mark as Lost…
+            <Ban /> {t("markLost")}
           </MenuItem>
         </>
       )}

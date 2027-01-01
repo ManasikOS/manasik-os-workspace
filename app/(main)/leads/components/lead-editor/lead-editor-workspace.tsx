@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -47,6 +49,8 @@ export function LeadEditorWorkspace({
   onClose,
   onCreated,
 }: LeadEditorWorkspaceProps) {
+  const say = useDataLabel();
+  const tMore = useTranslations("leads.more");
   const form = useLeadEditorForm(currentStaffId);
   const { formData } = form;
 
@@ -180,20 +184,20 @@ export function LeadEditorWorkspace({
     duplicate.matchedOn === "email" &&
     stepper.stepId !== "duplicate" &&
     !isLeadDuplicateResolved(true, formData)
-      ? `This email already belongs to ${duplicate.lead.name} (${duplicate.lead.reference}). Confirm it is a separate person before creating the lead.`
+      ? tMore("emailDuplicate", { name: duplicate.lead.name, reference: duplicate.lead.reference })
       : null;
 
   return (
     <MotionConfig reducedMotion="user">
       <VerticalStepperCard
-        steps={LEAD_EDITOR_STEPS}
+        steps={LEAD_EDITOR_STEPS.map((step) => ({ ...step, label: say(step.label), description: say(step.description) }))}
         activeStep={stepper.activeStep}
         onStepSelect={stepper.goToStep}
         headingRef={stepHeadingRef}
         getStepState={(index) => ({
           isLocked: stepper.isStepLocked(index),
           lockedReason: stepper.isStepLocked(index)
-            ? "Press Continue to reach this step."
+            ? say("Press Continue to reach this step.")
             : undefined,
           isCompleted: stepper.stepIsCompleted(index, LEAD_EDITOR_STEPS[index]),
           hasError:
@@ -226,7 +230,7 @@ export function LeadEditorWorkspace({
               variant="outline_without_border"
               onClick={() => stepper.goToStep(0)}
             >
-              Review duplicate
+              {say("Review duplicate")}
             </Button>
           </div>
         ) : null}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -63,6 +65,8 @@ function ConvertForm({
   onClose: () => void;
   onConverted: (bookingReference: string) => void;
 }) {
+  const say = useDataLabel();
+  const tMore = useTranslations("leads.more");
   const [converting, setConverting] = useState(false);
 
   const [price, setPrice] = useState<ConversionPriceResult | null>(null);
@@ -102,15 +106,15 @@ function ConvertForm({
 
     if (!result.ok) {
       toast.add({
-        title: "Could not create booking",
+        title: say("Could not create booking"),
         description: result.error,
       });
       return;
     }
 
     toast.add({
-      title: "Booking created",
-      description: `${result.bookingReference} · ${lead.partySize} seat${lead.partySize === 1 ? "" : "s"} held`,
+      title: say("Booking created"),
+      description: tMore("seatsHeld", { reference: result.bookingReference ?? "", count: lead.partySize }),
     });
     onConverted(result.bookingReference ?? "");
   };
@@ -120,8 +124,7 @@ function ConvertForm({
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle className={UI_ROW.default}>
-            <PackageCheck className={`${UI_ICON.md} text-primary`} /> Ready to create
-            booking
+            <PackageCheck className={`${UI_ICON.md} text-primary`} />{" "}{say("Ready to create booking")}
           </DialogTitle>
           <DialogDescription>
             {lead.name} · {lead.reference}
@@ -130,19 +133,19 @@ function ConvertForm({
 
         <Card className="p-3 gap-2">
           <div className={`${UI_ROW.between} text-sm`}>
-            <span className="text-muted-foreground">Traveller count</span>
+            <span className="text-muted-foreground">{say("Traveller count")}</span>
             <span className="font-medium text-foreground">
               {lead.partySize}
             </span>
           </div>
           <div className={`${UI_ROW.between} text-sm`}>
-            <span className="text-muted-foreground">Room preference</span>
+            <span className="text-muted-foreground">{say("Room preference")}</span>
             <span className="font-medium text-foreground">
-              {ROOM_PREFERENCE_LABELS[lead.roomPreference]}
+              {say(ROOM_PREFERENCE_LABELS[lead.roomPreference])}
             </span>
           </div>
           <div className={`${UI_ROW.between} text-sm pt-2 border-t border-border/40`}>
-            <span className="text-muted-foreground">Total</span>
+            <span className="text-muted-foreground">{say("Total")}</span>
             <span className="font-bold text-foreground tabular-nums">
               {price?.ok ? formatExactLKR(price.totalLkr) : "—"}
             </span>
@@ -153,7 +156,7 @@ function ConvertForm({
               TONE_TEXT.success,
             )}
           >
-            <span>Deposit due</span>
+            <span>{say("Deposit due")}</span>
             <span className="font-semibold tabular-nums">
               {price?.ok ? formatExactLKR(price.depositLkr) : "—"}
             </span>
@@ -162,7 +165,7 @@ function ConvertForm({
 
         {price?.ok && price.quoteReference && (
           <p className={UI_TEXT.meta}>
-            Price taken from accepted quote {price.quoteReference}.
+            {say("Price taken from accepted quote")}{" "}{price.quoteReference}.
           </p>
         )}
         {price && !price.ok && (
@@ -175,7 +178,7 @@ function ConvertForm({
             onClick={onClose}
             disabled={converting}
           >
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button
             onClick={confirm}
@@ -186,7 +189,7 @@ function ConvertForm({
             ) : (
               <CheckCircle2 />
             )}
-            Create Booking &amp; Hold {lead.partySize} Seat
+            {say("Create Booking & Hold")}{" "}{lead.partySize}{" "}{say("Seat")}
             {lead.partySize === 1 ? "" : "s"}
           </Button>
         </DialogFooter>

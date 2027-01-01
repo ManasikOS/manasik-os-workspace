@@ -6,7 +6,8 @@ import type en from "@/messages/en.json";
 export function useDataLabel() {
   const t = useTranslations("labels");
   return (value: string) => {
-    const key = value as keyof typeof en.labels;
+    // Message keys cannot contain dots, so a sentence is looked up without them.
+    const key = value.replaceAll(".", "") as keyof typeof en.labels;
     return t.has(key) ? t(key) : value;
   };
 }

@@ -7,6 +7,8 @@
  * or creates a booking.
  */
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
@@ -69,6 +71,7 @@ export default function BuildOfferSheet({
   onViewAllGroups,
   onAdjustPreferences,
 }: BuildOfferSheetProps) {
+  const say = useDataLabel();
   const { can, addNote } = useLeads();
   const [phase, setPhase] = useState<"prompt" | "loading" | "ready" | "error">(
     workingIntent || hasSavedIntent ? "loading" : "prompt",
@@ -113,11 +116,11 @@ export default function BuildOfferSheet({
     });
     setSelecting(false);
     if (!result.ok) {
-      toast.add({ title: "Could not select offer", description: result.error });
+      toast.add({ title: say("Could not select offer"), description: result.error });
       return;
     }
     toast.add({
-      title: "Offer selected",
+      title: say("Offer selected"),
       description: `${result.groupName} — no seats reserved.`,
     });
     onSelected();
@@ -136,12 +139,12 @@ export default function BuildOfferSheet({
     );
     if (!result.ok) {
       toast.add({
-        title: "Could not record interest",
+        title: say("Could not record interest"),
         description: result.error,
       });
       return;
     }
-    toast.add({ title: "Waitlist interest recorded" });
+    toast.add({ title: say("Waitlist interest recorded") });
     onClose();
   };
 
@@ -149,7 +152,7 @@ export default function BuildOfferSheet({
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="data-[side=right]:sm:max-w-lg w-full">
         <SheetHeader className="gap-1">
-          <SheetTitle>Build Best Offer</SheetTitle>
+          <SheetTitle>{say("Build Best Offer")}</SheetTitle>
           <p className={UI_TEXT.bodyMuted}>
             {lead.name} · {lead.reference}
           </p>
@@ -159,17 +162,16 @@ export default function BuildOfferSheet({
           {phase === "prompt" && (
             <div className={UI_STACK.md}>
               <p className={UI_TEXT.body}>
-                Analyse the enquiry first or continue using current lead
-                details.
+                {say("Analyse the enquiry first or continue using current lead details.")}
               </p>
               <div className="flex flex-wrap gap-2">
                 {can.applyCopilotChanges && (
                   <Button variant="outline" onClick={onAnalyse}>
-                    Analyse Enquiry
+                    {say("Analyse Enquiry")}
                   </Button>
                 )}
                 <Button onClick={() => setPhase("loading")}>
-                  Continue with Lead Details
+                  {say("Continue with Lead Details")}
                 </Button>
               </div>
             </div>
@@ -177,8 +179,7 @@ export default function BuildOfferSheet({
 
           {phase === "loading" && (
             <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
-              <Loader2 className={`${UI_ICON.md} animate-spin`} /> Manasik Copilot is
-              comparing live departure groups…
+              <Loader2 className={`${UI_ICON.md} animate-spin`} />{" "}{say("Manasik Copilot is comparing live departure groups…")}
             </p>
           )}
 
@@ -190,7 +191,7 @@ export default function BuildOfferSheet({
                 className="self-start"
                 onClick={() => setPhase("loading")}
               >
-                Try again
+                {say("Try again")}
               </Button>
             </div>
           )}
@@ -198,16 +199,16 @@ export default function BuildOfferSheet({
           {phase === "ready" && data && !offer && data.result.noMatch && (
             <div className={UI_STACK.md}>
               <p className={UI_TEXT.emphasis}>
-                No viable offer found.
+                {say("No viable offer found.")}
               </p>
               <div className={UI_STACK.xs}>
-                <SectionLabel>Reason</SectionLabel>
+                <SectionLabel>{say("Reason")}</SectionLabel>
                 <p className={UI_TEXT.body}>
                   {data.result.noMatch.reason}
                 </p>
               </div>
               <BulletList
-                title="Waitlist open"
+                title={say("Waitlist open")}
                 items={data.result.noMatch.waitlistOptions.map(
                   (option) =>
                     `${option.groupName} · ${formatDateRange(option.departureDate, option.returnDate)}`,
@@ -216,17 +217,17 @@ export default function BuildOfferSheet({
               <div className="flex flex-wrap gap-2">
                 {can.findGroups && (
                   <Button variant="outline" onClick={onViewAllGroups}>
-                    View All Groups
+                    {say("View All Groups")}
                   </Button>
                 )}
                 {can.applyCopilotChanges && (
                   <Button variant="outline" onClick={onAdjustPreferences}>
-                    Adjust Preferences
+                    {say("Adjust Preferences")}
                   </Button>
                 )}
                 {can.addNote && (
                   <Button onClick={recordWaitlistInterest}>
-                    Add to Waitlist Interest
+                    {say("Add to Waitlist Interest")}
                   </Button>
                 )}
               </div>
@@ -250,7 +251,7 @@ export default function BuildOfferSheet({
                       disabled={selecting}
                     >
                       {selecting && <Loader2 className="animate-spin" />}
-                      Use This Offer
+                      {say("Use This Offer")}
                     </Button>
                   )}
                   <Button
@@ -258,14 +259,14 @@ export default function BuildOfferSheet({
                     onClick={onCompare}
                     disabled={data.result.offers.length < 2}
                   >
-                    Compare Alternatives
+                    {say("Compare Alternatives")}
                   </Button>
                   {can.createQuoteDraft && (
                     <Button
                       variant="outline"
                       onClick={() => onCreateQuote(offer.id)}
                     >
-                      Create Quote
+                      {say("Create Quote")}
                     </Button>
                   )}
                   {can.draftCustomerReply && (
@@ -273,7 +274,7 @@ export default function BuildOfferSheet({
                       variant="outline"
                       onClick={() => onDraftReply(offer.id)}
                     >
-                      Draft Customer Reply
+                      {say("Draft Customer Reply")}
                     </Button>
                   )}
                 </div>
@@ -305,6 +306,8 @@ function OfferView({
   onToggleStrategy: () => void;
   actions: React.ReactNode;
 }) {
+  const say = useDataLabel();
+  const tMore = useTranslations("leads.more");
   const money = (value: number) => formatMoney(value, offer.currency);
   const payers = offer.adults + offer.children;
   const simplePricing = offer.children === 0 && offer.infants === 0;
@@ -314,7 +317,7 @@ function OfferView({
   return (
     <div className={UI_STACK.card}>
       <div className={`${UI_STACK.md} ${UI_PANEL.summary}`}>
-        <SectionLabel>Recommended offer</SectionLabel>
+        <SectionLabel>{say("Recommended offer")}</SectionLabel>
         <div>
           <p className="text-base font-semibold text-foreground">
             {offer.groupName}
@@ -326,52 +329,52 @@ function OfferView({
             )}
           </p>
           <p className={UI_TEXT.meta}>
-            {offer.packageName} · {offer.availableSeats} seats available
+            {offer.packageName} · {offer.availableSeats}{" "}{say("seats available")}
           </p>
         </div>
 
         <div className={UI_STACK.xxs}>
-          <SectionLabel>Suggested configuration</SectionLabel>
+          <SectionLabel>{say("Suggested configuration")}</SectionLabel>
           <p className={UI_TEXT.body}>
             {travellersLabel(offer.adults, offer.children, offer.infants)}
-            {offer.roomType ? ` · ${OCCUPANCY_LABELS[offer.roomType]}` : ""}
+            {offer.roomType ? ` · ${say(OCCUPANCY_LABELS[offer.roomType])}` : ""}
             {offer.roomTypeAssumed && (
               <span className="text-muted-foreground">
                 {" "}
-                (not yet confirmed)
+                {say("(not yet confirmed)")}
               </span>
             )}
           </p>
         </div>
 
         <div className={UI_STACK.xxs}>
-          <SectionLabel>Price</SectionLabel>
+          <SectionLabel>{say("Price")}</SectionLabel>
           <p className={UI_TEXT.figure}>
             {simplePricing
               ? `${money(offer.pricePerPerson)} × ${payers}`
-              : `${money(offer.pricePerPerson)} per adult`}
+              : tMore("perAdult", { price: money(offer.pricePerPerson) })}
           </p>
           <p className={`${UI_TEXT.emphasis} tabular-nums`}>
-            Total: {money(offer.totalPrice)}
+            {say("Total:")}{" "}{money(offer.totalPrice)}
           </p>
         </div>
 
         {offer.depositPerPerson !== undefined &&
           offer.totalDeposit !== undefined && (
             <div className={UI_STACK.xxs}>
-              <SectionLabel>Deposit</SectionLabel>
+              <SectionLabel>{say("Deposit")}</SectionLabel>
               <p className={UI_TEXT.figure}>
                 {money(offer.depositPerPerson)} × {payers}
               </p>
               <p className={`${UI_TEXT.emphasis} tabular-nums`}>
-                Total deposit: {money(offer.totalDeposit)}
+                {say("Total deposit:")}{" "}{money(offer.totalDeposit)}
               </p>
             </div>
           )}
 
-        <BulletList title="Why it fits" items={offer.matchReasons} />
-        <BulletList title="Trade-off" items={offer.tradeoffs} />
-        <BulletList title="Still to confirm" items={offer.missingInformation} />
+        <BulletList title={say("Why it fits")} items={offer.matchReasons} />
+        <BulletList title={say("Trade-off")} items={offer.tradeoffs} />
+        <BulletList title={say("Still to confirm")} items={offer.missingInformation} />
 
         {roomDiffers && offer.roomType && (
           <label className={`${UI_ROW.default} ${UI_TEXT.body}`}>
@@ -379,8 +382,8 @@ function OfferView({
               checked={applyRoom}
               onCheckedChange={(checked) => onApplyRoomChange(checked === true)}
             />
-            Also set the lead’s room preference to{" "}
-            {OCCUPANCY_LABELS[offer.roomType]}
+            {say("Also set the lead’s room preference to")}{" "}
+            {say(OCCUPANCY_LABELS[offer.roomType])}
           </label>
         )}
 
@@ -395,7 +398,7 @@ function OfferView({
             className="self-start"
             onClick={onToggleStrategy}
           >
-            {showStrategy ? "Hide Sales Strategy" : "View Sales Strategy"}
+            {showStrategy ? say("Hide Sales Strategy") : say("View Sales Strategy")}
           </Button>
           {showStrategy && <StrategyBlock strategy={data.strategy} />}
         </div>
@@ -403,11 +406,10 @@ function OfferView({
 
       <p className={UI_TEXT.caption}>
         {data.usedIntent
-          ? "Matched on the applied travel intent"
-          : "Matched on current lead details"}{" "}
-        · {data.result.offers.length} viable option
-        {data.result.offers.length === 1 ? "" : "s"} · Seats are only reserved
-        once a booking is created.
+          ? say("Matched on the applied travel intent")
+          : say("Matched on current lead details")}{" "}
+        · {data.result.offers.length}{" "}{say("viable option")}
+        {data.result.offers.length === 1 ? "" : "s"}{" "}{say("· Seats are only reserved once a booking is created.")}
       </p>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { cn } from "@/lib/utils";
 
 /** A row of mutually exclusive choices, all visible at once. */
@@ -17,10 +18,11 @@ export function SegmentedControl<T extends string>({
   options: { value: T; label: string; activeClass?: string }[];
   onChange: (value: T) => void;
 }) {
+  const say = useDataLabel();
   return (
     <fieldset>
       <legend className="pb-1 text-sm text-foreground">
-        {label}
+        {say(label)}
         {required && <span className="text-destructive"> *</span>}
       </legend>
       <div className="grid grid-cols-3 gap-1.5 rounded-sm bg-card p-1 shadow-sm dark:bg-input/10">
@@ -39,7 +41,7 @@ export function SegmentedControl<T extends string>({
                   : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
               )}
             >
-              {option.label}
+              {say(option.label)}
             </button>
           );
         })}

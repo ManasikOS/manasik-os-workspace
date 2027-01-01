@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { AlertCircle, CheckCircle2, Lock } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 
@@ -58,6 +59,7 @@ export function VerticalStepperCard({
   headingRef,
   className,
 }: VerticalStepperCardProps) {
+  const say = useDataLabel();
   const current = steps[activeStep];
 
   return (
@@ -74,7 +76,7 @@ export function VerticalStepperCard({
 
         <aside className="hidden w-60 shrink-0 rounded-s-md border-e border-border/50 bg-muted/30 @3xl:block">
           {/* Stays in view while a long step scrolls. */}
-          <nav aria-label="Progress" className="sticky top-0 p-3">
+          <nav aria-label={say("Progress")} className="sticky top-0 p-3">
             <ol className="flex flex-col">
               {steps.map((step, index) => (
                 <VerticalStepperItem
@@ -139,6 +141,7 @@ function VerticalStepperItem({
   state,
   onSelect,
 }: VerticalStepperItemProps) {
+  const say = useDataLabel();
   const { isLocked, isCompleted, hasError = false, lockedReason } = state;
 
   const stepButton = (
@@ -189,10 +192,10 @@ function VerticalStepperItem({
         {label}
       </span>
       {isCompleted && !isActive ? (
-        <span className="sr-only">completed</span>
+        <span className="sr-only">{say("completed")}</span>
       ) : null}
-      {hasError ? <span className="sr-only">has problems</span> : null}
-      {isLocked ? <span className="sr-only">locked</span> : null}
+      {hasError ? <span className="sr-only">{say("has problems")}</span> : null}
+      {isLocked ? <span className="sr-only">{say("locked")}</span> : null}
     </button>
   );
 
