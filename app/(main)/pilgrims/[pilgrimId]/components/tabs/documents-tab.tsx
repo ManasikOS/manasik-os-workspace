@@ -1,5 +1,8 @@
 "use client";
 
+import { PermissionDenied } from "@/app/(main)/departure-groups/components/status-badges";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +17,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   EmptyState,
-  PermissionDenied,
   ToneBadge,
 } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
@@ -66,6 +68,8 @@ export default function DocumentsTab({
   documents: DepartureGroupPilgrimDocumentRow[];
   can: PilgrimCapabilities;
 }) {
+  const td = useTranslations("pilgrims");
+  const say = useDataLabel();
   const router = useRouter();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [rejectTarget, setRejectTarget] =
@@ -90,8 +94,8 @@ export default function DocumentsTab({
   if (!journey)
     return (
       <EmptyState
-        title="No active journey"
-        description="Documents apply once this pilgrim is enrolled on a group."
+        title={say("No active journey")}
+        description={say("Documents apply once this pilgrim is enrolled on a group.")}
       />
     );
 
@@ -116,7 +120,7 @@ export default function DocumentsTab({
       fallbackUrl: whatsappLink(profile.person.whatsapp_number),
     });
     if (route === "LINK") await logRequest();
-    toast.add({ title: "Request logged" });
+    toast.add({ title: say("Request logged") });
     refresh();
   };
 
@@ -131,10 +135,10 @@ export default function DocumentsTab({
     setBusyId(null);
     if (!result.ok)
       return toast.add({
-        title: "Could not update",
+        title: say("Could not update"),
         description: result.error,
       });
-    toast.add({ title: "Marked received" });
+    toast.add({ title: say("Marked received") });
     refresh();
   };
 
@@ -149,10 +153,10 @@ export default function DocumentsTab({
     setBusyId(null);
     if (!result.ok)
       return toast.add({
-        title: "Could not verify",
+        title: say("Could not verify"),
         description: result.error,
       });
-    toast.add({ title: "Document verified" });
+    toast.add({ title: say("Document verified") });
     refresh();
   };
 
@@ -168,10 +172,10 @@ export default function DocumentsTab({
     setBusyId(null);
     if (!result.ok)
       return toast.add({
-        title: "Could not update",
+        title: say("Could not update"),
         description: result.error,
       });
-    toast.add({ title: "Marked not required" });
+    toast.add({ title: say("Marked not required") });
     refresh();
   };
 
@@ -190,16 +194,16 @@ export default function DocumentsTab({
     setReason("");
     if (!result.ok)
       return toast.add({
-        title: "Could not reject",
+        title: say("Could not reject"),
         description: result.error,
       });
-    toast.add({ title: "Document sent back" });
+    toast.add({ title: say("Document sent back") });
     refresh();
   };
 
   return (
     <div className={UI_STACK.page}>
-      <div className={UI_ROW.actions} role="group" aria-label="Filter documents">
+      <div className={UI_ROW.actions} role="group" aria-label={say("Filter documents")}>
         {FILTERS.map((f) => (
           <Button
             key={f}
@@ -208,34 +212,34 @@ export default function DocumentsTab({
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
           >
-            {f}
+            {say(f)}
           </Button>
         ))}
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState title="No documents in this view" />
+        <EmptyState title={say("No documents in this view")} />
       ) : (
         <Card>
           <RowList>
             {filtered.map((doc) => (
               <Row
                 key={doc.id}
-                title={doc.name}
-                meta={`${doc.required ? "Required" : "Optional"} · ${doc.category}`}
+                title={say(doc.name)}
+                meta={`${say(doc.required ? "Required" : "Optional")} · ${say(doc.category)}`}
                 aside={
                   <ToneBadge
                     tone={STATUS_TONES[doc.status] ?? "neutral"}
-                    label={STATUS_LABELS[doc.status] ?? doc.status}
+                    label={say(STATUS_LABELS[doc.status] ?? doc.status)}
                   />
                 }
               >
                 {doc.status === "REJECTED" && doc.rejection_reason && (
-                  <p className={UI_TEXT.error}>Reason: {doc.rejection_reason}</p>
+                  <p className={UI_TEXT.error}>{say("Reason:")}{" "}{doc.rejection_reason}</p>
                 )}
                 {doc.status === "VERIFIED" && doc.verified_by_name && (
                   <p className={UI_TEXT.meta}>
-                    Verified by {doc.verified_by_name}
+                    {say("Verified by")}{" "}{doc.verified_by_name}
                   </p>
                 )}
                 <div className={`${UI_ROW.actions} mt-1 empty:hidden`}>
@@ -246,7 +250,7 @@ export default function DocumentsTab({
                       variant="outline_without_border"
                       onClick={() => requestViaWhatsapp(doc)}
                     >
-                      Request via WhatsApp
+                      {say("Request via WhatsApp")}
                     </Button>
                     {can.uploadDocuments && (
                       <Button
@@ -255,7 +259,7 @@ export default function DocumentsTab({
                         disabled={busyId === doc.id}
                         onClick={() => markReceived(doc)}
                       >
-                        Mark Received
+                        {say("Mark Received")}
                       </Button>
                     )}
                     {can.verifyDocuments && (
@@ -265,7 +269,7 @@ export default function DocumentsTab({
                         disabled={busyId === doc.id}
                         onClick={() => waive(doc)}
                       >
-                        Mark Not Required
+                        {say("Mark Not Required")}
                       </Button>
                     )}
                   </>
@@ -277,14 +281,14 @@ export default function DocumentsTab({
                       onClick={() => verify(doc)}
                       disabled={busyId === doc.id}
                     >
-                      Verify
+                      {say("Verify")}
                     </Button>
                     <Button
                       size="sm"
                       variant="outline_without_border"
                       onClick={() => setRejectTarget(doc)}
                     >
-                      Send Back
+                      {say("Send Back")}
                     </Button>
                   </>
                 )}
@@ -295,7 +299,7 @@ export default function DocumentsTab({
                     disabled={busyId === doc.id}
                     onClick={() => markReceived(doc)}
                   >
-                    Mark Re-submitted
+                    {say("Mark Re-submitted")}
                   </Button>
                 )}
                 </div>
@@ -312,13 +316,13 @@ export default function DocumentsTab({
         <DialogContent className={`${UI_DIALOG.md} gap-4`}>
           <DialogHeader>
             <DialogTitle>
-              Send back &quot;{rejectTarget?.name}&quot;
+              {td("sendBack", { name: rejectTarget?.name ?? "" })}
             </DialogTitle>
           </DialogHeader>
           <Textarea
-            aria-label="Reason for sending back"
+            aria-label={say("Reason for sending back")}
             className="min-h-24"
-            placeholder="Why is this document being sent back?"
+            placeholder={say("Why is this document being sent back?")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -327,14 +331,14 @@ export default function DocumentsTab({
               variant="outline_without_border"
               onClick={() => setRejectTarget(null)}
             >
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button
               variant="destructive"
               onClick={confirmReject}
               disabled={!reason.trim()}
             >
-              Send Back
+              {say("Send Back")}
             </Button>
           </DialogFooter>
         </DialogContent>

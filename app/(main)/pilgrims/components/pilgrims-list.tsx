@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
@@ -63,6 +65,8 @@ import { sendPaymentReminderAction } from "../actions";
 import SectionHeading from "@/components/shared/section-heading";
 
 const PilgrimsList = () => {
+  const td = useTranslations("pilgrims");
+  const say = useDataLabel();
   const { pilgrims, currentStaffName, can } = usePilgrims();
   const router = useRouter();
 
@@ -81,9 +85,9 @@ const PilgrimsList = () => {
   const groupOptions = useMemo(
     () =>
       [...new Map(pilgrims.map((p) => [p.groupId, p.groupName])).entries()].map(
-        ([value, label]) => ({ value, label }),
+        ([value, label]) => ({ value, label: say(label) }),
       ),
-    [pilgrims],
+    [pilgrims, say],
   );
   const branchOptions = useMemo(
     () =>
@@ -158,12 +162,12 @@ const PilgrimsList = () => {
             amountDue: item.outstandingBalance,
           });
           toast.add({
-            title: "Reminder noted. No message was sent.",
-            description: `Recorded for ${item.fullName}.`,
+            title: say("Reminder noted. No message was sent."),
+            description: td("recordedFor", { name: item.fullName }),
           });
         },
-      }),
-    [sort, setSort, router],
+      }, say, td),
+    [sort, setSort, router, say, td],
   );
 
   const exportCsv = () => {
@@ -177,13 +181,13 @@ const PilgrimsList = () => {
           { title: "Home", link: "/dashboard" },
           { title: "Pilgrims", link: "/pilgrims" },
         ]}
-        title="Pilgrims"
-        subTitle="Manage traveller records, documents, visas, payments, and journey readiness."
+        title={say("Pilgrims")}
+        subTitle={say("Manage traveller records, documents, visas, payments, and journey readiness.")}
         action={
           <div className="flex items-center gap-3">
             {can.createPilgrim && (
               <Button onClick={() => setAddOpen(true)}>
-                <Plus /> Add Pilgrim
+                <Plus />{" "}{say("Add Pilgrim")}
               </Button>
             )}
             <DropdownMenu>
@@ -192,27 +196,27 @@ const PilgrimsList = () => {
                   <Button
                     variant="outline_without_border"
                     size="icon"
-                    aria-label="More actions"
+                    aria-label={say("More actions")}
                   >
                     <MoreVertical />
                   </Button>
                 }
               />
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>More</DropdownMenuLabel>
+                <DropdownMenuLabel>{say("More")}</DropdownMenuLabel>
                 <DropdownMenuItem onClick={exportCsv}>
-                  <Download /> Export CSV
+                  <Download />{" "}{say("Export CSV")}
                 </DropdownMenuItem>
                 {can.createPilgrim && (
                   <DropdownMenuItem
                     onClick={() =>
                       toast.add({
-                        title: "Import Pilgrims",
-                        description: "Coming soon — use Add Pilgrim for now.",
+                        title: say("Import Pilgrims"),
+                        description: say("Coming soon — use Add Pilgrim for now."),
                       })
                     }
                   >
-                    <Import /> Import Pilgrims
+                    <Import />{" "}{say("Import Pilgrims")}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -224,17 +228,17 @@ const PilgrimsList = () => {
       <KpiRow>
         <KpiCard
           icon={<Users className={UI_ICON.mdMuted} />}
-          title="Active Pilgrims"
+          title={say("Active Pilgrims")}
           value={String(kpis.activePilgrims)}
-          desc="Across active Hajj and Umrah groups"
+          desc={say("Across active Hajj and Umrah groups")}
           onSelect={() => setQuickFilter(null)}
           selected={quickFilter === null}
         />
         <KpiCard
           icon={<FileWarning className={cn(UI_ICON.md, TONE_TEXT.warning)} />}
-          title="Documents Pending"
+          title={say("Documents Pending")}
           value={String(kpis.documentsPending)}
-          desc="Requires action"
+          desc={say("Requires action")}
           onSelect={() =>
             setQuickFilter(
               quickFilter === "documentsPending" ? null : "documentsPending",
@@ -243,20 +247,20 @@ const PilgrimsList = () => {
           selected={quickFilter === "documentsPending"}
         />
         <KpiCard
-          title="Visa Issues"
+          title={say("Visa Issues")}
           icon={<TicketX className={cn(UI_ICON.md, TONE_TEXT.danger)} />}
           value={String(kpis.visaIssues)}
-          desc="Pending, rejected, or rework required"
+          desc={say("Pending, rejected, or rework required")}
           onSelect={() =>
             setQuickFilter(quickFilter === "visaIssues" ? null : "visaIssues")
           }
           selected={quickFilter === "visaIssues"}
         />
         <KpiCard
-          title="Payment Attention"
+          title={say("Payment Attention")}
           icon={<DollarSign className={UI_ICON.mdMuted} />}
           value={String(kpis.paymentAttention)}
-          desc="Overdue or below threshold"
+          desc={say("Overdue or below threshold")}
           onSelect={() =>
             setQuickFilter(
               quickFilter === "paymentAttention" ? null : "paymentAttention",
@@ -267,7 +271,7 @@ const PilgrimsList = () => {
         {/* <KpiCard
           title="Ready to Travel"
           value={String(kpis.readyToTravel)}
-          desc="Across upcoming groups"
+          desc={say("Across upcoming groups")}
           onSelect={() =>
             setQuickFilter(
               quickFilter === "readyToTravel" ? null : "readyToTravel",
@@ -292,81 +296,81 @@ const PilgrimsList = () => {
         <DataTable<PilgrimListItem>
           columns={columns}
           data={sorted}
-          heading={<SectionHeading title={savedView} />}
+          heading={<SectionHeading title={say(savedView)} />}
           search={list.search}
           onSearchChange={list.setSearch}
-          searchPlaceholder="Search by name, passport number, WhatsApp, email, pilgrim ID…"
+          searchPlaceholder={say("Search by name, passport number, WhatsApp, email, pilgrim ID…")}
           toolbar={
             <FilterMenu<keyof PilgrimFilters>
               groups={[
                 {
                   key: "departureGroupId",
-                  label: "Departure Group",
+                  label: say("Departure Group"),
                   value: filters.departureGroupId,
                   options: groupOptions,
                 },
                 {
                   key: "journeyType",
-                  label: "Journey Type",
+                  label: say("Journey Type"),
                   value: filters.journeyType,
                   options: Object.entries(JOURNEY_TYPE_LABELS).map(
-                    ([value, label]) => ({ value, label }),
+                    ([value, label]) => ({ value, label: say(label) }),
                   ),
                 },
                 {
                   key: "documentStatus",
-                  label: "Document Status",
+                  label: say("Document Status"),
                   value: filters.documentStatus,
                   options: [
-                    { value: "COMPLETE", label: "Complete" },
-                    { value: "MISSING", label: "Missing" },
+                    { value: "COMPLETE", label: say("Complete") },
+                    { value: "MISSING", label: say("Missing") },
                   ],
                 },
                 {
                   key: "visaStatus",
-                  label: "Visa Status",
+                  label: say("Visa Status"),
                   value: filters.visaStatus,
                   options: Object.entries(VISA_STATUS_LABELS).map(
-                    ([value, label]) => ({ value, label }),
+                    ([value, label]) => ({ value, label: say(label) }),
                   ),
                 },
                 {
                   key: "paymentStatus",
-                  label: "Payment Status",
+                  label: say("Payment Status"),
                   value: filters.paymentStatus,
                   options: Object.entries(PAYMENT_STATUS_LABELS).map(
-                    ([value, label]) => ({ value, label }),
+                    ([value, label]) => ({ value, label: say(label) }),
                   ),
                 },
                 {
                   key: "readiness",
-                  label: "Readiness",
+                  label: say("Readiness"),
                   value: filters.readiness,
                   options: [
-                    { value: "READY", label: "Ready" },
-                    { value: "AT_RISK", label: "At Risk" },
-                    { value: "BLOCKED", label: "Blocked" },
+                    { value: "READY", label: say("Ready") },
+                    { value: "AT_RISK", label: say("At Risk") },
+                    { value: "BLOCKED", label: say("Blocked") },
                   ],
                 },
                 {
                   key: "roomAssignment",
-                  label: "Room Assignment",
+                  label: say("Room Assignment"),
                   value: filters.roomAssignment,
                   options: Object.entries(ROOM_STATUS_LABELS).map(
-                    ([value, label]) => ({ value, label }),
+                    ([value, label]) => ({ value, label: say(label) }),
                   ),
                 },
                 {
                   key: "flightStatus",
-                  label: "Flight/Ticket Status",
+                  label: say("Flight/Ticket Status"),
                   value: filters.flightStatus,
                   options: Object.entries(FLIGHT_STATUS_LABELS).map(
-                    ([value, label]) => ({ value, label }),
+                    ([value, label]) => ({ value, label: say(label) }),
                   ),
                 },
                 {
                   key: "branch",
-                  label: "Branch",
+                  label: say("Branch"),
                   value: filters.branch,
                   options: branchOptions,
                 },

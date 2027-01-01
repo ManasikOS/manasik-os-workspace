@@ -54,11 +54,13 @@ export function buildPilgrimColumns(
   sort: PilgrimSort,
   onSortChange: (sort: DataTableSort) => void,
   actions: PilgrimRowActions,
+  say: (text: string) => string,
+  td: (key: string, values?: Record<string, string>) => string,
 ): ColumnDef<PilgrimListItem>[] {
   return [
     {
       id: "pilgrim",
-      header: sortableHeader("Pilgrim", "fullName", sort, onSortChange),
+      header: sortableHeader(say("Pilgrim"), "fullName", sort, onSortChange),
       cell: ({ row }) => {
         const item = row.original;
         return (
@@ -73,20 +75,20 @@ export function buildPilgrimColumns(
     },
     {
       id: "departureGroup",
-      header: sortableHeader("Departure Group", "departureDate", sort, onSortChange),
+      header: sortableHeader(say("Departure Group"), "departureDate", sort, onSortChange),
       cell: ({ row }) => {
         const item = row.original;
         return (
           <div className={UI_STACK.xxs}>
             <span className={UI_TEXT.bodyStrong}>{item.groupName}</span>
-            <span className={UI_TEXT.caption}>{daysRemainingLabel(item.daysToDeparture)}</span>
+            <span className={UI_TEXT.caption}>{say(daysRemainingLabel(item.daysToDeparture))}</span>
           </div>
         );
       },
     },
     {
       id: "booking",
-      header: header("Booking / Family"),
+      header: header(say("Booking / Family")),
       cell: ({ row }) => {
         const item = row.original;
         return (
@@ -99,20 +101,20 @@ export function buildPilgrimColumns(
     },
     {
       id: "journey",
-      header: header("Journey"),
+      header: header(say("Journey")),
       cell: ({ row }) => (
-        <ToneBadge tone="brand" label={JOURNEY_TYPE_LABELS[row.original.journeyType] ?? row.original.journeyType} />
+        <ToneBadge tone="brand" label={say(JOURNEY_TYPE_LABELS[row.original.journeyType] ?? row.original.journeyType)} />
       ),
     },
     {
       id: "documents",
-      header: sortableHeader("Documents", "documentPercent", sort, onSortChange),
+      header: sortableHeader(say("Documents"), "documentPercent", sort, onSortChange),
       cell: ({ row }) => {
         const item = row.original;
         return (
           <div className={`${UI_STACK.field} min-w-28`}>
             <span className={`${UI_TEXT.label} tabular-nums`}>
-              {item.documentsCompleted} / {item.documentsRequired} Documents
+              {item.documentsCompleted} / {item.documentsRequired} {say("Documents")}
             </span>
             <ProgressBar percent={item.documentPercent} tone={percentTone(item.documentPercent)} className="h-1 w-24" />
           </div>
@@ -121,44 +123,44 @@ export function buildPilgrimColumns(
     },
     {
       id: "visa",
-      header: header("Visa"),
+      header: header(say("Visa")),
       cell: ({ row }) => (
-        <ToneBadge tone={VISA_STATUS_TONES[row.original.visaStatus] ?? "neutral"} label={VISA_STATUS_LABELS[row.original.visaStatus] ?? row.original.visaStatus} />
+        <ToneBadge tone={VISA_STATUS_TONES[row.original.visaStatus] ?? "neutral"} label={say(VISA_STATUS_LABELS[row.original.visaStatus] ?? row.original.visaStatus)} />
       ),
     },
     {
       id: "payments",
-      header: sortableHeader("Payments", "outstandingBalance", sort, onSortChange),
+      header: sortableHeader(say("Payments"), "outstandingBalance", sort, onSortChange),
       cell: ({ row }) => {
         const item = row.original;
         if (item.outstandingBalance <= 0) {
-          return <ToneBadge tone="success" label="Paid" />;
+          return <ToneBadge tone="success" label={say("Paid")} />;
         }
         return (
           <div className={`${UI_STACK.xs} items-start`}>
-            <ToneBadge tone={PAYMENT_STATUS_TONES[item.paymentStatus] ?? "warning"} label={PAYMENT_STATUS_LABELS[item.paymentStatus] ?? item.paymentStatus} />
-            <span className={UI_TEXT.caption}>{formatExactLKR(item.outstandingBalance)} due</span>
+            <ToneBadge tone={PAYMENT_STATUS_TONES[item.paymentStatus] ?? "warning"} label={say(PAYMENT_STATUS_LABELS[item.paymentStatus] ?? item.paymentStatus)} />
+            <span className={UI_TEXT.caption}>{formatExactLKR(item.outstandingBalance)} {say("due")}</span>
           </div>
         );
       },
     },
     {
       id: "readiness",
-      header: header("Readiness"),
-      cell: ({ row }) => <ToneBadge tone={readinessTone(row.original.readiness)} label={readinessLabel(row.original.readiness)} />,
+      header: header(say("Readiness")),
+      cell: ({ row }) => <ToneBadge tone={readinessTone(row.original.readiness)} label={say(readinessLabel(row.original.readiness))} />,
     },
     {
       id: "roomFlight",
-      header: header("Room / Seat"),
+      header: header(say("Room / Seat")),
       cell: ({ row }) => {
         const item = row.original;
         return (
           <div className={`${UI_TEXT.meta} flex items-center gap-3`}>
             <span className={UI_ROW.tight}>
-              <ShieldCheck className={UI_ICON.sm} /> {ROOM_STATUS_LABELS[item.roomAssignmentStatus] ?? item.roomAssignmentStatus}
+              <ShieldCheck className={UI_ICON.sm} /> {say(ROOM_STATUS_LABELS[item.roomAssignmentStatus] ?? item.roomAssignmentStatus)}
             </span>
             <span className={UI_ROW.tight}>
-              <Plane className={UI_ICON.sm} /> {FLIGHT_STATUS_LABELS[item.flightStatus] ?? item.flightStatus}
+              <Plane className={UI_ICON.sm} /> {say(FLIGHT_STATUS_LABELS[item.flightStatus] ?? item.flightStatus)}
             </span>
           </div>
         );
@@ -173,17 +175,17 @@ export function buildPilgrimColumns(
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="ghost" size="icon" aria-label={`Actions for ${item.fullName}`} onClick={(e) => e.stopPropagation()}>
+                <Button variant="ghost" size="icon" aria-label={td("actionsFor", { name: item.fullName })} onClick={(e) => e.stopPropagation()}>
                   <MoreHorizontal />
                 </Button>
               }
             />
             <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-              <DropdownMenuItem onClick={() => actions.onOpen(item)}>View profile</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => actions.onSendWhatsapp(item)}>Send WhatsApp</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => actions.onOpen(item)}>{say("View profile")}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => actions.onSendWhatsapp(item)}>{say("Send WhatsApp")}</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => actions.onSendPaymentReminder(item)}>
-                Log payment reminder
+                {say("Log payment reminder")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

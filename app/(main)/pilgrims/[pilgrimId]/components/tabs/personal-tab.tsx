@@ -1,5 +1,7 @@
 "use client";
 
+import { PermissionDenied } from "@/app/(main)/departure-groups/components/status-badges";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   DetailSection,
@@ -8,7 +10,6 @@ import {
 } from "@/components/shared/detail-field";
 import { UI_STACK, UI_TEXT } from "@/design-tokens";
 import { toast } from "@/components/ui/toast";
-import { PermissionDenied } from "@/components/ui/tone-badge";
 import React, { useState } from "react";
 
 import type { PilgrimCapabilities } from "@/lib/access/pilgrims-access";
@@ -58,6 +59,7 @@ export default function PersonalTab({
   person: PilgrimRow;
   can: PilgrimCapabilities;
 }) {
+  const say = useDataLabel();
   const [form, setForm] = useState({
     fullName: person.full_name,
     preferredName: person.preferred_name ?? "",
@@ -90,21 +92,21 @@ export default function PersonalTab({
     });
     setSaving(false);
     if (!result.ok) {
-      toast.add({ title: "Could not save", description: result.error });
+      toast.add({ title: say("Could not save"), description: result.error });
       return;
     }
-    toast.add({ title: "Personal details updated" });
+    toast.add({ title: say("Personal details updated") });
   };
 
   if (!can.editPersonalDetails) {
     return (
       <div className={UI_STACK.page}>
-        <DetailSection title="Core Details">
+        <DetailSection title={say("Core Details")}>
           <FieldGrid>
-            <DetailField label="Full name" value={person.full_name} />
-            <DetailField label="City" value={person.city} />
-            <DetailField label="WhatsApp" value={person.whatsapp_number} />
-            <DetailField label="Email" value={person.email} />
+            <DetailField label={say("Full name")} value={person.full_name} />
+            <DetailField label={say("City")} value={person.city} />
+            <DetailField label={say("WhatsApp")} value={person.whatsapp_number} />
+            <DetailField label={say("Email")} value={person.email} />
           </FieldGrid>
         </DetailSection>
         <ConsentCard
@@ -122,74 +124,74 @@ export default function PersonalTab({
 
   return (
     <div className={UI_STACK.page}>
-      <DetailSection title="Core Details">
+      <DetailSection title={say("Core Details")}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InputField
-            label="Full name *"
+            label={say("Full name *")}
             value={form.fullName}
             onChange={set("fullName")}
           />
           <InputField
-            label="Preferred name"
+            label={say("Preferred name")}
             value={form.preferredName}
             onChange={set("preferredName")}
           />
           <InputField
-            label="Date of birth"
+            label={say("Date of birth")}
             type="date"
             value={form.dateOfBirth}
             onChange={set("dateOfBirth")}
           />
           <InputField
-            label="Nationality"
+            label={say("Nationality")}
             value={form.nationality}
             onChange={set("nationality")}
           />
           <InputField
-            label="National ID / NIC"
+            label={say("National ID / NIC")}
             value={form.nationalId}
             onChange={set("nationalId")}
           />
           <InputField
-            label="Country of residence"
+            label={say("Country of residence")}
             value={form.countryOfResidence}
             onChange={set("countryOfResidence")}
           />
-          <InputField label="City" value={form.city} onChange={set("city")} />
+          <InputField label={say("City")} value={form.city} onChange={set("city")} />
           <InputField
-            label="Preferred language"
+            label={say("Preferred language")}
             value={form.preferredLanguage}
             onChange={set("preferredLanguage")}
           />
         </div>
       </DetailSection>
 
-      <DetailSection title="Contact Details">
+      <DetailSection title={say("Contact Details")}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InputField
-            label="WhatsApp number *"
+            label={say("WhatsApp number *")}
             value={form.whatsappNumber}
             onChange={set("whatsappNumber")}
           />
           <InputField
-            label="Mobile number"
+            label={say("Mobile number")}
             value={form.mobileNumber}
             onChange={set("mobileNumber")}
           />
-          <InputField label="Email" value={form.email} onChange={set("email")} />
+          <InputField label={say("Email")} value={form.email} onChange={set("email")} />
         </div>
       </DetailSection>
 
       {can.viewPassportAndIdentity && (
-        <DetailSection title="Passport">
+        <DetailSection title={say("Passport")}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InputField
-              label="Passport number"
+              label={say("Passport number")}
               value={form.passportNumber}
               onChange={set("passportNumber")}
             />
             <InputField
-              label="Passport expiry"
+              label={say("Passport expiry")}
               type="date"
               value={form.passportExpiry}
               onChange={set("passportExpiry")}
@@ -199,25 +201,25 @@ export default function PersonalTab({
       )}
 
       {can.viewEmergencyContact && (
-        <DetailSection title="Emergency Contact">
+        <DetailSection title={say("Emergency Contact")}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InputField
-              label="Emergency contact name *"
+              label={say("Emergency contact name *")}
               value={form.emergencyContactName}
               onChange={set("emergencyContactName")}
             />
             <InputField
-              label="Relationship *"
+              label={say("Relationship *")}
               value={form.emergencyContactRelationship}
               onChange={set("emergencyContactRelationship")}
             />
             <InputField
-              label="WhatsApp / phone *"
+              label={say("WhatsApp / phone *")}
               value={form.emergencyContactPhone}
               onChange={set("emergencyContactPhone")}
             />
             <InputField
-              label="Alternate number"
+              label={say("Alternate number")}
               value={form.emergencyContactAltPhone}
               onChange={set("emergencyContactAltPhone")}
             />
@@ -242,14 +244,12 @@ export default function PersonalTab({
             saving || !form.fullName.trim() || !form.whatsappNumber.trim()
           }
         >
-          {saving ? "Saving…" : "Save Changes"}
+          {saving ? say("Saving…") : say("Save Changes")}
         </Button>
       </div>
 
       <p className={UI_TEXT.meta}>
-        Sensitive information — passport, medical notes, identity documents,
-        payment data — is visible only to Admin, Visa, Operations and Finance
-        where relevant.
+        {say("Sensitive information — passport, medical notes, identity documents, payment data — is visible only to Admin, Visa, Operations and Finance where relevant.")}
       </p>
     </div>
   );

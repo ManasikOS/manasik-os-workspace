@@ -1,5 +1,10 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { PermissionDenied } from "@/app/(main)/departure-groups/components/status-badges";
+import { useTranslations } from "next-intl";
+import { formatDate } from "@/app/(main)/departure-groups/utils";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import {
@@ -18,7 +23,6 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   EmptyState,
-  PermissionDenied,
   ToneBadge,
 } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
@@ -41,6 +45,9 @@ export default function PaymentsTab({
   profile: PilgrimProfile;
   can: PilgrimCapabilities;
 }) {
+  const locale = useLocale();
+  const td = useTranslations("pilgrims");
+  const say = useDataLabel();
   const router = useRouter();
   const journey = profile.activeJourneyRaw;
   const [recordOpen, setRecordOpen] = useState(false);
@@ -52,8 +59,8 @@ export default function PaymentsTab({
   if (!journey)
     return (
       <EmptyState
-        title="No active journey"
-        description="Payments apply once this pilgrim is enrolled on a group."
+        title={say("No active journey")}
+        description={say("Payments apply once this pilgrim is enrolled on a group.")}
       />
     );
 
@@ -73,10 +80,10 @@ export default function PaymentsTab({
     setBusy(false);
     if (!result.ok)
       return toast.add({
-        title: "Could not record payment",
+        title: say("Could not record payment"),
         description: result.error,
       });
-    toast.add({ title: "Payment recorded" });
+    toast.add({ title: say("Payment recorded") });
     setRecordOpen(false);
     setAmount("");
     setNote("");
@@ -89,7 +96,7 @@ export default function PaymentsTab({
       departureGroupId: journey.departure_group_id,
       amountDue: journey.outstanding_balance,
     });
-    toast.add({ title: "Reminder noted. No message was sent." });
+    toast.add({ title: say("Reminder noted. No message was sent.") });
     refresh();
   };
 
@@ -98,24 +105,24 @@ export default function PaymentsTab({
       <KpiRow columns={3}>
         <KpiCard
           icon={<DollarSign className={UI_ICON.mdMuted} />}
-          title="Total Booking Value"
+          title={say("Total Booking Value")}
           value={formatExactLKR(journey.total_booking_value)}
         />
-        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Paid" value={formatExactLKR(journey.amount_paid)} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title={say("Paid")} value={formatExactLKR(journey.amount_paid)} />
         <KpiCard
           icon={<Wallet className={UI_ICON.mdMuted} />}
-          title="Outstanding"
+          title={say("Outstanding")}
           value={formatExactLKR(journey.outstanding_balance)}
           desc={
             journey.next_due_at
-              ? `Next due ${new Date(journey.next_due_at).toLocaleDateString()}`
-              : "No due date set"
+              ? td("nextDue", { date: formatDate(journey.next_due_at, locale) })
+              : say("No due date set")
           }
         />
       </KpiRow>
 
       <DetailSection
-        title="Payment Milestones"
+        title={say("Payment Milestones")}
         act={
           <ToneBadge
             tone={
@@ -131,8 +138,8 @@ export default function PaymentsTab({
       >
         {profile.paymentMilestones.length === 0 ? (
           <EmptyState
-            title="No milestones recorded"
-            description="Milestones are seeded from the package's payment schedule when a booking is created."
+            title={say("No milestones recorded")}
+            description={say("Milestones are seeded from the package's payment schedule when a booking is created.")}
           />
         ) : (
           <RowList>
@@ -142,13 +149,13 @@ export default function PaymentsTab({
               return (
                 <Row
                   key={m.id}
-                  title={m.label}
+                  title={say(m.label)}
                   meta={
                     paid
-                      ? `Paid${m.paid_at ? ` · ${new Date(m.paid_at).toLocaleDateString()}` : ""}`
+                      ? `${say("Paid")}${m.paid_at ? ` · ${formatDate(m.paid_at, locale)}` : ""}`
                       : m.due_at
-                        ? `Due ${new Date(m.due_at).toLocaleDateString()}`
-                        : "Due on booking"
+                        ? td("due", { date: formatDate(m.due_at, locale) })
+                        : say("Due on booking")
                   }
                   aside={
                     <div className={UI_ROW.default}>
@@ -159,7 +166,7 @@ export default function PaymentsTab({
                         tone={
                           paid ? "success" : partial ? "warning" : "neutral"
                         }
-                        label={paid ? "Paid" : partial ? "Partial" : "Due"}
+                        label={paid ? say("Paid") : partial ? say("Partial") : say("Due")}
                       />
                     </div>
                   }
@@ -171,10 +178,10 @@ export default function PaymentsTab({
         {can.recordPayments && (
           <div className={UI_ROW.actions}>
             <Button size="sm" onClick={() => setRecordOpen(true)}>
-              Record Payment
+              {say("Record Payment")}
             </Button>
             <Button size="sm" variant="outline_without_border" onClick={remind}>
-              Log Payment Reminder
+              {say("Log Payment Reminder")}
             </Button>
           </div>
         )}
@@ -183,29 +190,29 @@ export default function PaymentsTab({
       <Dialog open={recordOpen} onOpenChange={setRecordOpen}>
         <DialogContent className={`${UI_DIALOG.md} gap-4`}>
           <DialogHeader>
-            <DialogTitle>Record payment</DialogTitle>
+            <DialogTitle>{say("Record payment")}</DialogTitle>
           </DialogHeader>
           <div className={UI_STACK.md}>
             <Input
               type="number"
-              aria-label="Amount (LKR)"
-              placeholder="Amount (LKR)"
+              aria-label={say("Amount (LKR)")}
+              placeholder={say("Amount (LKR)")}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
             <Input
-              aria-label="Note (optional)"
-              placeholder="Note (optional)"
+              aria-label={say("Note (optional)")}
+              placeholder={say("Note (optional)")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRecordOpen(false)}>
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button onClick={recordPayment} disabled={busy || !amount}>
-              Record
+              {say("Record")}
             </Button>
           </DialogFooter>
         </DialogContent>

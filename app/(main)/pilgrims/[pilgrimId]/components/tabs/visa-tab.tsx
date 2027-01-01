@@ -1,5 +1,7 @@
 "use client";
 
+import { PermissionDenied } from "@/app/(main)/departure-groups/components/status-badges";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -17,7 +19,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   EmptyState,
-  PermissionDenied,
   ToneBadge,
 } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
@@ -41,6 +42,7 @@ export default function VisaTab({
   profile: PilgrimProfile;
   can: PilgrimCapabilities;
 }) {
+  const say = useDataLabel();
   const router = useRouter();
   const journey = profile.activeJourneyRaw;
   const [busy, setBusy] = useState(false);
@@ -52,8 +54,8 @@ export default function VisaTab({
   if (!journey)
     return (
       <EmptyState
-        title="No active journey"
-        description="A visa applies once this pilgrim is enrolled on a group."
+        title={say("No active journey")}
+        description={say("A visa applies once this pilgrim is enrolled on a group.")}
       />
     );
 
@@ -70,10 +72,10 @@ export default function VisaTab({
     setBusy(false);
     if (!result.ok)
       return toast.add({
-        title: "Could not update",
+        title: say("Could not update"),
         description: result.error,
       });
-    toast.add({ title: "Visa marked submitted" });
+    toast.add({ title: say("Visa marked submitted") });
     refresh();
   };
 
@@ -83,10 +85,10 @@ export default function VisaTab({
     setBusy(false);
     if (!result.ok)
       return toast.add({
-        title: "Could not update",
+        title: say("Could not update"),
         description: result.error,
       });
-    toast.add({ title: "Moved to review" });
+    toast.add({ title: say("Moved to review") });
     refresh();
   };
 
@@ -100,10 +102,10 @@ export default function VisaTab({
     setBusy(false);
     if (!result.ok)
       return toast.add({
-        title: "Could not reject visa",
+        title: say("Could not reject visa"),
         description: result.error,
       });
-    toast.add({ title: "Visa rejected" });
+    toast.add({ title: say("Visa rejected") });
     setRejectOpen(false);
     setReason("");
     refresh();
@@ -112,27 +114,27 @@ export default function VisaTab({
   return (
     <div className={UI_STACK.page}>
       <DetailSection
-        title="Visa Status"
+        title={say("Visa Status")}
         act={
           <ToneBadge
             tone={VISA_STATUS_TONES[journey.visa_status] ?? "neutral"}
             label={
-              VISA_STATUS_LABELS[journey.visa_status] ?? journey.visa_status
+              say(VISA_STATUS_LABELS[journey.visa_status] ?? journey.visa_status)
             }
           />
         }
       >
         <FieldGrid>
-          <Field label="Visa type" value={journey.journey_type} />
+          <Field label={say("Visa type")} value={journey.journey_type} />
           <Field
-            label="Visa number"
+            label={say("Visa number")}
             value={journey.visa_status === "APPROVED" ? "On file" : "—"}
           />
           <Field
-            label="Submitted"
+            label={say("Submitted")}
             value={journey.visa_submitted_at ?? "Not yet"}
           />
-          <Field label="Expiry" value={journey.passport_expiry ?? "—"} />
+          <Field label={say("Expiry")} value={journey.passport_expiry ?? "—"} />
         </FieldGrid>
 
         {can.manageVisa && (
@@ -141,7 +143,7 @@ export default function VisaTab({
               journey.visa_status === "DOCUMENTS_PENDING" ||
               journey.visa_status === "READY_TO_SUBMIT") && (
               <Button size="sm" disabled={busy} onClick={submit}>
-                Record Submission
+                {say("Record Submission")}
               </Button>
             )}
             {journey.visa_status === "SUBMITTED" && (
@@ -151,7 +153,7 @@ export default function VisaTab({
                 disabled={busy}
                 onClick={underReview}
               >
-                Mark Under Review
+                {say("Mark Under Review")}
               </Button>
             )}
             {(journey.visa_status === "SUBMITTED" ||
@@ -162,14 +164,14 @@ export default function VisaTab({
                   nativeButton={false}
                   render={<Link href={`/departure-groups/${journey.departure_group_id}?tab=documents`} />}
                 >
-                  Upload & review visa
+                  {say("Upload & review visa")}
                 </Button>
                 <Button
                   size="sm"
                   variant="destructive"
                   onClick={() => setRejectOpen(true)}
                 >
-                  Request Rework
+                  {say("Request Rework")}
                 </Button>
               </>
             )}
@@ -180,25 +182,25 @@ export default function VisaTab({
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <DialogContent className={`${UI_DIALOG.md} gap-4`}>
           <DialogHeader>
-            <DialogTitle>Request visa rework</DialogTitle>
+            <DialogTitle>{say("Request visa rework")}</DialogTitle>
           </DialogHeader>
           <Textarea
-            aria-label="Reason for rework"
+            aria-label={say("Reason for rework")}
             className="min-h-24"
-            placeholder="Why was the visa rejected?"
+            placeholder={say("Why was the visa rejected?")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
           <DialogFooter>
             <Button variant="outline" onClick={() => setRejectOpen(false)}>
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button
               variant="destructive"
               onClick={reject}
               disabled={!reason.trim() || busy}
             >
-              Confirm
+              {say("Confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
