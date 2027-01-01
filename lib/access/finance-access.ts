@@ -132,6 +132,7 @@ const CAPABILITIES: Record<StaffRole, FinanceCapabilities> = {
   // screen itself, not a Finance page.
   VISA: { ...NONE },
   GUIDE: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForFinance(role: StaffRole): FinanceCapabilities {

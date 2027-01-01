@@ -7,6 +7,7 @@ export const FINANCE_WORKSPACE_VIEWS = [
   "reconciliation",
   "departure-pnl",
   "departure-safety",
+  "payroll",
 ] as const;
 
 export const FINANCE_RECEIVABLES_SUBVIEWS = [
@@ -60,6 +61,7 @@ export function financeWorkspaceViewIsVisible(
     case "payables":
     case "departure-pnl":
     case "departure-safety":
+    case "payroll":
       return can.viewSupplierPayables;
     case "reconciliation":
       return can.viewReconciliation;

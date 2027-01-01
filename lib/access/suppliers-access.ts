@@ -130,6 +130,7 @@ const CAPABILITIES: Record<StaffRole, SupplierCapabilities> = {
   // No general supplier access in V1 — flip on a VISA_PARTNER-scoped view
   // only when the visa-partner workflow needs it.
   VISA: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForSuppliers(role: StaffRole): SupplierCapabilities {

@@ -13,7 +13,7 @@ import { setupTeamInviteSchema } from "@/lib/validations/setup";
 
 import { inviteSetupTeamMemberAction } from "../actions";
 
-const INVITABLE_ROLES = ["OPERATIONS", "FINANCE", "MARKETING", "VISA", "GUIDE", "CEO"] as const;
+const INVITABLE_ROLES = ["OPERATIONS", "FINANCE", "MARKETING", "VISA", "GUIDE", "HR", "CEO"] as const;
 
 /** Step 3. One invitation at a time, with the plan's seat limit shown and enforced. */
 export function TeamInviteStep({ capacity }: { capacity: SeatCapacity }) {

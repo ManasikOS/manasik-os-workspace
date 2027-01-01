@@ -1,3 +1,4 @@
+import type { PayRun } from "@/lib/data/payroll/payroll";
 import type { FinanceTabId } from "@/lib/access/finance-access";
 import type { FinanceExceptionProjection } from "@/lib/finance/finance-exception-projection";
 import type { DepartureFinancialSafetyResult } from "@/lib/finance/departure-financial-safety";
@@ -24,6 +25,8 @@ export interface FinanceSnapshot {
   departureProfitability: GroupProfitabilityRow[];
   departureFinancialSafety: DepartureFinancialSafetyResult[];
   refundRequests: FinanceRefundRequestRow[];
+  /** Salary pay runs, newest first. */
+  payRuns: PayRun[];
   exceptions: FinanceExceptionProjection;
   refundsPendingCount: number;
   refundsPendingByCurrency: Record<string, number>;

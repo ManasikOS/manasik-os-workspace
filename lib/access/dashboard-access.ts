@@ -18,6 +18,7 @@ import { capabilitiesForInbox, type InboxCapabilities } from "@/lib/access/inbox
 import { capabilitiesForLeads, type LeadCapabilities } from "@/lib/access/leads-access";
 import { capabilitiesForMarketing, type MarketingCapabilities } from "@/lib/access/marketing-access";
 import { capabilitiesForOperations, type OperationsCapabilities } from "@/lib/access/operations-access";
+import { capabilitiesForPayroll, type PayrollCapabilities } from "@/lib/access/payroll-access";
 import { capabilitiesForQuotes, type QuotesCapabilities } from "@/lib/access/quotes-access";
 import { capabilitiesForReports, type ReportsCapabilities } from "@/lib/access/reports-access";
 import { capabilitiesForSuppliers, type SupplierCapabilities } from "@/lib/access/suppliers-access";
@@ -37,6 +38,7 @@ export interface DashboardCapabilities {
   suppliers: SupplierCapabilities;
   quotes: QuotesCapabilities;
   marketing: MarketingCapabilities;
+  payroll: PayrollCapabilities;
 }
 
 /** A base role's built-in set, before any custom-role override is merged in. */
@@ -53,6 +55,7 @@ export function baseDashboardCapabilities(role: StaffRole): DashboardCapabilitie
     suppliers: capabilitiesForSuppliers(role),
     quotes: capabilitiesForQuotes(role),
     marketing: capabilitiesForMarketing(role),
+    payroll: capabilitiesForPayroll(role),
   };
 }
 
@@ -81,6 +84,9 @@ export const BLOCK_GATES: Record<DashboardPanelId, (caps: DashboardCapabilities)
   pipeline: (c) => c.reports.viewSales,
   "quotes-expiring": (c) => c.quotes.viewModule,
   "supplier-payables": (c) => c.suppliers.viewModule && c.suppliers.viewCosts && c.suppliers.viewPayments,
+  "payroll-cost": (c) => c.payroll.viewModule,
+  "pay-runs": (c) => c.payroll.viewModule,
+  earnings: (c) => c.payroll.viewOwnEarnings,
 };
 
 /** `preset` filtered to what `caps` allow, order preserved. */

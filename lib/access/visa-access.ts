@@ -144,6 +144,7 @@ const CAPABILITIES: Record<StaffRole, VisaCapabilities> = {
     readOnly: true,
     assignedGroupOnly: true,
   },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForVisa(role: StaffRole): VisaCapabilities {

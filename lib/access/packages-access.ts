@@ -121,6 +121,7 @@ const CAPABILITIES: Record<StaffRole, PackageCapabilities> = {
   },
   // Guides never see the commercial catalogue.
   GUIDE: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForPackages(role: StaffRole): PackageCapabilities {
