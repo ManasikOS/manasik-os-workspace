@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -28,24 +29,24 @@ export function GroupLeaveConfirmDialog({
   onKeepEditing,
   onConfirmDiscard,
 }: GroupLeaveConfirmDialogProps) {
+  const say = useDataLabel();
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onKeepEditing()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertTriangle className="size-5" aria-hidden /> Discard this departure group?
+            <AlertTriangle className="size-5" aria-hidden />{" "}{say("Discard this departure group?")}
           </DialogTitle>
           <DialogDescription>
-            The group has not been created yet. If you leave now, everything you
-            entered on this page is lost.
+            {say("The group has not been created yet. If you leave now, everything you entered on this page is lost.")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button type="button" variant="outline_without_border" onClick={onKeepEditing}>
-            Keep editing
+            {say("Keep editing")}
           </Button>
           <Button type="button" variant="destructive" onClick={onConfirmDiscard}>
-            Discard changes
+            {say("Discard changes")}
           </Button>
         </DialogFooter>
       </DialogContent>

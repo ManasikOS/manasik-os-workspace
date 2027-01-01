@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ export function GroupEditorFooter({
   onContinue,
   onCreate,
 }: GroupEditorFooterProps) {
+  const say = useDataLabel();
   return (
     <div
       className={cn(
@@ -63,7 +65,7 @@ export function GroupEditorFooter({
       <div className="order-2 flex items-center gap-2 sm:order-3">
         {!isFirstStep ? (
           <Button type="button" variant="ghost" onClick={onBack} disabled={isWorking}>
-            Back
+            {say("Back")}
           </Button>
         ) : null}
 
@@ -74,7 +76,7 @@ export function GroupEditorFooter({
             aria-describedby={hint ? HINT_ID : undefined}
             className="flex-1 sm:flex-none"
           >
-            Continue
+            {say("Continue")}
           </Button>
         ) : (
           <Button
@@ -85,7 +87,7 @@ export function GroupEditorFooter({
             className="flex-1 sm:flex-none"
           >
             {isWorking ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {isWorking ? "Creating…" : "Create departure group"}
+            {isWorking ? say("Creating…") : say("Create departure group")}
           </Button>
         )}
       </div>
@@ -96,7 +98,7 @@ export function GroupEditorFooter({
         onClick={onCancel}
         className="order-3 self-start sm:order-1 sm:self-auto"
       >
-        Cancel
+        {say("Cancel")}
       </Button>
     </div>
   );

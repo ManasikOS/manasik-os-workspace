@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import PageHeader from "@/components/shared/page-header";
 import { useProgressRouter } from "@/hooks/use-progress-router";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
@@ -27,17 +28,18 @@ export default function GroupEditorScreen({
   branches,
   initialTemplateId,
 }: GroupEditorScreenProps) {
+  const say = useDataLabel();
   const router = useProgressRouter();
 
   return (
     <div className={`${UI_STACK.card} mx-auto w-full pb-6`}>
       <PageHeader
-        title="Create departure group"
-        subTitle="Create a live group from a package template. Defaults are copied and can be adjusted."
+        title={say("Create departure group")}
+        subTitle={say("Create a live group from a package template. Defaults are copied and can be adjusted.")}
         breadcrumb={[
-          { title: "Home", link: "/dashboard" },
-          { title: "Departure Groups", link: "/departure-groups" },
-          { title: "New", link: "/departure-groups/new" },
+          { title: say("Home"), link: "/dashboard" },
+          { title: say("Departure Groups"), link: "/departure-groups" },
+          { title: say("New"), link: "/departure-groups/new" },
         ]}
         action={null}
       />

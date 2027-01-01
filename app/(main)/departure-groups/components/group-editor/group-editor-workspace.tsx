@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { focusFirstProblem } from "@/lib/focus-first-problem";
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -74,6 +76,8 @@ export function GroupEditorWorkspace({
   onClose,
   onCreated,
 }: GroupEditorWorkspaceProps) {
+  const td = useTranslations("groups");
+  const say = useDataLabel();
   const form = useGroupEditorForm({ templates, role, branches, initialTemplateId });
   const [isCreating, startCreate] = useTransition();
 
@@ -131,7 +135,7 @@ export function GroupEditorWorkspace({
     // Run the same schema client-side first so errors land on the fields.
     const parsed = createDepartureGroupSchema.safeParse(payload);
     if (!parsed.success) {
-      setFormError("Check the highlighted fields and try again.");
+      setFormError(say("Check the highlighted fields and try again."));
       return showFieldErrors(toDepartureGroupFieldErrors(parsed.error));
     }
 
@@ -143,8 +147,8 @@ export function GroupEditorWorkspace({
         return;
       }
       toast.add({
-        title: "Departure Group created",
-        description: `Departure Group created from ${result.packageName}.`,
+        title: say("Departure Group created"),
+        description: td("createdFrom", { name: result.packageName }),
       });
       onCreated(result.groupId);
     });
@@ -201,22 +205,22 @@ export function GroupEditorWorkspace({
   const stepProblem = form.stepProblems[activeStep];
 
   const hint = formError
-    ? { tone: "error" as const, text: formError }
+    ? { tone: "error" as const, text: say(formError) }
     : showErrors && stepProblem
-      ? { tone: "error" as const, text: stepProblem }
+      ? { tone: "error" as const, text: say(stepProblem) }
       : null;
 
   return (
     <MotionConfig reducedMotion="user">
       <VerticalStepperCard
-        steps={GROUP_EDITOR_STEPS}
+        steps={GROUP_EDITOR_STEPS.map((step) => ({ ...step, label: say(step.label), description: say(step.description) }))}
         activeStep={activeStep}
         onStepSelect={goToStep}
         headingRef={stepHeadingRef}
         getStepState={(index) => ({
           isLocked: isStepLocked(index),
           lockedReason: isStepLocked(index)
-            ? `Finish "${GROUP_EDITOR_STEPS[firstInvalidStep]?.label}" first.`
+            ? td("finishFirst", { step: say(GROUP_EDITOR_STEPS[firstInvalidStep]?.label ?? "") })
             : undefined,
           isCompleted:
             index < activeStep && index < LAST_STEP && form.stepValidity[index],
