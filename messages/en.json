@@ -417,6 +417,7 @@
     }
   },
   "labels": {
+    "Pick date": "Pick date",
     "Key figures": "Key figures",
     "Booked and collected": "Booked and collected",
     "Needs attention": "Needs attention",
@@ -3185,6 +3186,7 @@
     "createdFrom": "Departure Group created from {name}.",
     "finishFirst": "Finish \"{step}\" first.",
     "duration": "{days} days / {nights} nights",
+    "durationShort": "{days}d / {nights}n",
     "mismatch": "These dates span {span, plural, one {# day} other {# days}}, but {name} is a {days}-day template. The accommodation blocks copied from it are laid out for {days} days. Check and adjust them on the group after it is created.",
     "hours": "{count} hours",
     "ofCapacity": "{seats} of {capacity}",

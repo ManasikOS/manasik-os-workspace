@@ -417,6 +417,7 @@
     }
   },
   "labels": {
+    "Pick date": "اختر التاريخ",
     "Key figures": "الأرقام الرئيسية",
     "Booked and collected": "الحجوزات والتحصيلات",
     "Needs attention": "يحتاج إلى متابعة",
@@ -3185,6 +3186,7 @@
     "createdFrom": "أُنشئت مجموعة السفر من {name}.",
     "finishFirst": "أكمل «{step}» أولًا.",
     "duration": "{days} يومًا / {nights} ليلة",
+    "durationShort": "{days} ي / {nights} ل",
     "mismatch": "تمتد هذه التواريخ {span} يومًا بينما قالب {name} مدته {days} يومًا. الإقامات المنسوخة معدّة لمدة {days} يومًا؛ راجعها وعدّلها بعد إنشاء المجموعة.",
     "hours": "{count} ساعة",
     "ofCapacity": "{seats} من {capacity}",

@@ -135,8 +135,10 @@ export function GroupEditorWorkspace({
     // Run the same schema client-side first so errors land on the fields.
     const parsed = createDepartureGroupSchema.safeParse(payload);
     if (!parsed.success) {
-      setFormError(say("Check the highlighted fields and try again."));
-      return showFieldErrors(toDepartureGroupFieldErrors(parsed.error));
+      const fieldErrors = toDepartureGroupFieldErrors(parsed.error);
+      // The group code has no input, so its problem can only be shown here.
+      setFormError(fieldErrors.groupCode?.[0] ?? say("Check the highlighted fields and try again."));
+      return showFieldErrors(fieldErrors);
     }
 
     startCreate(async () => {

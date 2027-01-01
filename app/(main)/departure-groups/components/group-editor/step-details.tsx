@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { TriangleAlert } from "lucide-react";
 
+import { DatePicker } from "@/components/shared/date-time-picker";
+import { DateRangePicker } from "@/components/shared/date-range-picker";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InputGroupInput } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
@@ -12,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 import type { GroupSalesStatus } from "../../types";
 import { SALES_STATUS_LABELS } from "../../utils";
-import { DateField, Field, SelectMenu } from "./group-editor-fields";
+import { Field, SelectMenu } from "./group-editor-fields";
 import {
   COPY_LABELS,
   SALES_STATUSES,
@@ -38,10 +40,11 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
   const fieldError = (key: string, missing: boolean, message: string) =>
     serverErrors[key]?.[0] ?? (showErrors && missing ? message : undefined);
 
-  const durationLabel =
-    form.durationDays === null
-      ? null
-      : td("duration", { days: form.durationDays, nights: Math.max(form.durationDays - 1, 0) });
+  const decisionDateError = fieldError(
+    "minimumSizeDecisionDate",
+    Boolean(details.minimumSizeDecisionDate && details.minimumSizeDecisionDate >= toIsoDate(details.departureDate)),
+    "Decision date must be before the departure date.",
+  );
 
   return (
     <div className={UI_STACK.page}>
@@ -67,20 +70,13 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
             />
           </Field>
 
-          <Field
-            label={say("Group code")}
-            required
-            error={serverErrors.groupCode?.[0]}
-            hint={
-              form.isGeneratingCode
-                ? say("Generating a unique code…")
-                : say("Generated automatically. Uniqueness is checked again on save.")
-            }
-          >
+          <Field label={say("Primary guide")} hint={say("Optional. Can be assigned later.")}>
             <InputGroupInput
-              value={form.isGeneratingCode ? "Generating…" : details.groupCode}
-              readOnly
-              className="cursor-not-allowed tabular-nums text-muted-foreground"
+              value={details.primaryGuideName}
+              onChange={(event) =>
+                setDetail("primaryGuideName", event.target.value)
+              }
+              placeholder="Imran R."
             />
           </Field>
 
@@ -95,29 +91,21 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
             />
           </Field>
 
-          <DateField
-            label={say("Departure date")}
+          <DateRangePicker
+            label={say("Travel dates")}
+            startLabel={say("Departure date")}
+            endLabel={say("Return date")}
             required
-            value={details.departureDate}
-            onSelect={(date) => {
-              setDetail("departureDate", date);
-              // Keep the return date from silently sitting before it.
-              if (date > details.returnDate) setDetail("returnDate", date);
+            start={details.departureDate}
+            end={details.returnDate}
+            onChange={(departure, back) => {
+              setDetail("departureDate", departure);
+              setDetail("returnDate", back);
             }}
+            summary={(days, nights) => td("duration", { days, nights })}
+            shortSummary={(days, nights) => td("durationShort", { days, nights })}
+            className="@xl:col-span-2"
           />
-          <DateField
-            label={say("Return date")}
-            required
-            value={details.returnDate}
-            disabledBefore={details.departureDate}
-            onSelect={(date) => setDetail("returnDate", date)}
-          />
-
-          {durationLabel ? (
-            <p className={`${UI_TEXT.caption} -mt-2 @xl:col-span-2`}>
-              {durationLabel}
-            </p>
-          ) : null}
 
           {form.durationMismatch !== null && selected ? (
             <div
@@ -170,22 +158,23 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
             />
           </Field>
 
-          <Field
-            label={say("Minimum-size decision date")}
-            error={fieldError(
-              "minimumSizeDecisionDate",
-              Boolean(details.minimumSizeDecisionDate && details.minimumSizeDecisionDate >= toIsoDate(details.departureDate)),
-              "Decision date must be before the departure date.",
-            )}
-            hint={say("Optional date for deciding if enough travellers have confirmed.")}
-          >
-            <InputGroupInput
-              type="date"
-              aria-label={say("Minimum-size decision date")}
+          <div className={UI_STACK.field}>
+            <DatePicker
+              label={say("Minimum-size decision date")}
+              placeholder={say("Pick date")}
               value={details.minimumSizeDecisionDate}
-              onChange={(event) => setDetail("minimumSizeDecisionDate", event.target.value)}
+              onChange={(date) => setDetail("minimumSizeDecisionDate", date)}
             />
-          </Field>
+            {decisionDateError ? (
+              <span role="alert" className={UI_TEXT.errorCaption}>
+                {say(decisionDateError)}
+              </span>
+            ) : (
+              <span className={UI_TEXT.caption}>
+                {say("Optional date for deciding if enough travellers have confirmed.")}
+              </span>
+            )}
+          </div>
 
           <Field
             label={say("Sales status")}
@@ -224,16 +213,6 @@ export default function StepDetails({ form, showErrors }: StepDetailsProps) {
                 setDetail("operationsOwnerName", event.target.value)
               }
               placeholder="M. Rameez"
-            />
-          </Field>
-
-          <Field label={say("Primary guide")} hint={say("Optional. Can be assigned later.")}>
-            <InputGroupInput
-              value={details.primaryGuideName}
-              onChange={(event) =>
-                setDetail("primaryGuideName", event.target.value)
-              }
-              placeholder="Imran R."
             />
           </Field>
 
