@@ -108,7 +108,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.119.0
 
       - name: Start a local database from the migrations
         run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor
