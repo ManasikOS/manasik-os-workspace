@@ -39,6 +39,9 @@ vi.mock("@/lib/data/departure-groups/departure-groups-agent", () => ({
   listAgencyOpenProposals: (...a: unknown[]) => listAgencyOpenProposals(...a),
   getCopilotDailySummary: (...a: unknown[]) => getCopilotDailySummary(...a),
 }));
+vi.mock("@/lib/data/payroll/payroll-repository", () => ({
+  loadDashboardPayroll: vi.fn(async () => ({ currency: "LKR", runs: [], staff: [], fees: [] })),
+}));
 vi.mock("@/lib/data/finance/finance-repository", () => ({
   loadFinanceReceivables: (...a: unknown[]) => loadFinanceReceivables(...a),
   loadFinancePayments: (...a: unknown[]) => loadFinancePayments(...a),
@@ -74,6 +77,7 @@ function caps(role: Role, overrides: { [K in keyof DashboardCapabilities]?: Part
     suppliers: { ...base.suppliers, ...overrides.suppliers },
     quotes: { ...base.quotes, ...overrides.quotes },
     marketing: { ...base.marketing, ...overrides.marketing },
+    payroll: { ...base.payroll, ...overrides.payroll },
   };
 }
 

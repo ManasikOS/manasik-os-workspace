@@ -37,6 +37,9 @@ export const DASHBOARD_PANEL_IDS = [
   "approvals",
   "quotes-expiring",
   "supplier-payables",
+  "payroll-cost",
+  "pay-runs",
+  "earnings",
 ] as const;
 
 export type DashboardPanelId = (typeof DASHBOARD_PANEL_IDS)[number];
@@ -49,7 +52,8 @@ export const DASHBOARD_LAYOUTS: Record<StaffRole, DashboardPanelId[]> = {
   MARKETING: ["kpis", "pipeline", "quotes-expiring", "attention-rail", "my-day", "seat-fill-pace"],
   OPERATIONS: ["kpis", "visa-queue", "document-review", "upcoming-departures", "my-day", "attention-rail", "approvals"],
   VISA: ["kpis", "visa-queue", "document-review", "attention-rail", "my-day", "upcoming-departures"],
-  GUIDE: ["kpis", "upcoming-departures", "my-day"],
+  GUIDE: ["kpis", "upcoming-departures", "earnings", "my-day"],
+  HR: ["kpis", "payroll-cost", "pay-runs", "my-day"],
 };
 
 export function resolveDashboardLayout(role: StaffRole): DashboardPanelId[] {
@@ -86,7 +90,11 @@ export type DashboardKpiId =
   | "visa-pending"
   | "docs-awaiting-review"
   | "my-open-tasks"
-  | "my-groups";
+  | "my-groups"
+  | "pay-awaiting"
+  | "pay-paid-year"
+  | "salary-bill"
+  | "unpriced-trips";
 
 /** One row of tiles never carries more than this — five-second readability, spec section 2. */
 export const DASHBOARD_KPI_CAP = 6;
@@ -100,6 +108,7 @@ export const DASHBOARD_KPI_ORDER: Record<StaffRole, DashboardKpiId[]> = {
   OPERATIONS: ["departing-30", "open-tasks", "my-open-tasks", "supplier-confirmations-pending"],
   VISA: ["visa-pending", "docs-awaiting-review", "departing-30"],
   GUIDE: ["my-groups", "my-open-tasks"],
+  HR: ["pay-awaiting", "pay-paid-year", "salary-bill", "unpriced-trips"],
 };
 
 export function resolveDashboardKpiOrder(role: StaffRole): DashboardKpiId[] {
@@ -113,6 +122,6 @@ export function resolveDashboardKpiOrder(role: StaffRole): DashboardKpiId[] {
  * with no explanation is the one outcome we never want.
  */
 export function emptyDashboardMessage(role: StaffRole): string {
-  const label = role.charAt(0) + role.slice(1).toLowerCase();
+  const label = role === "HR" ? role : role.charAt(0) + role.slice(1).toLowerCase();
   return `No dashboard blocks are available for the ${label} role. Ask an administrator to review your access.`;
 }

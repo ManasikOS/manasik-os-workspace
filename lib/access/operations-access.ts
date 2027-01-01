@@ -153,6 +153,7 @@ const CAPABILITIES: Record<StaffRole, OperationsCapabilities> = {
     viewPilgrimContactDetails: true,
     assignedGroupOnly: true,
   },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForOperations(role: StaffRole): OperationsCapabilities {

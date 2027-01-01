@@ -16,6 +16,10 @@
  * it only assembles ones that already exist.
  */
 
+import type { DashboardKpiId } from "@/lib/data/dashboard/dashboard-layout";
+import type { AdminKpi } from "@/lib/types/dashboard";
+import { payTotals } from "@/lib/data/payroll/payroll";
+import { loadDashboardPayroll, type DashboardPayroll } from "@/lib/data/payroll/payroll-repository";
 import "server-only";
 
 import { cookies } from "next/headers";
@@ -256,7 +260,37 @@ type DashboardRead =
   | "visaQueue"
   | "documentQueue"
   | "supplierDirectory"
-  | "quotes";
+  | "quotes"
+  | "payroll";
+
+/** HR's tiles. Money is in the agency's currency. */
+function buildPayrollKpis(payroll: DashboardPayroll, nowIso: string): Partial<Record<DashboardKpiId, AdminKpi>> {
+  const { currency, runs, staff, fees } = payroll;
+  const totals = payTotals(runs, currency, nowIso);
+  const money = (amount: number) => formatByCurrency({ [currency]: amount });
+  const salaried = staff.filter((s) => s.monthlySalary > 0);
+  const tile = (id: DashboardKpiId, title: string, value: string, supportingText: string, destination: string) => ({
+    [id]: { id, title, value, supportingText, destination },
+  });
+  return {
+    ...tile("pay-awaiting", "Waiting for Finance", money(totals.awaitingPayment), `${totals.runsAwaiting} pay run(s)`, "/payroll"),
+    ...tile("pay-paid-year", "Paid this year", money(totals.paidThisYear), "Salaries and trip fees", "/payroll"),
+    ...tile(
+      "salary-bill",
+      "Monthly salaries",
+      money(salaried.reduce((sum, s) => sum + s.monthlySalary, 0)),
+      `${salaried.length} of ${staff.length} staff`,
+      "/payroll?tab=salaries",
+    ),
+    ...tile(
+      "unpriced-trips",
+      "Trips without a fee",
+      String(fees.filter((f) => f.amount === null).length),
+      "Guide assignments",
+      "/payroll?tab=trips",
+    ),
+  };
+}
 
 export async function loadDashboardData(
   role: StaffRole,
@@ -324,7 +358,7 @@ export async function loadDashboardData(
     }
   };
 
-  const [snapshot, leadFacts, receivables, payments, refundsPending, myTasksRead, openProposals, copilotToday, financeReport, salesReport, overview, visaQueue, documentReview, supplierPayables, quotePipeline] =
+  const [snapshot, leadFacts, receivables, payments, refundsPending, myTasksRead, openProposals, copilotToday, financeReport, salesReport, overview, visaQueue, documentReview, supplierPayables, quotePipeline, payroll] =
     await Promise.all([
       buildOperationsSnapshot(supabase, role, assignedGroupIds, caps.departureGroups),
       read("leads", plan.leads, () => loadLeadDashboardFacts(supabase)),
@@ -362,6 +396,7 @@ export async function loadDashboardData(
       ),
       // Quote tiles - a column-limited read of lead_quotes, counted with the Quotes page's own rules.
       read("quotes", plan.quotes, async () => buildQuotePipeline(await loadQuoteDashboardFacts(supabase), nowIso)),
+      read("payroll", plan.payroll, () => loadDashboardPayroll(supabase, role === "GUIDE" ? staffId : null)),
     ]);
 
   const myTasks = myTasksRead ?? [];
@@ -452,7 +487,7 @@ export async function loadDashboardData(
     overdueBalanceLabel: receivables ? formatByCurrency(overdueBalance) : null,
     overdueBalanceAmount: overdueTotal,
     figuresUnavailable: (
-      ["leads", "receivables", "payments", "refunds", "myTasks", "overview", "visaQueue", "documentQueue", "supplierDirectory", "quotes"] as const
+      ["leads", "receivables", "payments", "refunds", "myTasks", "overview", "visaQueue", "documentQueue", "supplierDirectory", "quotes", "payroll"] as const
     ).some((name) => failed.has(name)),
   });
 
@@ -555,13 +590,16 @@ export async function loadDashboardData(
   markFailed("my-day", "myTasks");
   markFailed("visa-queue", "visaQueue");
   markFailed("document-review", "documentQueue");
+  markFailed("payroll-cost", "payroll");
+  markFailed("pay-runs", "payroll");
+  markFailed("earnings", "payroll");
 
   return {
     statusLine,
     blockErrors,
     kpis: selectKpis(
       resolveDashboardKpiOrder(role),
-      buildKpiCandidates({
+      { ...(payroll ? buildPayrollKpis(payroll, nowIso) : {}), ...buildKpiCandidates({
         groups: snapshot.groups,
         outstandingBalance,
         periodLabel,
@@ -595,7 +633,7 @@ export async function loadDashboardData(
               showMargin: reportsCan.viewCostAndMargin,
             }
           : null,
-      }),
+      }) },
       DASHBOARD_KPI_CAP,
     ),
     myDay,
@@ -611,6 +649,7 @@ export async function loadDashboardData(
     visaQueue,
     documentReview,
     seatPace,
+    payroll,
     leadAttention,
     collections,
   };

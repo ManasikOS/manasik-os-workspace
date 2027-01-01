@@ -28,7 +28,8 @@ export function buildPlaceholderCapabilities<T extends object>(keys: readonly (k
 
   const result: Partial<Record<StaffRole, T>> = {};
   for (const role of STAFF_ROLES) {
-    result[role] = role === "ADMIN" || role === "CEO" ? allTrue : viewOnly;
+    // HR works in payroll and the staff directory only.
+    result[role] = role === "ADMIN" || role === "CEO" ? allTrue : role === "HR" ? allFalse : viewOnly;
   }
   return result as Record<StaffRole, T>;
 }

@@ -80,6 +80,7 @@ const CAPABILITIES: Record<StaffRole, QuotesCapabilities> = {
   OPERATIONS: { ...NONE },
   VISA: { ...NONE },
   GUIDE: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForQuotes(role: StaffRole): QuotesCapabilities {

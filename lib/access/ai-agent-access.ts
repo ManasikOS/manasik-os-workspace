@@ -35,6 +35,7 @@ const CAPABILITIES: Record<StaffRole, AiAgentCapabilities> = {
   OPERATIONS: { ...NONE },
   VISA: { ...NONE },
   GUIDE: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForAiAgent(role: StaffRole): AiAgentCapabilities {

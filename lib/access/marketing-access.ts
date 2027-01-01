@@ -85,6 +85,7 @@ const CAPABILITIES: Record<StaffRole, MarketingCapabilities> = {
   },
   VISA: { ...NONE },
   GUIDE: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForMarketing(role: StaffRole): MarketingCapabilities {

@@ -50,7 +50,7 @@ export async function resolveDashboardCapabilities(
     loadDynamicCapabilities(db, roleId, "marketing", base.marketing),
   ]);
 
-  return { finance, leads, operations, reports, departureGroups, inbox, visa, documents, suppliers, quotes, marketing };
+  return { finance, leads, operations, reports, departureGroups, inbox, visa, documents, suppliers, quotes, marketing, payroll: base.payroll };
 }
 
 /** One resolution per request (React `cache`). Call `requireUser()`/the page's auth first; this does not authenticate. */
