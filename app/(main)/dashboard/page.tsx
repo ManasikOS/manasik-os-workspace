@@ -1,3 +1,5 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import type { DashboardText } from "@/lib/data/dashboard/dashboard-text";
 import type { ReactNode } from "react";
 
 import PageHeader from "@/components/shared/page-header";
@@ -7,7 +9,6 @@ import { getCurrentDashboardCapabilities } from "@/lib/data/dashboard/dashboard-
 import { loadDashboardData } from "@/lib/data/dashboard/dashboard-repository";
 import { resolveDashboardPeriod } from "@/lib/data/dashboard/dashboard";
 import {
-  emptyDashboardMessage,
   resolveDashboardLayout,
   type DashboardPanelId,
 } from "@/lib/data/dashboard/dashboard-layout";
@@ -148,6 +149,14 @@ export default async function DashboardPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { role, staffId, agencyId } = await getCurrentStaffRole();
+  const [locale, t, tNav, tData, tLabels] = await Promise.all([
+    getLocale(),
+    getTranslations("dashboard"),
+    getTranslations("nav"),
+    getTranslations("dashboardData"),
+    getTranslations("labels"),
+  ]);
+  const text: DashboardText = { locale, t: tData as DashboardText["t"] };
   const period = resolveDashboardPeriod((await searchParams).period);
 
   // Base role + custom-role overrides; decides what is fetched, not just shown.
@@ -158,7 +167,7 @@ export default async function DashboardPage({
   const data =
     blocks.length === 0
       ? null
-      : await withTiming("dashboard.loadData", () => loadDashboardData(role, staffId, agencyId, period, caps, blocks));
+      : await withTiming("dashboard.loadData", () => loadDashboardData(role, staffId, agencyId, period, caps, blocks, text));
 
   // The overdue tile already states the amount; the strip need not repeat it.
   const today = data?.today.filter((item) => item.id !== "overdue" || !data.kpis.some((kpi) => kpi.id === "overdue-balance")) ?? [];
@@ -166,10 +175,10 @@ export default async function DashboardPage({
   return (
     <div className="flex flex-col gap-6 w-full max-w-[1600px] mx-auto pb-10">
       <PageHeader
-        title="Dashboard"
+        title={t("title")}
         breadcrumb={[
-          { title: "Home", link: "/dashboard" },
-          { title: "Dashboard", link: "/dashboard" },
+          { title: tNav("Home"), link: "/dashboard" },
+          { title: t("title"), link: "/dashboard" },
         ]}
         // Only where something on the page follows it.
         action={
@@ -184,10 +193,10 @@ export default async function DashboardPage({
           <TodayStrip
             items={today}
             note={
-              data.statusLine.message.includes("couldn't be loaded")
-                ? "Some figures couldn't be loaded"
+              data.statusLine.message.includes(tData("figuresUnavailable"))
+                ? tData("figuresUnavailable")
                 : data.today.length === 0
-                  ? "Nothing is waiting on you right now."
+                  ? t("nothingWaiting")
                   : null
             }
           />
@@ -196,7 +205,7 @@ export default async function DashboardPage({
         </>
       ) : (
         <Card className="p-6 text-sm text-muted-foreground" role="status">
-          {emptyDashboardMessage(role)}
+          {t("empty", { role: tLabels.has(role) ? tLabels(role) : role })}
         </Card>
       )}
     </div>

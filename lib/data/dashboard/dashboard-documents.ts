@@ -12,6 +12,7 @@
  * passport number or a file name whatever the role.
  */
 
+import { ENGLISH_DASHBOARD_TEXT, type DashboardText } from "@/lib/data/dashboard/dashboard-text";
 import type { DocumentReviewData, DocumentReviewGroupRow } from "@/lib/types/dashboard";
 
 import { computeDocumentKpis, computeGroupDocumentBoards, type DocumentListItem } from "@/lib/data/documents/documents";
@@ -24,14 +25,14 @@ export const DOCUMENT_REVIEW_ROW_LIMIT = 6;
  * submitted file is waiting on *us*; an expiring passport blocks the visa;
  * a rejected or missing file is waiting on the pilgrim.
  */
-function nextAction(row: { awaitingReview: number; expiringSoon: number; rejected: number; missingDocuments: number }): string {
-  if (row.awaitingReview > 0) return `Review ${row.awaitingReview}`;
-  if (row.expiringSoon > 0) return `Check ${row.expiringSoon} expiring`;
-  if (row.rejected > 0) return `Chase ${row.rejected} rejected`;
-  return `Chase ${row.missingDocuments} missing`;
+function nextAction(row: { awaitingReview: number; expiringSoon: number; rejected: number; missingDocuments: number }, text: DashboardText): string {
+  if (row.awaitingReview > 0) return text.t("reviewCount", { count: row.awaitingReview });
+  if (row.expiringSoon > 0) return text.t("checkExpiring", { count: row.expiringSoon });
+  if (row.rejected > 0) return text.t("chaseRejected", { count: row.rejected });
+  return text.t("chaseMissing", { count: row.missingDocuments });
 }
 
-export function buildDocumentReview(allItems: DocumentListItem[]): DocumentReviewData {
+export function buildDocumentReview(allItems: DocumentListItem[], text: DashboardText = ENGLISH_DASHBOARD_TEXT): DocumentReviewData {
   // A group that has already left has nothing a document officer can still do.
   const items = allItems.filter((i) => i.daysToDeparture >= 0);
   const kpis = computeDocumentKpis(items);
@@ -65,7 +66,7 @@ export function buildDocumentReview(allItems: DocumentListItem[]): DocumentRevie
       pilgrimCount: board.pilgrimCount,
       readinessPercent: board.readinessPercent,
       ...counts,
-      action: nextAction(counts),
+      action: nextAction(counts, text),
       blockers: board.criticalBlockers,
     });
   }

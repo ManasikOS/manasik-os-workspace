@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useNavLabel } from "@/lib/i18n/use-nav-label";
 import {
   useCallback,
   useEffect,
@@ -41,7 +43,6 @@ import {
 import { cn } from "@/lib/utils";
 import { searchEverythingInHeaderAction } from "@/lib/search/global-search-actions";
 import {
-  GLOBAL_SEARCH_GROUP_LABELS,
   GLOBAL_SEARCH_GROUPS,
   type GlobalSearchGroup,
   type GlobalSearchHit,
@@ -76,12 +77,12 @@ interface SearchSection {
   rows: SearchRow[];
 }
 
-function pageRowFor(page: GlobalSearchPage): SearchRow {
+function pageRowFor(page: GlobalSearchPage, title: string, subtitle: string): SearchRow {
   return {
     key: `page:${page.href}`,
     href: page.href,
-    title: page.title,
-    subtitle: "Open page",
+    title,
+    subtitle,
     Icon: FileText,
   };
 }
@@ -108,6 +109,8 @@ export function HeaderGlobalSearch({
   searchablePages: GlobalSearchPage[];
 }) {
   const router = useRouter();
+  const t = useTranslations("search");
+  const navLabel = useNavLabel();
   const listboxId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [typedText, setTypedText] = useState("");
@@ -170,7 +173,7 @@ export function HeaderGlobalSearch({
     const lowered = trimmedText.toLowerCase();
     const matchingPages = lowered
       ? searchablePages.filter((page) =>
-          `${page.title} ${page.keywords}`.toLowerCase().includes(lowered),
+          `${navLabel(page.title)} ${page.title} ${page.keywords}`.toLowerCase().includes(lowered),
         )
       : searchablePages;
 
@@ -181,17 +184,19 @@ export function HeaderGlobalSearch({
           .filter((hit) => hit.group === group)
           .map(hitRowFor);
         if (rows.length > 0)
-          result.push({ heading: GLOBAL_SEARCH_GROUP_LABELS[group], rows });
+          result.push({ heading: t(`groups.${group}`), rows });
       }
     }
     if (matchingPages.length > 0) {
       result.push({
-        heading: lowered ? "Pages" : "Jump to a page",
-        rows: matchingPages.slice(0, lowered ? 5 : 8).map(pageRowFor),
+        heading: t(lowered ? "pages" : "jumpTo"),
+        rows: matchingPages.slice(0, lowered ? 5 : 8).map((page) => pageRowFor(page, navLabel(page.title), t("openPage"))),
       });
     }
     return result;
-  }, [trimmedText, canSearchRecords, recordHits, searchablePages]);
+    // navLabel and t change only with the language, which re-renders the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trimmedText, canSearchRecords, recordHits, searchablePages, t]);
 
   const flatRows = useMemo(
     () => sections.flatMap((section) => section.rows),
@@ -237,15 +242,15 @@ export function HeaderGlobalSearch({
         type="button"
         variant="outline"
         onClick={() => setIsOpen(true)}
-        aria-label="Search everything"
+        aria-label={t("title")}
         aria-keyshortcuts="Control+K Meta+K"
         className="h-9 w-full  max-w-md justify-start gap-2 rounded-sm bg-card/50 px-3 font-normal text-muted-foreground hover:text-foreground"
       >
         <Search className="size-4 shrink-0" />
         <span className="truncate hidden md:block">
-          Search leads, pilgrims, bookings…
+          {t("trigger")}
         </span>
-        <kbd className="ml-auto hidden rounded-sm border border-border/60 bg-muted/50 px-1.5 py-0.5 font-sans text-xs text-muted-foreground md:inline">
+        <kbd dir="ltr" className="ms-auto hidden rounded-sm border border-border/60 bg-muted/50 px-1.5 py-0.5 font-sans text-xs text-muted-foreground md:inline">
           Ctrl K
         </kbd>
       </Button>
@@ -261,16 +266,15 @@ export function HeaderGlobalSearch({
           showCloseButton={false}
           className="top-[20%] gap-0 p-0 sm:max-w-xl translate-y-0"
         >
-          <DialogTitle className="sr-only">Search everything</DialogTitle>
+          <DialogTitle className="sr-only">{t("title")}</DialogTitle>
           <DialogDescription className="sr-only">
-            Search leads, pilgrims, bookings, departure groups, packages,
-            suppliers, invoices, team members and pages.
+            {t("description")}
           </DialogDescription>
 
           <div className="border-b border-muted-foreground/10 p-3">
             <InputGroup className="">
               <InputGroupAddon align="block-start">
-                <InputGroupText>Search everything</InputGroupText>
+                <InputGroupText>{t("title")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 autoFocus
@@ -280,7 +284,7 @@ export function HeaderGlobalSearch({
                   setHighlightedIndex(0);
                 }}
                 onKeyDown={handleKeyDown}
-                placeholder="Name, phone, reference, code or invoice number"
+                placeholder={t("placeholder")}
                 role="combobox"
                 aria-expanded="true"
                 aria-controls={listboxId}
@@ -296,7 +300,7 @@ export function HeaderGlobalSearch({
           <div
             id={listboxId}
             role="listbox"
-            aria-label="Search results"
+            aria-label={t("results")}
             className="custom-scroll max-h-96 overflow-y-auto p-2"
           >
             {sections.map((section) => (
@@ -323,7 +327,7 @@ export function HeaderGlobalSearch({
                       onMouseMove={() => setHighlightedIndex(rowIndex)}
                       onClick={() => openRow(row)}
                       className={cn(
-                        "flex w-full items-center gap-3 rounded-sm px-2 py-2 text-left outline-none transition-colors",
+                        "flex w-full items-center gap-3 rounded-sm px-2 py-2 text-start outline-none transition-colors",
                         isActive ? "bg-muted" : "hover:bg-muted/60",
                       )}
                     >
@@ -352,32 +356,30 @@ export function HeaderGlobalSearch({
                 className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground"
                 role="status"
               >
-                <Loader2 className="size-4 animate-spin" /> Searching…
+                <Loader2 className="size-4 animate-spin" /> {t("searching")}
               </p>
             )}
             {searchFailed && (
               <p className="px-2 py-3 text-sm text-destructive" role="alert">
-                Search could not finish. Check your connection and try again.
+                {t("failed")}
               </p>
             )}
             {showNothingFound && (
               <p className="px-2 py-3 text-sm text-muted-foreground">
-                No records match “{trimmedText}”. Try a name, phone number or
-                reference.
+                {t("nothing", { query: trimmedText })}
               </p>
             )}
             {!canSearchRecords && trimmedText.length > 0 && (
               <p className="px-2 py-2 text-xs text-muted-foreground">
-                Type at least {GLOBAL_SEARCH_MIN_CHARS} characters to search
-                records.
+                {t("minChars", { count: GLOBAL_SEARCH_MIN_CHARS })}
               </p>
             )}
           </div>
 
           <div className="flex items-center gap-4 border-t border-muted-foreground/10 px-4 py-2 text-xs text-muted-foreground">
-            <span>↑ ↓ to move</span>
-            <span>Enter to open</span>
-            <span>Esc to close</span>
+            <span>{t("move")}</span>
+            <span>{t("enter")}</span>
+            <span>{t("esc")}</span>
           </div>
         </DialogContent>
       </Dialog>

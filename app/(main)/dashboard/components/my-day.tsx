@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { UI_ICON, UI_TEXT } from "@/design-tokens";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -20,6 +21,7 @@ type MyDayTab = "overdue" | "due-today" | "upcoming";
 
 /** The signed-in person's own tasks, completable in place. */
 export default function MyDay({ data }: { data: MyDayData }) {
+  const t = useTranslations("dashboard.myDay");
   const [tab, setTab] = useState<MyDayTab>(data.overdue.length > 0 ? "overdue" : "due-today");
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -31,22 +33,22 @@ export default function MyDay({ data }: { data: MyDayData }) {
       setCompletingId(null);
       toast.add(
         result.ok
-          ? { title: "Task completed", description: task.title }
-          : { title: "Could not complete task", description: result.error },
+          ? { title: t("completed"), description: task.title }
+          : { title: t("failed"), description: result.error },
       );
     });
   }
 
   const lists: Record<MyDayTab, MyDayTask[]> = { overdue: data.overdue, "due-today": data.dueToday, upcoming: data.upcoming };
   const tabs: { id: MyDayTab; label: string }[] = [
-    { id: "overdue", label: "Overdue" },
-    { id: "due-today", label: "Today" },
-    { id: "upcoming", label: "Upcoming" },
+    { id: "overdue", label: t("overdue") },
+    { id: "due-today", label: t("today") },
+    { id: "upcoming", label: t("upcoming") },
   ];
   const rows = lists[tab];
 
   return (
-    <DashboardCard title="My tasks" description="Assigned to you, as of now" href="/operations">
+    <DashboardCard title={t("title")} description={t("description")} href="/operations">
       <Tabs value={tab} onValueChange={(next) => setTab(next as MyDayTab)}>
         <TabsList>
           {tabs.map((item) => (
@@ -58,7 +60,7 @@ export default function MyDay({ data }: { data: MyDayData }) {
       </Tabs>
 
       {rows.length === 0 ? (
-        <EmptyState title="Nothing here" description="You're all caught up." />
+        <EmptyState title={t("none")} description={t("noneDescription")} />
       ) : (
         <ul className="flex max-h-80 flex-col divide-y divide-border/40 overflow-y-auto custom-scroll">
           {rows.map((task) => (
@@ -70,13 +72,13 @@ export default function MyDay({ data }: { data: MyDayData }) {
                 <span className={cn(UI_TEXT.micro, "block")}>
                   {task.groupName}
                   {task.daysUntilDeparture !== null &&
-                    (task.daysUntilDeparture < 0 ? " · group has departed" : ` · ${task.daysUntilDeparture} days to departure`)}{" "}
+                    ` · ${task.daysUntilDeparture < 0 ? t("departed") : t("days", { count: task.daysUntilDeparture })}`}{" "}
                   · {task.dueLabel}
                 </span>
               </div>
               <Button variant="outline" size="xs" disabled={isPending && completingId === task.id} onClick={() => complete(task)}>
                 {isPending && completingId === task.id ? <Loader2 className={cn(UI_ICON.sm, "animate-spin")} /> : <Check className={UI_ICON.sm} />}
-                Complete
+                {t("complete")}
               </Button>
             </li>
           ))}
@@ -85,7 +87,7 @@ export default function MyDay({ data }: { data: MyDayData }) {
 
       {data.unassignedCount !== null && data.unassignedCount > 0 && (
         <Link href="/operations" className={cn(UI_TEXT.meta, "hover:text-foreground")}>
-          {data.unassignedCount} task{data.unassignedCount === 1 ? " has" : "s have"} no owner
+          {t("unassigned", { count: data.unassignedCount })}
         </Link>
       )}
     </DashboardCard>

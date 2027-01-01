@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Cell, Label, Pie, PieChart } from "recharts";
 
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -9,8 +11,6 @@ import { cn } from "@/lib/utils";
 
 import DashboardCard from "./dashboard-card";
 
-const config = { amount: { label: "Outstanding" } } satisfies ChartConfig;
-
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 /** The older the money, the deeper the brand colour. */
@@ -18,13 +18,16 @@ const SHADES = [25, 50, 75, 100].map((share) => `color-mix(in oklab, var(--prima
 
 /** What is owed, split by how late it is. The list under the ring carries every figure, zeros included. */
 export default function ReceivablesAge({ aging }: { aging: AgingBucketRow[] }) {
+  const t = useTranslations("dashboard.aging");
+  const dataLabel = useDataLabel();
+  const config = { amount: { label: t("outstanding") } } satisfies ChartConfig;
   // Currencies are never added together: the ring shows one (LKR when present).
   const currencies = [...new Set(aging.flatMap((row) => Object.keys(row.amountByCurrency)))].sort(
     (a, b) => Number(b === "LKR") - Number(a === "LKR") || a.localeCompare(b),
   );
   const currency = currencies[0] ?? "LKR";
   const slices = aging.map((row, index) => ({
-    label: row.label,
+    label: dataLabel(row.label),
     amount: row.amountByCurrency[currency] ?? 0,
     fill: SHADES[index % SHADES.length],
   }));
@@ -32,14 +35,14 @@ export default function ReceivablesAge({ aging }: { aging: AgingBucketRow[] }) {
 
   return (
     <DashboardCard
-      title="Unpaid instalments by age"
-      description={currencies.length > 1 ? `${currency}, as of now. Other currencies are in Finance` : `${currency}, as of now`}
+      title={t("title")}
+      description={t(currencies.length > 1 ? "otherCurrencies" : "asOfNow", { currency })}
     >
       {total === 0 ? (
-        <p className={UI_TEXT.bodyMuted}>No unpaid instalments.</p>
+        <p className={UI_TEXT.bodyMuted}>{t("none")}</p>
       ) : (
         <div className={UI_STACK.sm}>
-          <ChartContainer config={config} className="mx-auto aspect-square h-44">
+          <ChartContainer dir="ltr" config={config} className="mx-auto aspect-square h-44">
             <PieChart accessibilityLayer>
               <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel nameKey="label" />} />
               <Pie data={slices} dataKey="amount" nameKey="label" innerRadius={56} outerRadius={80} stroke="var(--card)" strokeWidth={2} isAnimationActive={false}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useSearchParams, usePathname } from "next/navigation";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import { Calendar, ChevronDown } from "lucide-react";
@@ -11,7 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DASHBOARD_PERIODS, dashboardPeriodLabel, type DashboardPeriod } from "@/lib/data/dashboard/dashboard";
+import { DASHBOARD_PERIODS, type DashboardPeriod } from "@/lib/data/dashboard/dashboard";
 
 /**
  * Drives L1 KPI deltas and (from Phase 3 onward) L3 trend charts only —
@@ -21,6 +22,7 @@ import { DASHBOARD_PERIODS, dashboardPeriodLabel, type DashboardPeriod } from "@
  */
 export default function PeriodSelector({ period }: { period: DashboardPeriod }) {
   const router = useRouter();
+  const t = useTranslations("dashboardData.periods");
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -36,7 +38,7 @@ export default function PeriodSelector({ period }: { period: DashboardPeriod }) 
         render={
           <Button variant="outline" size="sm" className="gap-1.5">
             <Calendar className="size-3.5" />
-            {dashboardPeriodLabel(period)}
+            {t(period)}
             <ChevronDown className="size-3.5 text-muted-foreground" />
           </Button>
         }
@@ -44,7 +46,7 @@ export default function PeriodSelector({ period }: { period: DashboardPeriod }) 
       <DropdownMenuContent align="end">
         {DASHBOARD_PERIODS.map((p) => (
           <DropdownMenuItem selected={p === period} key={p} onClick={() => selectPeriod(p)}>
-            {dashboardPeriodLabel(p)}
+            {t(p)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

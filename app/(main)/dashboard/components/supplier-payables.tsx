@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,17 +13,18 @@ const amount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 /** Suppliers to pay, soonest first. Each amount stays in its own currency. */
 export default function SupplierPayables({ data }: { data: SupplierPayablesData }) {
+  const t = useTranslations("dashboard.suppliers");
   return (
-    <DashboardCard title="Supplier payables" description="Overdue and due within 14 days" href="/suppliers">
+    <DashboardCard title={t("title")} description={t("description")} href="/suppliers">
       {data.suppliers.length === 0 ? (
-        <EmptyState title="Nothing due" description="No supplier payment is due soon." />
+        <EmptyState title={t("none")} description={t("noneDescription")} />
       ) : (
         <Table>
           <TableHeader>
             <TableRow className={UI_TABLE.headerRow}>
-              <TableHead className={UI_TABLE.headCompact}>Supplier</TableHead>
-              <TableHead className={UI_TABLE.headCompact}>Amount</TableHead>
-              <TableHead className={UI_TABLE.headCompact}>Due</TableHead>
+              <TableHead className={UI_TABLE.headCompact}>{t("supplier")}</TableHead>
+              <TableHead className={UI_TABLE.headCompact}>{t("amount")}</TableHead>
+              <TableHead className={UI_TABLE.headCompact}>{t("due")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className={UI_TABLE.body}>
@@ -39,7 +41,7 @@ export default function SupplierPayables({ data }: { data: SupplierPayablesData 
                 <TableCell className={UI_TABLE.cellCompact}>
                   <ToneBadge
                     tone={supplier.overdue ? "danger" : "warning"}
-                    label={supplier.overdue ? "Overdue" : `In ${supplier.daysUntilDue} days`}
+                    label={supplier.overdue ? t("overdue") : t("inDays", { count: supplier.daysUntilDue })}
                   />
                 </TableCell>
               </TableRow>

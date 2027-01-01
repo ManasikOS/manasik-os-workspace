@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDirection } from "@base-ui/react/direction-provider";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import {
@@ -16,29 +18,30 @@ import { UI_TEXT } from "@/design-tokens";
 
 import DashboardCard from "./dashboard-card";
 
-const trendConfig = {
-  bookedValue: { label: "Booked value", color: "var(--primary)" },
-  cashCollected: { label: "Cash collected", color: "var(--accent)" },
-} satisfies ChartConfig;
-
 const SERIES = ["bookedValue", "cashCollected"] as const;
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 /** Booked value against cash collected. A chart only once there are points to form a trend. */
 export default function RevenueCard({ data }: { data: BusinessHealthData }) {
+  const t = useTranslations("dashboard.revenue");
+  const rtl = useDirection() === "rtl";
+  const trendConfig = {
+    bookedValue: { label: t("booked"), color: "var(--primary)" },
+    cashCollected: { label: t("cash"), color: "var(--accent)" },
+  } satisfies ChartConfig;
   const points = data.revenueTrend.filter((point) => point.bookedValue > 0 || point.cashCollected > 0);
 
   return (
-    <DashboardCard title="Booked and collected" description="Last 12 months" href="/reports" hrefLabel="Open reports">
+    <DashboardCard title={t("title")} description={t("last12")} href="/reports" hrefLabel={t("open")}>
       {points.length === 0 ? (
-        <p className={UI_TEXT.bodyMuted}>No bookings or collections recorded in the last 12 months.</p>
+        <p className={UI_TEXT.bodyMuted}>{t("none")}</p>
       ) : points.length === 1 ? (
         <p className={UI_TEXT.body}>
-          {points[0].bucketLabel}: {compact.format(points[0].bookedValue)} booked, {compact.format(points[0].cashCollected)} collected.
+          {t("single", { month: points[0].bucketLabel, booked: compact.format(points[0].bookedValue), collected: compact.format(points[0].cashCollected) })}
         </p>
       ) : (
-        <ChartContainer config={trendConfig} className="aspect-auto h-64 w-full">
+        <ChartContainer dir="ltr" config={trendConfig} className="aspect-auto h-64 w-full">
           <AreaChart accessibilityLayer data={data.revenueTrend} margin={{ left: 12, right: 12 }}>
             <defs>
               {SERIES.map((key) => (
@@ -49,8 +52,8 @@ export default function RevenueCard({ data }: { data: BusinessHealthData }) {
               ))}
             </defs>
             <CartesianGrid vertical={false} />
-            <XAxis dataKey="bucketLabel" tickLine={false} axisLine={false} tickMargin={8} minTickGap={32} />
-            <YAxis width={40} tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => compact.format(Number(value))} />
+            <XAxis reversed={rtl} dataKey="bucketLabel" tickLine={false} axisLine={false} tickMargin={8} minTickGap={32} />
+            <YAxis orientation={rtl ? "right" : "left"} width={40} tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => compact.format(Number(value))} />
             <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
             {SERIES.map((key) => (
               <Area key={key} dataKey={key} type="monotone" fill={`url(#fill-${key})`} fillOpacity={0.4} stroke={`var(--color-${key})`} />
