@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,6 +40,7 @@ const TransportReferenceDialog = ({
   open,
   onClose,
 }: TransportReferenceDialogProps) => {
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [bookingReference, setBookingReference] = useState(
     transport?.bookingReference ?? "",
@@ -62,7 +64,7 @@ const TransportReferenceDialog = ({
     const check = transportReferenceSchema.safeParse(payload);
     if (!check.success) {
       setError(
-        check.error.issues[0]?.message ?? "That reference is not valid.",
+        check.error.issues[0]?.message ?? say("That reference is not valid."),
       );
       return;
     }
@@ -75,7 +77,7 @@ const TransportReferenceDialog = ({
       }
 
       toast.add({
-        title: "Booking reference saved",
+        title: say("Booking reference saved"),
         description: result.routeLabel,
       });
       onClose();
@@ -86,7 +88,7 @@ const TransportReferenceDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Add Booking Reference</DialogTitle>
+          <DialogTitle>{say("Add Booking Reference")}</DialogTitle>
           <DialogDescription>{transport?.routeLabel}</DialogDescription>
         </DialogHeader>
 
@@ -94,7 +96,7 @@ const TransportReferenceDialog = ({
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
-                Booking reference <span className="text-destructive">*</span>
+                {say("Booking reference")}{" "}<span className="text-destructive">*</span>
               </InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
@@ -115,11 +117,11 @@ const TransportReferenceDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button disabled={isPending} onClick={submit}>
             {isPending && <Loader2 className="animate-spin" />}
-            Save Reference
+            {say("Save Reference")}
           </Button>
         </DialogFooter>
       </DialogContent>

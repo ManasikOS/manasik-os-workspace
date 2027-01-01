@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,6 +40,7 @@ const AccommodationVoucherDialog = ({
   open,
   onClose,
 }: AccommodationVoucherDialogProps) => {
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [voucherUrl, setVoucherUrl] = useState(accommodation?.voucherUrl ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ const AccommodationVoucherDialog = ({
 
     const check = accommodationVoucherSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That link is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That link is not valid."));
       return;
     }
 
@@ -71,7 +73,7 @@ const AccommodationVoucherDialog = ({
       }
 
       toast.add({
-        title: "Voucher attached",
+        title: say("Voucher attached"),
         description: result.hotelName,
       });
       onClose();
@@ -82,7 +84,7 @@ const AccommodationVoucherDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Upload Voucher</DialogTitle>
+          <DialogTitle>{say("Upload Voucher")}</DialogTitle>
           <DialogDescription>{accommodation?.hotelName}</DialogDescription>
         </DialogHeader>
 
@@ -90,7 +92,7 @@ const AccommodationVoucherDialog = ({
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
-                Voucher URL <span className="text-destructive">*</span>
+                {say("Voucher URL")}{" "}<span className="text-destructive">*</span>
               </InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
@@ -101,8 +103,7 @@ const AccommodationVoucherDialog = ({
             />
           </InputGroup>
           <p className={UI_TEXT.caption}>
-            Paste a link to the voucher document (Drive, email attachment, or
-            supplier portal).
+            {say("Paste a link to the voucher document (Drive, email attachment, or supplier portal).")}
           </p>
 
           {error && (
@@ -115,11 +116,11 @@ const AccommodationVoucherDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button disabled={isPending} onClick={submit}>
             {isPending && <Loader2 className="animate-spin" />}
-            Save Voucher
+            {say("Save Voucher")}
           </Button>
         </DialogFooter>
       </DialogContent>

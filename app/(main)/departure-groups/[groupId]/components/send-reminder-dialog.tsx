@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
@@ -120,6 +123,9 @@ const SendReminderDialog = ({
   onClose,
   onSaved,
 }: SendReminderDialogProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
 
@@ -159,12 +165,12 @@ const SendReminderDialog = ({
   const draft = useMemo(() => {
     if (!booking || !kind) return "";
 
-    const opening = `${GREETING} ${booking.primaryContactName},\n\nA gentle reminder from Royal Fathima Travels regarding your booking ${booking.bookingReference} for ${group.groupName}, departing ${formatDate(group.departureDate)}.`;
+    const opening = `${GREETING} ${booking.primaryContactName},\n\nA gentle reminder from Royal Fathima Travels regarding your booking ${booking.bookingReference} for ${group.groupName}, departing ${formatDate(group.departureDate, locale)}.`;
 
     if (kind === "PAYMENT") {
       const amount = can.viewFinance
         ? `An amount of ${formatLedgerAmount(booking.outstandingBalance, currency)} is still outstanding${
-            booking.nextDueAt ? `, due by ${formatDate(booking.nextDueAt)}` : ""
+            booking.nextDueAt ? `, due by ${formatDate(booking.nextDueAt, locale)}` : ""
           }.`
         : "There is still a balance outstanding on your booking.";
       return `${opening}\n\n${amount} Please contact us to arrange your payment so your seats stay confirmed.\n\n${CLOSING}`;
@@ -221,7 +227,7 @@ const SendReminderDialog = ({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Could not reach the clipboard — select the draft and copy it.");
+      setError(say("Could not reach the clipboard — select the draft and copy it."));
     }
   };
 
@@ -242,7 +248,7 @@ const SendReminderDialog = ({
 
     const check = bookingReminderSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That reminder is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That reminder is not valid."));
       return;
     }
 
@@ -255,14 +261,9 @@ const SendReminderDialog = ({
 
       toast.add({
         title: isPayment
-          ? "Payment reminder draft saved"
-          : "Document reminder draft saved",
-        description: `${result.bookingReference}: ${
-          CHANNELS.find((entry) => entry.value === result.channel)?.label ??
-          result.channel
-        } draft saved for ${result.recipientName} (${
-          result.recipientPhone
-        }). Nothing was sent: copy it and send it from your own device.`,
+          ? say("Payment reminder draft saved")
+          : say("Document reminder draft saved"),
+        description: td("draftSavedFor", { reference: result.bookingReference, channel: say(CHANNELS.find((entry) => entry.value === result.channel)?.label ?? result.channel), name: result.recipientName, phone: result.recipientPhone }),
       });
       onClose();
       onSaved?.();
@@ -274,7 +275,7 @@ const SendReminderDialog = ({
       <DialogContent className={UI_DIALOG.scrollingLg}>
         <DialogHeader>
           <DialogTitle>
-            {isPayment ? "Payment reminder draft" : "Document reminder draft"}
+            {isPayment ? say("Payment reminder draft") : say("Document reminder draft")}
           </DialogTitle>
           <DialogDescription>
             {booking?.bookingReference} · {booking?.primaryContactName} ·{" "}
@@ -286,8 +287,8 @@ const SendReminderDialog = ({
           {nothingToChase ? (
             <p className={UI_TEXT.bodyMuted}>
               {isPayment
-                ? "This booking is paid in full — there is nothing to chase."
-                : "Every traveller on this booking has completed their documents."}
+                ? say("This booking is paid in full — there is nothing to chase.")
+                : say("Every traveller on this booking has completed their documents.")}
             </p>
           ) : (
             <>
@@ -297,7 +298,7 @@ const SendReminderDialog = ({
                   booking && (
                     <div className={UI_ROW.split}>
                       <span className={UI_TEXT.meta}>
-                        Outstanding balance
+                        {say("Outstanding balance")}
                       </span>
                       <span className="text-xs font-semibold tabular-nums text-destructive">
                         {formatLedgerAmount(
@@ -310,28 +311,28 @@ const SendReminderDialog = ({
                 ) : (
                   <div className={UI_ROW.split}>
                     <span className={UI_TEXT.meta}>
-                      Travellers with documents outstanding
+                      {say("Travellers with documents outstanding")}
                     </span>
                     <span className={`${UI_TEXT.number} font-semibold`}>
-                      {outstandingTravellers.length} of {travellers.length}
+                      {outstandingTravellers.length}{" "}{say("of")}{" "}{travellers.length}
                     </span>
                   </div>
                 )}
                 <div className={UI_ROW.split}>
                   <span className={UI_TEXT.meta}>
-                    Last {isPayment ? "payment" : "document"} draft saved
+                    {say("Last")}{" "}{isPayment ? "payment" : "document"}{" "}{say("draft saved")}
                   </span>
                   <span className={UI_TEXT.label}>
                     {lastReminder
-                      ? `${relativeTimestamp(lastReminder.createdAt)} by ${displayActorName(lastReminder.actorName)}`
-                      : "Never"}
+                      ? td("agoBy", { when: relativeTimestamp(lastReminder.createdAt), name: displayActorName(lastReminder.actorName) })
+                      : say("Never")}
                   </span>
                 </div>
               </div>
 
               <div className={UI_STACK.field}>
-                <span className={UI_TEXT.labelMuted}>Channel</span>
-                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Channel">
+                <span className={UI_TEXT.labelMuted}>{say("Channel")}</span>
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label={say("Channel")}>
                   {CHANNELS.map((entry) => (
                     <Button
                       key={entry.value}
@@ -344,7 +345,7 @@ const SendReminderDialog = ({
                       )}
                     >
                       {entry.icon}
-                      {entry.label}
+                      {say(entry.label)}
                     </Button>
                   ))}
                 </div>
@@ -354,7 +355,7 @@ const SendReminderDialog = ({
                 <InputGroup>
                   <InputGroupAddon align="block-start">
                     <InputGroupText className="w-full justify-between pb-0">
-                      <p>Message</p>
+                      <p>{say("Message")}</p>
                       <Button
                         type="button"
                         variant="ghost"
@@ -363,7 +364,7 @@ const SendReminderDialog = ({
                         onClick={copyDraft}
                       >
                         {copied ? <Check /> : <Copy />}
-                        {copied ? "Copied" : "Copy draft"}
+                        {copied ? say("Copied") : say("Copy draft")}
                       </Button>
                     </InputGroupText>
                   </InputGroupAddon>
@@ -383,9 +384,8 @@ const SendReminderDialog = ({
               <div className={UI_PANEL.note}>
                 <Info className={UI_ICON.lead} />
                 <span>
-                  Saving does not send anything. Copy the draft and send it{" "}
-                  {SEND_FROM[channel]}. The saved draft is recorded on this
-                  group&apos;s activity trail.
+                  {say("Saving does not send anything. Copy the draft and send it")}{" "}
+                  {SEND_FROM[channel]}{say(". The saved draft is recorded on this group's activity trail.")}
                 </span>
               </div>
             </>
@@ -401,14 +401,14 @@ const SendReminderDialog = ({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button
             disabled={isPending || nothingToChase || body.trim().length < 10}
             onClick={submit}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Save reminder draft
+            {say("Save reminder draft")}
           </Button>
         </DialogFooter>
       </DialogContent>

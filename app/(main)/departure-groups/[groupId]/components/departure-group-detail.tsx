@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { toastSalesClosed } from "../../components/undo-close-sales";
 import type { GroupFinancialSafety } from "@/lib/data/finance/group-safety";
 import PageHeader from "@/components/shared/page-header";
@@ -89,8 +92,13 @@ import { UI_ICON, UI_ROW, UI_TEXT } from "@/design-tokens";
 
 // Only one tab is ever mounted, so each one (with its dialogs and drawers) is downloaded when first
 // opened. Overview stays in the page's own bundle: it is where the page lands.
+function LoadingText() {
+  const say = useDataLabel();
+  return <p className={UI_TEXT.bodyMuted}>{say("Loading…")}</p>;
+}
+
 const tabLoading = () => (
-  <p className={UI_TEXT.bodyMuted}>Loading…</p>
+  <LoadingText />
 );
 const ActivityTab = dynamic(() => import("./tabs/activity-tab"), {
   loading: tabLoading,
@@ -174,6 +182,9 @@ const DepartureGroupDetailView = ({
   initialEdit = false,
   initialCompare = false,
 }: DepartureGroupDetailViewProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const canCreateBrochure = capabilitiesForVault(role).manageVault;
   const { group } = detail;
@@ -188,13 +199,13 @@ const DepartureGroupDetailView = ({
       });
       if (result.ok) {
         toast.add({
-          title: "Brochure generated",
+          title: say("Brochure generated"),
           description:
-            "Saved to the Document Vault, under Brochure — ready to send.",
+            say("Saved to the Document Vault, under Brochure — ready to send."),
         });
       } else {
         toast.add({
-          title: "Could not generate the brochure",
+          title: say("Could not generate the brochure"),
           description: result.error,
         });
       }
@@ -262,8 +273,8 @@ const DepartureGroupDetailView = ({
         const result = await archiveDepartureGroupAction(group.id);
         if (!result.ok) return { ok: false, error: result.error };
         toast.add({
-          title: "Group archived",
-          description: `${result.groupName} moved to archived groups.`,
+          title: say("Group archived"),
+          description: td("movedToArchive", { name: result.groupName }),
         });
         router.push("/departure-groups");
         return { ok: true };
@@ -289,19 +300,17 @@ const DepartureGroupDetailView = ({
       toast.add({
         title:
           action.type === "CANCEL"
-            ? "Group cancelled"
+            ? say("Group cancelled")
             : action.type === "MARK_READY"
-              ? "Marked ready to depart"
+              ? say("Marked ready to depart")
               : action.type === "REOPEN_SALES"
-                ? "Sales reopened"
+                ? say("Sales reopened")
                 : action.type === "MARK_DEPARTED"
-                  ? "Departure recorded"
-                : "Sales closed",
+                  ? say("Departure recorded")
+                : say("Sales closed"),
         description:
           action.type === "CANCEL"
-            ? `${result.groupName}: ${result.cancelledBookings} booking${
-                result.cancelledBookings === 1 ? "" : "s"
-              } withdrawn. Still to do: cancel each supplier booking and settle pending refunds. Both are noted on the Activity tab.`
+            ? td("cancelled", { name: result.groupName, count: result.cancelledBookings ?? 0 })
             : result.groupName,
       });
       return { ok: true };
@@ -530,12 +539,12 @@ const DepartureGroupDetailView = ({
           <PageHeader
             title={group.groupName}
             breadcrumb={[
-              { title: "Departure Groups", link: "/departure-groups" },
+              { title: say("Departure Groups"), link: "/departure-groups" },
               { title: group.groupName, link: `/departure-groups/${group.id}` },
             ]}
             subTitle={
               <>
-                {group.groupCode} · From:{" "}
+                {group.groupCode}{" "}{say("· From:")}{" "}
                 {/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
                   group.packageTemplateId,
                 ) ? (
@@ -554,18 +563,18 @@ const DepartureGroupDetailView = ({
               <div className="flex items-center gap-3">
                 {unrecorded && can.editGroupDetails ? (
                   <Button variant="default" onClick={recordDeparture}>
-                    <PlaneTakeoff /> Record departure
+                    <PlaneTakeoff />{" "}{say("Record departure")}
                   </Button>
                 ) : (
                   can.addBookings &&
                   (intake.kind === "closed" ? (
                     <Button variant="outline" disabledReason={intake.reason}>
-                      <Lock /> {intake.label}
+                      <Lock /> {say(intake.label)}
                       <span className="sr-only">. {intake.reason}</span>
                     </Button>
                   ) : (
                     <Button variant="default" onClick={openAddBooking}>
-                      <Plus /> {intake.label}
+                      <Plus /> {say(intake.label)}
                     </Button>
                   ))
                 )}
@@ -574,7 +583,7 @@ const DepartureGroupDetailView = ({
                     render={
                       <Button
                         variant="outline_without_border"
-                        aria-label="More group actions"
+                        aria-label={say("More group actions")}
                       >
                         <MoreVertical />
                       </Button>
@@ -583,16 +592,16 @@ const DepartureGroupDetailView = ({
                   <DropdownMenuContent align="end">
                     {can.editGroupDetails && !isCancelled && (
                       <DropdownMenuItem onClick={() => setEditOpen(true)}>
-                        <Pencil /> Edit Group Details
+                        <Pencil />{" "}{say("Edit Group Details")}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={() => setCompareOpen(true)}>
-                      <GitCompare /> Compare with Package Template
+                      <GitCompare />{" "}{say("Compare with Package Template")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       render={<Link href={`/itinerary-services/${group.id}`} />}
                     >
-                      <MapIcon /> Itinerary & Vouchers
+                      <MapIcon />{" "}{say("Itinerary & Vouchers")}
                     </DropdownMenuItem>
                     {canCreateBrochure && (
                       <DropdownMenuItem
@@ -601,8 +610,8 @@ const DepartureGroupDetailView = ({
                       >
                         <FileText />{" "}
                         {isGeneratingBrochure
-                          ? "Generating Brochure…"
-                          : "Create Brochure (PDF)"}
+                          ? say("Generating Brochure…")
+                          : say("Create Brochure (PDF)")}
                       </DropdownMenuItem>
                     )}
                     {can.editGroupDetails && !isCancelled && (
@@ -614,7 +623,7 @@ const DepartureGroupDetailView = ({
                               setPending({ type: "REOPEN_SALES", group })
                             }
                           >
-                            <LockOpen /> Reopen Sales
+                            <LockOpen />{" "}{say("Reopen Sales")}
                           </DropdownMenuItem>
                         ) : (
                           <DropdownMenuItem
@@ -622,7 +631,7 @@ const DepartureGroupDetailView = ({
                               setPending({ type: "CLOSE_SALES", group })
                             }
                           >
-                            <Lock /> Close Sales
+                            <Lock />{" "}{say("Close Sales")}
                           </DropdownMenuItem>
                         )}
                         {/* The lifecycle runs PLANNING → PREPARING → READY →
@@ -640,13 +649,13 @@ const DepartureGroupDetailView = ({
                                 setPending({ type: "MARK_READY", group })
                               }
                             >
-                              <ShieldCheck /> Mark Ready to Depart
+                              <ShieldCheck />{" "}{say("Mark Ready to Depart")}
                             </DropdownMenuItem>
                           )}
                         {(group.groupStatus === "READY_TO_DEPART" ||
                           unrecorded) && (
                           <DropdownMenuItem onClick={recordDeparture}>
-                            <PlaneTakeoff /> Record Departure
+                            <PlaneTakeoff />{" "}{say("Record Departure")}
                           </DropdownMenuItem>
                         )}
                         {group.groupStatus === "DEPARTED" && (
@@ -655,7 +664,7 @@ const DepartureGroupDetailView = ({
                               setPending({ type: "MARK_COMPLETED", group })
                             }
                           >
-                            <PlaneLanding /> Mark Completed
+                            <PlaneLanding />{" "}{say("Mark Completed")}
                           </DropdownMenuItem>
                         )}
                         {group.groupStatus === "COMPLETED" && (
@@ -664,7 +673,7 @@ const DepartureGroupDetailView = ({
                               setPending({ type: "CLOSE_GROUP", group })
                             }
                           >
-                            <CheckCheck /> Close Group
+                            <CheckCheck />{" "}{say("Close Group")}
                           </DropdownMenuItem>
                         )}
                       </>
@@ -685,13 +694,13 @@ const DepartureGroupDetailView = ({
                               })
                             }
                           >
-                            <Ban /> Cancel Group
+                            <Ban />{" "}{say("Cancel Group")}
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem
                           onClick={() => setPending({ type: "ARCHIVE", group })}
                         >
-                          <Archive /> Archive Group
+                          <Archive />{" "}{say("Archive Group")}
                         </DropdownMenuItem>
                       </>
                     )}
@@ -719,8 +728,8 @@ const DepartureGroupDetailView = ({
             <div className={`${UI_TEXT.bodyMuted} flex flex-wrap items-center gap-x-5 gap-y-1`}>
               <span className={UI_ROW.icon}>
                 <CalendarDays className={UI_ICON.sm} />
-                {formatDate(group.departureDate)} –{" "}
-                {formatDate(group.returnDate)}
+                {formatDate(group.departureDate, locale)} –{" "}
+                {formatDate(group.returnDate, locale)}
               </span>
               <span
                 className={
@@ -737,21 +746,20 @@ const DepartureGroupDetailView = ({
                 <strong className="tabular-nums text-foreground">
                   {group.bookedSeats}
                 </strong>{" "}
-                booked
+                {say("booked")}
                 {group.heldSeats > 0 && (
                   <>
                     {" "}
-                    · <span className="tabular-nums">{group.heldSeats}</span> on
-                    hold
+                    · <span className="tabular-nums">{group.heldSeats}</span>{" "}{say("on hold")}
                   </>
                 )}{" "}
                 / <span className="tabular-nums">{group.capacity}</span>{" "}
-                capacity
+                {say("capacity")}
               </span>
               {!hasDeparted(group) && (
                 <span className="tabular-nums">
                   {group.availableSeats}{" "}
-                  {group.availableSeats === 1 ? "seat" : "seats"} available
+                  {group.availableSeats === 1 ? say("seat") : "seats"}{" "}{say("available")}
                 </span>
               )}
             </div>
@@ -777,7 +785,7 @@ const DepartureGroupDetailView = ({
                     entry.id === tab ? "group-tabpanel" : undefined
                   }
                 >
-                  {entry.label}
+                  {say(entry.label)}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -793,7 +801,7 @@ const DepartureGroupDetailView = ({
           >
             {issueResolved ? (
               <BookingIssueStrip
-                issue="This issue was resolved"
+                issue={say("This issue was resolved")}
                 showAllBookings={tab === "pilgrims"}
               />
             ) : (
@@ -804,7 +812,7 @@ const DepartureGroupDetailView = ({
                   affected={
                     affectedBookings === undefined
                       ? focusedBlocker.deadline?.affectedLabel
-                      : `${affectedBookings} booking${affectedBookings === 1 ? "" : "s"} affected`
+                      : td("bookingsAffected", { count: affectedBookings })
                   }
                   showAllBookings
                 />
@@ -813,20 +821,20 @@ const DepartureGroupDetailView = ({
             {focusedBlocker && tab !== "pilgrims" && (
               <Card
                 variant="md-shadow"
-                aria-label="Action queue selection"
+                aria-label={say("Action queue selection")}
                 className={cn(
                   "flex lg:flex-row items-center justify-between gap-3 rounded-md border px-4 py-3",
                   TONE_STAT_CARD.info,
                 )}
               >
                 <div>
-                  <p className={UI_TEXT.meta}>Action queue</p>
+                  <p className={UI_TEXT.meta}>{say("Action queue")}</p>
                   <p className="text-sm font-medium">{focusedBlocker.message}</p>
                   {focusedBlocker?.deadline && focusedBlocker.dueAt && (
                     <p className={`${UI_TEXT.meta} mt-1`}>
                       {focusedBlocker.deadline.source} ·{" "}
                       <time dateTime={focusedBlocker.dueAt}>
-                        {formatDateTime(focusedBlocker.dueAt)}
+                        {formatDateTime(focusedBlocker.dueAt, locale)}
                       </time>
                     </p>
                   )}
@@ -842,14 +850,14 @@ const DepartureGroupDetailView = ({
                     size="sm"
                     render={<Link href="?tab=overview" />}
                   >
-                    Back to action queue
+                    {say("Back to action queue")}
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     render={<Link href={"?tab=" + tab} />}
                   >
-                    Show all records
+                    {say("Show all records")}
                   </Button>
                 </div>
               </Card>

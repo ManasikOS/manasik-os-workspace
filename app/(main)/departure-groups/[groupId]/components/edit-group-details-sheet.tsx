@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { plural } from "@/lib/copilot/sales/format";
 import { Button } from "@/components/ui/button";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
@@ -88,6 +90,8 @@ const EditGroupDetailsSheet = ({
   open,
   onClose,
 }: EditGroupDetailsSheetProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
 
@@ -275,24 +279,24 @@ const EditGroupDetailsSheet = ({
     const parsedHold = Math.round(Number(seatHoldExpiryHours));
 
     if (!Number.isFinite(parsedCapacity) || parsedCapacity <= 0) {
-      setError("Capacity must be a whole number greater than zero.");
+      setError(say("Capacity must be a whole number greater than zero."));
       return;
     }
     if (!Number.isFinite(parsedMinimum) || parsedMinimum < 0) {
-      setError("Minimum group size cannot be negative.");
+      setError(say("Minimum group size cannot be negative."));
       return;
     }
     if (!Number.isFinite(parsedHold) || parsedHold <= 0) {
-      setError("Seat hold expiry must be greater than zero.");
+      setError(say("Seat hold expiry must be greater than zero."));
       return;
     }
     if (returnDate < departureDate) {
-      setError("Return date cannot be before the departure date.");
+      setError(say("Return date cannot be before the departure date."));
       return;
     }
 
     if (minimumSizeDecisionDate && minimumSizeDecisionDate >= departureDate) {
-      setError("Decision date must be before the departure date.");
+      setError(say("Decision date must be before the departure date."));
       return;
     }
 
@@ -310,7 +314,7 @@ const EditGroupDetailsSheet = ({
       ["Advance deposit", parsedDeposit],
     ] as const) {
       if (value !== null && (!Number.isFinite(value) || value < 0)) {
-        setError(`${label} must be zero or a positive number.`);
+        setError(td("zeroOrPositive", { label: say(label) }));
         return;
       }
     }
@@ -323,13 +327,13 @@ const EditGroupDetailsSheet = ({
       parsedQuad !== null &&
       parsedDeposit > parsedQuad
     ) {
-      setError("Advance deposit cannot exceed the Quad price.");
+      setError(say("Advance deposit cannot exceed the Quad price."));
       return;
     }
 
     const parsedFixedCost = Number(fixedCostPerDeparture);
     if (!Number.isFinite(parsedFixedCost) || parsedFixedCost < 0) {
-      setError("Fixed cost per departure must be zero or a positive number.");
+      setError(say("Fixed cost per departure must be zero or a positive number."));
       return;
     }
 
@@ -391,18 +395,12 @@ const EditGroupDetailsSheet = ({
       toast.add({
         title:
           result.changedFields.length === 0
-            ? "Nothing to save"
-            : "Group details updated",
+            ? say("Nothing to save")
+            : say("Group details updated"),
         description:
           result.changedFields.length === 0
-            ? "No fields were changed."
-            : `Updated ${result.changedFields.join(", ")}.${
-                result.rescheduledReadinessItems > 0
-                  ? ` ${result.rescheduledReadinessItems} readiness item${
-                      result.rescheduledReadinessItems === 1 ? "" : "s"
-                    } rescheduled.`
-                  : ""
-              }`,
+            ? say("No fields were changed.")
+            : td("updatedFields", { fields: result.changedFields.join(", "), rest: result.rescheduledReadinessItems > 0 ? ` ${td("rescheduled", { count: result.rescheduledReadinessItems })}` : "" }),
       });
       onClose();
     });
@@ -416,7 +414,7 @@ const EditGroupDetailsSheet = ({
       >
         {prompt}
         <SheetHeader>
-          <SheetTitle className="text-xl pr-8">Edit Group Details</SheetTitle>
+          <SheetTitle className="text-xl pr-8">{say("Edit Group Details")}</SheetTitle>
           <SheetDescription className="mt-1">
             {group.groupName} · {group.groupCode}
           </SheetDescription>
@@ -426,7 +424,7 @@ const EditGroupDetailsSheet = ({
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
-                Group name <span className="text-destructive">*</span>
+                {say("Group name")}{" "}<span className="text-destructive">*</span>
               </InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
@@ -439,7 +437,7 @@ const EditGroupDetailsSheet = ({
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>
-                  Group code <span className="text-destructive">*</span>
+                  {say("Group code")}{" "}<span className="text-destructive">*</span>
                 </InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
@@ -456,7 +454,7 @@ const EditGroupDetailsSheet = ({
                 <DropdownMenuTrigger>
                   <InputGroup>
                     <InputGroupAddon align={"block-start"}>
-                      <InputGroupText>Branch</InputGroupText>
+                      <InputGroupText>{say("Branch")}</InputGroupText>
                     </InputGroupAddon>
                     <InputGroupInput readOnly value={branch} />
                   </InputGroup>
@@ -477,12 +475,12 @@ const EditGroupDetailsSheet = ({
 
           <div className={UI_GRID.form}>
             <DatePicker
-              label="Departure date"
+              label={say("Departure date")}
               onChange={(e) => setDepartureDate(e)}
               value={departureDate}
             />
             <DatePicker
-              label="Return date"
+              label={say("Return date")}
               onChange={(e) => setReturnDate(e)}
               value={returnDate}
             />
@@ -494,9 +492,7 @@ const EditGroupDetailsSheet = ({
             >
               <Info className={UI_ICON.lead} />
               <span>
-                Moving the departure date also moves every readiness item that
-                is due a set number of days before departure. Flights, hotels
-                and transport keep their own dates — check them afterwards.
+                {say("Moving the departure date also moves every readiness item that is due a set number of days before departure. Flights, hotels and transport keep their own dates — check them afterwards.")}
               </span>
             </div>
           )}
@@ -504,7 +500,7 @@ const EditGroupDetailsSheet = ({
           <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Capacity</InputGroupText>
+                <InputGroupText>{say("Capacity")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 type="number"
@@ -518,7 +514,7 @@ const EditGroupDetailsSheet = ({
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Minimum group size</InputGroupText>
+                <InputGroupText>{say("Minimum group size")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 type="number"
@@ -533,11 +529,11 @@ const EditGroupDetailsSheet = ({
 
           <InputGroup>
             <InputGroupAddon align="block-start">
-              <InputGroupText>Minimum-size decision date</InputGroupText>
+              <InputGroupText>{say("Minimum-size decision date")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               type="date"
-              aria-label="Minimum-size decision date"
+              aria-label={say("Minimum-size decision date")}
               value={minimumSizeDecisionDate}
               onChange={(event) => setMinimumSizeDecisionDate(event.target.value)}
             />
@@ -545,33 +541,30 @@ const EditGroupDetailsSheet = ({
 
           <p className={UI_TEXT.caption}>
             {can.overrideCapacityAndPrice
-              ? `${committedSeats} seat${committedSeats === 1 ? "" : "s"} already booked or held — capacity cannot go below that.`
-              : "Your role cannot change the capacity."}
+              ? td("alreadyBooked", { count: committedSeats })
+              : say("Your role cannot change the capacity.")}
           </p>
 
           {can.overrideCapacityAndPrice && (
             <>
               <Separator />
               <SectionHeading
-                title="Pricing"
+                title={say("Pricing")}
                 act={
                   pricing.priceSource === "OVERRIDDEN" ? (
                     <span className={`text-xs ${TONE_TEXT.warning}`}>
-                      Repriced from template
+                      {say("Repriced from template")}
                     </span>
                   ) : undefined
                 }
               />
               <p className={`${UI_TEXT.caption} -mt-2`}>
-                This departure&apos;s own price — independent of the package
-                template and of every other group created from it. Existing
-                bookings keep the price they were made at; this only changes
-                what new bookings are offered.
+                {say("This departure's own price — independent of the package template and of every other group created from it. Existing bookings keep the price they were made at; this only changes what new bookings are offered.")}
               </p>
               <div className={UI_GRID.form}>
                 <div className={UI_STACK.field}>
                   <label className={UI_TEXT.meta}>
-                    Quad price
+                    {say("Quad price")}
                   </label>
                   <ButtonGroup className="w-full items-center">
                     <InputGroupInput
@@ -590,7 +583,7 @@ const EditGroupDetailsSheet = ({
                 </div>
                 <div className={UI_STACK.field}>
                   <label className={UI_TEXT.meta}>
-                    Triple price
+                    {say("Triple price")}
                   </label>
                   <ButtonGroup className="w-full items-center">
                     <InputGroupInput
@@ -609,7 +602,7 @@ const EditGroupDetailsSheet = ({
                 </div>
                 <div className={UI_STACK.field}>
                   <label className={UI_TEXT.meta}>
-                    Double price
+                    {say("Double price")}
                   </label>
                   <ButtonGroup className="w-full items-center">
                     <InputGroupInput
@@ -628,7 +621,7 @@ const EditGroupDetailsSheet = ({
                 </div>
                 <div className={UI_STACK.field}>
                   <label className={UI_TEXT.meta}>
-                    Single price
+                    {say("Single price")}
                   </label>
                   <ButtonGroup className="w-full items-center">
                     <InputGroupInput
@@ -648,7 +641,7 @@ const EditGroupDetailsSheet = ({
               </div>
               <div className={UI_STACK.field}>
                 <label className={UI_TEXT.meta}>
-                  Advance deposit
+                  {say("Advance deposit")}
                 </label>
                 <ButtonGroup className="w-full items-center">
                   <InputGroupInput
@@ -667,21 +660,19 @@ const EditGroupDetailsSheet = ({
               </div>
               {pricing.quadPrice !== null && (
                 <p className={UI_TEXT.caption}>
-                  Current quad price:{" "}
+                  {say("Current quad price:")}{" "}
                   {formatExactCurrency(pricing.quadPrice, pricing.currency)}
                 </p>
               )}
 
               <Separator />
-              <SectionHeading title="Departure costs" />
+              <SectionHeading title={say("Departure costs")} />
               <p className={`${UI_TEXT.caption} -mt-2`}>
-                Costs that do not shrink when the group is smaller — a coach, a
-                guide&apos;s fee, ground handling. This is on top of the
-                per-pilgrim cost estimate copied from the package template.
+                {say("Costs that do not shrink when the group is smaller — a coach, a guide's fee, ground handling. This is on top of the per-pilgrim cost estimate copied from the package template.")}
               </p>
               <div className={UI_STACK.field}>
                 <label className={UI_TEXT.meta}>
-                  Fixed cost per departure
+                  {say("Fixed cost per departure")}
                 </label>
                 <ButtonGroup className="w-full items-center">
                   <InputGroupInput
@@ -706,11 +697,11 @@ const EditGroupDetailsSheet = ({
               </div>
               {costing && (
                 <p className={UI_TEXT.caption}>
-                  Break-even:{" "}
+                  {say("Break-even:")}{" "}
                   {costing.breakEvenHeadcount === null
-                    ? "not reachable at the current price"
+                    ? say("not reachable at the current price")
                     : plural(costing.breakEvenHeadcount, "seat")}{" "}
-                  · Est. margin at {costing.confirmedPax} confirmed:{" "}
+                  {say("· Est. margin at")}{" "}{costing.confirmedPax}{" "}{say("confirmed:")}{" "}
                   {formatExactCurrency(
                     costing.estimatedGrossMargin,
                     pricing.currency,
@@ -726,12 +717,12 @@ const EditGroupDetailsSheet = ({
                 <DropdownMenuTrigger>
                   <InputGroup>
                     <InputGroupAddon align={"block-start"}>
-                      <InputGroupText>Sales status</InputGroupText>
+                      <InputGroupText>{say("Sales status")}</InputGroupText>
                     </InputGroupAddon>
                     <InputGroupInput
                       readOnly
                       className="cursor-pointer"
-                      value={SALES_STATUS_LABELS[salesStatus]}
+                      value={say(SALES_STATUS_LABELS[salesStatus])}
                     />
                   </InputGroup>
                 </DropdownMenuTrigger>
@@ -741,7 +732,7 @@ const EditGroupDetailsSheet = ({
                       key={option}
                       onClick={() => setSalesStatus(option)}
                     >
-                      {SALES_STATUS_LABELS[option]}
+                      {say(SALES_STATUS_LABELS[option])}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -749,7 +740,7 @@ const EditGroupDetailsSheet = ({
             </div>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Seat hold expiry (hours)</InputGroupText>
+                <InputGroupText>{say("Seat hold expiry (hours)")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 type="number"
@@ -764,9 +755,9 @@ const EditGroupDetailsSheet = ({
 
           <div className="flex items-center justify-between gap-4 rounded-sm bg-muted/40 px-3 py-2.5">
             <div className="min-w-0">
-              <p className={UI_TEXT.label}>Waitlist</p>
+              <p className={UI_TEXT.label}>{say("Waitlist")}</p>
               <p className={UI_TEXT.caption}>
-                Accept bookings once every seat is sold.
+                {say("Accept bookings once every seat is sold.")}
               </p>
             </div>
             <Switch
@@ -777,64 +768,64 @@ const EditGroupDetailsSheet = ({
 
           <Separator />
 
-          <p className={UI_TEXT.label}>Owners</p>
+          <p className={UI_TEXT.label}>{say("Owners")}</p>
 
           <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Operations owner</InputGroupText>
+                <InputGroupText>{say("Operations owner")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={operationsOwnerName}
                 onChange={(event) => setOperationsOwnerName(event.target.value)}
-                placeholder="Unassigned"
+                placeholder={say("Unassigned")}
               />
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Primary guide</InputGroupText>
+                <InputGroupText>{say("Primary guide")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={primaryGuideName}
                 onChange={(event) => setPrimaryGuideName(event.target.value)}
-                placeholder="Unassigned"
+                placeholder={say("Unassigned")}
               />
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Visa owner</InputGroupText>
+                <InputGroupText>{say("Visa owner")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={visaOwnerName}
                 onChange={(event) => setVisaOwnerName(event.target.value)}
-                placeholder="Unassigned"
+                placeholder={say("Unassigned")}
               />
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Finance owner</InputGroupText>
+                <InputGroupText>{say("Finance owner")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={financeOwnerName}
                 onChange={(event) => setFinanceOwnerName(event.target.value)}
-                placeholder="Unassigned"
+                placeholder={say("Unassigned")}
               />
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Local coordinator</InputGroupText>
+                <InputGroupText>{say("Local coordinator")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={localCoordinatorName}
                 onChange={(event) =>
                   setLocalCoordinatorName(event.target.value)
                 }
-                placeholder="Not appointed"
+                placeholder={say("Not appointed")}
               />
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Coordinator phone</InputGroupText>
+                <InputGroupText>{say("Coordinator phone")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={localCoordinatorPhone}
@@ -850,28 +841,26 @@ const EditGroupDetailsSheet = ({
           {can.manageDocumentsAndVisa && (
             <>
               <Separator />
-              <SectionHeading title="Nusuk / visa batch" />
+              <SectionHeading title={say("Nusuk / visa batch")} />
               <p className={`${UI_TEXT.caption} -mt-2`}>
-                The Masar Nusuk identifiers this departure is submitted under.
-                This is a group-level batch gate — it does not change any
-                individual pilgrim&apos;s visa status.
+                {say("The Masar Nusuk identifiers this departure is submitted under. This is a group-level batch gate — it does not change any individual pilgrim's visa status.")}
               </p>
               <div className={UI_GRID.form}>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Umrah company</InputGroupText>
+                    <InputGroupText>{say("Umrah company")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={umrahCompanyName}
                     onChange={(event) =>
                       setUmrahCompanyName(event.target.value)
                     }
-                    placeholder="Not contracted"
+                    placeholder={say("Not contracted")}
                   />
                 </InputGroup>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Nusuk program ref</InputGroupText>
+                    <InputGroupText>{say("Nusuk program ref")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={nusukProgramRef}
@@ -882,7 +871,7 @@ const EditGroupDetailsSheet = ({
                 </InputGroup>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Nusuk group ref</InputGroupText>
+                    <InputGroupText>{say("Nusuk group ref")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={nusukGroupRef}
@@ -893,7 +882,7 @@ const EditGroupDetailsSheet = ({
                 </InputGroup>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Visa batch ref</InputGroupText>
+                    <InputGroupText>{say("Visa batch ref")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={visaBatchRef}
@@ -904,7 +893,7 @@ const EditGroupDetailsSheet = ({
                 </InputGroup>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Visa invoice ref</InputGroupText>
+                    <InputGroupText>{say("Visa invoice ref")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={visaInvoiceRef}
@@ -918,10 +907,10 @@ const EditGroupDetailsSheet = ({
                     <DropdownMenuTrigger>
                       <InputGroup>
                         <InputGroupAddon align="block-start">
-                          <InputGroupText>Nusuk status</InputGroupText>
+                          <InputGroupText>{say("Nusuk status")}</InputGroupText>
                         </InputGroupAddon>
                         <InputGroupInput
-                          value={NUSUK_STATUS_LABELS[nusukStatus]}
+                          value={say(NUSUK_STATUS_LABELS[nusukStatus])}
                           readOnly
                           className="cursor-pointer"
                         />
@@ -933,7 +922,7 @@ const EditGroupDetailsSheet = ({
                           key={status}
                           onClick={() => setNusukStatus(status)}
                         >
-                          {NUSUK_STATUS_LABELS[status]}
+                          {say(NUSUK_STATUS_LABELS[status])}
                         </DropdownMenuItem>
                       ))}
                     </DropdownMenuContent>
@@ -954,14 +943,14 @@ const EditGroupDetailsSheet = ({
         <SheetFooter className="border-t border-border/40">
           <div className={UI_ROW.footer}>
             <Button variant="ghost" disabled={isPending} onClick={dismiss}>
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button
               disabled={isPending || groupName.trim().length < 3}
               onClick={submit}
             >
               {isPending && <Loader2 className="animate-spin" />}
-              Save Changes
+              {say("Save Changes")}
             </Button>
           </div>
         </SheetFooter>

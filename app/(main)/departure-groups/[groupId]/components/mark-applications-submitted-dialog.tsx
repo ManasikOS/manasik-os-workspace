@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -43,6 +45,8 @@ const MarkApplicationsSubmittedDialog = ({
   open,
   onClose,
 }: MarkApplicationsSubmittedDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -81,7 +85,7 @@ const MarkApplicationsSubmittedDialog = ({
     });
     if (!check.success) {
       setError(
-        check.error.issues[0]?.message ?? "Select at least one pilgrim.",
+        check.error.issues[0]?.message ?? say("Select at least one pilgrim."),
       );
       return;
     }
@@ -94,14 +98,8 @@ const MarkApplicationsSubmittedDialog = ({
       }
 
       toast.add({
-        title: "Applications lodged",
-        description: `${result.submittedCount} visa application${
-          result.submittedCount === 1 ? "" : "s"
-        } lodged.${
-          result.skipped.length > 0
-            ? ` Skipped ${result.skipped[0].fullName}: ${result.skipped[0].reason}`
-            : ""
-        }`,
+        title: say("Applications lodged"),
+        description: td("lodged", { count: result.submittedCount, rest: result.skipped.length > 0 ? ` ${td("skippedOne", { name: result.skipped[0].fullName, reason: result.skipped[0].reason })}` : "" }),
       });
       onClose();
     });
@@ -111,17 +109,15 @@ const MarkApplicationsSubmittedDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
-          <DialogTitle>Mark Application Submitted</DialogTitle>
+          <DialogTitle>{say("Mark Application Submitted")}</DialogTitle>
           <DialogDescription>
-            Lodges the applications of travellers whose gating documents are all
-            verified and whose passport clears the six-month rule.
+            {say("Lodges the applications of travellers whose gating documents are all verified and whose passport clears the six-month rule.")}
           </DialogDescription>
         </DialogHeader>
 
         {eligible.length === 0 ? (
           <p className={UI_TEXT.bodyMuted}>
-            Nobody is ready to submit yet. Open a traveller&apos;s document
-            checklist to see which requirement is still outstanding.
+            {say("Nobody is ready to submit yet. Open a traveller's document checklist to see which requirement is still outstanding.")}
           </p>
         ) : (
           <div className={UI_STACK.md}>
@@ -150,7 +146,7 @@ const MarkApplicationsSubmittedDialog = ({
               ))}
             </div>
             <p className={UI_TEXT.caption}>
-              {selected.size} of {eligible.length} selected.
+              {selected.size}{" "}{say("of")}{" "}{eligible.length}{" "}{say("selected.")}
             </p>
 
             {error && (
@@ -164,7 +160,7 @@ const MarkApplicationsSubmittedDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           {eligible.length > 0 && (
             <Button
@@ -172,7 +168,7 @@ const MarkApplicationsSubmittedDialog = ({
               onClick={submit}
             >
               {isPending ? <Loader2 className="animate-spin" /> : <Send />}
-              Mark Submitted
+              {say("Mark Submitted")}
             </Button>
           )}
         </DialogFooter>

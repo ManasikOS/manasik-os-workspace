@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
@@ -80,6 +83,9 @@ const MoveBookingDialog = ({
   onClose,
   onSaved,
 }: MoveBookingDialogProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
 
@@ -155,26 +161,18 @@ const MoveBookingDialog = ({
     if (!booking) return;
 
     if (!target) {
-      setError("Pick the group to move this booking into.");
+      setError(say("Pick the group to move this booking into."));
       return;
     }
     if (needsSeats && target.availableSeats < booking.travellerCount) {
       setError(
-        `${target.groupName} has only ${target.availableSeats} seat${
-          target.availableSeats === 1 ? "" : "s"
-        } left and this booking needs ${booking.travellerCount}.`,
+        td("onlyLeft", { group: target.groupName, count: target.availableSeats, needed: booking.travellerCount }),
       );
       return;
     }
     if (belowCollected) {
       setError(
-        `That rate puts the booking total at ${formatExactCurrency(
-          newTotal,
-          currency,
-        )}, below the ${formatExactCurrency(
-          booking.amountPaid,
-          currency,
-        )} already collected. Raise a refund first.`,
+        td("belowCollected", { total: formatExactCurrency(newTotal, currency), paid: formatExactCurrency(booking.amountPaid, currency) }),
       );
       return;
     }
@@ -193,7 +191,7 @@ const MoveBookingDialog = ({
 
     const check = moveBookingSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That move is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That move is not valid."));
       return;
     }
 
@@ -205,35 +203,21 @@ const MoveBookingDialog = ({
       }
 
       const parts = [
-        `${
-          result.previousReference === result.bookingReference
-            ? result.bookingReference
-            : `${result.previousReference} → ${result.bookingReference}`
-        } moved to ${result.toGroupName} (${result.toGroupCode}) with ${
-          result.travellerCount
-        } traveller${result.travellerCount === 1 ? "" : "s"}.`,
+        td("movedTo", { reference: result.previousReference === result.bookingReference ? result.bookingReference : `${result.previousReference} → ${result.bookingReference}`, group: result.toGroupName, code: result.toGroupCode, count: result.travellerCount }),
       ];
       if (result.releasedRoomAssignments > 0) {
         parts.push(
-          `${result.releasedRoomAssignments} room assignment${
-            result.releasedRoomAssignments === 1 ? "" : "s"
-          } released.`,
+          td("assignmentsReleased", { count: result.releasedRoomAssignments }),
         );
       }
       if (result.repriced && can.viewFinance) {
         parts.push(
-          `Total ${formatExactCurrency(
-            result.totalBookingValue,
-            currency,
-          )}, outstanding ${formatExactCurrency(
-            result.outstandingBalance,
-            currency,
-          )}.`,
+          td("totalOutstanding", { total: formatExactCurrency(result.totalBookingValue, currency), outstanding: formatExactCurrency(result.outstandingBalance, currency) }),
         );
       }
 
       toast.add({
-        title: "Booking moved",
+        title: say("Booking moved"),
         description: parts.join(" "),
       });
       onClose();
@@ -245,18 +229,18 @@ const MoveBookingDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="flex! h-[calc(100vh-5rem)] flex-col! gap-4 overflow-hidden sm:max-w-2xl!">
         <DialogHeader>
-          <DialogTitle>Move to Another Group</DialogTitle>
+          <DialogTitle>{say("Move to Another Group")}</DialogTitle>
           <DialogDescription>
             {booking?.bookingReference} · {booking?.primaryContactName} ·{" "}
-            {booking?.travellerCount} traveller
+            {booking?.travellerCount}{" "}{say("traveller")}
             {booking?.travellerCount === 1 ? "" : "s"} ·{" "}
             {booking && ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}{" "}
-            occupancy
+            {say("occupancy")}
           </DialogDescription>
           <div className={`${UI_ROW.default} mt-2`}>
             <StepChip
               index={1}
-              label="Select Group"
+              label={say("Select Group")}
               active={step === 1}
               done={step === 2}
               onClick={() => {
@@ -267,7 +251,7 @@ const MoveBookingDialog = ({
             <div className="h-px flex-1 bg-border" />
             <StepChip
               index={2}
-              label="Configure Move"
+              label={say("Configure Move")}
               active={step === 2}
               done={false}
             />
@@ -280,8 +264,7 @@ const MoveBookingDialog = ({
               <>
                 {targets.length === 0 ? (
                   <p className={UI_TEXT.bodyMuted}>
-                    There is no other group open for travel to move this booking
-                    into.
+                    {say("There is no other group open for travel to move this booking into.")}
                   </p>
                 ) : (
                   <>
@@ -291,14 +274,14 @@ const MoveBookingDialog = ({
                         onChange={(value) => {
                           setSearch(value);
                         }}
-                        placeholder="Search group, code, package, branch..."
+                        placeholder={say("Search group, code, package, branch...")}
                       />
                     </div>
 
                     <div className={UI_STACK.sm}>
                       {rows.length === 0 && (
                         <p className={UI_TEXT.meta}>
-                          No group matches that search.
+                          {say("No group matches that search.")}
                         </p>
                       )}
                       {rows.map((option) => {
@@ -339,8 +322,8 @@ const MoveBookingDialog = ({
                               </div>
                               <p className={`${UI_ROW.icon} ${UI_TEXT.caption} mt-2`}>
                                 <CalendarDays className={UI_ICON.xs} />
-                                {formatDate(option.departureDate)} –{" "}
-                                {formatDate(option.returnDate)} ·{" "}
+                                {formatDate(option.departureDate, locale)} –{" "}
+                                {formatDate(option.returnDate, locale)} ·{" "}
                                 {option.packageName}
                               </p>
                             </div>
@@ -353,11 +336,11 @@ const MoveBookingDialog = ({
                                     : "text-foreground",
                                 )}
                               >
-                                {option.availableSeats} / {option.capacity} free
+                                {option.availableSeats} / {option.capacity}{" "}{say("free")}
                               </p>
                               {blocked && (
                                 <p className={`${UI_TEXT.micro} text-destructive`}>
-                                  Needs {booking.travellerCount}
+                                  {say("Needs")}{" "}{booking.travellerCount}
                                 </p>
                               )}
                             </div>
@@ -386,8 +369,7 @@ const MoveBookingDialog = ({
                   {needsSeats && (
                     <span className="ml-auto tabular-nums text-muted-foreground shrink-0">
                       {target.availableSeats} →{" "}
-                      {target.availableSeats - booking.travellerCount} seats
-                      free
+                      {target.availableSeats - booking.travellerCount}{" "}{say("seats free")}
                     </span>
                   )}
                 </div>
@@ -396,25 +378,20 @@ const MoveBookingDialog = ({
                 <ul className={`${UI_STACK.xs} ${UI_TEXT.meta}`}>
                   {assignedRooms > 0 && (
                     <li>
-                      {assignedRooms} room assignment
-                      {assignedRooms === 1 ? "" : "s"} will be released — those
-                      rooms belong to this group&apos;s hotels. Rebuild rooming
-                      in {target.groupName}.
+                      {assignedRooms}{" "}{say("room assignment")}
+                      {assignedRooms === 1 ? "" : "s"}{" "}{say("will be released — those rooms belong to this group's hotels. Rebuild rooming in")}{" "}{target.groupName}.
                     </li>
                   )}
                   <li>
-                    Every traveller returns to <strong>Pending </strong> on
-                    flights and needs re-ticketing on the new group&apos;s
-                    flights.
+                    {say("Every traveller returns to")}{" "}<strong>{say("Pending")}{" "}</strong>{" "}{say("on flights and needs re-ticketing on the new group's flights.")}
                   </li>
                   <li>
-                    Document requirements rebase onto {target.groupName}&apos;s
-                    package; completed documents are kept.
+                    {say("Document requirements rebase onto")}{" "}{target.groupName}{say("'s package; completed documents are kept.")}
                   </li>
                   {can.viewFinance && (
                     <li>
-                      The payment due date moves to 14 days before{" "}
-                      {formatDate(target.departureDate)}.
+                      {say("The payment due date moves to 14 days before")}{" "}
+                      {formatDate(target.departureDate, locale)}.
                     </li>
                   )}
                 </ul>
@@ -423,17 +400,15 @@ const MoveBookingDialog = ({
                   <Card className={`${UI_STACK.md} rounded-sm p-4`}>
                     {!rateAvailable ? (
                       <p className={UI_TEXT.caption}>
-                        {target.groupName} has no saved rate for{" "}
-                        {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}{" "}
-                        occupancy — the booking keeps its current rate.
+                        {target.groupName}{" "}{say("has no saved rate for")}{" "}
+                        {say(ROOM_TYPE_LABELS[booking.roomOccupancyPreference])}{" "}
+                        {say("occupancy — the booking keeps its current rate.")}
                       </p>
                     ) : !canReprice ? (
                       <p className={UI_TEXT.caption}>
-                        {target.groupName} prices{" "}
-                        {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]} at{" "}
-                        {formatExactCurrency(rate, currency)} per person. Your
-                        role cannot change the price, so the booking keeps its
-                        current rate.
+                        {target.groupName}{" "}{say("prices")}{" "}
+                        {say(ROOM_TYPE_LABELS[booking.roomOccupancyPreference])}{" "}{say("at")}{" "}
+                        {formatExactCurrency(rate, currency)}{" "}{say("per person. Your role cannot change the price, so the booking keeps its current rate.")}
                       </p>
                     ) : (
                       <label className="flex items-start gap-2.5 cursor-pointer">
@@ -447,12 +422,12 @@ const MoveBookingDialog = ({
                         />
                         <span>
                           <span className={UI_TEXT.body}>
-                            Reprice at {target.groupName}&apos;s rate
+                            {say("Reprice at")}{" "}{target.groupName}&apos;s rate
                           </span>
                           <span className={`${UI_TEXT.caption} block`}>
-                            {formatExactCurrency(rate, currency)} per person for{" "}
-                            {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}{" "}
-                            occupancy.
+                            {formatExactCurrency(rate, currency)}{" "}{say("per person for")}{" "}
+                            {say(ROOM_TYPE_LABELS[booking.roomOccupancyPreference])}{" "}
+                            {say("occupancy.")}
                           </span>
                         </span>
                       </label>
@@ -464,7 +439,7 @@ const MoveBookingDialog = ({
                           <InputGroupAddon align={"block-start"}>
                             <InputGroupText>
                               {" "}
-                              Package price / person
+                              {say("Package price / person")}
                             </InputGroupText>
                           </InputGroupAddon>
                           <CurrencyInput
@@ -486,7 +461,7 @@ const MoveBookingDialog = ({
                     <div className={`${UI_STACK.xs} mt-1 text-xs`}>
                       <div className={UI_ROW.split}>
                         <span className="text-muted-foreground">
-                          Total booking value
+                          {say("Total booking value")}
                         </span>
                         <span className="tabular-nums text-foreground">
                           {formatExactCurrency(
@@ -500,7 +475,7 @@ const MoveBookingDialog = ({
                       </div>
                       <div className={UI_ROW.split}>
                         <span className="text-muted-foreground">
-                          Amount paid
+                          {say("Amount paid")}
                         </span>
                         <span className={`tabular-nums ${TONE_TEXT.success}`}>
                           {formatExactCurrency(booking.amountPaid, currency)}
@@ -508,7 +483,7 @@ const MoveBookingDialog = ({
                       </div>
                       <div className={UI_ROW.split}>
                         <span className="text-muted-foreground">
-                          Outstanding balance
+                          {say("Outstanding balance")}
                         </span>
                         <span
                           className={cn(
@@ -544,11 +519,10 @@ const MoveBookingDialog = ({
                   />
                   <span>
                     <span className={UI_TEXT.body}>
-                      Reissue the booking reference as {target.groupCode}-BK…
+                      {say("Reissue the booking reference as")}{" "}{target.groupCode}-BK…
                     </span>
                     <span className={`${UI_TEXT.caption} block`}>
-                      Leave this off to keep {booking.bookingReference}, which
-                      the pilgrim&apos;s existing paperwork already quotes.
+                      {say("Leave this off to keep")}{" "}{booking.bookingReference}{say(", which the pilgrim's existing paperwork already quotes.")}
                     </span>
                   </span>
                 </label>
@@ -556,12 +530,12 @@ const MoveBookingDialog = ({
                 <div>
                   <InputGroup>
                     <InputGroupAddon align={"block-start"}>
-                      <InputGroupText> Reason (optional)</InputGroupText>
+                      <InputGroupText>{" "}{say("Reason (optional)")}</InputGroupText>
                     </InputGroupAddon>
                     <InputGroupTextarea
                       value={note}
                       onChange={(event) => setNote(event.target.value)}
-                      placeholder="Why the booking is moving — goes on both groups' activity trails…"
+                      placeholder={say("Why the booking is moving — goes on both groups' activity trails…")}
                       rows={2}
                     />
                   </InputGroup>
@@ -589,13 +563,13 @@ const MoveBookingDialog = ({
                 }}
               >
                 <ArrowLeft className={UI_ICON.md} />
-                Back
+                {say("Back")}
               </Button>
             )}
           </div>
           <div className={UI_ROW.default}>
             <Button variant="ghost" onClick={onClose} disabled={isPending}>
-              Cancel
+              {say("Cancel")}
             </Button>
             {step === 2 && (
               <Button
@@ -603,7 +577,7 @@ const MoveBookingDialog = ({
                 onClick={submit}
               >
                 {isPending && <Loader2 className="animate-spin" />}
-                Move Booking
+                {say("Move Booking")}
               </Button>
             )}
           </div>

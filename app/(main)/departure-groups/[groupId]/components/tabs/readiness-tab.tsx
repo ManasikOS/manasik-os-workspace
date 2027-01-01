@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Badge } from "@/components/ui/badge";
@@ -100,6 +103,9 @@ const STATUS_FILTERS: ReadinessItemStatus[] = [
  * offset by finished communication tasks.
  */
 const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [statusFilter, setStatusFilter] = useState<ReadinessItemStatus | "ALL">(
     "ALL",
@@ -145,12 +151,12 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
 
       if (!result.ok) {
         toast.add({
-          title: "Could not update requirement",
+          title: say("Could not update requirement"),
           description: result.error,
         });
         return;
       }
-      toast.add({ title: successTitle, description: result.label });
+      toast.add({ title: say(successTitle), description: result.label });
     });
   };
 
@@ -169,54 +175,54 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
   const columns: ColumnDef<DepartureGroupReadinessItem>[] = [
     {
       id: "requirement",
-      header: header("Requirement"),
+      header: header(say("Requirement")),
       cell: ({ row: { original: item } }) => (
         <>
-          <p className={UI_TEXT.body}>{item.label}</p>
-          {!item.required && <span className={UI_TEXT.caption}>Optional</span>}
+          <p className={UI_TEXT.body}>{say(item.label)}</p>
+          {!item.required && <span className={UI_TEXT.caption}>{say("Optional")}</span>}
         </>
       ),
     },
     {
       id: "category",
-      header: header("Category"),
+      header: header(say("Category")),
       cell: ({ row: { original: item } }) => (
         <Badge variant="outline" className={UI_TEXT.micro}>
-          {CATEGORY_LABELS[item.category]}
+          {say(CATEGORY_LABELS[item.category])}
         </Badge>
       ),
     },
     {
       id: "owner",
-      header: header("Owner"),
+      header: header(say("Owner")),
       cell: ({ row: { original: item } }) => (
         <div className={UI_STACK.xs}>
           <PersonChip name={item.assignedToName} />
-          <span className={UI_TEXT.caption}>{ROLE_LABELS[item.responsibleRole]}</span>
+          <span className={UI_TEXT.caption}>{say(ROLE_LABELS[item.responsibleRole])}</span>
         </div>
       ),
     },
     {
       id: "due",
-      header: header("Due"),
+      header: header(say("Due")),
       cell: ({ row: { original: item } }) => (
         <>
           <span className="text-xs text-foreground">{item.dueLabel}</span>
           {item.dueAt && (
-            <span className={`${UI_TEXT.caption} block`}>{formatDate(item.dueAt)}</span>
+            <span className={`${UI_TEXT.caption} block`}>{formatDate(item.dueAt, locale)}</span>
           )}
         </>
       ),
     },
     {
       id: "status",
-      header: header("Status"),
+      header: header(say("Status")),
       cell: ({ row: { original: item } }) => (
         <div className={UI_STACK.xs}>
           <ReadinessItemStatusBadge value={item.status} />
           {item.autoSourceHint && (
             <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
-              <Lock className={UI_ICON.xs} /> Tracked from {item.autoSourceHint}
+              <Lock className={UI_ICON.xs} />{" "}{say("Tracked from")}{" "}{item.autoSourceHint}
             </span>
           )}
         </div>
@@ -224,7 +230,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
     },
     {
       id: "evidence",
-      header: header("Evidence"),
+      header: header(say("Evidence")),
       cell: ({ row: { original: item } }) =>
         item.evidenceUrl ? (
           <a
@@ -234,7 +240,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
             onClick={(event) => event.stopPropagation()}
             className="text-xs text-primary hover:underline inline-flex items-center gap-1"
           >
-            <FileText className={UI_ICON.sm} /> View
+            <FileText className={UI_ICON.sm} />{" "}{say("View")}
           </a>
         ) : (
           <span className={UI_TEXT.meta}>—</span>
@@ -252,7 +258,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Actions for ${item.label}`}
+                aria-label={td("actionsFor", { name: item.label })}
               >
                 {isPending && busyId === item.id ? (
                   <Loader2 className="animate-spin" />
@@ -267,7 +273,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
             onClick={(event) => event.stopPropagation()}
           >
             <DropdownMenuItem onClick={() => setSelected(item)}>
-              Open Requirement
+              {say("Open Requirement")}
             </DropdownMenuItem>
             {can.manageReadiness && (
               <>
@@ -287,7 +293,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
                         )
                       }
                     >
-                      <CheckCircle2 /> Mark Complete
+                      <CheckCircle2 />{" "}{say("Mark Complete")}
                     </DropdownMenuItem>
                   )}
                 {!item.autoSource &&
@@ -301,7 +307,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
                         )
                       }
                     >
-                      <Ban /> Mark Blocked
+                      <Ban />{" "}{say("Mark Blocked")}
                     </DropdownMenuItem>
                   )}
                 {item.status !== "NOT_REQUIRED" && (
@@ -314,7 +320,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
                       )
                     }
                   >
-                    <MinusCircle /> Mark Not Required
+                    <MinusCircle />{" "}{say("Mark Not Required")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
@@ -323,7 +329,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
                 <DropdownMenuItem
                   onClick={() => setSelected(item)}
                 >
-                  Assign Owner / Due Date / Evidence
+                  {say("Assign Owner / Due Date / Evidence")}
                 </DropdownMenuItem>
               </>
             )}
@@ -347,10 +353,10 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
       {/* Score header */}
       <Card className="gap-4">
         <SectionHeading
-          title="Departure readiness"
+          title={say("Departure readiness")}
           act={
             <span className={UI_TEXT.meta}>
-              Weighted by category criticality
+              {say("Weighted by category criticality")}
             </span>
           }
         />
@@ -369,7 +375,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
             />
           </div>
           <div className={UI_STACK.xxs}>
-            <span className={UI_TEXT.meta}>Blocked or at risk</span>
+            <span className={UI_TEXT.meta}>{say("Blocked or at risk")}</span>
             <span
               className={cn(
                 "text-2xl font-bold tabular-nums",
@@ -382,14 +388,14 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
             </span>
           </div>
           <div className={UI_STACK.xxs}>
-            <span className={UI_TEXT.meta}>Due today</span>
+            <span className={UI_TEXT.meta}>{say("Due today")}</span>
             <span className="text-2xl font-bold tabular-nums text-foreground">
               {summary.dueTodayCount}
             </span>
           </div>
           <div className={UI_STACK.xxs}>
             <span className={UI_TEXT.meta}>
-              Due in next 7 days
+              {say("Due in next 7 days")}
             </span>
             <span className="text-2xl font-bold tabular-nums text-foreground">
               {summary.dueInSevenDaysCount}
@@ -402,7 +408,7 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
             {summary.categories.map((category) => (
               <div key={category.category} className={UI_STACK.xs}>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-foreground">{category.label}</span>
+                  <span className="text-foreground">{say(category.label)}</span>
                   <span className="tabular-nums font-semibold text-foreground">
                     {category.percent}%
                   </span>
@@ -421,11 +427,10 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
         heading={
           <div className="flex flex-col gap-4">
             <SectionHeading
-              title="Readiness checklist"
+              title={say("Readiness checklist")}
               act={
                 <span className={UI_TEXT.meta}>
-                  {items.length} requirement{items.length === 1 ? "" : "s"} copied
-                  from the package
+                  {items.length}{" "}{say("requirement")}{items.length === 1 ? "" : "s"}{" "}{say("copied from the package")}
                 </span>
               }
             />
@@ -437,11 +442,11 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
               groups={[
                 {
                   key: "status",
-                  label: "Status",
+                  label: say("Status"),
                   value: statusFilter,
                   options: STATUS_FILTERS.map((status) => ({
                     value: status,
-                    label: READINESS_ITEM_STATUS_LABELS[status],
+                    label: say(READINESS_ITEM_STATUS_LABELS[status]),
                   })),
                 },
               ]}
@@ -454,13 +459,13 @@ const ReadinessTab = ({ items, summary, role, recordIds }: ReadinessTabProps) =>
         data={searchedRows}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search requirement, category, or owner..."
+        searchPlaceholder={say("Search requirement, category, or owner...")}
         emptyMessage={
           search
             ? undefined
             : items.length === 0
-              ? "No readiness checklist copied to this group."
-              : "No requirements in this status."
+              ? say("No readiness checklist copied to this group.")
+              : say("No requirements in this status.")
         }
         onRowClick={setSelected}
         getRowId={(item) => item.id}

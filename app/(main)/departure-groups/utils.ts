@@ -484,10 +484,12 @@ function parseInstant(iso: string): number {
   return Date.parse(/(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(iso) ? iso : `${iso}+05:30`);
 }
 
-export function formatDate(iso: string | null): string {
+export function formatDate(iso: string | null, locale = "en"): string {
   if (!iso) return "—";
   const value = parseInstant(iso);
-  return Number.isNaN(value) ? "—" : DATE_FORMAT.format(value);
+  if (Number.isNaN(value)) return "—";
+  if (locale !== "ar") return DATE_FORMAT.format(value);
+  return new Intl.DateTimeFormat("ar-u-nu-latn", { day: "2-digit", month: "short", year: "numeric", timeZone: COLOMBO_TZ }).format(value);
 }
 
 export function formatShortDate(iso: string | null, locale = "en"): string {

@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -125,6 +128,9 @@ const ReadinessItemDrawer = ({
   open,
   onClose,
 }: ReadinessItemDrawerProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
 
   const [status, setStatus] = useState<ReadinessItemStatus>(
@@ -164,7 +170,7 @@ const ReadinessItemDrawer = ({
 
     const trimmedEvidence = evidenceUrl.trim();
     if (trimmedEvidence && !/^https?:\/\//i.test(trimmedEvidence)) {
-      setError("Evidence must be a full URL starting with http:// or https://");
+      setError(say("Evidence must be a full URL starting with http:// or https://"));
       return;
     }
 
@@ -214,10 +220,10 @@ const ReadinessItemDrawer = ({
         className="data-[side=right]:sm:max-w-md w-full p-0 gap-0"
       >
         <SheetHeader>
-          <SheetTitle className="text-xl pr-8">{item?.label}</SheetTitle>
+          <SheetTitle className="text-xl pr-8">{say(item?.label ?? "")}</SheetTitle>
           <SheetDescription className="mt-1">
-            {item && CATEGORY_LABELS[item.category]} requirement ·{" "}
-            {item?.required ? "Required" : "Optional"}
+            {item && CATEGORY_LABELS[item.category]}{" "}{say("requirement ·")}{" "}
+            {item?.required ? say("Required") : say("Optional")}
           </SheetDescription>
           <div className="mt-3">
             {item && <ReadinessItemStatusBadge value={item.status} />}
@@ -228,23 +234,23 @@ const ReadinessItemDrawer = ({
           <div className="flex-1 overflow-y-auto custom-scroll px-4 py-4">
             <div className="divide-y divide-border/10">
               <Row
-                label="Category"
+                label={say("Category")}
                 value={
                   <Badge
                     variant="outline"
                     className={UI_TEXT.micro}
                   >
-                    {CATEGORY_LABELS[item.category]}
+                    {say(CATEGORY_LABELS[item.category])}
                   </Badge>
                 }
               />
               <Row
-                label="Responsible role"
-                value={ROLE_LABELS[item.responsibleRole]}
+                label={say("Responsible role")}
+                value={say(ROLE_LABELS[item.responsibleRole])}
               />
-              <Row label="Due timing" value={item.dueLabel} />
+              <Row label={say("Due timing")} value={item.dueLabel} />
               <Row
-                label="Linked template requirement"
+                label={say("Linked template requirement")}
                 value={
                   <span className={UI_TEXT.numberMuted}>
                     {item.sourceTemplateRequirementId ?? "Added manually"}
@@ -253,10 +259,10 @@ const ReadinessItemDrawer = ({
               />
               {item.completedAt && (
                 <Row
-                  label="Completed"
+                  label={say("Completed")}
                   value={
                     <span className="text-xs">
-                      {formatDateTime(item.completedAt)}
+                      {formatDateTime(item.completedAt, locale)}
                       {item.completedBy && (
                         <span className="block text-muted-foreground">
                           by {item.completedBy}
@@ -269,17 +275,17 @@ const ReadinessItemDrawer = ({
               {!canEdit && (
                 <>
                   <Row
-                    label="Assigned to"
+                    label={say("Assigned to")}
                     value={<PersonChip name={item.assignedToName} />}
                   />
                   <Row
-                    label="Due date"
+                    label={say("Due date")}
                     value={
-                      item.dueAt ? formatDate(item.dueAt) : "Not date-bound"
+                      item.dueAt ? formatDate(item.dueAt, locale) : "Not date-bound"
                     }
                   />
                   <Row
-                    label="Evidence"
+                    label={say("Evidence")}
                     value={
                       item.evidenceUrl ? (
                         <a
@@ -288,7 +294,7 @@ const ReadinessItemDrawer = ({
                           rel="noreferrer"
                           className="text-primary hover:underline inline-flex items-center gap-1"
                         >
-                          <FileText className={UI_ICON.sm} /> View confirmation
+                          <FileText className={UI_ICON.sm} />{" "}{say("View confirmation")}
                         </a>
                       ) : (
                         <span className="text-muted-foreground">
@@ -308,11 +314,11 @@ const ReadinessItemDrawer = ({
                     <DropdownMenuTrigger>
                       <InputGroup>
                         <InputGroupAddon align={"block-start"}>
-                          <InputGroupText>Status</InputGroupText>
+                          <InputGroupText>{say("Status")}</InputGroupText>
                         </InputGroupAddon>
                         <InputGroupInput
                           readOnly
-                          value={READINESS_ITEM_STATUS_LABELS[status]}
+                          value={say(READINESS_ITEM_STATUS_LABELS[status])}
                         />
                       </InputGroup>
                     </DropdownMenuTrigger>
@@ -322,7 +328,7 @@ const ReadinessItemDrawer = ({
                           key={option}
                           onClick={() => setStatus(option)}
                         >
-                          {READINESS_ITEM_STATUS_LABELS[option]}
+                          {say(READINESS_ITEM_STATUS_LABELS[option])}
                         </DropdownMenuItem>
                       ))}
                     </DropdownMenuContent>
@@ -331,31 +337,30 @@ const ReadinessItemDrawer = ({
 
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Assigned to</InputGroupText>
+                    <InputGroupText>{say("Assigned to")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={assignedToName}
                     onChange={(event) => setAssignedToName(event.target.value)}
-                    placeholder={`Unassigned · ${ROLE_LABELS[item.responsibleRole]} owns this`}
+                    placeholder={td("unassignedOwns", { role: say(ROLE_LABELS[item.responsibleRole]) })}
                   />
                 </InputGroup>
 
                 <div className={UI_STACK.field}>
                   <DatePicker
-                    label="Due Date"
+                    label={say("Due Date")}
                     onChange={(e) => setDueAt(e)}
                     value={dueAt}
-                    placeholder="Set Due Date"
+                    placeholder={say("Set Due Date")}
                   />
                   <span className={UI_TEXT.caption}>
-                    {item.dueLabel}. Clearing this makes the requirement
-                    open-ended.
+                    {item.dueLabel}{say(". Clearing this makes the requirement open-ended.")}
                   </span>
                 </div>
 
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Evidence URL</InputGroupText>
+                    <InputGroupText>{say("Evidence URL")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={evidenceUrl}
@@ -366,12 +371,12 @@ const ReadinessItemDrawer = ({
 
                 <InputGroup className="overflow-hidden">
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Notes</InputGroupText>
+                    <InputGroupText>{say("Notes")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupTextarea
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
-                    placeholder="Add context for whoever picks this up next…"
+                    placeholder={say("Add context for whoever picks this up next…")}
                     rows={4}
                     className="max-h-32 overflow-y-auto"
                   />
@@ -387,10 +392,10 @@ const ReadinessItemDrawer = ({
             ) : (
               <div className={UI_STACK.sm}>
                 <span className={UI_TEXT.label}>
-                  Notes
+                  {say("Notes")}
                 </span>
                 <p className={UI_TEXT.bodyMuted}>
-                  {item.notes || "No notes recorded."}
+                  {item.notes || say("No notes recorded.")}
                 </p>
               </div>
             )}
@@ -399,16 +404,16 @@ const ReadinessItemDrawer = ({
 
             <div className={UI_STACK.sm}>
               <span className={UI_TEXT.label}>
-                Activity history
+                {say("Activity history")}
               </span>
               <div className="flex items-start gap-2.5">
                 <CalendarClock className="size-3.5 text-muted-foreground mt-0.5 shrink-0" />
                 <p className={UI_TEXT.meta}>
                   {item.sourceTemplateRequirementId
-                    ? "Copied from the package when this group was created."
-                    : "Added manually to this group."}
+                    ? say("Copied from the package when this group was created.")
+                    : say("Added manually to this group.")}
                   {item.completedAt &&
-                    ` Marked complete on ${formatDate(item.completedAt)}.`}
+                    td("markedComplete", { date: formatDate(item.completedAt, locale) })}
                 </p>
               </div>
             </div>
@@ -424,7 +429,7 @@ const ReadinessItemDrawer = ({
                 disabled={isPending}
                 onClick={markNotRequired}
               >
-                <MinusCircle /> Not Required
+                <MinusCircle />{" "}{say("Not Required")}
               </Button>
               <Button
                 variant="destructive"
@@ -434,7 +439,7 @@ const ReadinessItemDrawer = ({
                   submit({ status: "BLOCKED" }, "Requirement marked blocked")
                 }
               >
-                <Ban /> Mark Blocked
+                <Ban />{" "}{say("Mark Blocked")}
               </Button>
               <Button
                 variant="outline"
@@ -444,11 +449,11 @@ const ReadinessItemDrawer = ({
                   submit({ status: "COMPLETE" }, "Requirement completed")
                 }
               >
-                <CheckCircle2 /> Mark Complete
+                <CheckCircle2 />{" "}{say("Mark Complete")}
               </Button>
               <Button size="sm" disabled={isPending} onClick={() => submit()}>
                 {isPending && <Loader2 className="animate-spin" />}
-                Save Changes
+                {say("Save Changes")}
               </Button>
             </div>
           </SheetFooter>

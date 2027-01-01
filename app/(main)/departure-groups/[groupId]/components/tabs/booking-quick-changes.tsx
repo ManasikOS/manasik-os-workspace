@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { ChevronDown, Utensils } from "lucide-react";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
 
@@ -97,10 +99,12 @@ export function RoomPreferencePopover({
   onReviewFullImpact?: (draft: RoomChangeDraft) => void;
   onSaved?: (bookingId: string, message: string) => void;
 }) {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const busy = useRef(false);
   return (
     <RowPopover
-      title="Room preference"
+      title={say("Room preference")}
       align="start"
       busy={busy}
       description={
@@ -108,8 +112,8 @@ export function RoomPreferencePopover({
           {booking.bookingReference} · {booking.primaryContactName}
           <span className="block font-medium text-foreground">
             {booking.travellerCount === 1
-              ? "Applies to 1 traveller"
-              : `Applies to all ${booking.travellerCount} travellers`}
+              ? say("Applies to 1 traveller")
+              : td("appliesToAll", { count: booking.travellerCount })}
           </span>
         </>
       }
@@ -119,11 +123,12 @@ export function RoomPreferencePopover({
           variant="outline"
           size="sm"
           className="h-auto gap-2 py-1 text-left shadow-none! bg-transparent! ring-0 border-none!"
-          aria-label={`Room preference  ${ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}, booking ${booking.bookingReference}. Change`}
+          aria-label={td("changeRoomPreference", { room: say(ROOM_TYPE_LABELS[booking.roomOccupancyPreference]), reference: booking.bookingReference })}
         >
           <span>
-            <span className={`${UI_TEXT.micro} block`}>Room preference</span>
-            {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}
+            <span className={`${UI_TEXT.micro} block`}>{say("Room preference")}</span>
+            {say(ROOM_TYPE_LABELS[booking.roomOccupancyPreference])}
+
           </span>
           <ChevronDown className={UI_ICON.smMuted} />
         </Button>
@@ -164,6 +169,7 @@ function MealPlanForm({
   accommodations: DepartureGroupAccommodation[];
   onClose: () => void;
 }) {
+  const say = useDataLabel();
   // A meal plan is a change for one traveller, so a family booking has to say who.
   const [travellerId, setTravellerId] = useState(travellers[0].id);
   const traveller =
@@ -173,7 +179,7 @@ function MealPlanForm({
     <>
       {travellers.length > 1 && (
         <SelectMenu
-          label="Traveller"
+          label={say("Traveller")}
           value={traveller.id}
           onChange={setTravellerId}
           options={travellers.map((t) => ({ value: t.id, label: t.fullName }))}
@@ -203,19 +209,21 @@ export function MealPlanPopover({
   departureGroupId: string;
   accommodations: DepartureGroupAccommodation[];
 }) {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const active = travellers.filter((t) => t.seatStatus !== "CANCELLED");
   if (!active.length) return null;
 
   return (
     <RowPopover
-      title="Meal plan change"
+      title={say("Meal plan change")}
       description={`${booking.bookingReference} · ${active.length === 1 ? active[0].fullName : booking.primaryContactName}`}
       trigger={
         <Button
           variant="ghost"
           size="icon"
-          title="Meal plan change"
-          aria-label={`Change meal plan for booking ${booking.bookingReference}`}
+          title={say("Meal plan change")}
+          aria-label={td("changeMealPlan", { reference: booking.bookingReference })}
         >
           <Utensils />
         </Button>

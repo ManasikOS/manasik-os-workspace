@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -85,6 +87,8 @@ const AddChargeDialog = ({
   addons = [],
   embedded = false,
 }: AddChargeDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const sheet = useContext(ImpactContext);
 
@@ -135,7 +139,7 @@ const AddChargeDialog = ({
 
     const check = addChargeSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That charge is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That charge is not valid."));
       return;
     }
 
@@ -145,7 +149,7 @@ const AddChargeDialog = ({
         setError(result.error);
         return;
       }
-      toast.add({ title: "Charge added", description: row.fullName });
+      toast.add({ title: say("Charge added"), description: row.fullName });
       onClose();
     });
   };
@@ -174,12 +178,12 @@ const AddChargeDialog = ({
                 value: a.id,
                 label:
                   a.defaultAmount != null
-                    ? `${a.name} (${a.defaultAmount} LKR)`
+                    ? td("catalogueOption", { name: a.name, amount: a.defaultAmount })
                     : a.name,
               })),
             ]}
             onChange={(e) => selectAddon(e)}
-            label={"From catalogue (optional)"}
+            label={say("From catalogue (optional)")}
           />
         )}
         <div className={deviationGrid2Cls}>
@@ -187,17 +191,17 @@ const AddChargeDialog = ({
             value={chargeType}
             options={ADDABLE_CHARGE_TYPES.map((t) => ({
               value: t,
-              label: CHARGE_TYPE_LABELS[t],
+              label: say(CHARGE_TYPE_LABELS[t]),
             }))}
             onChange={(e) => {
               setChargeType(e as Exclude<ChargeType, "BASE_FARE">);
             }}
-            label={"Charge Type"}
+            label={say("Charge Type")}
           />
 
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Amount</InputGroupText>
+              <InputGroupText>{say("Amount")}</InputGroupText>
             </InputGroupAddon>
 
             <ButtonGroup>
@@ -217,24 +221,24 @@ const AddChargeDialog = ({
         </div>
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>Label</InputGroupText>
+            <InputGroupText>{say("Label")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
-            placeholder=" e.g. Single room upgrade"
+            placeholder={say("e.g. Single room upgrade")}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />
         </InputGroup>
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>Reason</InputGroupText>
+            <InputGroupText>{say("Reason")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupTextarea
             rows={2}
             placeholder={
               chargeType === "DISCOUNT" || chargeType === "PRICE_CORRECTION"
-                ? "Type reason for approval"
-                : "Type your reason"
+                ? say("Type reason for approval")
+                : say("Type your reason")
             }
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -252,7 +256,7 @@ const AddChargeDialog = ({
       {row && (
         <CommitConsequence
           className="shrink-0 py-2"
-          who={`${row.fullName} only`}
+          who={td("onlyTraveller", { name: row.fullName })}
           what={label.trim()}
           money={
             !Number(amount)
@@ -278,7 +282,7 @@ const AddChargeDialog = ({
           disabled={isPending}
           className="w-full sm:w-auto"
         >
-          Cancel
+          {say("Cancel")}
         </Button>
         <Button
           onClick={submit}
@@ -288,7 +292,7 @@ const AddChargeDialog = ({
           }
         >
           {isPending && <Loader2 className="animate-spin" />}
-          Add charge
+          {say("Add charge")}
         </Button>
       </DialogFooter>
     </>
@@ -300,7 +304,7 @@ const AddChargeDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md} showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>Add Charge</DialogTitle>
+          <DialogTitle>{say("Add Charge")}</DialogTitle>
           <DialogDescription>{row?.fullName}</DialogDescription>
         </DialogHeader>
         {body}

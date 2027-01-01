@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
 import { DataTable } from "@/components/data-table/data-table";
@@ -94,6 +96,8 @@ const PaymentsTab = ({
   role,
   financialSafety,
 }: PaymentsTabProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [paymentBookingId, setPaymentBookingId] = useState<string | null>(null);
   const [reminderBookingId, setReminderBookingId] = useState<string | null>(
@@ -151,7 +155,7 @@ const PaymentsTab = ({
   if (!payments || !can.viewFinance) {
     return (
       <Card>
-        <PermissionDenied what="Group finance" />
+        <PermissionDenied what={say("Group finance")} />
       </Card>
     );
   }
@@ -182,8 +186,8 @@ const PaymentsTab = ({
   const startAction = (kind: "PAYMENT" | "REMINDER") => {
     if (owingBookings.length === 0) {
       toast.add({
-        title: "Nothing outstanding",
-        description: "Every live booking on this group is paid in full.",
+        title: say("Nothing outstanding"),
+        description: say("Every live booking on this group is paid in full."),
       });
       return;
     }
@@ -219,19 +223,19 @@ const PaymentsTab = ({
             disabled={booking.outstandingBalance <= 0}
             onClick={() => setPaymentBookingId(booking.id)}
           >
-            <Wallet /> Record Payment
+            <Wallet />{" "}{say("Record Payment")}
           </DropdownMenuItem>
         )}
         {can.sendGroupCommunications && (
           <DropdownMenuItem onClick={() => setReminderBookingId(booking.id)}>
-            <MegaphoneIcon /> Draft payment reminder
+            <MegaphoneIcon />{" "}{say("Draft payment reminder")}
           </DropdownMenuItem>
         )}
       </>
     );
   };
 
-  const columns = buildPaymentLedgerColumns({
+  const columns = buildPaymentLedgerColumns({ say,
     currency,
     overdueBookingIds,
     renderActions: (booking) =>
@@ -242,7 +246,7 @@ const PaymentsTab = ({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Payment actions for ${booking.bookingReference}`}
+                aria-label={td("paymentActions", { reference: booking.bookingReference })}
               >
                 <MoreHorizontal />
               </Button>
@@ -259,25 +263,23 @@ const PaymentsTab = ({
     <div className={UI_STACK.page}>
       <KpiRow>
         <KpiCard
-          title="Expected revenue"
+          title={say("Expected revenue")}
           value={formatHeadlineAmount(payments.expectedRevenue, currency)}
           valueTitle={formatLedgerAmount(payments.expectedRevenue, currency)}
-          desc={`${liveBookings.length} live booking${
-            liveBookings.length === 1 ? "" : "s"
-          }`}
+          desc={td("liveBookings", { count: liveBookings.length })}
           icon={<DollarSign className={UI_ICON.mdMuted} />}
         />
         <KpiCard
-          title="Collected"
+          title={say("Collected")}
           value={formatHeadlineAmount(payments.collectedAmount, currency)}
           valueTitle={formatLedgerAmount(payments.collectedAmount, currency)}
           // Refunds only take space when there is money to give back.
           desc={
             <>
-              {collectedPercent}% of expected
+              {collectedPercent}{say("% of expected")}
               {payments.refundPendingAmount > 0 && (
                 <span className={cn("block", TONE_TEXT.warning)}>
-                  Refund pending:{" "}
+                  {say("Refund pending:")}{" "}
                   {formatLedgerAmount(payments.refundPendingAmount, currency)}
                 </span>
               )}
@@ -289,15 +291,15 @@ const PaymentsTab = ({
           icon={<Ticket className={UI_ICON.mdMuted} />}
         />
         <KpiCard
-          title="Outstanding"
+          title={say("Outstanding")}
           value={formatHeadlineAmount(payments.outstandingAmount, currency)}
           valueTitle={formatLedgerAmount(payments.outstandingAmount, currency)}
           desc={
             <>
-              {owing} booking{owing === 1 ? "" : "s"} still owing
+              {owing}{" "}{say("booking")}{owing === 1 ? "" : "s"}{" "}{say("still owing")}
               {payments.overdueAmount > 0 && (
                 <span className="block whitespace-nowrap font-medium text-destructive">
-                  Overdue:{" "}
+                  {say("Overdue:")}{" "}
                   {formatHeadlineAmount(payments.overdueAmount, currency)}
                 </span>
               )}
@@ -306,7 +308,7 @@ const PaymentsTab = ({
           icon={<Wallet2 className={UI_ICON.mdMuted} />}
         />
         <KpiCard
-          title="Supplier payables"
+          title={say("Supplier payables")}
           value={
             can.viewSupplierCosts
               ? formatHeadlineAmount(payments.supplierPayablesDue, currency)
@@ -319,8 +321,8 @@ const PaymentsTab = ({
           }
           desc={
             can.viewSupplierCosts
-              ? "Hotels and transport"
-              : "Your role cannot see costs"
+              ? say("Hotels and transport")
+              : say("Your role cannot see costs")
           }
           icon={<WalletCards className={UI_ICON.mdMuted} />}
         />
@@ -331,20 +333,20 @@ const PaymentsTab = ({
       {/* Readiness links — the money facts that gate departure. */}
       <Card className="gap-4">
         <SectionHeading
-          title="Payment readiness"
+          title={say("Payment readiness")}
           act={
             <span className={UI_TEXT.meta}>
-              Finance owner: {group.financeOwnerName ?? "Unassigned"}
+              {say("Finance owner:")}{" "}{group.financeOwnerName ?? say("Unassigned")}
             </span>
           }
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className={UI_STACK.field}>
             <span className={UI_TEXT.meta}>
-              Deposit collected
+              {say("Deposit collected")}
             </span>
             <span className={UI_TEXT.figure}>
-              {depositCollected} / {plural(liveBookings.length, "booking")}
+              {depositCollected} / {td("bookings", { count: liveBookings.length })}
             </span>
             <ProgressBar
               percent={
@@ -356,7 +358,7 @@ const PaymentsTab = ({
           </div>
           <div className={UI_STACK.field}>
             <span className={UI_TEXT.meta}>
-              Not yet paid in full
+              {say("Not yet paid in full")}
             </span>
             <span className={UI_TEXT.figure}>
               {owing}
@@ -364,7 +366,7 @@ const PaymentsTab = ({
           </div>
           <div className={UI_STACK.field}>
             <span className={UI_TEXT.meta}>
-              Overdue balances
+              {say("Overdue balances")}
             </span>
             <span
               className={cn(
@@ -377,7 +379,7 @@ const PaymentsTab = ({
           </div>
           <div className={UI_STACK.field}>
             <span className={UI_TEXT.meta}>
-              Advance deposit
+              {say("Advance deposit")}
             </span>
             <span className={UI_TEXT.figure}>
               {pricing.advanceDeposit === null
@@ -390,17 +392,17 @@ const PaymentsTab = ({
 
       <DataTable
         header={{
-          title: "Payment ledger",
+          title: say("Payment ledger"),
           actions: [
             can.recordPayments && {
-              label: "Record Payment",
+              label: say("Record Payment"),
               icon: <Plus />,
               variant: "secondary",
               size: "sm",
               onSelect: () => startAction("PAYMENT"),
             },
             can.sendGroupCommunications && {
-              label: "Draft reminder",
+              label: say("Draft reminder"),
               icon: <MegaphoneIcon />,
               variant: "ghost",
               size: "sm",
@@ -412,11 +414,11 @@ const PaymentsTab = ({
         data={matchingBookings}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search by name or booking reference..."
+        searchPlaceholder={say("Search by name or booking reference...")}
         emptyMessage={
           visibleBookings.length
-            ? "No bookings match this search."
-            : "No bookings to collect against yet."
+            ? say("No bookings match this search.")
+            : say("No bookings to collect against yet.")
         }
         getRowId={(booking) => booking.id}
         contextMenuContents={renderMenuItems}
@@ -426,12 +428,10 @@ const PaymentsTab = ({
         <SelectBookingDialog
           title={
             picking === "PAYMENT"
-              ? "Record a payment for which booking?"
-              : "Draft a reminder for which booking?"
+              ? say("Record a payment for which booking?")
+              : say("Draft a reminder for which booking?")
           }
-          description={`${owingBookings.length} booking${
-            owingBookings.length === 1 ? " has" : "s have"
-          } an outstanding balance.`}
+          description={td("owing", { count: owingBookings.length })}
           bookings={owingBookings}
           currency={currency}
           overdueBookingIds={overdueBookingIds}

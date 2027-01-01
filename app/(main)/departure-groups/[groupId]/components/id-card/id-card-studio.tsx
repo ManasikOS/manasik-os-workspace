@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import PageHeader from "@/components/shared/page-header";
 import SectionHeading from "@/components/shared/section-heading";
 import { Badge } from "@/components/ui/badge";
@@ -236,6 +238,8 @@ function ColorRow({
  * here is written back to the pilgrim record — this is a print job.
  */
 export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
+  const locale = useLocale();
+  const say = useDataLabel();
   const design = useSyncExternalStore(
     subscribeDesign,
     readDesign,
@@ -320,7 +324,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
       bookingReference: data.pilgrim.bookingReference,
       groupCode: data.group.groupCode,
       packageName: data.group.packageName,
-      departureDateLabel: formatDate(data.group.departureDate),
+      departureDateLabel: formatDate(data.group.departureDate, locale),
       journeyLabel: JOURNEY_LABELS[data.group.journeyType],
       agencyName: data.agency.name,
       agencyLogoUrl: data.agency.logoUrl,
@@ -395,7 +399,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
       `}</style>
 
       <PageHeader
-        title="ID Card Studio"
+        title={say("ID Card Studio")}
         subTitle={`${data.pilgrim.fullName} · ${data.group.groupCode} · ${data.group.packageName}`}
         breadcrumb={[
           { title: "Departure Groups", link: "/departure-groups" },
@@ -413,10 +417,10 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                 <Link href={`/departure-groups/${data.groupId}?tab=pilgrims`} />
               }
             >
-              <ArrowLeft /> Back to group
+              <ArrowLeft />{" "}{say("Back to group")}
             </Button>
             <Button onClick={() => window.print()}>
-              <Printer /> Print ID Card
+              <Printer />{" "}{say("Print ID Card")}
             </Button>
           </div>
         }
@@ -428,7 +432,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
           <div className="flex items-center justify-between gap-3">
             <div
               role="group"
-              aria-label="ID card design"
+              aria-label={say("ID card design")}
               className={UI_ROW.actions}
             >
               {CARD_TEMPLATES.map((t) => {
@@ -453,20 +457,20 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                         }, ${palettes[t.id]?.bandSecondary ?? t.defaults.bandSecondary})`,
                       }}
                     />
-                    {t.label}
+                    {say(t.label)}
                   </button>
                 );
               })}
             </div>
             <div
               role="group"
-              aria-label="Preview zoom"
+              aria-label={say("Preview zoom")}
               className={UI_ROW.tight}
             >
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Zoom out"
+                aria-label={say("Zoom out")}
                 disabled={zoom <= 1.1}
                 onClick={() =>
                   setZoom((z) => Math.max(1.1, Number((z - 0.2).toFixed(2))))
@@ -480,7 +484,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Zoom in"
+                aria-label={say("Zoom in")}
                 disabled={zoom >= 3}
                 onClick={() =>
                   setZoom((z) => Math.min(3, Number((z + 0.2).toFixed(2))))
@@ -506,11 +510,11 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
         {/* Inspector */}
         <div className={UI_STACK.card}>
           <Card className="gap-3">
-            <SectionHeading title="Content" />
+            <SectionHeading title={say("Content")} />
             <div className={UI_STACK.field}>
               <InputGroup>
                 <InputGroupAddon align="block-start">
-                  <InputGroupText>Printed name</InputGroupText>
+                  <InputGroupText>{say("Printed name")}</InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
                   value={printedName}
@@ -519,7 +523,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                 />
               </InputGroup>
               <p className={UI_TEXT.caption}>
-                Only affects this printout — the manifest keeps{" "}
+                {say("Only affects this printout — the manifest keeps")}{" "}
                 {data.pilgrim.fullName}.
               </p>
             </div>
@@ -543,7 +547,7 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Upload /> {photoUrl ? "Replace photo" : "Add photo"}
+                <Upload /> {photoUrl ? say("Replace photo") : say("Add photo")}
               </Button>
               {photoUrl ? (
                 <Button
@@ -554,11 +558,11 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                     setPhotoUrl(null);
                   }}
                 >
-                  Remove
+                  {say("Remove")}
                 </Button>
               ) : (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <UserRound className={UI_ICON.xs} /> Initials used without one
+                  <UserRound className={UI_ICON.xs} />{" "}{say("Initials used without one")}
                 </span>
               )}
             </div>
@@ -566,14 +570,14 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
 
           <Card className="gap-3">
             <SectionHeading
-              title="Colours"
+              title={say("Colours")}
               act={
                 <div className={UI_ROW.tight}>
                   <Button variant="ghost" size="xs" onClick={applyBrandColours}>
-                    <Sparkles /> Brand
+                    <Sparkles />{" "}{say("Brand")}
                   </Button>
                   <Button variant="ghost" size="xs" onClick={resetColours}>
-                    <RotateCcw /> Reset
+                    <RotateCcw />{" "}{say("Reset")}
                   </Button>
                 </div>
               }
@@ -585,18 +589,18 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
                 variant="outline"
                 className={UI_TEXT.micro}
               >
-                {template.label} design
+                {say(template.label)}{" "}{say("design")}
               </Badge>
             </div>
 
             <div className="flex flex-col">
               <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Front
+                {say("Front")}
               </p>
               {frontFields.map((field) => (
                 <ColorRow
                   key={field.key}
-                  label={field.label}
+                  label={say(field.label)}
                   value={palette[field.key]}
                   onChange={(next) => setToken(field.key, next)}
                 />
@@ -607,12 +611,12 @@ export default function IdCardStudio({ data }: { data: IdCardStudioData }) {
 
             <div className="flex flex-col">
               <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Back
+                {say("Back")}
               </p>
               {backFields.map((field) => (
                 <ColorRow
                   key={field.key}
-                  label={field.label}
+                  label={say(field.label)}
                   value={palette[field.key]}
                   onChange={(next) => setToken(field.key, next)}
                 />

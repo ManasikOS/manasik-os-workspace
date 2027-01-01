@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -105,6 +107,8 @@ const InvoicePreviewDialog = ({
   serviceAddons,
   itinerary,
 }: InvoicePreviewDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = capabilitiesForFinance(role);
   const [isPending, startTransition] = useTransition();
   const [letterhead, setLetterhead] = useState<InvoiceLetterhead | null>(null);
@@ -166,7 +170,7 @@ const InvoicePreviewDialog = ({
         !createResult.invoiceNumber
       ) {
         toast.add({
-          title: "Could not create invoice",
+          title: say("Could not create invoice"),
           description: createResult.error,
         });
         return;
@@ -175,7 +179,7 @@ const InvoicePreviewDialog = ({
       const issueResult = await issueInvoiceAction(createResult.invoiceId);
       if (!issueResult.ok) {
         toast.add({
-          title: "Invoice created but not issued",
+          title: say("Invoice created but not issued"),
           description: issueResult.error,
         });
         onSaved?.();
@@ -209,13 +213,13 @@ const InvoicePreviewDialog = ({
         );
       } catch {
         toast.add({
-          title: "Invoice saved, but the PDF failed to build",
-          description: "You can still find it under Finance → Invoices.",
+          title: say("Invoice saved, but the PDF failed to build"),
+          description: say("You can still find it under Finance → Invoices."),
         });
       }
 
       toast.add({
-        title: "Invoice generated",
+        title: say("Invoice generated"),
         description: `${createResult.invoiceNumber} · ${formatExactCurrency(subtotal, currency)}`,
       });
       setGenerated({
@@ -237,18 +241,18 @@ const InvoicePreviewDialog = ({
       });
       if (!result.ok) {
         toast.add({
-          title: "Could not record as sent",
+          title: say("Could not record as sent"),
           description: result.error,
         });
         return false;
       }
-      toast.add({ title: "Marked as sent via WhatsApp" });
+      toast.add({ title: say("Marked as sent via WhatsApp") });
       onSaved?.();
       return true;
     };
 
     if (digits) {
-      const summary = `Invoice ${generated.number} for ${group.groupName} — ${formatExactCurrency(subtotal, currency)}.`;
+      const summary = td("invoiceFor", { number: generated.number, group: group.groupName, amount: formatExactCurrency(subtotal, currency) });
       // With the popup the invoice is recorded as sent only once the message has gone out, and the PDF travels with it.
       const route = sendViaWhatsApp({
         channel: "WHATSAPP",
@@ -279,7 +283,7 @@ const InvoicePreviewDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
-          <DialogTitle>Generate Invoice</DialogTitle>
+          <DialogTitle>{say("Generate Invoice")}</DialogTitle>
           <DialogDescription>
             {booking.bookingReference} · {booking.primaryContactName}
           </DialogDescription>
@@ -287,8 +291,7 @@ const InvoicePreviewDialog = ({
 
         {lineItems.length === 0 ? (
           <p className={UI_TEXT.bodyMuted}>
-            Nothing to invoice yet — every charge on this booking is either
-            voided or still awaiting approval.
+            {say("Nothing to invoice yet — every charge on this booking is either voided or still awaiting approval.")}
           </p>
         ) : (
           <div className={`${UI_STACK.md} ${UI_DIALOG.scrollBody}`}>
@@ -330,7 +333,7 @@ const InvoicePreviewDialog = ({
 
             <div className={`${UI_ROW.split} px-3`}>
               <span className={UI_TEXT.bodyStrong}>
-                Subtotal
+                {say("Subtotal")}
               </span>
               <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                 {formatExactCurrency(subtotal, currency)}
@@ -339,7 +342,7 @@ const InvoicePreviewDialog = ({
 
             {generated && (
               <div className="rounded-sm bg-primary/5 px-3 py-2.5 text-xs text-foreground">
-                {generated.number} created and issued.
+                {generated.number}{" "}{say("created and issued.")}
               </div>
             )}
           </div>
@@ -347,7 +350,7 @@ const InvoicePreviewDialog = ({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            {generated ? "Close" : "Cancel"}
+            {generated ? say("Close") : say("Cancel")}
           </Button>
           {generated ? (
             <Button
@@ -360,7 +363,7 @@ const InvoicePreviewDialog = ({
               ) : (
                 <MessageSquare />
               )}
-              Send via WhatsApp
+              {say("Send via WhatsApp")}
             </Button>
           ) : (
             can.createInvoices && (
@@ -369,7 +372,7 @@ const InvoicePreviewDialog = ({
                 onClick={generate}
               >
                 {isPending && <Loader2 className="animate-spin" />}
-                Generate &amp; Download
+                {say("Generate & Download")}
               </Button>
             )
           )}

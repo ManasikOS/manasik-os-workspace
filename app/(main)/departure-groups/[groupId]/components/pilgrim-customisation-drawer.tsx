@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Badge } from "@/components/ui/badge";
@@ -134,6 +137,9 @@ const PilgrimCustomisationDrawer = ({
   groupTravellers,
   addons,
 }: PilgrimCustomisationDrawerProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -181,15 +187,15 @@ const PilgrimCustomisationDrawer = ({
       try {
         const result = await work();
         if (!result.ok) {
-          toast.add({ title: "Could not update", description: result.error });
+          toast.add({ title: say("Could not update"), description: result.error });
           return;
         }
         toast.add({ title: successTitle, description: row?.fullName });
         onSuccess?.();
       } catch {
         toast.add({
-          title: "Could not update",
-          description: "The change did not reach the server. Try again.",
+          title: say("Could not update"),
+          description: say("The change did not reach the server. Try again."),
         });
       } finally {
         setBusyId(null);
@@ -307,7 +313,7 @@ const PilgrimCustomisationDrawer = ({
                     <ArrowLeft className={UI_ICON.md} />
                   </Button>
                   <SheetTitle className="text-lg!">
-                    Add customisation
+                    {say("Add customisation")}
                   </SheetTitle>
                 </div>
                 <SheetDescription>{row.fullName}</SheetDescription>
@@ -318,15 +324,15 @@ const PilgrimCustomisationDrawer = ({
                   {row.fullName}
                   {row.hasCustomisations && (
                     <Badge className="bg-primary/10 text-primary text-xs">
-                      <Wrench className={UI_ICON.xs} /> Customised
+                      <Wrench className={UI_ICON.xs} />{" "}{say("Customised")}
                     </Badge>
                   )}
                 </SheetTitle>
                 <SheetDescription>
                   {row.bookingReference} ·{" "}
                   {row.totalPrice !== null
-                    ? `${formatExactCurrency(row.totalPrice)} total`
-                    : "Pricing hidden for your role"}
+                    ? td("amountTotal", { amount: formatExactCurrency(row.totalPrice) })
+                    : say("Pricing hidden for your role")}
                 </SheetDescription>
               </>
             )}
@@ -379,7 +385,7 @@ const PilgrimCustomisationDrawer = ({
                 {/* ── Occupancy ─────────────────────────────────────────── */}
                 {can.manageRooming && (
                   <Card className={`${UI_STACK.md} min-h-fit bg-transparent`}>
-                    <SectionHeading title="Room occupancy" />
+                    <SectionHeading title={say("Room occupancy")} />
                     <div className="grid grid-cols-5 gap-2">
                       {(
                         [
@@ -404,7 +410,7 @@ const PilgrimCustomisationDrawer = ({
                                 : "border-border/50 hover:bg-muted/50 text-foreground",
                             )}
                           >
-                            {ROOM_TYPE_LABELS[type]}
+                            {say(ROOM_TYPE_LABELS[type])}
                           </button>
                         );
                       })}
@@ -416,14 +422,14 @@ const PilgrimCustomisationDrawer = ({
                 {can.viewPilgrimPricing && (
                   <Card className={`${UI_STACK.md} min-h-fit bg-transparent`}>
                     <div className={UI_ROW.between}>
-                      <SectionHeading title="Price breakdown" />
+                      <SectionHeading title={say("Price breakdown")} />
                       {can.manageTravellerCustomisations && (
                         <Button
                           variant="ghost"
                           size="xs"
                           onClick={() => setChargeFormOpen((v) => !v)}
                         >
-                          <Plus className={UI_ICON.sm} /> Add charge
+                          <Plus className={UI_ICON.sm} />{" "}{say("Add charge")}
                         </Button>
                       )}
                     </div>
@@ -449,20 +455,20 @@ const PilgrimCustomisationDrawer = ({
                                   value={t}
                                   className="text-xs"
                                 >
-                                  {CHARGE_TYPE_LABELS[t]}
+                                  {say(CHARGE_TYPE_LABELS[t])}
                                 </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
                           <Input
                             type="number"
-                            placeholder="Amount (LKR)"
+                            placeholder={say("Amount (LKR)")}
                             value={chargeAmount}
                             onChange={(e) => setChargeAmount(e.target.value)}
                           />
                         </div>
                         <Input
-                          placeholder="Label — e.g. Single room upgrade"
+                          placeholder={say("Label — e.g. Single room upgrade")}
                           value={chargeLabel}
                           onChange={(e) => setChargeLabel(e.target.value)}
                         />
@@ -471,8 +477,8 @@ const PilgrimCustomisationDrawer = ({
                           placeholder={
                             chargeType === "DISCOUNT" ||
                             chargeType === "PRICE_CORRECTION"
-                              ? "Reason — required for approval"
-                              : "Reason (optional)"
+                              ? say("Reason — required for approval")
+                              : say("Reason (optional)")
                           }
                           value={chargeReason}
                           onChange={(e) => setChargeReason(e.target.value)}
@@ -483,7 +489,7 @@ const PilgrimCustomisationDrawer = ({
                             size="sm"
                             onClick={() => setChargeFormOpen(false)}
                           >
-                            Cancel
+                            {say("Cancel")}
                           </Button>
                           <Button
                             size="sm"
@@ -498,7 +504,7 @@ const PilgrimCustomisationDrawer = ({
                             {isPending && busyId === "add-charge" && (
                               <Loader2 className="animate-spin" />
                             )}
-                            Add charge
+                            {say("Add charge")}
                           </Button>
                         </div>
                       </div>
@@ -512,10 +518,10 @@ const PilgrimCustomisationDrawer = ({
                         >
                           <div className="min-w-0">
                             <p className={`${UI_TEXT.body} truncate`}>
-                              {charge.label}
+                              {say(charge.label)}
                             </p>
                             <p className={UI_TEXT.caption}>
-                              {CHARGE_TYPE_LABELS[charge.chargeType]}
+                              {say(CHARGE_TYPE_LABELS[charge.chargeType])}
                               {charge.pricedRoomType
                                 ? ` · ${ROOM_TYPE_LABELS[charge.pricedRoomType]}`
                                 : ""}
@@ -523,13 +529,13 @@ const PilgrimCustomisationDrawer = ({
                                 !charge.approvedAt && (
                                   <span className={TONE_TEXT.warning}>
                                     {" "}
-                                    · awaiting approval
+                                    {say("· awaiting approval")}
                                   </span>
                                 )}
                               {charge.approvedAt && (
                                 <span>
                                   {" "}
-                                  · approved by {charge.approvedByName}
+                                  {say("· approved by")}{" "}{charge.approvedByName}
                                 </span>
                               )}
                             </p>
@@ -554,7 +560,7 @@ const PilgrimCustomisationDrawer = ({
                                 <Button
                                   variant="ghost"
                                   size="xs"
-                                  title="Approve"
+                                  title={say("Approve")}
                                   disabled={isPending}
                                   onClick={() =>
                                     run(
@@ -576,7 +582,7 @@ const PilgrimCustomisationDrawer = ({
                                 <Button
                                   variant="ghost"
                                   size="xs"
-                                  title="Void"
+                                  title={say("Void")}
                                   disabled={isPending}
                                   onClick={() => setVoidingCharge(charge)}
                                 >
@@ -591,13 +597,13 @@ const PilgrimCustomisationDrawer = ({
                     {voidedCharges.length > 0 && (
                       <details className={UI_TEXT.caption}>
                         <summary className="cursor-pointer">
-                          {voidedCharges.length} voided line
+                          {voidedCharges.length}{" "}{say("voided line")}
                           {voidedCharges.length === 1 ? "" : "s"}
                         </summary>
                         <div className={`${UI_STACK.xs} mt-1`}>
                           {voidedCharges.map((c) => (
                             <p key={c.id} className="line-through">
-                              {c.label} —{" "}
+                              {say(c.label)} —{" "}
                               {formatExactCurrency(Math.abs(c.amount))} ·{" "}
                               {c.voidReason}
                             </p>
@@ -608,7 +614,7 @@ const PilgrimCustomisationDrawer = ({
 
                     <div className="flex items-center justify-between border-t border-border/40 pt-2">
                       <span className={UI_TEXT.labelMuted}>
-                        Total
+                        {say("Total")}
                       </span>
                       <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                         {formatExactCurrency(row.totalPrice ?? 0)}
@@ -620,22 +626,21 @@ const PilgrimCustomisationDrawer = ({
                 {/* ── Deviations ────────────────────────────────────────── */}
                 <Card className={`${UI_STACK.md} min-h-fit bg-transparent`}>
                   <div className={UI_ROW.between}>
-                    <SectionHeading title="Customisations" />
+                    <SectionHeading title={say("Customisations")} />
                     {can.manageTravellerCustomisations && (
                       <Button
                         variant="ghost"
                         size="xs"
                         onClick={() => setView("add")}
                       >
-                        <Plus className={UI_ICON.sm} /> Add customisation
+                        <Plus className={UI_ICON.sm} />{" "}{say("Add customisation")}
                       </Button>
                     )}
                   </div>
 
                   {row.deviations.length === 0 ? (
                     <p className={UI_TEXT.meta}>
-                      No customisations for this traveller. Everything follows
-                      the group standard.
+                      {say("No customisations for this traveller. Everything follows the group standard.")}
                     </p>
                   ) : (
                     <div className={UI_STACK.sm}>
@@ -658,18 +663,18 @@ const PilgrimCustomisationDrawer = ({
                             <p className={UI_TEXT.caption}>
                               {DEVIATION_BY_TYPE[deviation.deviationType]
                                 ?.label ?? deviation.deviationType}{" "}
-                              · owned by{" "}
+                              {say("· owned by")}{" "}
                               {ROLE_LABELS[
                                 deviation.responsibleRole as StaffRole
                               ] ?? deviation.responsibleRole}{" "}
-                              · requested by {deviation.requestedByName} on{" "}
-                              {formatDate(deviation.requestedAt)}
+                              {say("· requested by")}{" "}{deviation.requestedByName}{" "}{say("on")}{" "}
+                              {formatDate(deviation.requestedAt, locale)}
                             </p>
                             {deviation.decisionNote && (
                               <p className={`${UI_TEXT.caption} mt-0.5`}>
                                 {deviation.status === "DECLINED"
-                                  ? "Declined: "
-                                  : "Note: "}
+                                  ? say("Declined:")
+                                  : say("Note:")}
                                 {deviation.decisionNote}
                               </p>
                             )}
@@ -688,7 +693,7 @@ const PilgrimCustomisationDrawer = ({
                                       Math.abs(linkedCharge.amount) *
                                         linkedCharge.quantity,
                                     )}{" "}
-                                    — {linkedCharge.label}
+                                    — {say(linkedCharge.label)}
                                   </p>
                                 ) : null;
                               })()}
@@ -709,7 +714,7 @@ const PilgrimCustomisationDrawer = ({
                                   <Button
                                     variant="ghost"
                                     size="xs"
-                                    title="Approve"
+                                    title={say("Approve")}
                                     disabled={isPending}
                                     onClick={() => {
                                       setDecidingDeviation(deviation);
@@ -722,7 +727,7 @@ const PilgrimCustomisationDrawer = ({
                                   <Button
                                     variant="ghost"
                                     size="xs"
-                                    title="Decline"
+                                    title={say("Decline")}
                                     disabled={isPending}
                                     onClick={() => {
                                       setDecidingDeviation(deviation);
@@ -740,7 +745,7 @@ const PilgrimCustomisationDrawer = ({
                                   <Button
                                     variant="ghost"
                                     size="xs"
-                                    title="Mark arranged"
+                                    title={say("Mark arranged")}
                                     disabled={isPending}
                                     onClick={() =>
                                       run(
@@ -759,7 +764,7 @@ const PilgrimCustomisationDrawer = ({
                                   <Button
                                     variant="ghost"
                                     size="xs"
-                                    title="Cancel"
+                                    title={say("Cancel")}
                                     disabled={isPending}
                                     onClick={() =>
                                       run(
@@ -802,14 +807,14 @@ const PilgrimCustomisationDrawer = ({
       >
         <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
-            <DialogTitle>Void charge</DialogTitle>
-            <DialogDescription>{voidingCharge?.label}</DialogDescription>
+            <DialogTitle>{say("Void charge")}</DialogTitle>
+            <DialogDescription>{say(voidingCharge?.label ?? "")}</DialogDescription>
           </DialogHeader>
           <Textarea
             value={voidReason}
             onChange={(e) => setVoidReason(e.target.value)}
             rows={3}
-            placeholder="Why is this charge being removed?"
+            placeholder={say("Why is this charge being removed?")}
           />
           <div className={UI_ROW.footer}>
             <Button
@@ -820,7 +825,7 @@ const PilgrimCustomisationDrawer = ({
                 setVoidReason("");
               }}
             >
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button
               size="sm"
@@ -829,7 +834,7 @@ const PilgrimCustomisationDrawer = ({
               disabled={voidReason.trim().length < 3 || isPending}
             >
               {isPending && <Loader2 className="animate-spin" />}
-              Void
+              {say("Void")}
             </Button>
           </div>
         </DialogContent>
@@ -848,7 +853,7 @@ const PilgrimCustomisationDrawer = ({
         <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>
-              {decisionApprove ? "Approve" : "Decline"} deviation
+              {decisionApprove ? say("Approve") : say("Decline")}{" "}{say("deviation")}
             </DialogTitle>
             <DialogDescription>{decidingDeviation?.summary}</DialogDescription>
           </DialogHeader>
@@ -857,7 +862,7 @@ const PilgrimCustomisationDrawer = ({
             onChange={(e) => setDecisionNote(e.target.value)}
             rows={3}
             placeholder={
-              decisionApprove ? "Note (optional)" : "Why is this declined?"
+              decisionApprove ? say("Note (optional)") : say("Why is this declined?")
             }
           />
           <div className={UI_ROW.footer}>
@@ -869,7 +874,7 @@ const PilgrimCustomisationDrawer = ({
                 setDecisionNote("");
               }}
             >
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button
               size="sm"
@@ -881,7 +886,7 @@ const PilgrimCustomisationDrawer = ({
               }
             >
               {isPending && <Loader2 className="animate-spin" />}
-              {decisionApprove ? "Approve" : "Decline"}
+              {decisionApprove ? say("Approve") : say("Decline")}
             </Button>
           </div>
         </DialogContent>

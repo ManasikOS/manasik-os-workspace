@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,6 +40,7 @@ const TransportConfirmationDialog = ({
   open,
   onClose,
 }: TransportConfirmationDialogProps) => {
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [confirmationUrl, setConfirmationUrl] = useState(
     transport?.confirmationUrl ?? "",
@@ -61,7 +63,7 @@ const TransportConfirmationDialog = ({
 
     const check = transportConfirmationSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That link is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That link is not valid."));
       return;
     }
 
@@ -73,7 +75,7 @@ const TransportConfirmationDialog = ({
       }
 
       toast.add({
-        title: "Confirmation attached",
+        title: say("Confirmation attached"),
         description: result.routeLabel,
       });
       onClose();
@@ -84,7 +86,7 @@ const TransportConfirmationDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Upload Confirmation</DialogTitle>
+          <DialogTitle>{say("Upload Confirmation")}</DialogTitle>
           <DialogDescription>{transport?.routeLabel}</DialogDescription>
         </DialogHeader>
 
@@ -92,7 +94,7 @@ const TransportConfirmationDialog = ({
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
-                Confirmation URL <span className="text-destructive">*</span>
+                {say("Confirmation URL")}{" "}<span className="text-destructive">*</span>
               </InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
@@ -103,8 +105,7 @@ const TransportConfirmationDialog = ({
             />
           </InputGroup>
           <p className={UI_TEXT.caption}>
-            Paste a link to the transport confirmation document (Drive, email
-            attachment, or supplier portal).
+            {say("Paste a link to the transport confirmation document (Drive, email attachment, or supplier portal).")}
           </p>
 
           {error && (
@@ -117,11 +118,11 @@ const TransportConfirmationDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button disabled={isPending} onClick={submit}>
             {isPending && <Loader2 className="animate-spin" />}
-            Save Confirmation
+            {say("Save Confirmation")}
           </Button>
         </DialogFooter>
       </DialogContent>

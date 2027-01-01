@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -60,6 +62,8 @@ const MarkTicketsIssuedDialog = ({
   open,
   onClose,
 }: MarkTicketsIssuedDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
 
   const eligible = flights.filter(
@@ -98,7 +102,7 @@ const MarkTicketsIssuedDialog = ({
   const submit = () => {
     setError(null);
     if (!selected) {
-      setError("Pick a flight with seats held.");
+      setError(say("Pick a flight with seats held."));
       return;
     }
 
@@ -113,16 +117,8 @@ const MarkTicketsIssuedDialog = ({
       }
 
       toast.add({
-        title: "Tickets marked issued",
-        description: `${result.seatsTicketed} seat${
-          result.seatsTicketed === 1 ? "" : "s"
-        } ticketed on ${flightLabel(selected)}.${
-          result.pilgrimsUpdated > 0
-            ? ` ${result.pilgrimsUpdated} pilgrim${
-                result.pilgrimsUpdated === 1 ? "" : "s"
-              } moved to Ticketed.`
-            : ""
-        }`,
+        title: say("Tickets marked issued"),
+        description: td("ticketedOn", { count: result.seatsTicketed, flight: flightLabel(selected), rest: result.pilgrimsUpdated > 0 ? ` ${td("movedToTicketed", { count: result.pilgrimsUpdated })}` : "" }),
       });
       onClose();
     });
@@ -132,21 +128,21 @@ const MarkTicketsIssuedDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Mark Tickets Issued</DialogTitle>
+          <DialogTitle>{say("Mark Tickets Issued")}</DialogTitle>
           <DialogDescription>
-            Moves every held seat on the chosen flight to ticketed.
+            {say("Moves every held seat on the chosen flight to ticketed.")}
           </DialogDescription>
         </DialogHeader>
 
         {eligible.length === 0 ? (
           <p className={UI_TEXT.bodyMuted}>
-            No flight currently has seats held to ticket.
+            {say("No flight currently has seats held to ticket.")}
           </p>
         ) : (
           <div className={UI_STACK.card}>
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Flight
+                {say("Flight")}
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger>
@@ -174,9 +170,9 @@ const MarkTicketsIssuedDialog = ({
 
             {selected && (
               <Card className="flex-row px-3 py-2.5 flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Seats to ticket</span>
+                <span className="text-muted-foreground">{say("Seats to ticket")}</span>
                 <span className="tabular-nums font-semibold text-foreground">
-                  {selected.seatsTicketed} → {selected.seatsHeld} of{" "}
+                  {selected.seatsTicketed} → {selected.seatsHeld}{" "}{say("of")}{" "}
                   {selected.seatCapacity}
                 </span>
               </Card>
@@ -184,8 +180,7 @@ const MarkTicketsIssuedDialog = ({
 
             {selected?.direction === "RETURN" && (
               <p className={UI_TEXT.caption}>
-                Per-pilgrim ticketing status tracks the outbound journey only —
-                this updates the return flight&apos;s own counters.
+                {say("Per-pilgrim ticketing status tracks the outbound journey only — this updates the return flight's own counters.")}
               </p>
             )}
 
@@ -200,13 +195,9 @@ const MarkTicketsIssuedDialog = ({
                 >
                   <TriangleAlert className={UI_ICON.lead} />
                   <span>
-                    {withoutDocument.length} of {pendingForOutbound.length}{" "}
-                    traveller{pendingForOutbound.length === 1 ? "" : "s"} about
-                    to be marked ticketed{" "}
-                    {withoutDocument.length === 1 ? "has" : "have"} no ticket
-                    document uploaded yet. This still marks them Ticketed —
-                    upload their tickets first from the per-pilgrim table below
-                    if the airline hasn&apos;t issued documents you can attach.
+                    {withoutDocument.length}{" "}{say("of")}{" "}{pendingForOutbound.length}{" "}
+                    {say("traveller")}{pendingForOutbound.length === 1 ? "" : "s"}{" "}{say("about to be marked ticketed")}{" "}
+                    {withoutDocument.length === 1 ? "has" : "have"}{" "}{say("no ticket document uploaded yet. This still marks them Ticketed — upload their tickets first from the per-pilgrim table below if the airline hasn't issued documents you can attach.")}
                   </span>
                 </div>
               )}
@@ -222,12 +213,12 @@ const MarkTicketsIssuedDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           {eligible.length > 0 && (
             <Button disabled={isPending} onClick={submit}>
               {isPending && <Loader2 className="animate-spin" />}
-              Mark Tickets Issued
+              {say("Mark Tickets Issued")}
             </Button>
           )}
         </DialogFooter>

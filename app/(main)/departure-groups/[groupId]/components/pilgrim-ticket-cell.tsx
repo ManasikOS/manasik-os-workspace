@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -38,6 +40,8 @@ const PilgrimTicketCell = ({
   row,
   canManage,
 }: PilgrimTicketCellProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [isReviewing, setIsReviewing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -69,7 +73,7 @@ const PilgrimTicketCell = ({
           sizeBytes: file.size,
         });
         if (!signed.ok) {
-          toast.add({ title: "Upload refused", description: signed.error });
+          toast.add({ title: say("Upload refused"), description: signed.error });
           return;
         }
 
@@ -80,8 +84,8 @@ const PilgrimTicketCell = ({
         );
         if (!response.ok) {
           toast.add({
-            title: "Upload failed",
-            description: "The file could not be stored. Try again.",
+            title: say("Upload failed"),
+            description: say("The file could not be stored. Try again."),
           });
           return;
         }
@@ -93,13 +97,13 @@ const PilgrimTicketCell = ({
           fileName: signed.fileName,
         });
         if (!recorded.ok) {
-          toast.add({ title: "Could not record", description: recorded.error });
+          toast.add({ title: say("Could not record"), description: recorded.error });
           return;
         }
 
         toast.add({
-          title: "Ticket uploaded",
-          description: `Reviewing ${recorded.fullName}'s ticket…`,
+          title: say("Ticket uploaded"),
+          description: td("reviewingTicket", { name: recorded.fullName }),
         });
 
         setIsReviewing(true);
@@ -110,22 +114,22 @@ const PilgrimTicketCell = ({
         setIsReviewing(false);
         if (!review.ok) {
           toast.add({
-            title: "AI review unavailable",
+            title: say("AI review unavailable"),
             description:
-              review.error ?? "The ticket was saved without a review.",
+              review.error ?? say("The ticket was saved without a review."),
           });
         } else if (review.issues.length > 0) {
           toast.add({
-            title: "AI review found something to check",
+            title: say("AI review found something to check"),
             description: review.issues[0].message,
           });
         } else {
-          toast.add({ title: "AI review found no issues" });
+          toast.add({ title: say("AI review found no issues") });
         }
       } catch {
         toast.add({
-          title: "Upload failed",
-          description: "The file could not be stored. Try again.",
+          title: say("Upload failed"),
+          description: say("The file could not be stored. Try again."),
         });
       }
     });
@@ -139,7 +143,7 @@ const PilgrimTicketCell = ({
       const link = await createDocumentDownloadUrl(row.ticketFilePath!);
       if (!link.ok) {
         tab?.close();
-        toast.add({ title: "Could not open", description: link.error });
+        toast.add({ title: say("Could not open"), description: link.error });
         return;
       }
       if (tab) tab.location.replace(link.url);
@@ -150,7 +154,7 @@ const PilgrimTicketCell = ({
   return (
     <div className={UI_ROW.icon}>
       {hasTicket && (
-        <Button variant="ghost" size="xs" title="View ticket" onClick={view}>
+        <Button variant="ghost" size="xs" title={say("View ticket")} onClick={view}>
           <Eye className={UI_ICON.sm} />
         </Button>
       )}
@@ -170,7 +174,7 @@ const PilgrimTicketCell = ({
           <Button
             variant="ghost"
             size="xs"
-            title={hasTicket ? "Replace ticket" : "Upload ticket"}
+            title={hasTicket ? say("Replace ticket") : say("Upload ticket")}
             disabled={isPending}
             onClick={() => inputRef.current?.click()}
           >
@@ -184,7 +188,7 @@ const PilgrimTicketCell = ({
       )}
       {isReviewing && (
         <span className="text-xs text-muted-foreground flex items-center gap-1">
-          <Loader2 className="size-3 animate-spin" /> Reviewing…
+          <Loader2 className="size-3 animate-spin" />{" "}{say("Reviewing…")}
         </span>
       )}
       {extractedPnr && (
@@ -199,7 +203,7 @@ const PilgrimTicketCell = ({
           title={
             pnrMismatch
               ? pnrMismatch.message
-              : `PNR read off the uploaded ticket: ${extractedPnr}`
+              : td("pnrRead", { pnr: extractedPnr })
           }
         >
           {extractedPnr}
@@ -207,13 +211,13 @@ const PilgrimTicketCell = ({
       )}
       {row.ticketAiStatus === "COMPLETE" && criticalOrWarning.length > 0 && (
         <AiIssuesPopover
-          title={`Ticket check: ${row.fullName}`}
+          title={td("ticketCheck", { name: row.fullName })}
           issues={criticalOrWarning}
         />
       )}
       {row.ticketAiStatus === "COMPLETE" && criticalOrWarning.length === 0 && (
         <Badge className={cn(TONE_CLASS.success, "text-xs")}>
-          AI clear
+          {say("AI clear")}
         </Badge>
       )}
       {row.ticketAiStatus === "FAILED" && (
@@ -221,7 +225,7 @@ const PilgrimTicketCell = ({
           className={UI_TEXT.micro}
           title={row.ticketAiError ?? undefined}
         >
-          Review failed
+          {say("Review failed")}
         </span>
       )}
     </div>

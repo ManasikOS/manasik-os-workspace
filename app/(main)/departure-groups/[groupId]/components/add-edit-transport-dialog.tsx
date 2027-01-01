@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
@@ -125,6 +127,8 @@ const AddEditTransportSheet = ({
   open,
   onOpenChange,
 }: AddEditTransportSheetProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
   const isEdit = transport !== null;
@@ -272,7 +276,7 @@ const AddEditTransportSheet = ({
     if (!check.success || Object.keys(found).length > 0) {
       showErrors(found);
       if (!FIELD_ORDER.some((name) => found[name])) {
-        setError("That transport route is not valid.");
+        setError(say("That transport route is not valid."));
       }
       return;
     }
@@ -292,12 +296,12 @@ const AddEditTransportSheet = ({
           return;
         }
         toast.add({
-          title: "Transport route saved",
+          title: say("Transport route saved"),
           description: routeLabel,
         });
         onOpenChange(false);
       } catch {
-        setError("The route did not reach the server. Try again.");
+        setError(say("The route did not reach the server. Try again."));
       }
     });
   };
@@ -346,12 +350,12 @@ const AddEditTransportSheet = ({
       <SheetContent className="gap-0 sm:max-w-xl!">
         <SheetHeader className="px-5 pr-12">
           <SheetTitle>
-            {isEdit ? "Edit Transport Route" : "Add Transport Route"}
+            {isEdit ? say("Edit Transport Route") : say("Add Transport Route")}
           </SheetTitle>
           <SheetDescription>
             {isEdit
-              ? "Update transport arrangements for this group."
-              : "Arrange transport for this group."}
+              ? say("Update transport arrangements for this group.")
+              : say("Arrange transport for this group.")}
           </SheetDescription>
         </SheetHeader>
 
@@ -368,7 +372,7 @@ const AddEditTransportSheet = ({
             >
               <SheetAccordionSection
                 value="journey"
-                title="Journey & Schedule"
+                title={say("Journey & Schedule")}
                 summary={journeySummary(values)}
               >
                 <div className={PAIR}>
@@ -391,12 +395,12 @@ const AddEditTransportSheet = ({
                     <InputGroup>
                       <InputGroupAddon align="block-start">
                         <InputGroupText>
-                          Route label
+                          {say("Route label")}
                           <span className="text-destructive">*</span>
                         </InputGroupText>
                       </InputGroupAddon>
                       <InputGroupInput
-                        aria-label="Route label"
+                        aria-label={say("Route label")}
                         aria-invalid={errors.routeLabel ? true : undefined}
                         value={values.customLabel ?? autoLabel}
                         onChange={(e) => set("customLabel", e.target.value)}
@@ -410,11 +414,11 @@ const AddEditTransportSheet = ({
                       <>
                         <span className="min-w-0 text-sm break-words">
                           <span className="text-muted-foreground">
-                            Route label:{" "}
+                            {say("Route label:")}{" "}
                           </span>
                           {routeLabel || (
                             <span className="text-muted-foreground">
-                              filled in from origin and destination
+                              {say("filled in from origin and destination")}
                             </span>
                           )}
                         </span>
@@ -425,7 +429,7 @@ const AddEditTransportSheet = ({
                           className="px-0"
                           onClick={() => setEditingLabel(true)}
                         >
-                          Customise
+                          {say("Customise")}
                         </Button>
                       </>
                     )}
@@ -440,7 +444,7 @@ const AddEditTransportSheet = ({
                           setEditingLabel(false);
                         }}
                       >
-                        Use automatic label
+                        {say("Use automatic label")}
                       </Button>
                     )}
                   </div>
@@ -448,7 +452,7 @@ const AddEditTransportSheet = ({
 
                 <Field name="pickupAt" error={errors.pickupAt}>
                   <DateTimePicker
-                    label="Pickup date and time"
+                    label={say("Pickup date and time")}
                     required={pickupRequired}
                     invalid={Boolean(errors.pickupAt)}
                     value={values.pickupAt}
@@ -462,7 +466,7 @@ const AddEditTransportSheet = ({
 
               <SheetAccordionSection
                 value="vehicle"
-                title="Vehicle & Passengers"
+                title={say("Vehicle & Passengers")}
                 summary={vehicleSummary(values)}
                 warning={seats !== null && seats.remaining < 0}
               >
@@ -475,8 +479,8 @@ const AddEditTransportSheet = ({
                 <div className={PAIR}>
                   <Field name="vehicleType" error={errors.vehicleType}>
                     <SelectMenu
-                      label="Vehicle type"
-                      display={VEHICLE_LABELS[values.vehicleType]}
+                      label={say("Vehicle type")}
+                      display={say(VEHICLE_LABELS[values.vehicleType])}
                     >
                       {VEHICLE_TYPES.map((option) => (
                         <DropdownMenuItem
@@ -484,7 +488,7 @@ const AddEditTransportSheet = ({
                           selected={values.vehicleType === option}
                           onClick={() => set("vehicleType", option)}
                         >
-                          {VEHICLE_LABELS[option]}
+                          {say(VEHICLE_LABELS[option])}
                         </DropdownMenuItem>
                       ))}
                     </SelectMenu>
@@ -526,9 +530,9 @@ const AddEditTransportSheet = ({
                       {seats.remaining < 0 && (
                         <TriangleAlert className="size-3.5 shrink-0" />
                       )}
-                      {seats.passengers} of {seats.capacity} seats allocated ·{" "}
+                      {seats.passengers}{" "}{say("of")}{" "}{seats.capacity}{" "}{say("seats allocated ·")}{" "}
                       {seats.remaining < 0
-                        ? `${-seats.remaining} passengers over capacity`
+                        ? td("overCapacity", { count: -seats.remaining })
                         : `${seats.remaining} remaining`}
                     </span>
                   </div>
@@ -537,12 +541,12 @@ const AddEditTransportSheet = ({
 
               <SheetAccordionSection
                 value="supplier"
-                title="Supplier & Booking"
+                title={say("Supplier & Booking")}
                 summary={supplierSummary(values)}
               >
                 <Field name="supplierId" error={errors.supplierId}>
                   <SelectMenu
-                    label="Supplier"
+                    label={say("Supplier")}
                     display={values.supplierName || "No supplier assigned"}
                     muted={!values.supplierName}
                   >
@@ -554,13 +558,12 @@ const AddEditTransportSheet = ({
                         }}
                         className="text-muted-foreground"
                       >
-                        <Link2Off className={UI_ICON.sm} /> Clear supplier
+                        <Link2Off className={UI_ICON.sm} />{" "}{say("Clear supplier")}
                       </DropdownMenuItem>
                     )}
                     {supplierOptions.length === 0 ? (
                       <div className={`${UI_TEXT.meta} max-w-56 px-2 py-1.5`}>
-                        No transport companies or brokers in your Supplier
-                        Directory yet.
+                        {say("No transport companies or brokers in your Supplier Directory yet.")}
                       </div>
                     ) : (
                       supplierOptions.map((supplier) => (
@@ -584,15 +587,15 @@ const AddEditTransportSheet = ({
                       rel="noopener noreferrer"
                       className="text-xs text-primary hover:underline"
                     >
-                      Add a transport company to your Supplier Directory →
+                      {say("Add a transport company to your Supplier Directory →")}
                     </a>
                   )}
                 </Field>
                 <div className={PAIR}>
                   <Field name="status" error={errors.status}>
                     <SelectMenu
-                      label="Booking status"
-                      display={SUPPLIER_STATUS_LABELS[values.status]}
+                      label={say("Booking status")}
+                      display={say(SUPPLIER_STATUS_LABELS[values.status])}
                     >
                       {STATUSES.map((option) => (
                         <DropdownMenuItem
@@ -600,7 +603,7 @@ const AddEditTransportSheet = ({
                           selected={values.status === option}
                           onClick={() => set("status", option)}
                         >
-                          {SUPPLIER_STATUS_LABELS[option]}
+                          {say(SUPPLIER_STATUS_LABELS[option])}
                         </DropdownMenuItem>
                       ))}
                     </SelectMenu>
@@ -613,7 +616,7 @@ const AddEditTransportSheet = ({
 
               <SheetAccordionSection
                 value="contacts"
-                title="Driver & Coordinator"
+                title={say("Driver & Coordinator")}
                 summary={contactsSummary(values)}
               >
                 <div className={PAIR}>
@@ -640,25 +643,25 @@ const AddEditTransportSheet = ({
 
               <SheetAccordionSection
                 value="cost"
-                title={can.viewSupplierCosts ? "Cost & Notes" : "Notes"}
+                title={can.viewSupplierCosts ? say("Cost & Notes") : say("Notes")}
                 summary={costSummary(values, can.viewSupplierCosts)}
               >
                 {can.viewSupplierCosts && (
                   <Field name="internalCost" error={errors.internalCost}>
                     <InputGroup>
                       <InputGroupAddon align="block-start">
-                        <InputGroupText>Internal cost</InputGroupText>
+                        <InputGroupText>{say("Internal cost")}</InputGroupText>
                       </InputGroupAddon>
                       <ButtonGroup className="w-full items-center">
                         <InputGroupInput
-                          aria-label="Currency"
+                          aria-label={say("Currency")}
                           value={CURRENT_CURRENCY}
                           readOnly
                           tabIndex={-1}
                           className="flex-1"
                         />
                         <CurrencyInput
-                          aria-label="Internal cost"
+                          aria-label={say("Internal cost")}
                           aria-invalid={errors.internalCost ? true : undefined}
                           value={
                             values.internalCost === ""
@@ -678,15 +681,15 @@ const AddEditTransportSheet = ({
                 <Field name="notes" error={errors.notes}>
                   <InputGroup className="min-h-fit">
                     <InputGroupAddon align="block-start">
-                      <InputGroupText>Notes</InputGroupText>
+                      <InputGroupText>{say("Notes")}</InputGroupText>
                     </InputGroupAddon>
                     <InputGroupTextarea
-                      aria-label="Notes"
+                      aria-label={say("Notes")}
                       aria-invalid={errors.notes ? true : undefined}
                       value={values.notes}
                       onChange={(e) => set("notes", e.target.value)}
                       rows={3}
-                      placeholder="Meeting point, luggage, special requests"
+                      placeholder={say("Meeting point, luggage, special requests")}
                       className="max-h-40 overflow-y-auto"
                     />
                   </InputGroup>
@@ -707,11 +710,11 @@ const AddEditTransportSheet = ({
 
           <SheetFooter className="px-5">
             <Button type="button" variant="ghost" onClick={dismiss}>
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending && <Loader2 className="animate-spin" />}
-              {isEdit ? "Save Changes" : "Add Transport Route"}
+              {isEdit ? say("Save Changes") : say("Add Transport Route")}
             </Button>
           </SheetFooter>
         </form>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,6 +59,8 @@ const BulkUploadTicketsDialog = ({
   open,
   onClose,
 }: BulkUploadTicketsDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [files, setFiles] = useState<FileState[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -146,8 +150,8 @@ const BulkUploadTicketsDialog = ({
       }
 
       toast.add({
-        title: "Batch complete",
-        description: `${filed} of ${files.length} ticket file${files.length === 1 ? "" : "s"} filed.`,
+        title: say("Batch complete"),
+        description: td("filed", { filed, total: files.length }),
       });
     });
   };
@@ -162,11 +166,9 @@ const BulkUploadTicketsDialog = ({
     <Dialog open={open} onOpenChange={(next) => !next && !isPending && onClose()}>
       <DialogContent className={UI_DIALOG.lg}>
         <DialogHeader>
-          <DialogTitle>Upload Tickets</DialogTitle>
+          <DialogTitle>{say("Upload Tickets")}</DialogTitle>
           <DialogDescription>
-            Drop in as many ticket files as you like. Each one is matched to a
-            pilgrim on this group by the name printed on it, filed, and
-            reviewed automatically — no need to pick who it belongs to.
+            {say("Drop in as many ticket files as you like. Each one is matched to a pilgrim on this group by the name printed on it, filed, and reviewed automatically — no need to pick who it belongs to.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -189,7 +191,7 @@ const BulkUploadTicketsDialog = ({
             disabled={isPending}
             onClick={() => inputRef.current?.click()}
           >
-            <Upload className={UI_ICON.sm} /> Choose ticket files…
+            <Upload className={UI_ICON.sm} />{" "}{say("Choose ticket files…")}
           </Button>
 
           {files.length > 0 && (
@@ -205,23 +207,23 @@ const BulkUploadTicketsDialog = ({
                     </span>
                     {entry.status === "queued" && (
                       <span className={`${UI_TEXT.micro} shrink-0`}>
-                        Queued
+                        {say("Queued")}
                       </span>
                     )}
                     {(entry.status === "uploading" || entry.status === "matching") && (
                       <span className="text-xs text-muted-foreground flex items-center gap-1 shrink-0">
                         <Loader2 className="size-3 animate-spin" />
-                        {entry.status === "uploading" ? "Uploading…" : "Manasik Copilot is reading this ticket…"}
+                        {entry.status === "uploading" ? say("Uploading…") : say("Manasik Copilot is reading this ticket…")}
                       </span>
                     )}
                     {entry.status === "failed" && (
                       <span className="text-xs text-destructive flex items-center gap-1 shrink-0">
-                        <TriangleAlert className={UI_ICON.xs} /> Failed
+                        <TriangleAlert className={UI_ICON.xs} />{" "}{say("Failed")}
                       </span>
                     )}
                     {entry.status === "done" && entry.matched.length > 0 && (
                       <span className={`text-xs ${TONE_TEXT.success} flex items-center gap-1 shrink-0`}>
-                        <CheckCircle2 className={UI_ICON.xs} /> Filed
+                        <CheckCircle2 className={UI_ICON.xs} />{" "}{say("Filed")}
                       </span>
                     )}
                   </div>
@@ -246,8 +248,7 @@ const BulkUploadTicketsDialog = ({
                       ))}
                       {entry.unmatchedNames.length > 0 && (
                         <p className={`text-xs ${TONE_TEXT.warning}`}>
-                          Couldn&apos;t place: {entry.unmatchedNames.join(", ")} — use
-                          that pilgrim&apos;s own Upload Ticket button.
+                          {say("Couldn't place:")}{" "}{entry.unmatchedNames.join(", ")}{" "}{say("— use that pilgrim's own Upload Ticket button.")}
                         </p>
                       )}
                     </div>
@@ -260,12 +261,12 @@ const BulkUploadTicketsDialog = ({
 
         <DialogFooter>
           <Button variant="outline" disabled={isPending} onClick={onClose}>
-            {isPending ? "Working…" : "Close"}
+            {isPending ? say("Working…") : say("Close")}
           </Button>
           {canRun && (
             <Button disabled={isPending} onClick={run}>
               {isPending && <Loader2 className="animate-spin" />}
-              Upload &amp; Match {pendingCount} file{pendingCount === 1 ? "" : "s"}
+              {say("Upload & Match")}{" "}{pendingCount}{" "}{say("file")}{pendingCount === 1 ? "" : "s"}
             </Button>
           )}
         </DialogFooter>

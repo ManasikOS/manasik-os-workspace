@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -50,6 +51,7 @@ const ServiceAddonDialog = ({
   onClose,
   embedded = false,
 }: ServiceAddonDialogProps) => {
+  const say = useDataLabel();
   const [addonId, setAddonId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [note, setNote] = useState("");
@@ -125,13 +127,13 @@ const ServiceAddonDialog = ({
           />
         ) : (
           <p className={UI_TEXT.meta}>
-            No add-ons configured. Type a description below.
+            {say("No add-ons configured. Type a description below.")}
           </p>
         )}
         <div className={deviationGrid2Cls}>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Quantity</InputGroupText>
+              <InputGroupText>{say("Quantity")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               type="number"
@@ -143,10 +145,10 @@ const ServiceAddonDialog = ({
           </InputGroup>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Note (optional)</InputGroupText>
+              <InputGroupText>{say("Note (optional)")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
-              placeholder="e.g. Aisle wheelchair"
+              placeholder={say("e.g. Aisle wheelchair")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -178,7 +180,7 @@ const ServiceAddonDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Service Add-on</DialogTitle>
+          <DialogTitle>{say("Service Add-on")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

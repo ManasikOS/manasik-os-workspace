@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Badge } from "@/components/ui/badge";
@@ -145,6 +148,9 @@ const FlightsTab = ({
   manifest,
   role,
 }: FlightsTabProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const visibleFlights = recordIds
     ? flights.filter((flight) => recordIds.includes(flight.id))
@@ -212,7 +218,7 @@ const FlightsTab = ({
         .includes(needle),
     );
   }, [exceptions, ticketSearch, ticketed, ticketingPilgrimIds]);
-  const ticketingColumns = buildFlightTicketingColumns({
+  const ticketingColumns = buildFlightTicketingColumns({ say,
     departureGroupId: groupId,
     canManage: can.manageFlights,
     canViewPassports: can.viewSensitiveTravellerData,
@@ -274,31 +280,31 @@ const FlightsTab = ({
 
       {/* Totals across the flights; each flight's own detail is on its pass. */}
       <Card className="relative gap-x-4 gap-y-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-y-3 sm:py-3">
-        <h2 className="sr-only">Flight summary</h2>
+        <h2 className="sr-only">{say("Flight summary")}</h2>
         {visibleFlights.length > 0 ? (
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 max-sm:pr-10 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2">
-            <SummaryStat label="Flights">
+            <SummaryStat label={say("Flights")}>
               {recordIds
                 ? activeFlights.filter(hasRoute).length
-                : `${activeFlights.filter(hasRoute).length} of 2`}
+                : td("ofTwo", { count: activeFlights.filter(hasRoute).length })}
             </SummaryStat>
-            <SummaryStat label="Travellers ticketed">
+            <SummaryStat label={say("Travellers ticketed")}>
               <span className="inline-flex items-center gap-2">
                 {ticketed.length} / {manifest.length}
                 <ProgressBar percent={ticketedPercent} className="w-16" />
               </span>
             </SummaryStat>
-            <SummaryStat label="Documents">
+            <SummaryStat label={say("Documents")}>
               {withDocument.length} / {manifest.length}
             </SummaryStat>
-            <SummaryStat label="Deadline">
-              {formatDate(earliestDeadline)}
+            <SummaryStat label={say("Deadline")}>
+              {formatDate(earliestDeadline, locale)}
             </SummaryStat>
           </dl>
         ) : (
           <EmptyState
-            title="No flights recorded"
-            description="Add the outbound and return sectors to start tracking seats and ticketing."
+            title={say("No flights recorded")}
+            description={say("Add the outbound and return sectors to start tracking seats and ticketing.")}
           />
         )}
 
@@ -310,7 +316,7 @@ const FlightsTab = ({
                 variant="secondary"
                 onClick={() => setFlightDialog({ mode: "add" })}
               >
-                <Plus /> Add Flight
+                <Plus />{" "}{say("Add Flight")}
               </Button>
             )}
 
@@ -320,7 +326,7 @@ const FlightsTab = ({
                 render={
                   <Button
                     variant={"outline_without_border"}
-                    aria-label="Flight actions"
+                    aria-label={say("Flight actions")}
                     className="max-sm:absolute max-sm:top-3 max-sm:right-3"
                   >
                     <MoreVertical />
@@ -333,7 +339,7 @@ const FlightsTab = ({
                     disabled={flights.length === 0}
                     onClick={() => setTicketingOpen(true)}
                   >
-                    <Upload /> Upload Ticket / PNR
+                    <Upload />{" "}{say("Upload Ticket / PNR")}
                   </DropdownMenuItem>
                 )}
                 {can.manageFlights && (
@@ -341,7 +347,7 @@ const FlightsTab = ({
                     disabled={flights.length === 0}
                     onClick={() => setMarkIssuedOpen(true)}
                   >
-                    <TicketCheck /> Mark Tickets Issued
+                    <TicketCheck />{" "}{say("Mark Tickets Issued")}
                   </DropdownMenuItem>
                 )}
                 {can.exportReports && (
@@ -354,7 +360,7 @@ const FlightsTab = ({
                       )
                     }
                   >
-                    <Download /> Export Flight Manifest
+                    <Download />{" "}{say("Export Flight Manifest")}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -412,18 +418,18 @@ const FlightsTab = ({
         return (
           <Card className="gap-4">
             <SectionHeading
-              title="Flight deviations"
+              title={say("Flight deviations")}
               act={
                 <div className="flex w-full flex-wrap items-center gap-3 text-xs text-muted-foreground sm:w-auto sm:justify-end">
                   {excludedCount > 0 && (
                     <span className={UI_ROW.tight}>
                       <UserMinus className={UI_ICON.sm} />
-                      {excludedCount} traveller
-                      {excludedCount === 1 ? "" : "s"} off group flight
+                      {excludedCount}{" "}{say("traveller")}
+                      {excludedCount === 1 ? "" : "s"}{" "}{say("off group flight")}
                     </span>
                   )}
                   <span>
-                    {flightDevs.length} deviation
+                    {flightDevs.length}{" "}{say("deviation")}
                     {flightDevs.length === 1 ? "" : "s"}
                   </span>
                 </div>
@@ -467,14 +473,14 @@ const FlightsTab = ({
       {/* Per-pilgrim flight state */}
       <DataTable
         header={{
-          title: "Per-pilgrim ticketing",
+          title: say("Per-pilgrim ticketing"),
           meta:
             exceptions.length === 0
-              ? "No exceptions"
-              : `${exceptions.length} needing attention`,
+              ? say("No exceptions")
+              : td("needingAttention", { count: exceptions.length }),
           actions: [
             can.manageFlights && {
-              label: "Upload Tickets",
+              label: say("Upload Tickets"),
               icon: <Upload />,
               variant: "outline_without_border",
               size: "sm",
@@ -486,11 +492,11 @@ const FlightsTab = ({
         data={ticketingRows}
         search={ticketSearch}
         onSearchChange={setTicketSearch}
-        searchPlaceholder="Search pilgrim, passport, booking, or ticket status..."
+        searchPlaceholder={say("Search pilgrim, passport, booking, or ticket status...")}
         emptyMessage={
           manifest.length === 0
-            ? "No pilgrims to ticket yet."
-            : "No pilgrims match this search."
+            ? say("No pilgrims to ticket yet.")
+            : say("No pilgrims match this search.")
         }
         getRowId={(pilgrim) => pilgrim.id}
       />

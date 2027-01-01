@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
@@ -65,6 +67,8 @@ const CancelBookingDialog = ({
   onClose,
   onSaved,
 }: CancelBookingDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
 
@@ -108,15 +112,12 @@ const CancelBookingDialog = ({
     if (!booking) return;
 
     if (!reasonReady) {
-      setError("Give a reason for the cancellation.");
+      setError(say("Give a reason for the cancellation."));
       return;
     }
     if (overRefunding) {
       setError(
-        `The refund cannot exceed the ${formatExactCurrency(
-          collected,
-          currency,
-        )} collected on this booking.`,
+        td("refundExceeds", { amount: formatExactCurrency(collected, currency) }),
       );
       return;
     }
@@ -131,7 +132,7 @@ const CancelBookingDialog = ({
     const check = cancelBookingSchema.safeParse(payload);
     if (!check.success) {
       setError(
-        check.error.issues[0]?.message ?? "That cancellation is not valid.",
+        check.error.issues[0]?.message ?? say("That cancellation is not valid."),
       );
       return;
     }
@@ -144,34 +145,28 @@ const CancelBookingDialog = ({
       }
 
       const parts = [
-        `${result.bookingReference} cancelled for ${result.travellerCount} traveller${
-          result.travellerCount === 1 ? "" : "s"
-        }.`,
+        td("cancelledFor", { reference: result.bookingReference, count: result.travellerCount }),
       ];
       if (result.seatsReleased > 0) {
         parts.push(
-          `${result.seatsReleased} seat${
-            result.seatsReleased === 1 ? "" : "s"
-          } back in the pool (${result.availableSeats} available).`,
+          td("backInPool", { count: result.seatsReleased, available: result.availableSeats }),
         );
       }
       if (result.releasedRoomAssignments > 0) {
         parts.push(
-          `${result.releasedRoomAssignments} room assignment${
-            result.releasedRoomAssignments === 1 ? "" : "s"
-          } released.`,
+          td("assignmentsReleased", { count: result.releasedRoomAssignments }),
         );
       }
       if (can.viewFinance && result.amountPaid > 0) {
         parts.push(
           result.refundAmount > 0
-            ? `${formatExactCurrency(result.refundAmount, currency)} marked for refund.`
-            : `${formatExactCurrency(result.amountPaid, currency)} retained.`,
+            ? td("markedRefund", { amount: formatExactCurrency(result.refundAmount, currency) })
+            : td("retained", { amount: formatExactCurrency(result.amountPaid, currency) }),
         );
       }
 
       toast.add({
-        title: "Booking cancelled",
+        title: say("Booking cancelled"),
         description: parts.join(" "),
       });
       onClose();
@@ -183,53 +178,48 @@ const CancelBookingDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
-          <DialogTitle>Cancel this booking?</DialogTitle>
+          <DialogTitle>{say("Cancel this booking?")}</DialogTitle>
           <DialogDescription>
             {booking?.bookingReference} · {booking?.primaryContactName} ·{" "}
-            {booking?.travellerCount} traveller
+            {booking?.travellerCount}{" "}{say("traveller")}
             {booking?.travellerCount === 1 ? "" : "s"}
           </DialogDescription>
         </DialogHeader>
 
         {alreadyCancelled ? (
           <p className={UI_TEXT.bodyMuted}>
-            This booking is already cancelled.
+            {say("This booking is already cancelled.")}
           </p>
         ) : (
           <div className={`${UI_STACK.card} ${UI_DIALOG.scrollBody}`}>
             <ul className={`${UI_PANEL.summary} ${UI_STACK.xs} ${UI_TEXT.meta}`}>
               {holdsSeats ? (
                 <li>
-                  {booking?.travellerCount} seat
-                  {booking?.travellerCount === 1 ? "" : "s"} return to the
-                  group&apos;s available pool and can be resold.
+                  {booking?.travellerCount}{" "}{say("seat")}
+                  {booking?.travellerCount === 1 ? "" : "s"}{" "}{say("return to the group's available pool and can be resold.")}
                 </li>
               ) : (
                 <li>
-                  This booking holds no seats, so the group&apos;s capacity is
-                  unchanged.
+                  {say("This booking holds no seats, so the group's capacity is unchanged.")}
                 </li>
               )}
               {assignedRooms > 0 && (
                 <li>
-                  {assignedRooms} room assignment
-                  {assignedRooms === 1 ? "" : "s"} will be released, locked ones
-                  included.
+                  {assignedRooms}{" "}{say("room assignment")}
+                  {assignedRooms === 1 ? "" : "s"}{" "}{say("will be released, locked ones included.")}
                 </li>
               )}
               <li>
-                Every traveller moves to <strong>Cancelled</strong> on seats and
-                flights. Visa applications are left as they are — withdraw them
-                with the visa team.
+                {say("Every traveller moves to")}{" "}<strong>{say("Cancelled")}</strong>{" "}{say("on seats and flights. Visa applications are left as they are — withdraw them with the visa team.")}
               </li>
-              <li>There is no un-cancel in the system.</li>
+              <li>{say("There is no un-cancel in the system.")}</li>
             </ul>
 
             {can.viewFinance && collected > 0 && (
               <div className={`${UI_PANEL.summary} ${UI_STACK.sm}`}>
                 <div className={UI_ROW.split}>
                   <span className={UI_TEXT.bodyMuted}>
-                    Collected on this booking
+                    {say("Collected on this booking")}
                   </span>
                   <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                     {formatExactCurrency(collected, currency)}
@@ -241,7 +231,7 @@ const CancelBookingDialog = ({
                     <div className={UI_STACK.field}>
                       <InputGroup>
                         <InputGroupAddon align={"block-start"}>
-                          <InputGroupText> Refund amount</InputGroupText>
+                          <InputGroupText>{" "}{say("Refund amount")}</InputGroupText>
                         </InputGroupAddon>
                         <InputGroupInput
                           type="number"
@@ -262,27 +252,26 @@ const CancelBookingDialog = ({
                           size="xs"
                           onClick={() => setRefund(String(collected))}
                         >
-                          Full refund
+                          {say("Full refund")}
                         </Button>
                         <Button
                           variant="ghost"
                           size="xs"
                           onClick={() => setRefund("0")}
                         >
-                          Retain everything
+                          {say("Retain everything")}
                         </Button>
                       </div>
                     </div>
                     <p className={UI_TEXT.caption}>
                       {refundAmount > 0
-                        ? `${formatExactCurrency(refundAmount, currency)} is marked refund-pending for finance to pay out; the payout itself is recorded in Payments.`
-                        : "Nothing is marked for refund — the money collected stays with the agency as a cancellation charge."}
+                        ? td("refundPendingNote", { amount: formatExactCurrency(refundAmount, currency) })
+                        : say("Nothing is marked for refund — the money collected stays with the agency as a cancellation charge.")}
                     </p>
                   </>
                 ) : (
                   <p className={UI_TEXT.caption}>
-                    Your role cannot commit a refund. The booking is cancelled
-                    with the money left as collected, for finance to resolve.
+                    {say("Your role cannot commit a refund. The booking is cancelled with the money left as collected, for finance to resolve.")}
                   </p>
                 )}
               </div>
@@ -293,7 +282,7 @@ const CancelBookingDialog = ({
                 <InputGroupAddon align={"block-start"}>
                   <InputGroupText>
                     {" "}
-                    Reason <span className="text-destructive">*</span>
+                    {say("Reason")}{" "}<span className="text-destructive">*</span>
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupTextarea
@@ -302,7 +291,7 @@ const CancelBookingDialog = ({
                     setReason(event.target.value);
                     setError(null);
                   }}
-                  placeholder="Family withdrew, visa rejected, duplicate booking…"
+                  placeholder={say("Family withdrew, visa rejected, duplicate booking…")}
                   rows={2}
                   autoFocus
                 />
@@ -313,11 +302,11 @@ const CancelBookingDialog = ({
               <InputGroupAddon align={"block-start"}>
                 <InputGroupText>
                   {" "}
-                  Type{" "}
+                  {say("Type")}{" "}
                   <span className="tabular-nums">
                     {booking?.bookingReference}
                   </span>{" "}
-                  to confirm
+                  {say("to confirm")}
                 </InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
@@ -340,7 +329,7 @@ const CancelBookingDialog = ({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            Keep Booking
+            {say("Keep Booking")}
           </Button>
           <Button
             variant="destructive"
@@ -355,7 +344,7 @@ const CancelBookingDialog = ({
             onClick={submit}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Cancel Booking
+            {say("Cancel Booking")}
           </Button>
         </DialogFooter>
       </DialogContent>

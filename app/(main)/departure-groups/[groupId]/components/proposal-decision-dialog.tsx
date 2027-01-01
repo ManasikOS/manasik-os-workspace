@@ -9,6 +9,8 @@
  * workflow this phase delivers.
  */
 
+import { useLocale } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { AlertTriangle, ArrowRight, Loader2 } from "lucide-react";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import React, { useState, useTransition } from "react";
@@ -52,6 +54,8 @@ interface ProposalDecisionDialogProps {
 }
 
 const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affectedRecords }: ProposalDecisionDialogProps) => {
+  const locale = useLocale();
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [decisionNote, setDecisionNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +86,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
         setError(result.error);
         return;
       }
-      toast.add({ title: "Proposal approved and applied", description: proposal.title });
+      toast.add({ title: say("Proposal approved and applied"), description: proposal.title });
       onClose();
     });
   };
@@ -90,7 +94,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
   const reject = () => {
     setError(null);
     if (proposal.risk !== "LOW" && !decisionNote.trim()) {
-      setError("Enter a reason to dismiss this proposal.");
+      setError(say("Enter a reason to dismiss this proposal."));
       return;
     }
     startTransition(async () => {
@@ -99,7 +103,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
         setError(result.error);
         return;
       }
-      toast.add({ title: "Proposal dismissed", description: proposal.title });
+      toast.add({ title: say("Proposal dismissed"), description: proposal.title });
       onClose();
     });
   };
@@ -109,10 +113,10 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className={UI_ROW.default}>
-            {intent === "approve" ? "Approve proposal" : intent === "dismiss" ? "Dismiss proposal" : proposal.title}
+            {intent === "approve" ? say("Approve proposal") : intent === "dismiss" ? say("Dismiss proposal") : proposal.title}
           </DialogTitle>
           <DialogDescription>
-            {intent && <>{proposal.title} · </>}Expires {formatDateTime(proposal.expiresAt)}
+            {intent && <>{proposal.title} · </>}{say("Expires")}{" "}{formatDateTime(proposal.expiresAt, locale)}
           </DialogDescription>
         </DialogHeader>
 
@@ -124,12 +128,12 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
         <div className={`${UI_STACK.card} py-1`}>
           <p className={UI_TEXT.body}>{proposal.rationale}</p>
           <div>
-            <p className={`${UI_TEXT.labelMuted} mb-1`}>On approval</p>
+            <p className={`${UI_TEXT.labelMuted} mb-1`}>{say("On approval")}</p>
             <p className="text-sm">{proposalApprovalEffect(proposal)}</p>
           </div>
           {affectedRecords && affectedRecords.length > 0 && (
             <div>
-              <p className={`${UI_TEXT.labelMuted} mb-1`}>Affected records</p>
+              <p className={`${UI_TEXT.labelMuted} mb-1`}>{say("Affected records")}</p>
               <ul className="max-h-36 overflow-y-auto text-sm">
                 {affectedRecords.map((record, index) => <li key={index}>{record}</li>)}
               </ul>
@@ -138,7 +142,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
 
           {proposal.humanDiff.length > 0 && (
             <div className="rounded-md border p-3">
-              <p className="text-xs font-medium text-muted-foreground mb-2">What changes</p>
+              <p className="text-xs font-medium text-muted-foreground mb-2">{say("What changes")}</p>
               <div className={UI_STACK.field}>
                 {proposal.humanDiff.map((line, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm">
@@ -154,10 +158,10 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
 
           {proposal.evidence.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Evidence</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">{say("Evidence")}</p>
               <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground list-disc list-inside">
                 {proposal.evidence.map((e, i) => (
-                  <li key={i}>{e.label}</li>
+                  <li key={i}>{say(e.label)}</li>
                 ))}
               </ul>
             </div>
@@ -165,7 +169,7 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
 
           {draft && (
             <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Draft message</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">{say("Draft message")}</p>
               <div className="rounded-md bg-muted/40 p-2.5 text-sm whitespace-pre-wrap">{draft}</div>
             </div>
           )}
@@ -174,21 +178,21 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
             <div className={cn("flex items-start gap-2 rounded-md p-2.5 text-xs", TONE_CLASS.warning)}>
               <AlertTriangle className={UI_ICON.lead} />
               <span>{proposal.decisionAccess?.needsHighRiskApprover
-                ? "Approval requires an agency high-risk approver."
-                : "This proposal may require another approver or may have expired."}</span>
+                ? say("Approval requires an agency high-risk approver.")
+                : say("This proposal may require another approver or may have expired.")}</span>
             </div>
           )}
 
           {showDismiss && (
             <div>
               <label htmlFor="proposal-dismiss-reason" className={`${UI_TEXT.labelMuted} mb-1 block`}>
-                Dismissal reason {proposal.risk !== "LOW" && <span className="text-destructive">(required)</span>}
+                {say("Dismissal reason")}{" "}{proposal.risk !== "LOW" && <span className="text-destructive">{say("(required)")}</span>}
               </label>
               <Textarea
                 id="proposal-dismiss-reason"
                 value={decisionNote}
                 onChange={(e) => setDecisionNote(e.target.value)}
-                placeholder="Why should Copilot drop this proposal?"
+                placeholder={say("Why should Copilot drop this proposal?")}
                 rows={2}
                 disabled={isPending}
               />
@@ -200,16 +204,16 @@ const ProposalDecisionDialog = ({ proposal, role, open, onClose, intent, affecte
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Close
+            {say("Close")}
           </Button>
           {showDismiss && (
             <Button variant="outline" onClick={reject} disabled={isPending}>
-              {isPending ? <Loader2 className="animate-spin" /> : null} Dismiss
+              {isPending ? <Loader2 className="animate-spin" /> : null}{" "}{say("Dismiss")}
             </Button>
           )}
           {showApprove && (
             <Button onClick={approve} disabled={isPending}>
-              {isPending ? <Loader2 className="animate-spin" /> : null} Approve
+              {isPending ? <Loader2 className="animate-spin" /> : null}{" "}{say("Approve")}
             </Button>
           )}
         </DialogFooter>

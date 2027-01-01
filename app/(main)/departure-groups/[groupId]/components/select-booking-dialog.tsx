@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -57,6 +60,9 @@ const SelectBookingDialog = ({
   onSelect,
   onClose,
 }: SelectBookingDialogProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [search, setSearch] = useState("");
 
   // The picker stays mounted between opens, and it is reused for both "record a
@@ -107,14 +113,14 @@ const SelectBookingDialog = ({
             data-no-guard
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search name, reference or phone…"
+              placeholder={say("Search name, reference or phone…")}
               autoFocus
             />
           </InputGroup>
         )}
 
         {rows.length === 0 ? (
-          <EmptyState title="No bookings match that search" />
+          <EmptyState title={say("No bookings match that search")} />
         ) : (
           <div className="max-h-96 divide-y divide-border/60 overflow-y-auto custom-scroll">
             {rows.map((booking) => {
@@ -138,7 +144,7 @@ const SelectBookingDialog = ({
                     </p>
                     <p className={`${UI_TEXT.caption} tabular-nums truncate`}>
                       {booking.bookingReference} · {booking.travellerCount}{" "}
-                      traveller{booking.travellerCount === 1 ? "" : "s"}
+                      {say("traveller")}{booking.travellerCount === 1 ? "" : "s"}
                     </p>
                   </div>
 
@@ -161,10 +167,10 @@ const SelectBookingDialog = ({
                         )}
                       >
                         {booking.outstandingBalance <= 0
-                          ? "Paid in full"
+                          ? say("Paid in full")
                           : booking.nextDueAt
-                            ? `${overdue ? "Overdue ·" : "Due"} ${formatDate(booking.nextDueAt)}`
-                            : "No due date"}
+                            ? td("dueOn", { label: say(overdue ? "Overdue ·" : "Due"), date: formatDate(booking.nextDueAt, locale) })
+                            : say("No due date")}
                       </p>
                     </div>
                   )}

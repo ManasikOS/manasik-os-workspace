@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +60,7 @@ const PrivateTransferDialog = ({
   onClose,
   embedded = false,
 }: PrivateTransferDialogProps) => {
+  const say = useDataLabel();
   const [transportId, setTransportId] = useState("");
   const [route, setRoute] = useState("");
   const [vehicleType, setVehicleType] = useState<VehicleType>("PRIVATE_CAR");
@@ -104,7 +106,7 @@ const PrivateTransferDialog = ({
         {transports.length > 0 && (
           <Select value={transportId} onValueChange={(value) => setTransportId(value as string)}>
             <SelectTrigger className="w-full text-xs">
-              <SelectValue placeholder="Link to group transport (optional)" />
+              <SelectValue placeholder={say("Link to group transport (optional)")} />
             </SelectTrigger>
             <SelectContent>
               {transports.map((t) => (
@@ -116,7 +118,7 @@ const PrivateTransferDialog = ({
           </Select>
         )}
         <Input
-          placeholder="Route — e.g. Airport to Makkah hotel"
+          placeholder={say("Route — e.g. Airport to Makkah hotel")}
           value={route}
           onChange={(e) => setRoute(e.target.value)}
         />
@@ -156,7 +158,7 @@ const PrivateTransferDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Private Transfer</DialogTitle>
+          <DialogTitle>{say("Private Transfer")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

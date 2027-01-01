@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -49,6 +51,8 @@ const EditBookingDialog = ({
   onClose,
   onSaved,
 }: EditBookingDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
 
   const [primaryContactName, setPrimaryContactName] = useState("");
@@ -81,7 +85,7 @@ const EditBookingDialog = ({
 
     const check = editBookingSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "Check the highlighted fields.");
+      setError(check.error.issues[0]?.message ?? say("Check the highlighted fields."));
       return;
     }
 
@@ -93,8 +97,8 @@ const EditBookingDialog = ({
       }
 
       toast.add({
-        title: "Booking updated",
-        description: `${result.bookingReference} now shows ${result.primaryContactName} (${result.primaryContactPhone}).`,
+        title: say("Booking updated"),
+        description: td("nowShows", { reference: result.bookingReference, name: result.primaryContactName, phone: result.primaryContactPhone }),
       });
       onClose();
       onSaved?.();
@@ -105,23 +109,23 @@ const EditBookingDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-md!">
         <DialogHeader>
-          <DialogTitle>Edit Booking</DialogTitle>
+          <DialogTitle>{say("Edit Booking")}</DialogTitle>
           <DialogDescription>
-            {booking?.bookingReference} · {booking?.travellerCount} traveller
+            {booking?.bookingReference} · {booking?.travellerCount}{" "}{say("traveller")}
             {booking?.travellerCount === 1 ? "" : "s"}
           </DialogDescription>
         </DialogHeader>
 
         {alreadyCancelled ? (
           <p className={UI_TEXT.bodyMuted}>
-            This booking has been cancelled and can no longer be edited.
+            {say("This booking has been cancelled and can no longer be edited.")}
           </p>
         ) : (
           <div className={UI_STACK.card}>
             <div className={UI_STACK.field}>
               <InputGroup>
                 <InputGroupAddon align={"block-start"}>
-                  <InputGroupText>Primary contact name</InputGroupText>
+                  <InputGroupText>{say("Primary contact name")}</InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
                   value={primaryContactName}
@@ -129,7 +133,7 @@ const EditBookingDialog = ({
                     setPrimaryContactName(event.target.value);
                     setError(null);
                   }}
-                  placeholder="Full name"
+                  placeholder={say("Full name")}
                   autoFocus
                 />
               </InputGroup>
@@ -138,7 +142,7 @@ const EditBookingDialog = ({
             <div className={UI_STACK.field}>
               <InputGroup>
                 <InputGroupAddon align={"block-start"}>
-                  <InputGroupText>Primary contact phone</InputGroupText>
+                  <InputGroupText>{say("Primary contact phone")}</InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
                   value={primaryContactPhone}
@@ -152,9 +156,7 @@ const EditBookingDialog = ({
             </div>
 
             <p className={UI_TEXT.caption}>
-              Occupancy tier, pricing and travellers are changed from
-              Customise Traveller, Record Payment and Move to Another Group —
-              this only fixes the contact details on file for this booking.
+              {say("Occupancy tier, pricing and travellers are changed from Customise Traveller, Record Payment and Move to Another Group — this only fixes the contact details on file for this booking.")}
             </p>
 
             {error && (
@@ -168,12 +170,12 @@ const EditBookingDialog = ({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            Cancel
+            {say("Cancel")}
           </Button>
           {!alreadyCancelled && (
             <Button disabled={isPending || !booking || unchanged} onClick={submit}>
               {isPending && <Loader2 className="animate-spin" />}
-              Save Changes
+              {say("Save Changes")}
             </Button>
           )}
         </DialogFooter>

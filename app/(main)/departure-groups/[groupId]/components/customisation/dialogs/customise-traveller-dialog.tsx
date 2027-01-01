@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Sheet,
   SheetContent,
@@ -123,6 +124,7 @@ const CustomiseTravellerDialog = ({
   roomDraft,
   onRoomSaved,
 }: CustomiseTravellerDialogProps) => {
+  const say = useDataLabel();
   const saving = useRef(false);
   const [activeFamily, setActiveFamily] = useState<DeviationFamily>(
     FAMILY_ORDER[0],
@@ -325,7 +327,7 @@ const CustomiseTravellerDialog = ({
         className="gap-0 overflow-hidden data-[side=right]:w-full data-[side=right]:sm:max-w-[880px] data-[side=right]:xl:max-w-[1140px]">
         {prompt}
         <SheetHeader className={`${UI_STACK.sm} shrink-0 px-5`}>
-          <SheetTitle className="pr-10">Customize Traveller</SheetTitle>
+          <SheetTitle className="pr-10">{say("Customize Traveller")}</SheetTitle>
           <SheetDescription
             render={<div />}
             className={`${UI_ROW.actions} pr-10`}
@@ -337,7 +339,7 @@ const CustomiseTravellerDialog = ({
             </Badge>
             <Badge variant="outline" className="max-w-full bg-primary/10 text-primary">
               <span className="truncate">
-                {activeFamilyMeta.label}
+                {say(activeFamilyMeta.label)}
                 {tabLabel ? ` · ${tabLabel}` : ""}
               </span>
             </Badge>
@@ -347,7 +349,7 @@ const CustomiseTravellerDialog = ({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           {/* ── Left rail: domain navigation ── */}
           <nav
-            aria-label="Customisation domains"
+            aria-label={say("Customisation domains")}
             className="custom-scroll flex shrink-0 gap-1 overflow-x-auto border-b border-border/40 bg-muted/20 p-2 md:w-48 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:border-r md:border-b-0 md:p-3"
           >
             {FAMILY_ORDER.map((family) => {
@@ -369,14 +371,14 @@ const CustomiseTravellerDialog = ({
                   )}
                 >
                   <meta.Icon className={`${UI_ICON.md} shrink-0`} />
-                  {meta.label}
+                  {say(meta.label)}
                   {pending ? (
                     <span
                       className={`${UI_TEXT.micro} ${UI_ICON.md} ml-auto flex shrink-0 items-center justify-center rounded-full bg-muted tabular-nums`}
                       title={`${pending} pending`}
                     >
                       {pending}
-                      <span className="sr-only"> pending</span>
+                      <span className="sr-only">{" "}{say("pending")}</span>
                     </span>
                   ) : null}
                 </button>
@@ -402,7 +404,7 @@ const CustomiseTravellerDialog = ({
                         : `${UI_TEXT.bodyMuted} border-transparent hover:border-border hover:text-foreground`,
                     )}
                   >
-                    {tab.label}
+                    {say(tab.label)}
                   </button>
                 );
               })}
@@ -424,7 +426,7 @@ const CustomiseTravellerDialog = ({
                   <div className={`${UI_STACK.sm} items-center justify-center flex-1 text-center py-8`}>
                     <activeFamilyMeta.Icon className="size-10 text-muted-foreground/40" />
                     <p className={UI_TEXT.bodyMuted}>
-                      Select a customisation type above to get started
+                      {say("Select a customisation type above to get started")}
                     </p>
                   </div>
                 )}
@@ -435,7 +437,7 @@ const CustomiseTravellerDialog = ({
           {/* ── Impact rail: filled by the open form ── */}
           <aside
             ref={setImpactTarget}
-            aria-label="Booking and price impact"
+            aria-label={say("Booking and price impact")}
             className="custom-scroll hidden w-72 shrink-0 overflow-y-auto border-l border-border/40 px-4 pb-4 xl:block"
           />
         </div>

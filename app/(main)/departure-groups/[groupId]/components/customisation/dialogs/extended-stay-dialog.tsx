@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -48,6 +49,7 @@ const ExtendedStayDialog = ({
   onClose,
   embedded = false,
 }: ExtendedStayDialogProps) => {
+  const say = useDataLabel();
   const [flightId, setFlightId] = useState("");
   const [returnDate, setReturnDate] = useState("");
   const [arrangement, setArrangement] = useState("");
@@ -103,18 +105,18 @@ const ExtendedStayDialog = ({
                   value: f.id,
                 };
               })}
-            label="Link to return flight"
+            label={say("Link to return flight")}
           />
         )}
         <DatePicker
-          placeholder="Return Date"
+          placeholder={say("Return Date")}
           value={returnDate}
           onChange={(e) => setReturnDate(e)}
           label=""
         />
 
         <InputGroupInput
-          placeholder="How does the traveller return? E.g. own ticket"
+          placeholder={say("How does the traveller return? E.g. own ticket")}
           value={arrangement}
           onChange={(e) => setArrangement(e.target.value)}
         />
@@ -139,7 +141,7 @@ const ExtendedStayDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Extended Stay</DialogTitle>
+          <DialogTitle>{say("Extended Stay")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

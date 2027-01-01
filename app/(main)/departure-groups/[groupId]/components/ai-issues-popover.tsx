@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,8 @@ const AiIssuesPopover = ({
   title: string;
   issues: AiReviewIssue[];
 }) => {
-  const label = `${issues.length} ${issues.length === 1 ? "warning" : "warnings"}`;
+  const td = useTranslations("detail");
+  const label = td("warnings", { count: issues.length });
 
   return (
     <Popover>
@@ -32,8 +34,8 @@ const AiIssuesPopover = ({
             variant="ghost"
             size="xs"
             className={cn(TONE_CLASS.warning, "cursor-pointer")}
-            title={`View ${label}`}
-            aria-label={`View ${label}`}
+            title={td("viewLabel", { label })}
+            aria-label={td("viewLabel", { label })}
           />
         }
         onClick={(event) => event.stopPropagation()}

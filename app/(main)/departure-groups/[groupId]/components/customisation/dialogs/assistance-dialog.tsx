@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -58,6 +59,7 @@ const AssistanceDialog = ({
   onClose,
   embedded = false,
 }: AssistanceDialogProps) => {
+  const say = useDataLabel();
   const [assistanceType, setAssistanceType] =
     useState<(typeof ASSISTANCE_TYPES)[number]>("WHEELCHAIR");
   const [details, setDetails] = useState("");
@@ -98,7 +100,7 @@ const AssistanceDialog = ({
           <DropdownMenuTrigger>
             <InputGroup>
               <InputGroupAddon align={"block-start"}>
-                <InputGroupText>Assistance Type</InputGroupText>
+                <InputGroupText>{say("Assistance Type")}</InputGroupText>
               </InputGroupAddon>
 
               <InputGroupInput
@@ -106,7 +108,7 @@ const AssistanceDialog = ({
                   assistanceType.charAt(0) +
                   assistanceType.slice(1).toLowerCase()
                 }
-                placeholder="Select Assistance Type"
+                placeholder={say("Select Assistance Type")}
                 readOnly
                 className="cursor-pointer"
               />
@@ -129,12 +131,12 @@ const AssistanceDialog = ({
 
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>Note</InputGroupText>
+            <InputGroupText>{say("Note")}</InputGroupText>
           </InputGroupAddon>
 
           <InputGroupTextarea
             rows={2}
-            placeholder="Describe the assistance needed"
+            placeholder={say("Describe the assistance needed")}
             value={details}
             onChange={(e) => setDetails(e.target.value)}
           />
@@ -160,7 +162,7 @@ const AssistanceDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Assistance / Accessibility</DialogTitle>
+          <DialogTitle>{say("Assistance / Accessibility")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

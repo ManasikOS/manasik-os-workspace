@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -224,6 +226,8 @@ const AddEditFlightSheet = ({
   open,
   onClose,
 }: AddEditFlightSheetProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [isLegPending, startLegTransition] = useTransition();
   const [editingLegKey, setEditingLegKey] = useState<string | null>(null);
@@ -346,10 +350,10 @@ const AddEditFlightSheet = ({
     const depDay = departureAt ? departureAt.slice(0, 10) : "";
     const arrDay = arrivalAt ? arrivalAt.slice(0, 10) : "";
     if (depDay && (depDay < groupDepartureDate || depDay > groupReturnDate)) {
-      return `Departure ${depDay} is outside the trip window (${groupDepartureDate} → ${groupReturnDate}).`;
+      return td("departureOutside", { day: depDay, from: groupDepartureDate, to: groupReturnDate });
     }
     if (arrDay && (arrDay < groupDepartureDate || arrDay > groupReturnDate)) {
-      return `Arrival ${arrDay} is outside the trip window (${groupDepartureDate} → ${groupReturnDate}).`;
+      return td("arrivalOutside", { day: arrDay, from: groupDepartureDate, to: groupReturnDate });
     }
     return null;
   }, [departureAt, arrivalAt, groupDepartureDate, groupReturnDate]);
@@ -508,7 +512,7 @@ const AddEditFlightSheet = ({
       !leg.departureAt ||
       !leg.arrivalAt
     ) {
-      setLegError(`Leg ${idx + 1} is missing required fields.`);
+      setLegError(td("legMissing", { leg: idx + 1 }));
       return;
     }
 
@@ -528,12 +532,12 @@ const AddEditFlightSheet = ({
       setLegBusyKey(null);
       if (!result.ok) {
         toast.add({
-          title: "Could not save this leg",
+          title: say("Could not save this leg"),
           description: result.error,
         });
         return;
       }
-      toast.add({ title: "Transit leg updated" });
+      toast.add({ title: say("Transit leg updated") });
       setEditingLegKey(null);
     });
   };
@@ -549,12 +553,12 @@ const AddEditFlightSheet = ({
       setLegBusyKey(null);
       if (!result.ok) {
         toast.add({
-          title: "Could not remove this leg",
+          title: say("Could not remove this leg"),
           description: result.error,
         });
         return;
       }
-      toast.add({ title: "Transit leg removed" });
+      toast.add({ title: say("Transit leg removed") });
       setLegs((prev) => prev.filter((l) => l.key !== leg.key));
       if (editingLegKey === leg.key) setEditingLegKey(null);
     });
@@ -586,18 +590,18 @@ const AddEditFlightSheet = ({
 
     if (isEdit && parsedCapacity < seatsTicketed) {
       setError(
-        `Seat capacity cannot be less than ${seatsTicketed} (tickets already issued).`,
+        td("capacityBelow", { count: seatsTicketed }),
       );
       return;
     }
     if (isEdit && parsedHeld < seatsTicketed) {
       setError(
-        `Seats held cannot be less than ${seatsTicketed} (tickets already issued).`,
+        td("heldBelow", { count: seatsTicketed }),
       );
       return;
     }
     if (parsedHeld > parsedCapacity) {
-      setError("Seats held cannot exceed seat capacity.");
+      setError(say("Seats held cannot exceed seat capacity."));
       return;
     }
 
@@ -613,13 +617,13 @@ const AddEditFlightSheet = ({
       const sectorDest = destinationCode.trim().toUpperCase();
       if (!lastDest) {
         setLegError(
-          `Transit stop ${legs.length}: pick where this segment lands.`,
+          td("pickLanding", { stop: legs.length }),
         );
         return;
       }
       if (lastDest !== sectorDest) {
         setLegError(
-          `Itinerary ends at ${lastDest} but the flight's destination is ${sectorDest || "—"}. Add another segment from ${lastDest} to ${sectorDest || "the destination"}, or change the sector's destination.`,
+          td("chainMismatch", { last: lastDest, destination: sectorDest || say("the destination") }),
         );
         return;
       }
@@ -636,7 +640,7 @@ const AddEditFlightSheet = ({
         !leg.departureAt ||
         !leg.arrivalAt
       ) {
-        setLegError(`Transit stop ${idx + 1} is missing required fields.`);
+        setLegError(td("stopMissing", { stop: idx + 1 }));
         return;
       }
     }
@@ -705,11 +709,11 @@ const AddEditFlightSheet = ({
       }
 
       toast.add({
-        title: isEdit ? "Flight updated" : "Flight added",
+        title: isEdit ? say("Flight updated") : say("Flight added"),
         description:
           unsavedLegs.length > 0
-            ? `${DIRECTION_LABELS[result.direction]} flight saved with ${unsavedLegs.length} new stop${unsavedLegs.length === 1 ? "" : "s"}.`
-            : `${DIRECTION_LABELS[result.direction]} flight saved.`,
+            ? td("savedWithStops", { direction: say(DIRECTION_LABELS[result.direction]), count: unsavedLegs.length })
+            : td("flightSaved", { direction: say(DIRECTION_LABELS[result.direction]) }),
       });
       onClose();
     });
@@ -736,7 +740,7 @@ const AddEditFlightSheet = ({
   const saveButton = (
     <Button disabled={isPending || missingFields.length > 0} onClick={submit}>
       {isPending && <Loader2 className="animate-spin" />}
-      {isEdit ? "Save changes" : "Add flight"}
+      {isEdit ? say("Save changes") : say("Add flight")}
     </Button>
   );
 
@@ -744,21 +748,21 @@ const AddEditFlightSheet = ({
     <Sheet open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <SheetContent className="min-w-[calc(100vw-20rem)] gap-0">
         <SheetHeader>
-          <SheetTitle>{isEdit ? "Edit Flight" : "Add Flight"}</SheetTitle>
+          <SheetTitle>{isEdit ? say("Edit Flight") : say("Add Flight")}</SheetTitle>
           <SheetDescription>
             {isEdit && flight ? (
               <span className="flex items-center gap-2">
                 <span
                   className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs"
-                  title="A flight's direction cannot be changed."
+                  title={say("A flight's direction cannot be changed.")}
                 >
                   <Lock className={UI_ICON.xs} />
-                  {DIRECTION_LABELS[flight.direction]}
+                  {say(DIRECTION_LABELS[flight.direction])}
                 </span>
                 {flight.airline}
               </span>
             ) : (
-              "Add the outbound or return sector for this group."
+              say("Add the outbound or return sector for this group.")
             )}
           </SheetDescription>
         </SheetHeader>
@@ -766,19 +770,18 @@ const AddEditFlightSheet = ({
         <div className="overflow-y-auto custom-scroll px-5 py-5">
           {noDirectionsLeft ? (
             <p className={UI_TEXT.bodyMuted}>
-              Both the outbound and return flights already exist for this group.
-              Edit one of them instead.
+              {say("Both the outbound and return flights already exist for this group. Edit one of them instead.")}
             </p>
           ) : (
             <div className="flex flex-col gap-6">
               {/* ── Sector ─────────────────────────────────────────────── */}
               <section className={UI_STACK.md}>
                 <SectionHeading
-                  title="Sector"
+                  title={say("Sector")}
                   description={
                     isEdit
-                      ? "Operating airline and workflow status."
-                      : "Direction, operating airline, and workflow status."
+                      ? say("Operating airline and workflow status.")
+                      : say("Direction, operating airline, and workflow status.")
                   }
                 />
                 <div
@@ -787,7 +790,7 @@ const AddEditFlightSheet = ({
                   <InputGroup>
                     <InputGroupAddon align="block-start">
                       <InputGroupText>
-                        Airline <span className="text-destructive">*</span>
+                        {say("Airline")}{" "}<span className="text-destructive">*</span>
                       </InputGroupText>
                     </InputGroupAddon>
                     <InputGroupInput
@@ -799,7 +802,7 @@ const AddEditFlightSheet = ({
                   </InputGroup>
                   <InputGroup>
                     <InputGroupAddon align="block-start">
-                      <InputGroupText>Flight number</InputGroupText>
+                      <InputGroupText>{say("Flight number")}</InputGroupText>
                     </InputGroupAddon>
                     <InputGroupInput
                       value={flightNumber}
@@ -810,13 +813,13 @@ const AddEditFlightSheet = ({
                   {!isEdit && (
                     <InputGroup>
                       <InputGroupAddon align="block-start">
-                        <InputGroupText>Direction</InputGroupText>
+                        <InputGroupText>{say("Direction")}</InputGroupText>
                       </InputGroupAddon>
                       <DropdownMenu>
                         <DropdownMenuTrigger className="items-start w-full">
                           <InputGroupInput
                             readOnly
-                            value={DIRECTION_LABELS[direction]}
+                            value={say(DIRECTION_LABELS[direction])}
                           />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="min-w-40">
@@ -826,7 +829,7 @@ const AddEditFlightSheet = ({
                               key={option}
                               onClick={() => setDirection(option)}
                             >
-                              {DIRECTION_LABELS[option]}
+                              {say(DIRECTION_LABELS[option])}
                             </DropdownMenuItem>
                           ))}
                         </DropdownMenuContent>
@@ -837,11 +840,11 @@ const AddEditFlightSheet = ({
                     <DropdownMenuTrigger className="w-full">
                       <InputGroup>
                         <InputGroupAddon align="block-start">
-                          <InputGroupText>Status</InputGroupText>
+                          <InputGroupText>{say("Status")}</InputGroupText>
                         </InputGroupAddon>
                         <InputGroupInput
                           readOnly
-                          value={STATUS_LABELS[status]}
+                          value={say(STATUS_LABELS[status])}
                         />
                         <SelectChevron />
                       </InputGroup>
@@ -852,7 +855,7 @@ const AddEditFlightSheet = ({
                           key={option}
                           onClick={() => setStatus(option)}
                         >
-                          {STATUS_LABELS[option]}
+                          {say(STATUS_LABELS[option])}
                         </DropdownMenuItem>
                       ))}
                     </DropdownMenuContent>
@@ -863,19 +866,19 @@ const AddEditFlightSheet = ({
               {/* ── Route & schedule ───────────────────────────────────── */}
               <section className={UI_STACK.md}>
                 <SectionHeading
-                  title="Route & schedule"
-                  description="Where the whole sector starts and ends. Break it into stops below."
+                  title={say("Route & schedule")}
+                  description={say("Where the whole sector starts and ends. Break it into stops below.")}
                 />
                 <div className="mt-2 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-0 lg:divide-x">
                   <div className={`${UI_STACK.md} min-w-0 lg:pr-4`}>
                     <div className={UI_ROW.default}>
-                      <SectionHeading title="Origin" />
+                      <SectionHeading title={say("Origin")} />
                     </div>
                     <ButtonGroup className="w-full">
                       <InputGroup className="w-20 shrink-0">
                         <InputGroupAddon align="block-start">
                           <InputGroupText>
-                            Code <span className="text-destructive">*</span>
+                            {say("Code")}{" "}<span className="text-destructive">*</span>
                           </InputGroupText>
                         </InputGroupAddon>
                         <InputGroupInput
@@ -891,7 +894,7 @@ const AddEditFlightSheet = ({
                       <InputGroup className="flex-1">
                         <InputGroupAddon align="block-start">
                           <InputGroupText>
-                            Airport name{" "}
+                            {say("Airport name")}{" "}
                             <span className="text-destructive">*</span>
                           </InputGroupText>
                         </InputGroupAddon>
@@ -904,7 +907,7 @@ const AddEditFlightSheet = ({
                       </InputGroup>
                     </ButtonGroup>
                     <DateTimePicker
-                      label="Departure"
+                      label={say("Departure")}
                       required
                       value={departureAt}
                       onChange={setDepartureAt}
@@ -914,13 +917,13 @@ const AddEditFlightSheet = ({
 
                   <div className={`${UI_STACK.md} min-w-0 lg:pl-4`}>
                     <div className={UI_ROW.default}>
-                      <SectionHeading title="Destination" />
+                      <SectionHeading title={say("Destination")} />
                     </div>
                     <ButtonGroup className="w-full">
                       <InputGroup className="w-20 shrink-0">
                         <InputGroupAddon align="block-start">
                           <InputGroupText>
-                            Code <span className="text-destructive">*</span>
+                            {say("Code")}{" "}<span className="text-destructive">*</span>
                           </InputGroupText>
                         </InputGroupAddon>
                         <InputGroupInput
@@ -936,7 +939,7 @@ const AddEditFlightSheet = ({
                       <InputGroup className="flex-1">
                         <InputGroupAddon align="block-start">
                           <InputGroupText>
-                            Airport name{" "}
+                            {say("Airport name")}{" "}
                             <span className="text-destructive">*</span>
                           </InputGroupText>
                         </InputGroupAddon>
@@ -949,7 +952,7 @@ const AddEditFlightSheet = ({
                       </InputGroup>
                     </ButtonGroup>
                     <DateTimePicker
-                      label="Arrival"
+                      label={say("Arrival")}
                       required
                       value={arrivalAt}
                       onChange={setArrivalAt}
@@ -964,7 +967,7 @@ const AddEditFlightSheet = ({
                   >
                     <TriangleAlert className={UI_ICON.lead} />
                     <span>
-                      {tripWindowWarning} Trip runs {groupDepartureDate} →{" "}
+                      {tripWindowWarning}{" "}{say("Trip runs")}{" "}{groupDepartureDate} →{" "}
                       {groupReturnDate}.
                     </span>
                   </div>
@@ -982,15 +985,15 @@ const AddEditFlightSheet = ({
               {/* ── Journey Builder ────────────────────────────────────── */}
               <section className={UI_STACK.md}>
                 <SectionHeading
-                  title="Journey"
-                  description="One segment per flight leg. Leave empty for direct flights."
+                  title={say("Journey")}
+                  description={say("One segment per flight leg. Leave empty for direct flights.")}
                   act={
                     <Button
                       type="button"
                       variant="outline_without_border"
                       onClick={addTransitStop}
                     >
-                      <Plus /> Add segment
+                      <Plus />{" "}{say("Add segment")}
                     </Button>
                   }
                 />
@@ -1001,7 +1004,7 @@ const AddEditFlightSheet = ({
                     <div className={UI_ROW.icon}>
                       <Plane className={UI_ICON.smMuted} />
                       <span className="text-md text-muted-foreground">
-                        Stops
+                        {say("Stops")}
                       </span>
                       <span className="text-md font-medium tabular-nums text-foreground">
                         {stopsLabel(legs.length)}
@@ -1010,7 +1013,7 @@ const AddEditFlightSheet = ({
                     <div className={UI_ROW.icon}>
                       <CalendarDays className={UI_ICON.smMuted} />
                       <span className="text-md text-muted-foreground">
-                        Total
+                        {say("Total")}
                       </span>
                       <span className="text-md font-medium tabular-nums text-foreground">
                         {journey.totalMinutes === null
@@ -1022,7 +1025,7 @@ const AddEditFlightSheet = ({
                       <div className={UI_ROW.icon}>
                         <PlaneTakeoff className={UI_ICON.smMuted} />
                         <span className="text-md text-muted-foreground">
-                          In air
+                          {say("In air")}
                         </span>
                         <span className="text-md font-medium tabular-nums text-foreground">
                           {formatDuration(journey.inAirMinutes)}
@@ -1035,7 +1038,7 @@ const AddEditFlightSheet = ({
                           className={`size-3.5 ${TONE_TEXT.warning}`}
                         />
                         <span className="text-md text-muted-foreground">
-                          On ground
+                          {say("On ground")}
                         </span>
                         <span className="text-md font-medium tabular-nums text-foreground">
                           {formatDuration(journey.layoverMinutes)}
@@ -1062,13 +1065,13 @@ const AddEditFlightSheet = ({
                             {originCode.trim().toUpperCase() || "—"}
                           </span>
                           <span className={`${UI_TEXT.meta} truncate`}>
-                            {originName || "Origin airport"}
+                            {originName || say("Origin airport")}
                           </span>
                         </div>
                         <p className={`${UI_TEXT.numberMuted} mt-0.5`}>
                           {departureAt
-                            ? `Departs ${format(new Date(departureAt), "EEE, MMM d · HH:mm")}`
-                            : "No departure time set"}
+                            ? td("departsAt", { when: format(new Date(departureAt), "EEE, MMM d · HH:mm") })
+                            : say("No departure time set")}
                         </p>
                       </div>
                     </div>
@@ -1087,7 +1090,7 @@ const AddEditFlightSheet = ({
                             <div className="flex items-center gap-2 mb-1">
                               <Plane className={UI_ICON.smMuted} />
                               <span className={UI_TEXT.label}>
-                                Direct flight
+                                {say("Direct flight")}
                               </span>
                               {journey.inAirMinutes !== null && (
                                 <Badge
@@ -1099,10 +1102,9 @@ const AddEditFlightSheet = ({
                               )}
                             </div>
                             <p className={UI_TEXT.meta}>
-                              {airline || "Airline"}
-                              {flightNumber ? ` · ${flightNumber}` : ""} —
-                              non-stop from{" "}
-                              {originCode.trim().toUpperCase() || "origin"} to{" "}
+                              {airline || say("Airline")}
+                              {flightNumber ? ` · ${flightNumber}` : ""}{" "}{say("— non-stop from")}{" "}
+                              {originCode.trim().toUpperCase() || "origin"}{" "}{say("to")}{" "}
                               {destinationCode.trim().toUpperCase() ||
                                 "destination"}
                               .
@@ -1143,7 +1145,7 @@ const AddEditFlightSheet = ({
                                 >
                                   <TimerReset className={UI_ICON.xs} />
                                   <span className="font-medium">
-                                    Layover at {legOrigin(i)}
+                                    {say("Layover at")}{" "}{legOrigin(i)}
                                   </span>
                                   {layoverBefore !== null && (
                                     <span className="tabular-nums">
@@ -1167,7 +1169,7 @@ const AddEditFlightSheet = ({
                                 <Card className="flex-row items-center justify-between gap-2 rounded-md px-3 py-2">
                                   <p className="min-w-0 text-sm tabular-nums">
                                     <span className="font-medium">
-                                      Leg {i + 1}
+                                      {say("Leg")}{" "}{i + 1}
                                     </span>
                                     {[
                                       "",
@@ -1186,7 +1188,7 @@ const AddEditFlightSheet = ({
                                       size="icon-xs"
                                       disabled={legBusyKey === leg.key}
                                       onClick={() => startEditingLeg(leg)}
-                                      aria-label={`Edit leg ${i + 1}`}
+                                      aria-label={td("editLeg", { leg: i + 1 })}
                                     >
                                       <Pencil className={UI_ICON.sm} />
                                     </Button>
@@ -1196,7 +1198,7 @@ const AddEditFlightSheet = ({
                                       size="icon-xs"
                                       disabled={legBusyKey === leg.key}
                                       onClick={() => deleteLeg(leg)}
-                                      aria-label={`Remove leg ${i + 1}`}
+                                      aria-label={td("removeLeg", { leg: i + 1 })}
                                     >
                                       {legBusyKey === leg.key ? (
                                         <Loader2 className="size-3.5 animate-spin" />
@@ -1214,7 +1216,7 @@ const AddEditFlightSheet = ({
                                       variant="outline"
                                       className={`${UI_TEXT.micro} tabular-nums shrink-0`}
                                     >
-                                      Leg {i + 1}
+                                      {say("Leg")}{" "}{i + 1}
                                     </Badge>
                                     <span className="text-lg tabular-nums font-medium text-foreground truncate">
                                       {legOrigin(i)}{" "}
@@ -1238,7 +1240,7 @@ const AddEditFlightSheet = ({
                                       variant="ghost"
                                       size="icon-xs"
                                       onClick={() => removeTransitStop(leg.key)}
-                                      aria-label={`Remove stop ${i + 1}`}
+                                      aria-label={td("removeStop", { stop: i + 1 })}
                                     >
                                       <X className={UI_ICON.sm} />
                                     </Button>
@@ -1251,7 +1253,7 @@ const AddEditFlightSheet = ({
                                         size="icon-xs"
                                         disabled={isLegPending}
                                         onClick={() => cancelEditingLeg(leg)}
-                                        aria-label={`Cancel editing stop ${i + 1}`}
+                                        aria-label={td("cancelStop", { stop: i + 1 })}
                                       >
                                         <X className={UI_ICON.sm} />
                                       </Button>
@@ -1261,7 +1263,7 @@ const AddEditFlightSheet = ({
                                         size="icon-xs"
                                         disabled={isLegPending}
                                         onClick={() => saveEditedLeg(leg)}
-                                        aria-label={`Save stop ${i + 1}`}
+                                        aria-label={td("saveStop", { stop: i + 1 })}
                                       >
                                         {legBusyKey === leg.key ? (
                                           <Loader2 className="size-3.5 animate-spin" />
@@ -1278,7 +1280,7 @@ const AddEditFlightSheet = ({
                                     <InputGroup>
                                       <InputGroupAddon align="block-start">
                                         <InputGroupText>
-                                          Airline{" "}
+                                          {say("Airline")}{" "}
                                           <span className="text-destructive">
                                             *
                                           </span>
@@ -1297,7 +1299,7 @@ const AddEditFlightSheet = ({
                                     <InputGroup>
                                       <InputGroupAddon align="block-start">
                                         <InputGroupText>
-                                          Flight #{" "}
+                                          {say("Flight #")}{" "}
                                           <span className="text-destructive">
                                             *
                                           </span>
@@ -1318,7 +1320,7 @@ const AddEditFlightSheet = ({
                                   <InputGroup>
                                     <InputGroupAddon align="block-start">
                                       <InputGroupText>
-                                        Lands at (CODE){" "}
+                                        {say("Lands at (CODE)")}{" "}
                                         <span className="text-destructive">
                                           *
                                         </span>
@@ -1340,7 +1342,7 @@ const AddEditFlightSheet = ({
 
                                   <div className={UI_GRID.pair}>
                                     <DateTimePicker
-                                      label="Departs"
+                                      label={say("Departs")}
                                       required
                                       value={leg.departureAt}
                                       onChange={(v) =>
@@ -1349,7 +1351,7 @@ const AddEditFlightSheet = ({
                                       hour24
                                     />
                                     <DateTimePicker
-                                      label="Arrives"
+                                      label={say("Arrives")}
                                       required
                                       value={leg.arrivalAt}
                                       onChange={(v) =>
@@ -1378,13 +1380,13 @@ const AddEditFlightSheet = ({
                             {destinationCode.trim().toUpperCase() || "—"}
                           </span>
                           <span className={`${UI_TEXT.meta} truncate`}>
-                            {destinationName || "Destination airport"}
+                            {destinationName || say("Destination airport")}
                           </span>
                         </div>
                         <p className={`${UI_TEXT.numberMuted} mt-0.5`}>
                           {arrivalAt
-                            ? `Arrives ${format(new Date(arrivalAt), "EEE, MMM d · HH:mm")}`
-                            : "No arrival time set"}
+                            ? td("arrivesAt", { when: format(new Date(arrivalAt), "EEE, MMM d · HH:mm") })
+                            : say("No arrival time set")}
                         </p>
                       </div>
                     </div>
@@ -1397,18 +1399,17 @@ const AddEditFlightSheet = ({
                   >
                     <TriangleAlert className={UI_ICON.lead} />
                     <span>
-                      Last stop lands at{" "}
+                      {say("Last stop lands at")}{" "}
                       <span className="tabular-nums">
                         {legs[legs.length - 1].destinationCode
                           .trim()
                           .toUpperCase() || "—"}
                       </span>
-                      , not the final destination{" "}
+                      {say(", not the final destination")}{" "}
                       <span className="tabular-nums">
                         {destinationCode.trim().toUpperCase() || "—"}
                       </span>
-                      . Add one more stop or update the last one so the chain
-                      reaches the destination.
+                      {say(". Add one more stop or update the last one so the chain reaches the destination.")}
                     </span>
                   </div>
                 )}
@@ -1424,15 +1425,15 @@ const AddEditFlightSheet = ({
               {/* ── Inventory & ticketing ─────────────────────────────── */}
               <section className={UI_STACK.md}>
                 <SectionHeading
-                  title="Inventory & ticketing"
-                  description="Seat capacity, held allocation, and the ticketing deadline."
+                  title={say("Inventory & ticketing")}
+                  description={say("Seat capacity, held allocation, and the ticketing deadline.")}
                 />
                 <div className="grid grid-cols-3 gap-3 mt-2">
                   <DropdownMenu>
                     <DropdownMenuTrigger className="w-full">
                       <InputGroup>
                         <InputGroupAddon align="block-start">
-                          <InputGroupText>Cabin class</InputGroupText>
+                          <InputGroupText>{say("Cabin class")}</InputGroupText>
                         </InputGroupAddon>
                         <InputGroupInput readOnly value={cabinClass} />
                         <SelectChevron />
@@ -1452,7 +1453,7 @@ const AddEditFlightSheet = ({
                   </DropdownMenu>
                   <InputGroup>
                     <InputGroupAddon align="block-start">
-                      <InputGroupText>Seat capacity</InputGroupText>
+                      <InputGroupText>{say("Seat capacity")}</InputGroupText>
                     </InputGroupAddon>
                     <InputGroupInput
                       type="number"
@@ -1466,7 +1467,7 @@ const AddEditFlightSheet = ({
                   </InputGroup>
                   <InputGroup>
                     <InputGroupAddon align="block-start">
-                      <InputGroupText>Seats held</InputGroupText>
+                      <InputGroupText>{say("Seats held")}</InputGroupText>
                     </InputGroupAddon>
                     <InputGroupInput
                       type="number"
@@ -1481,18 +1482,17 @@ const AddEditFlightSheet = ({
 
                 {isEdit && seatsTicketed > 0 && (
                   <p className={UI_TEXT.meta}>
-                    {seatsTicketed} ticket
-                    {seatsTicketed === 1 ? " has" : "s have"} been issued —
-                    capacity and seats held cannot go below this.
+                    {seatsTicketed}{" "}{say("ticket")}
+                    {seatsTicketed === 1 ? " has" : say("s have")}{" "}{say("been issued — capacity and seats held cannot go below this.")}
                   </p>
                 )}
 
                 <div className={UI_GRID.form}>
                   <DateTimePicker
-                    label="Ticketing deadline"
+                    label={say("Ticketing deadline")}
                     value={ticketingDeadline}
                     onChange={setTicketingDeadline}
-                    placeholder="Pick a deadline"
+                    placeholder={say("Pick a deadline")}
                     hour24
                   />
                   <div className={UI_STACK.field}>
@@ -1500,7 +1500,7 @@ const AddEditFlightSheet = ({
                       <DropdownMenuTrigger className="w-full">
                         <InputGroup>
                           <InputGroupAddon align="block-start">
-                            <InputGroupText>Supplier</InputGroupText>
+                            <InputGroupText>{say("Supplier")}</InputGroupText>
                           </InputGroupAddon>
                           <InputGroupInput
                             readOnly
@@ -1524,13 +1524,12 @@ const AddEditFlightSheet = ({
                             }}
                             className="text-muted-foreground"
                           >
-                            <Link2Off className={UI_ICON.sm} /> Clear supplier
+                            <Link2Off className={UI_ICON.sm} />{" "}{say("Clear supplier")}
                           </DropdownMenuItem>
                         )}
                         {supplierOptions.length === 0 ? (
                           <div className={`${UI_TEXT.meta} px-2 py-1.5 max-w-56`}>
-                            No ticketing agents or brokers in your Supplier
-                            Directory yet.
+                            {say("No ticketing agents or brokers in your Supplier Directory yet.")}
                           </div>
                         ) : (
                           supplierOptions.map((s) => (
@@ -1557,7 +1556,7 @@ const AddEditFlightSheet = ({
                         rel="noopener noreferrer"
                         className="text-xs text-primary hover:underline"
                       >
-                        Add a ticketing agent to your Supplier Directory →
+                        {say("Add a ticketing agent to your Supplier Directory →")}
                       </a>
                     )}
                   </div>
@@ -1575,15 +1574,15 @@ const AddEditFlightSheet = ({
 
               {/* ── Notes ─────────────────────────────────────────────── */}
               <section className={`${UI_STACK.md} pb-6`}>
-                <SectionHeader title="Notes" subtitle="Optional." />
+                <SectionHeader title={say("Notes")} subtitle="Optional." />
                 <InputGroup className="overflow-hidden">
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Internal notes</InputGroupText>
+                    <InputGroupText>{say("Internal notes")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupTextarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Awaiting ministry quota confirmation…"
+                    placeholder={say("Awaiting ministry quota confirmation…")}
                     rows={2}
                     className="max-h-24 overflow-y-auto"
                   />
@@ -1602,7 +1601,7 @@ const AddEditFlightSheet = ({
 
         <SheetFooter className="flex flex-row gap-2 justify-end">
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            Cancel
+            {say("Cancel")}
           </Button>
           {!noDirectionsLeft &&
             (missingFields.length > 0 ? (
@@ -1616,7 +1615,7 @@ const AddEditFlightSheet = ({
                   {saveButton}
                 </TooltipTrigger>
                 <TooltipContent side="top" align="end">
-                  Fill in: {missingFields.join(", ")}
+                  {say("Fill in:")}{" "}{missingFields.join(", ")}
                 </TooltipContent>
               </Tooltip>
             ) : (

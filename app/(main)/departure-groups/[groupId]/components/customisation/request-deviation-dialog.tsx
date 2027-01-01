@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -128,6 +129,7 @@ export default function RequestDeviationForm({
   addons,
   onClose,
 }: RequestDeviationFormProps) {
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
 
   const [family, setFamily] = useState<DeviationFamily>("accommodation");
@@ -473,8 +475,8 @@ export default function RequestDeviationForm({
       summary.trim() || buildSummary(selectedType.type, detail);
     if (finalSummary.length < 3) {
       toast.add({
-        title: "Summary too short",
-        description: "Describe the deviation.",
+        title: say("Summary too short"),
+        description: say("Describe the deviation."),
       });
       return;
     }
@@ -516,18 +518,18 @@ export default function RequestDeviationForm({
           charge,
         });
         if (!result.ok) {
-          toast.add({ title: "Could not create", description: result.error });
+          toast.add({ title: say("Could not create"), description: result.error });
           return;
         }
         toast.add({
-          title: "Customisation created",
+          title: say("Customisation created"),
           description: pilgrim.fullName,
         });
         handleClose();
       } catch {
         toast.add({
-          title: "Error",
-          description: "The change did not reach the server.",
+          title: say("Error"),
+          description: say("The change did not reach the server."),
         });
       }
     });
@@ -547,7 +549,7 @@ export default function RequestDeviationForm({
     <div className="flex flex-col gap-0">
       <div className={`${UI_STACK.card} overflow-y-auto custom-scroll flex-1 min-h-0 pb-2`}>
       <p className={UI_TEXT.meta}>
-        Choose a category, then the specific change.
+        {say("Choose a category, then the specific change.")}
       </p>
 
       {/* Family tabs */}
@@ -568,7 +570,7 @@ export default function RequestDeviationForm({
             )}
           >
             <meta.Icon className={UI_ICON.sm} />
-            {meta.label}
+            {say(meta.label)}
           </button>
         ))}
       </div>
@@ -583,7 +585,7 @@ export default function RequestDeviationForm({
               onClick={() => selectType(entry)}
               className="rounded-md border border-border/50 px-3 py-2 text-left text-sm hover:bg-muted/50 transition-colors"
             >
-              {entry.label}
+              {say(entry.label)}
             </button>
           ))}
         </div>
@@ -593,13 +595,13 @@ export default function RequestDeviationForm({
       {selectedType && (
         <div className={UI_STACK.md}>
           <div className={UI_ROW.between}>
-            <h4 className="text-sm font-medium">{selectedType.label}</h4>
+            <h4 className="text-sm font-medium">{say(selectedType.label)}</h4>
             <Button
               variant="ghost"
               size="xs"
               onClick={() => setSelectedType(null)}
             >
-              Change type
+              {say("Change type")}
             </Button>
           </div>
 
@@ -622,7 +624,7 @@ export default function RequestDeviationForm({
                 <Input
                   type="number"
                   min={1}
-                  placeholder="Nights"
+                  placeholder={say("Nights")}
                   value={accNights}
                   onChange={(e) => setAccNights(e.target.value)}
                 />
@@ -637,10 +639,10 @@ export default function RequestDeviationForm({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="BEFORE" className="text-xs">
-                      Before group
+                      {say("Before group")}
                     </SelectItem>
                     <SelectItem value="AFTER" className="text-xs">
-                      After group
+                      {say("After group")}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -651,7 +653,7 @@ export default function RequestDeviationForm({
                   onValueChange={(value) => setAccAccommodationId(value as string)}
                 >
                   <SelectTrigger className="w-full text-xs">
-                    <SelectValue placeholder="Link to accommodation (optional)" />
+                    <SelectValue placeholder={say("Link to accommodation (optional)")} />
                   </SelectTrigger>
                   <SelectContent>
                     {accommodations.map((a) => (
@@ -687,12 +689,12 @@ export default function RequestDeviationForm({
                   onValueChange={(value) => setAccAccommodationId(value as string)}
                 >
                   <SelectTrigger className="w-full text-xs">
-                    <SelectValue placeholder="Replacing which accommodation?" />
+                    <SelectValue placeholder={say("Replacing which accommodation?")} />
                   </SelectTrigger>
                   <SelectContent>
                     {accommodations.map((a) => (
                       <SelectItem key={a.id} value={a.id} className="text-xs">
-                        {a.hotelName} — {a.city} ({a.checkInDate} to{" "}
+                        {a.hotelName} — {a.city} ({a.checkInDate}{" "}{say("to")}{" "}
                         {a.checkOutDate})
                       </SelectItem>
                     ))}
@@ -712,18 +714,18 @@ export default function RequestDeviationForm({
                 </SelectContent>
               </Select>
               <Input
-                placeholder="New hotel name"
+                placeholder={say("New hotel name")}
                 value={accHotelName}
                 onChange={(e) => setAccHotelName(e.target.value)}
               />
               <div className={UI_GRID.pair}>
                 <Input
-                  placeholder="Supplier (optional)"
+                  placeholder={say("Supplier (optional)")}
                   value={accSupplierName}
                   onChange={(e) => setAccSupplierName(e.target.value)}
                 />
                 <Input
-                  placeholder="Distance (optional)"
+                  placeholder={say("Distance (optional)")}
                   value={accDistance}
                   onChange={(e) => setAccDistance(e.target.value)}
                 />
@@ -753,7 +755,7 @@ export default function RequestDeviationForm({
                   onValueChange={(value) => setAccAccommodationId(value as string)}
                 >
                   <SelectTrigger className="w-full text-xs">
-                    <SelectValue placeholder="Link to accommodation (optional)" />
+                    <SelectValue placeholder={say("Link to accommodation (optional)")} />
                   </SelectTrigger>
                   <SelectContent>
                     {accommodations.map((a) => (
@@ -765,7 +767,7 @@ export default function RequestDeviationForm({
                 </Select>
               )}
               <Input
-                placeholder="Meal plan — e.g. Full board, Breakfast only"
+                placeholder={say("Meal plan — e.g. Full board, Breakfast only")}
                 value={accMealPlan}
                 onChange={(e) => setAccMealPlan(e.target.value)}
               />
@@ -775,7 +777,7 @@ export default function RequestDeviationForm({
           {selectedType.type === "ROOMMATE_REQUEST" && (
             <div className={UI_STACK.sm}>
               <p className={UI_TEXT.meta}>
-                Select travellers this person wants to room with:
+                {say("Select travellers this person wants to room with:")}
               </p>
               <div className={`${UI_STACK.xs} max-h-40 overflow-y-auto`}>
                 {groupTravellers
@@ -800,7 +802,7 @@ export default function RequestDeviationForm({
                   ))}
               </div>
               <Input
-                placeholder="Note (optional)"
+                placeholder={say("Note (optional)")}
                 value={roommateNote}
                 onChange={(e) => setRoommateNote(e.target.value)}
               />
@@ -819,20 +821,20 @@ export default function RequestDeviationForm({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="OUTBOUND" className="text-xs">
-                    Outbound
+                    {say("Outbound")}
                   </SelectItem>
                   <SelectItem value="RETURN" className="text-xs">
-                    Return
+                    {say("Return")}
                   </SelectItem>
                   <SelectItem value="BOTH" className="text-xs">
-                    Both
+                    {say("Both")}
                   </SelectItem>
                 </SelectContent>
               </Select>
               {flights.length > 0 && (
                 <div className={UI_STACK.xs}>
                   <p className={UI_TEXT.meta}>
-                    Replaces which group flight(s)?
+                    {say("Replaces which group flight(s)?")}
                   </p>
                   {flights.map((f) => (
                     <label
@@ -855,30 +857,30 @@ export default function RequestDeviationForm({
                 </div>
               )}
               <Input
-                placeholder="Airline"
+                placeholder={say("Airline")}
                 value={flightAirline}
                 onChange={(e) => setFlightAirline(e.target.value)}
               />
               <div className={UI_GRID.pair}>
                 <Input
-                  placeholder="Flight number"
+                  placeholder={say("Flight number")}
                   value={flightNumber}
                   onChange={(e) => setFlightNumber(e.target.value)}
                 />
                 <Input
-                  placeholder="PNR"
+                  placeholder={say("PNR")}
                   value={flightPnr}
                   onChange={(e) => setFlightPnr(e.target.value)}
                 />
               </div>
               <div className={UI_GRID.pair}>
                 <Input
-                  placeholder="Origin (e.g. CMB)"
+                  placeholder={say("Origin (e.g. CMB)")}
                   value={flightOrigin}
                   onChange={(e) => setFlightOrigin(e.target.value)}
                 />
                 <Input
-                  placeholder="Destination (e.g. JED)"
+                  placeholder={say("Destination (e.g. JED)")}
                   value={flightDest}
                   onChange={(e) => setFlightDest(e.target.value)}
                 />
@@ -886,13 +888,13 @@ export default function RequestDeviationForm({
               <div className={UI_GRID.pair}>
                 <Input
                   type="datetime-local"
-                  placeholder="Departure"
+                  placeholder={say("Departure")}
                   value={flightDepartureAt}
                   onChange={(e) => setFlightDepartureAt(e.target.value)}
                 />
                 <Input
                   type="datetime-local"
-                  placeholder="Arrival"
+                  placeholder={say("Arrival")}
                   value={flightArrivalAt}
                   onChange={(e) => setFlightArrivalAt(e.target.value)}
                 />
@@ -902,7 +904,7 @@ export default function RequestDeviationForm({
                   checked={arrivesWithGroup}
                   onCheckedChange={(v) => setArrivesWithGroup(v === true)}
                 />
-                Arrives with the group (transport still applies)
+                {say("Arrives with the group (transport still applies)")}
               </label>
             </div>
           )}
@@ -912,7 +914,7 @@ export default function RequestDeviationForm({
               {flights.length > 0 && (
                 <div className={UI_STACK.xs}>
                   <p className={UI_TEXT.meta}>
-                    Which group flight(s) does this replace?
+                    {say("Which group flight(s) does this replace?")}
                   </p>
                   {flights.map((f) => (
                     <label
@@ -935,7 +937,7 @@ export default function RequestDeviationForm({
                 </div>
               )}
               <Input
-                placeholder="Note (optional)"
+                placeholder={say("Note (optional)")}
                 value={landNote}
                 onChange={(e) => setLandNote(e.target.value)}
               />
@@ -947,7 +949,7 @@ export default function RequestDeviationForm({
               {flights.length > 0 && (
                 <Select value={flightId} onValueChange={(value) => setFlightId(value as string)}>
                   <SelectTrigger className="w-full text-xs">
-                    <SelectValue placeholder="Select flight" />
+                    <SelectValue placeholder={say("Select flight")} />
                   </SelectTrigger>
                   <SelectContent>
                     {flights.map((f) => (
@@ -960,18 +962,18 @@ export default function RequestDeviationForm({
               )}
               <div className={UI_GRID.pair}>
                 <Input
-                  placeholder="From cabin class"
+                  placeholder={say("From cabin class")}
                   value={cabinFrom}
                   onChange={(e) => setCabinFrom(e.target.value)}
                 />
                 <Input
-                  placeholder="To cabin class"
+                  placeholder={say("To cabin class")}
                   value={cabinTo}
                   onChange={(e) => setCabinTo(e.target.value)}
                 />
               </div>
               <Input
-                placeholder="PNR (optional)"
+                placeholder={say("PNR (optional)")}
                 value={flightPnr}
                 onChange={(e) => setFlightPnr(e.target.value)}
               />
@@ -983,7 +985,7 @@ export default function RequestDeviationForm({
               {flights.length > 0 && (
                 <Select value={flightId} onValueChange={(value) => setFlightId(value as string)}>
                   <SelectTrigger className="w-full text-xs">
-                    <SelectValue placeholder="Select flight" />
+                    <SelectValue placeholder={say("Select flight")} />
                   </SelectTrigger>
                   <SelectContent>
                     {flights.map((f) => (
@@ -1014,7 +1016,7 @@ export default function RequestDeviationForm({
                 </SelectContent>
               </Select>
               <Input
-                placeholder="Note (optional)"
+                placeholder={say("Note (optional)")}
                 value={generalNote}
                 onChange={(e) => setGeneralNote(e.target.value)}
               />
@@ -1026,7 +1028,7 @@ export default function RequestDeviationForm({
               {flights.length > 0 && (
                 <Select value={flightId} onValueChange={(value) => setFlightId(value as string)}>
                   <SelectTrigger className="w-full text-xs">
-                    <SelectValue placeholder="Link to return flight (optional)" />
+                    <SelectValue placeholder={say("Link to return flight (optional)")} />
                   </SelectTrigger>
                   <SelectContent>
                     {flights
@@ -1041,12 +1043,12 @@ export default function RequestDeviationForm({
               )}
               <Input
                 type="date"
-                placeholder="New return date"
+                placeholder={say("New return date")}
                 value={extReturnDate}
                 onChange={(e) => setExtReturnDate(e.target.value)}
               />
               <Input
-                placeholder="How does the traveller return? E.g. own ticket"
+                placeholder={say("How does the traveller return? E.g. own ticket")}
                 value={extArrangement}
                 onChange={(e) => setExtArrangement(e.target.value)}
               />
@@ -1073,17 +1075,17 @@ export default function RequestDeviationForm({
                           )
                         }
                       />
-                      Day {item.dayNumber}: {item.title} — {item.location}
+                      {say("Day")}{" "}{item.dayNumber}: {item.title} — {item.location}
                     </label>
                   ))}
                 </div>
               ) : (
                 <p className={UI_TEXT.meta}>
-                  No itinerary items in this group&apos;s package.
+                  {say("No itinerary items in this group's package.")}
                 </p>
               )}
               <Input
-                placeholder="Reason (optional)"
+                placeholder={say("Reason (optional)")}
                 value={optOutReason}
                 onChange={(e) => setOptOutReason(e.target.value)}
               />
@@ -1093,7 +1095,7 @@ export default function RequestDeviationForm({
           {selectedType.type === "ITINERARY_ADDITION" && (
             <div className={UI_STACK.sm}>
               <Input
-                placeholder="Activity title"
+                placeholder={say("Activity title")}
                 value={addTitle}
                 onChange={(e) => setAddTitle(e.target.value)}
               />
@@ -1101,29 +1103,29 @@ export default function RequestDeviationForm({
                 <Input
                   type="number"
                   min={1}
-                  placeholder="Day number"
+                  placeholder={say("Day number")}
                   value={addDayNumber}
                   onChange={(e) => setAddDayNumber(e.target.value)}
                 />
                 <Input
-                  placeholder="Location"
+                  placeholder={say("Location")}
                   value={addLocation}
                   onChange={(e) => setAddLocation(e.target.value)}
                 />
               </div>
                 <InputGroup>
                   <InputGroupAddon align={"block-start"}>
-                    <InputGroupText>Description</InputGroupText>
+                    <InputGroupText>{say("Description")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupTextarea
                 rows={2}
-                placeholder="Description (optional)"
+                placeholder={say("Description (optional)")}
                 value={addDescription}
                 onChange={(e) => setAddDescription(e.target.value)}
               />
                 </InputGroup>
               <Input
-                placeholder="Supplier (optional)"
+                placeholder={say("Supplier (optional)")}
                 value={addSupplier}
                 onChange={(e) => setAddSupplier(e.target.value)}
               />
@@ -1146,7 +1148,7 @@ export default function RequestDeviationForm({
                   }}
                 >
                   <SelectTrigger className="w-full text-xs">
-                    <SelectValue placeholder="Select add-on" />
+                    <SelectValue placeholder={say("Select add-on")} />
                   </SelectTrigger>
                   <SelectContent>
                     {addons.map((a) => (
@@ -1161,19 +1163,19 @@ export default function RequestDeviationForm({
                 </Select>
               ) : (
                 <p className={UI_TEXT.meta}>
-                  No add-ons configured. Type a description below.
+                  {say("No add-ons configured. Type a description below.")}
                 </p>
               )}
               <div className={UI_GRID.pair}>
                 <Input
                   type="number"
                   min={1}
-                  placeholder="Quantity"
+                  placeholder={say("Quantity")}
                   value={addonQuantity}
                   onChange={(e) => setAddonQuantity(e.target.value)}
                 />
                 <Input
-                  placeholder="Note (optional)"
+                  placeholder={say("Note (optional)")}
                   value={addonNote}
                   onChange={(e) => setAddonNote(e.target.value)}
                 />
@@ -1189,7 +1191,7 @@ export default function RequestDeviationForm({
                   onValueChange={(value) => setTransportId(value as string)}
                 >
                   <SelectTrigger className="w-full text-xs">
-                    <SelectValue placeholder="Link to group transport (optional)" />
+                    <SelectValue placeholder={say("Link to group transport (optional)")} />
                   </SelectTrigger>
                   <SelectContent>
                     {transports.map((t) => (
@@ -1201,7 +1203,7 @@ export default function RequestDeviationForm({
                 </Select>
               )}
               <Input
-                placeholder="Route — e.g. Airport to Makkah hotel"
+                placeholder={say("Route — e.g. Airport to Makkah hotel")}
                 value={transferRoute}
                 onChange={(e) => setTransferRoute(e.target.value)}
               />
@@ -1231,7 +1233,7 @@ export default function RequestDeviationForm({
                   onValueChange={(value) => setTransportId(value as string)}
                 >
                   <SelectTrigger className="w-full text-xs">
-                    <SelectValue placeholder="Link to group transport (optional)" />
+                    <SelectValue placeholder={say("Link to group transport (optional)")} />
                   </SelectTrigger>
                   <SelectContent>
                     {transports.map((t) => (
@@ -1243,7 +1245,7 @@ export default function RequestDeviationForm({
                 </Select>
               )}
               <Input
-                placeholder="Pickup location"
+                placeholder={say("Pickup location")}
                 value={pickupLocation}
                 onChange={(e) => setPickupLocation(e.target.value)}
               />
@@ -1255,7 +1257,7 @@ export default function RequestDeviationForm({
             <div className={UI_STACK.sm}>
               <InputGroup>
                 <InputGroupAddon align={"block-start"}>
-                  <InputGroupText>Document Name</InputGroupText>
+                  <InputGroupText>{say("Document Name")}</InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
                   placeholder="e.g Medical"
@@ -1269,16 +1271,16 @@ export default function RequestDeviationForm({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ON_BOOKING" className="text-xs">
-                    On booking
+                    {say("On booking")}
                   </SelectItem>
                   <SelectItem value="BEFORE_VISA_SUBMISSION" className="text-xs">
-                    Before visa submission
+                    {say("Before visa submission")}
                   </SelectItem>
                   <SelectItem value="BEFORE_FINAL_PAYMENT" className="text-xs">
-                    Before final payment
+                    {say("Before final payment")}
                   </SelectItem>
                   <SelectItem value="BEFORE_DEPARTURE" className="text-xs">
-                    Before departure
+                    {say("Before departure")}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -1303,7 +1305,7 @@ export default function RequestDeviationForm({
               </Select>
               <Textarea
                 rows={2}
-                placeholder="Describe the assistance needed"
+                placeholder={say("Describe the assistance needed")}
                 value={assistDetails}
                 onChange={(e) => setAssistDetails(e.target.value)}
               />
@@ -1313,7 +1315,7 @@ export default function RequestDeviationForm({
           {selectedType.type === "OTHER" && (
             <Textarea
               rows={3}
-              placeholder="Describe the deviation"
+              placeholder={say("Describe the deviation")}
               value={otherNote}
               onChange={(e) => setOtherNote(e.target.value)}
             />
@@ -1322,10 +1324,10 @@ export default function RequestDeviationForm({
           {/* ── Summary ─────────────────────────────────────────── */}
           <div className={UI_STACK.xs}>
             <label className={UI_TEXT.meta}>
-              Summary (auto-generated, editable)
+              {say("Summary (auto-generated, editable)")}
             </label>
             <Input
-              placeholder="Brief description for the manifest"
+              placeholder={say("Brief description for the manifest")}
               value={
                 summary ||
                 (buildDetail()
@@ -1343,24 +1345,24 @@ export default function RequestDeviationForm({
                 checked={addCharge}
                 onCheckedChange={(v) => setAddCharge(v === true)}
               />
-              Add a charge for this
+              {say("Add a charge for this")}
             </label>
             {addCharge && (
               <div className={`${UI_STACK.sm} pl-5`}>
                 <Input
-                  placeholder="Charge label"
+                  placeholder={say("Charge label")}
                   value={chargeLabel}
                   onChange={(e) => setChargeLabel(e.target.value)}
                 />
                 <div className={UI_GRID.pair}>
                   <Input
                     type="number"
-                    placeholder="Amount (LKR)"
+                    placeholder={say("Amount (LKR)")}
                     value={chargeAmount}
                     onChange={(e) => setChargeAmount(e.target.value)}
                   />
                   <Input
-                    placeholder="Reason (optional)"
+                    placeholder={say("Reason (optional)")}
                     value={chargeReason}
                     onChange={(e) => setChargeReason(e.target.value)}
                   />
@@ -1375,13 +1377,13 @@ export default function RequestDeviationForm({
               checked={blocksDeparture}
               onCheckedChange={(v) => setBlocksDeparture(v === true)}
             />
-            Must be resolved before the group can depart
+            {say("Must be resolved before the group can depart")}
           </label>
 
           {/* ── Notes ───────────────────────────────────────────── */}
           <Textarea
             rows={2}
-            placeholder="Internal notes (optional)"
+            placeholder={say("Internal notes (optional)")}
             value={generalNote}
             onChange={(e) => setGeneralNote(e.target.value)}
           />
@@ -1392,7 +1394,7 @@ export default function RequestDeviationForm({
       {/* ── Footer — always visible ──────────────────────────────── */}
       <DialogFooter>
             <Button variant="ghost" size="sm" onClick={handleClose}>
-              Cancel
+              {say("Cancel")}
             </Button>
         {selectedType && (
             <Button
@@ -1401,7 +1403,7 @@ export default function RequestDeviationForm({
               disabled={isPending || !buildDetail()}
             >
               {isPending && <Loader2 className="animate-spin" />}
-              Create customisation
+              {say("Create customisation")}
             </Button>
       )}
       </DialogFooter>

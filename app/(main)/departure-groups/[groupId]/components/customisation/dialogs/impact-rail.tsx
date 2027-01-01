@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { createContext, useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -31,6 +33,7 @@ export function ImpactRows({
   rows: { label: string; value: ReactNode; stacked?: boolean }[];
   className?: string;
 }) {
+  const say = useDataLabel();
   return (
     <dl className={cn("divide-y divide-border/40", className)}>
       {rows.map((row) => (
@@ -41,7 +44,7 @@ export function ImpactRows({
             row.stacked ? "flex-col" : "flex-wrap justify-between",
           )}
         >
-          <dt className={UI_TEXT.meta}>{row.label}</dt>
+          <dt className={UI_TEXT.meta}>{say(row.label)}</dt>
           <dd
             className={cn(
               UI_TEXT.number,
@@ -89,6 +92,8 @@ export function ImpactPanel({
   noteLabel?: string;
   note?: string;
 }) {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const context = useContext(ImpactContext);
   if (!context?.target || !context.booking) return null;
 
@@ -104,7 +109,7 @@ export function ImpactPanel({
 
   return createPortal(
     <div className={UI_STACK.sm}>
-      <h3 className={cn(UI_TEXT.label, "flex h-10 items-center")}>Impact</h3>
+      <h3 className={cn(UI_TEXT.label, "flex h-10 items-center")}>{say("Impact")}</h3>
       <ImpactRows
         className={`${UI_PANEL.summary} py-0.5`}
         rows={[
@@ -112,18 +117,18 @@ export function ImpactPanel({
             label: "Current occupancy",
             value: (
               <>
-                {ROOM_TYPE_LABELS[occupancy]}
+                {say(ROOM_TYPE_LABELS[occupancy])}
                 {nextOccupancy && nextOccupancy !== occupancy && (
                   <span className="font-medium">
                     {" "}
-                    → {ROOM_TYPE_LABELS[nextOccupancy]}
+                    → {say(ROOM_TYPE_LABELS[nextOccupancy])}
                   </span>
                 )}
               </>
             ),
           },
           {
-            label: `Delta charge${suffix}`,
+            label: td("deltaCharge", { suffix }),
             value: `${charge > 0 ? "+" : ""}${formatLedgerAmount(charge, currency)}`,
           },
           ...(showFinance
@@ -137,7 +142,7 @@ export function ImpactPanel({
                   value: formatLedgerAmount(booking.amountPaid, currency),
                 },
                 {
-                  label: `Outstanding balance${suffix}`,
+                  label: td("outstandingSuffix", { suffix }),
                   value: moneyChange(
                     booking.outstandingBalance,
                     outstanding,

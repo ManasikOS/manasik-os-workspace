@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -118,6 +121,9 @@ const DocumentsVisaTab = ({
   role,
   recordIds,
 }: DocumentsVisaTabProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
   const [reviewingId, setReviewingId] = useState<string | null>(null);
@@ -207,10 +213,10 @@ const DocumentsVisaTab = ({
   const openReminder = () => {
     if (bookingsNeedingReminder.length === 0) {
       toast.add({
-        title: "Nothing to remind",
+        title: say("Nothing to remind"),
         description: recordIds
-          ? "The affected bookings have no outstanding documents."
-          : "Every booking on this group has complete documents.",
+          ? say("The affected bookings have no outstanding documents.")
+          : say("Every booking on this group has complete documents."),
       });
       return;
     }
@@ -239,19 +245,19 @@ const DocumentsVisaTab = ({
         });
         if (!result.ok) {
           toast.add({
-            title: "Could not move to review",
+            title: say("Could not move to review"),
             description: result.error,
           });
           return;
         }
         toast.add({
-          title: "Application under review",
-          description: `${row.fullName} is with the consulate.`,
+          title: say("Application under review"),
+          description: td("withConsulate", { name: row.fullName }),
         });
       } catch {
         toast.add({
-          title: "Could not move to review",
-          description: "The change did not reach the server. Try again.",
+          title: say("Could not move to review"),
+          description: say("The change did not reach the server. Try again."),
         });
       } finally {
         setReviewingId(null);
@@ -266,7 +272,7 @@ const DocumentsVisaTab = ({
       const link = await createDocumentDownloadUrl(path);
       if (!link.ok) {
         tab?.close();
-        toast.add({ title: "Could not open", description: link.error });
+        toast.add({ title: say("Could not open"), description: link.error });
         return;
       }
       if (tab) tab.location.replace(link.url);
@@ -278,8 +284,8 @@ const DocumentsVisaTab = ({
   const exportVisaBatch = () => {
     if (rows.length === 0) {
       toast.add({
-        title: "Nothing to export",
-        description: `${subtab} has no pilgrims right now.`,
+        title: say("Nothing to export"),
+        description: td("subtabEmpty", { subtab: say(subtab) }),
       });
       return;
     }
@@ -316,15 +322,15 @@ const DocumentsVisaTab = ({
       toCsv(matrix),
     );
     toast.add({
-      title: "Export ready",
-      description: `${rows.length} pilgrim${rows.length === 1 ? "" : "s"} exported from ${subtab}.`,
+      title: say("Export ready"),
+      description: td("exportedFrom", { count: rows.length, subtab: say(subtab) }),
     });
   };
 
   if (!can.manageDocumentsAndVisa && !can.viewSensitiveTravellerData) {
     return (
       <Card>
-        <PermissionDenied what="Traveller documents and visa data" />
+        <PermissionDenied what={say("Traveller documents and visa data")} />
       </Card>
     );
   }
@@ -361,12 +367,12 @@ const DocumentsVisaTab = ({
   const columns: ColumnDef<DepartureGroupManifestRow>[] = [
     {
       id: "pilgrim",
-      header: header("Pilgrim"),
+      header: header(say("Pilgrim")),
       cell: ({ row: { original: row } }) => <span className={UI_TEXT.body}>{row.fullName}</span>,
     },
     {
       id: "passport",
-      header: header("Passport"),
+      header: header(say("Passport")),
       cell: ({ row: { original: row } }) => (
         <span className={UI_TEXT.numberMuted}>
           {passportText(row.passportNumber, can.viewSensitiveTravellerData)}
@@ -375,7 +381,7 @@ const DocumentsVisaTab = ({
     },
     {
       id: "documents",
-      header: header("Documents"),
+      header: header(say("Documents")),
       cell: ({ row: { original: row } }) => (
         <div className={`${UI_STACK.xs} min-w-24`}>
           <span className={UI_TEXT.number}>
@@ -394,26 +400,26 @@ const DocumentsVisaTab = ({
     },
     {
       id: "visaStatus",
-      header: header("Visa status"),
+      header: header(say("Visa status")),
       cell: ({ row: { original: row } }) => <VisaStatusBadge value={row.visaStatus} />,
     },
     {
       id: "submitted",
-      header: header("Submitted"),
+      header: header(say("Submitted")),
       cell: ({ row: { original: row } }) => (
-        <span className={UI_TEXT.meta}>{formatDate(row.visaSubmittedAt)}</span>
+        <span className={UI_TEXT.meta}>{formatDate(row.visaSubmittedAt, locale)}</span>
       ),
     },
     {
       id: "visaId",
-      header: header("Visa ID"),
+      header: header(say("Visa ID")),
       cell: ({ row: { original: row } }) => (
         <span className={UI_TEXT.numberMuted}>{row.visaId ?? "—"}</span>
       ),
     },
     {
       id: "issue",
-      header: header("Issue"),
+      header: header(say("Issue")),
       cell: ({ row: { original: row } }) => (
         <span className={cn("block max-w-55 truncate text-xs", TONE_TEXT.warning)}>
           {row.visaIssueNote ?? "—"}
@@ -423,7 +429,7 @@ const DocumentsVisaTab = ({
     {
       // Not "actions": the mobile card puts that id in its corner, which only fits one button.
       id: "rowActions",
-      header: header("Actions"),
+      header: header(say("Actions")),
       meta: { align: "right" },
       cell: ({ row: { original: row } }) => (
         <div onClick={(event) => event.stopPropagation()}>
@@ -432,7 +438,7 @@ const DocumentsVisaTab = ({
                           <Button
                             variant="ghost"
                             size="xs"
-                            title="View the uploaded visa file"
+                            title={say("View the uploaded visa file")}
                             onClick={() => viewVisaFile(row.visaFilePath!)}
                           >
                             <Eye />
@@ -441,7 +447,7 @@ const DocumentsVisaTab = ({
                         {row.visaAiStatus === "COMPLETE" &&
                           (row.visaAiIssues?.length ?? 0) > 0 && (
                             <AiIssuesPopover
-                              title={`Visa check: ${row.fullName}`}
+                              title={td("visaCheck", { name: row.fullName })}
                               issues={row.visaAiIssues!}
                             />
                           )}
@@ -451,7 +457,7 @@ const DocumentsVisaTab = ({
                           row.visaId &&
                           row.visaFilePath && (
                             <Button size="xs" onClick={() => setReviewingVisaId(row.id)}>
-                              Review
+                              {say("Review")}
                             </Button>
                           )}
                         {can.manageDocumentsAndVisa &&
@@ -459,7 +465,7 @@ const DocumentsVisaTab = ({
                             <Button
                               variant="ghost"
                               size="xs"
-                              title="Consulate has picked this up — move to under review"
+                              title={say("Consulate has picked this up — move to under review")}
                               disabled={isPending && reviewingId === row.id}
                               onClick={() => moveToReview(row)}
                             >
@@ -476,7 +482,7 @@ const DocumentsVisaTab = ({
                             <Button
                               variant="ghost"
                               size="xs"
-                              title="Record a refusal"
+                              title={say("Record a refusal")}
                               onClick={() => setRejectingVisaFor(row)}
                             >
                               <XCircle />
@@ -485,8 +491,8 @@ const DocumentsVisaTab = ({
                         <Button
                           variant="ghost"
                           size="xs"
-                          title="Open document checklist"
-                          aria-label={`Open document checklist for ${row.fullName}`}
+                          title={say("Open document checklist")}
+                          aria-label={td("openChecklistFor", { name: row.fullName })}
                           onClick={() => setOpenPilgrimId(row.id)}
                         >
                           <ChevronRight />
@@ -562,11 +568,10 @@ const DocumentsVisaTab = ({
       >
         <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
-            <DialogTitle>Select a booking to remind</DialogTitle>
+            <DialogTitle>{say("Select a booking to remind")}</DialogTitle>
             <DialogDescription>
-              {bookingsNeedingReminder.length} booking
-              {bookingsNeedingReminder.length === 1 ? "" : "s"} still have
-              outstanding documents.
+              {bookingsNeedingReminder.length}{" "}{say("booking")}
+              {bookingsNeedingReminder.length === 1 ? "" : "s"}{" "}{say("still have outstanding documents.")}
             </DialogDescription>
           </DialogHeader>
           <div className={`${UI_STACK.xs} max-h-80 overflow-y-auto custom-scroll`}>
@@ -589,7 +594,7 @@ const DocumentsVisaTab = ({
                   </p>
                 </div>
                 <span className={`${UI_TEXT.numberMuted} shrink-0`}>
-                  {outstanding} outstanding
+                  {outstanding}{" "}{say("outstanding")}
                 </span>
               </button>
             ))}
@@ -599,30 +604,30 @@ const DocumentsVisaTab = ({
 
       <DataTable
         header={{
-          title: "Documents & Visa",
+          title: say("Documents & Visa"),
           actions: [
             can.sendGroupCommunications && {
-              label: "Draft document reminder",
+              label: say("Draft document reminder"),
               icon: <MegaphoneIcon />,
               variant: bookingsNeedingReminder.length > 0 ? "secondary" : "outline_without_border",
               onSelect: openReminder,
             },
             (can.manageDocumentsAndVisa || can.exportReports) && {
-              label: "Visa actions",
+              label: say("Visa actions"),
               variant: "outline_without_border",
               items: [
                 ...(can.manageDocumentsAndVisa
                   ? [
                       {
-                        label: "Mark Application Submitted",
+                        label: say("Mark Application Submitted"),
                         icon: <Send />,
                         onSelect: () => setSubmittedDialogOpen(true),
                       },
-                      { label: "Upload Visa", icon: <Upload />, onSelect: () => setUploadVisaOpen(true) },
+                      { label: say("Upload Visa"), icon: <Upload />, onSelect: () => setUploadVisaOpen(true) },
                     ]
                   : []),
                 ...(can.exportReports
-                  ? [{ label: "Export Visa Batch", icon: <Download />, onSelect: exportVisaBatch }]
+                  ? [{ label: say("Export Visa Batch"), icon: <Download />, onSelect: exportVisaBatch }]
                   : []),
               ],
             },
@@ -633,10 +638,10 @@ const DocumentsVisaTab = ({
               <div className="grid gap-4 sm:grid-cols-3 mt-2">
                 <div className={UI_STACK.field}>
                   <span className={UI_TEXT.meta}>
-                    Documents complete
+                    {say("Documents complete")}
                   </span>
                   <span className={UI_TEXT.figure}>
-                    {documentsComplete} / {manifest.length} pilgrims
+                    {documentsComplete} / {manifest.length}{" "}{say("pilgrims")}
                   </span>
                   <ProgressBar
                     percent={
@@ -650,7 +655,7 @@ const DocumentsVisaTab = ({
                   />
                 </div>
                 <div className={UI_STACK.field}>
-                  <span className={UI_TEXT.meta}>Visas issued</span>
+                  <span className={UI_TEXT.meta}>{say("Visas issued")}</span>
                   <span className={UI_TEXT.figure}>
                     {visasApproved} / {manifest.length}
                   </span>
@@ -667,19 +672,17 @@ const DocumentsVisaTab = ({
                 </div>
                 <div className={UI_STACK.field}>
                   <span className={UI_TEXT.meta}>
-                    Documents required
+                    {say("Documents required")}
                   </span>
                   <span className={UI_TEXT.figure}>
                     {manifest.length === 0
-                      ? "No pilgrims yet"
+                      ? say("No pilgrims yet")
                       : mixedRequirements
-                        ? "Varies by booking"
-                        : `${documentsPerPilgrim} document${
-                            documentsPerPilgrim === 1 ? "" : "s"
-                          } per pilgrim`}
+                        ? say("Varies by booking")
+                        : td("documentsPerPilgrim", { count: documentsPerPilgrim })}
                   </span>
                   <span className={UI_TEXT.caption}>
-                    Copied from {snapshot.packageName || "the package template"}
+                    {say("Copied from")}{" "}{snapshot.packageName || say("the package template")}
                   </span>
                 </div>
               </div>
@@ -691,12 +694,12 @@ const DocumentsVisaTab = ({
               groups={[
                 {
                   key: "subtab",
-                  label: "Show",
+                  label: say("Show"),
                   value: subtab === "All Requirements" ? ALL_FILTER_VALUE : subtab,
                   options: SUBTABS.slice(1).map((entry) => ({ value: entry, label: entry })),
                 },
               ]}
-              allLabel="All Requirements"
+              allLabel={say("All Requirements")}
               onChange={(_, value) =>
                 setSubtab(value === ALL_FILTER_VALUE ? "All Requirements" : (value as Subtab))
               }
@@ -708,8 +711,8 @@ const DocumentsVisaTab = ({
         data={searchedRows}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search pilgrim, passport, booking, or visa ID..."
-        emptyMessage={search ? undefined : `Nothing in ${subtab} — every pilgrim in this slice is clear.`}
+        searchPlaceholder={say("Search pilgrim, passport, booking, or visa ID...")}
+        emptyMessage={search ? undefined : td("subtabClear", { subtab: say(subtab) })}
         onRowClick={(row) => setOpenPilgrimId(row.id)}
         getRowId={(row) => row.id}
         resetPageToken={subtab}

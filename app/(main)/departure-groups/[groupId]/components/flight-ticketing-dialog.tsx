@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -58,6 +60,8 @@ const FlightTicketingDialog = ({
   open,
   onClose,
 }: FlightTicketingDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
 
   const eligible = flights.filter((f) => f.status !== "CANCELLED");
@@ -82,7 +86,7 @@ const FlightTicketingDialog = ({
   const submit = () => {
     setError(null);
     if (!selected) {
-      setError("Pick a flight to attach the PNR to.");
+      setError(say("Pick a flight to attach the PNR to."));
       return;
     }
 
@@ -95,7 +99,7 @@ const FlightTicketingDialog = ({
 
     const check = flightTicketingSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That PNR is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That PNR is not valid."));
       return;
     }
 
@@ -107,8 +111,8 @@ const FlightTicketingDialog = ({
       }
 
       toast.add({
-        title: "Ticket / PNR uploaded",
-        description: `PNR ${result.pnr} attached to ${flightLabel(selected)}.`,
+        title: say("Ticket / PNR uploaded"),
+        description: td("pnrAttached", { pnr: result.pnr, flight: flightLabel(selected) }),
       });
       onClose();
     });
@@ -118,21 +122,21 @@ const FlightTicketingDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Upload Ticket / PNR</DialogTitle>
+          <DialogTitle>{say("Upload Ticket / PNR")}</DialogTitle>
           <DialogDescription>
-            Attach the PNR and booking reference for a flight sector.
+            {say("Attach the PNR and booking reference for a flight sector.")}
           </DialogDescription>
         </DialogHeader>
 
         {eligible.length === 0 ? (
           <p className={UI_TEXT.bodyMuted}>
-            Add a flight before uploading a ticket or PNR.
+            {say("Add a flight before uploading a ticket or PNR.")}
           </p>
         ) : (
           <div className={UI_STACK.card}>
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Flight
+                {say("Flight")}
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger>
@@ -161,7 +165,7 @@ const FlightTicketingDialog = ({
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>
-                  PNR <span className="text-destructive">*</span>
+                  {say("PNR")}{" "}<span className="text-destructive">*</span>
                 </InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
@@ -175,7 +179,7 @@ const FlightTicketingDialog = ({
 
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Booking reference (optional)</InputGroupText>
+                <InputGroupText>{say("Booking reference (optional)")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={bookingReference}
@@ -195,12 +199,12 @@ const FlightTicketingDialog = ({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            Cancel
+            {say("Cancel")}
           </Button>
           {eligible.length > 0 && (
             <Button disabled={isPending} onClick={submit}>
               {isPending && <Loader2 className="animate-spin" />}
-              Save PNR
+              {say("Save PNR")}
             </Button>
           )}
         </DialogFooter>

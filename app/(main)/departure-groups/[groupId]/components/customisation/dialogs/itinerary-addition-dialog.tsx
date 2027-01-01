@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -45,6 +46,7 @@ const ItineraryAdditionDialog = ({
   onClose,
   embedded = false,
 }: ItineraryAdditionDialogProps) => {
+  const say = useDataLabel();
   const [title, setTitle] = useState("");
   const [dayNumber, setDayNumber] = useState("");
   const [location, setLocation] = useState("");
@@ -92,10 +94,10 @@ const ItineraryAdditionDialog = ({
       <div className={deviationFieldsCls}>
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText> Activity title</InputGroupText>
+            <InputGroupText>{" "}{say("Activity title")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
-            placeholder="e.g Visiting Hira cave"
+            placeholder={say("e.g Visiting Hira cave")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
@@ -104,33 +106,33 @@ const ItineraryAdditionDialog = ({
           <InputGroupInput
             type="number"
             min={1}
-            placeholder="Day number"
+            placeholder={say("Day number")}
             value={dayNumber}
             onChange={(e) => setDayNumber(e.target.value)}
           />
           <InputGroupInput
-            placeholder="Location"
+            placeholder={say("Location")}
             value={location}
             onChange={(e) => setLocation(e.target.value)}
           />
         </div>
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>Description (optional)</InputGroupText>
+            <InputGroupText>{say("Description (optional)")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupTextarea
             rows={2}
-            placeholder="Enter your description"
+            placeholder={say("Enter your description")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
         </InputGroup>
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>Supplier (optional)</InputGroupText>
+            <InputGroupText>{say("Supplier (optional)")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
-            placeholder="Enter your supplier name"
+            placeholder={say("Enter your supplier name")}
             value={supplier}
             onChange={(e) => setSupplier(e.target.value)}
           />
@@ -156,7 +158,7 @@ const ItineraryAdditionDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Add an Activity</DialogTitle>
+          <DialogTitle>{say("Add an Activity")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -49,6 +50,7 @@ const MealPlanDialog = ({
   onClose,
   embedded = false,
 }: MealPlanDialogProps) => {
+  const say = useDataLabel();
   const [accommodationId, setAccommodationId] = useState("");
   const [mealPlan, setMealPlan] = useState("");
 
@@ -84,7 +86,7 @@ const MealPlanDialog = ({
       <div className={deviationFieldsCls}>
         {accommodations.length > 0 && (
           <SelectMenu
-            label="Link to accommodation (optional)"
+            label={say("Link to accommodation (optional)")}
             value={accommodationId}
             onChange={(e) => setAccommodationId(e)}
             options={accommodations.map((a) => {
@@ -97,10 +99,10 @@ const MealPlanDialog = ({
         )}
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>Meal Plan</InputGroupText>
+            <InputGroupText>{say("Meal Plan")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
-            placeholder="Meal plan — e.g. Full board, Breakfast only"
+            placeholder={say("Meal plan — e.g. Full board, Breakfast only")}
             value={mealPlan}
             onChange={(e) => setMealPlan(e.target.value)}
           />
@@ -126,7 +128,7 @@ const MealPlanDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Meal Plan Change</DialogTitle>
+          <DialogTitle>{say("Meal Plan Change")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

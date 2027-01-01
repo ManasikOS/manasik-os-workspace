@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import SectionHeading from "@/components/shared/section-heading";
 import {
   Tabs,
@@ -134,6 +135,7 @@ const ActivityTab = ({
   activity: initialActivity,
   currency,
 }: ActivityTabProps) => {
+  const say = useDataLabel();
   const [filter, setFilter] = useState<Filter>("All activity");
   const [activity, setActivity] = useState(initialActivity);
   const [hasMore, setHasMore] = useState(
@@ -174,7 +176,7 @@ const ActivityTab = ({
 
   return (
     <Card className="gap-4">
-      <SectionHeading title="Activity" />
+      <SectionHeading title={say("Activity")} />
 
       {/* A row of its own: the tab list measures its parent to decide what
           fits, and inside the heading's shrink-to-fit slot that never settles. */}
@@ -184,7 +186,7 @@ const ActivityTab = ({
           onValueChange={(next) => setFilter(next as Filter)}
         >
           <TabsList
-            aria-label="Filter group activity"
+            aria-label={say("Filter group activity")}
             // Bare pills: the card is already the frame.
             className="bg-transparent! dark:bg-transparent! border-none! shadow-none! p-0!"
           >
@@ -198,7 +200,7 @@ const ActivityTab = ({
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="No activity recorded for this filter" />
+        <EmptyState title={say("No activity recorded for this filter")} />
       ) : (
         <div className="flex flex-col">
           {rows.map((entry, index) => {
@@ -223,7 +225,7 @@ const ActivityTab = ({
                 <div className="min-w-0 flex-1 pb-5">
                   <div className={`${UI_TEXT.caption} flex flex-wrap items-center gap-x-2 gap-y-1`}>
                     <span className="font-medium" title={entry.actorName}>
-                      {entry.isSystem ? "System" : shortActor(entry.actorName)}
+                      {entry.isSystem ? say("System") : shortActor(entry.actorName)}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">
@@ -240,7 +242,7 @@ const ActivityTab = ({
                           "rounded-sm border-none text-xs",
                         )}
                       >
-                        High impact
+                        {say("High impact")}
                       </Badge>
                     )}
                     {code && (
@@ -257,14 +259,14 @@ const ActivityTab = ({
                       paid > 0 && (
                         <span className="tabular-nums text-muted-foreground">
                           {" "}
-                          {formatLedgerAmount(paid, currency)} paid.
+                          {formatLedgerAmount(paid, currency)}{" "}{say("paid.")}
                         </span>
                       )}
                   </p>
                   {changes.length > 0 && (
                     <details className={`${UI_TEXT.caption} mt-1`}>
                       <summary className="w-fit cursor-pointer select-none hover:text-foreground">
-                        Details
+                        {say("Details")}
                       </summary>
                       <ul className="mt-1 tabular-nums">
                         {changes.map((line) => (
@@ -288,7 +290,7 @@ const ActivityTab = ({
             onClick={handleLoadMore}
             disabled={isLoadingMore}
           >
-            {isLoadingMore ? "Loading…" : "Load more"}
+            {isLoadingMore ? say("Loading…") : say("Load more")}
           </Button>
           {loadMoreError && (
             <p className={UI_TEXT.errorCaption}>{loadMoreError}</p>

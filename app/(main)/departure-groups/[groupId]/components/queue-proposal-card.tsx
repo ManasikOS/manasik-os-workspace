@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 
@@ -23,6 +25,8 @@ export default function QueueProposalCard({
   entry: QueueProposal;
   onReview: (intent?: QueueProposalDecision) => void;
 }) {
+  const locale = useLocale();
+  const say = useDataLabel();
   const { proposal, affectedRecords, evidence } = entry;
   const access = proposal.decisionAccess;
   const processing = proposal.status === "APPROVED";
@@ -31,9 +35,9 @@ export default function QueueProposalCard({
     <section aria-label={"Copilot proposal · " + proposal.title} className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
       <div className={UI_ROW.actions}>
         <Sparkles aria-hidden="true" className="size-3.5 text-primary" />
-        <span className={UI_TEXT.labelMuted}>Copilot proposal</span>
+        <span className={UI_TEXT.labelMuted}>{say("Copilot proposal")}</span>
         <ToneBadge tone={riskTone(proposal.risk)} label={proposal.risk + " risk"} />
-        {processing && <ToneBadge tone="info" label="Approval in progress" />}
+        {processing && <ToneBadge tone="info" label={say("Approval in progress")} />}
       </div>
       <div>
         <p className={UI_TEXT.bodyStrong}>{proposal.title}</p>
@@ -41,12 +45,12 @@ export default function QueueProposalCard({
       </div>
       {affectedRecords.length > 0 && (
         <div className={UI_TEXT.meta}>
-          <span className="font-medium text-foreground">Affected records</span>
+          <span className="font-medium text-foreground">{say("Affected records")}</span>
           {affectedRecords.length <= 3 ? (
             <p className="mt-1">{affectedRecords.join(" · ")}</p>
           ) : (
             <details className="mt-1">
-              <summary className="cursor-pointer">{affectedRecords[0]} and {affectedRecords.length - 1} more</summary>
+              <summary className="cursor-pointer">{affectedRecords[0]}{" "}{say("and")}{" "}{affectedRecords.length - 1}{" "}{say("more")}</summary>
               <ul className="mt-1 max-h-36 space-y-1 overflow-y-auto pl-4">
                 {affectedRecords.map((label, index) => <li key={index}>{label}</li>)}
               </ul>
@@ -55,7 +59,7 @@ export default function QueueProposalCard({
         </div>
       )}
       <details className={UI_TEXT.meta}>
-        <summary className="cursor-pointer font-medium text-foreground">Evidence and proposed changes</summary>
+        <summary className="cursor-pointer font-medium text-foreground">{say("Evidence and proposed changes")}</summary>
         <p className="mt-2">{proposal.rationale}</p>
         {evidence.length > 0 && (
           <ul className="mt-2 list-disc space-y-1 pl-4">
@@ -79,13 +83,13 @@ export default function QueueProposalCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={UI_TEXT.meta}>
           {access?.needsHighRiskApprover && !processing
-            ? "Approval requires an agency high-risk approver"
-            : <>Expires <time dateTime={proposal.expiresAt}>{formatDateTime(proposal.expiresAt)}</time></>}
+            ? say("Approval requires an agency high-risk approver")
+            : <>{say("Expires")}{" "}<time dateTime={proposal.expiresAt}>{formatDateTime(proposal.expiresAt, locale)}</time></>}
         </span>
         <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" size="sm" onClick={() => onReview()}>Review proposal</Button>
-          {access?.dismiss && <Button variant="outline" size="sm" onClick={() => onReview("dismiss")}>Dismiss</Button>}
-          {access?.approve && <Button size="sm" onClick={() => onReview("approve")}>Approve</Button>}
+          <Button variant="ghost" size="sm" onClick={() => onReview()}>{say("Review proposal")}</Button>
+          {access?.dismiss && <Button variant="outline" size="sm" onClick={() => onReview("dismiss")}>{say("Dismiss")}</Button>}
+          {access?.approve && <Button size="sm" onClick={() => onReview("approve")}>{say("Approve")}</Button>}
         </div>
       </div>
     </section>
