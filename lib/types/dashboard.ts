@@ -1,3 +1,4 @@
+import type { DashboardPayroll } from "@/lib/data/payroll/payroll-repository";
 /**
  * View models for the Dashboard (`/dashboard`, the app's landing route).
  *
@@ -278,6 +279,8 @@ export interface DashboardData {
   /** `null` for a role without the Document review block (or without Documents access). */
   documentReview: DocumentReviewData | null;
   seatPace: SeatPacePoint[];
+  /** `null` for a role without a payroll or earnings block. */
+  payroll: DashboardPayroll | null;
   leadAttention: {
     items: LeadAttentionMetric[];
   };

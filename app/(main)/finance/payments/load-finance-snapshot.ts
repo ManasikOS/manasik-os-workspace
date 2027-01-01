@@ -16,6 +16,7 @@ import {
   loadRefundsPendingSummary,
 } from "@/lib/data/finance/finance-repository";
 import { createClient } from "@/lib/supabase/server";
+import { loadPayRuns } from "@/lib/data/payroll/payroll-repository";
 import { buildFinanceExceptionProjection } from "@/lib/finance/finance-exception-projection";
 import { computeDepartureFinancialSafety } from "@/lib/finance/departure-financial-safety";
 
@@ -60,6 +61,7 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
     refundRequests,
     owingBookings,
     refundableBookings,
+    payRuns,
   ] =
     await Promise.all([
       can.viewReceivables ? loadFinanceReceivables(supabase, can) : Promise.resolve([]),
@@ -72,6 +74,7 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
       can.viewRefunds ? loadRefundRequests(supabase) : Promise.resolve([]),
       can.recordPayments ? loadOwingBookingOptions(supabase) : Promise.resolve([]),
       can.requestRefunds ? loadRefundableBookingOptions(supabase) : Promise.resolve([]),
+      can.viewSupplierPayables ? loadPayRuns(supabase) : Promise.resolve([]),
     ]);
 
   const nowIso = new Date().toISOString();
@@ -103,6 +106,7 @@ export async function loadFinanceSnapshot(): Promise<LoadedFinanceSnapshot | nul
       departureProfitability,
       departureFinancialSafety,
       refundRequests,
+      payRuns,
       exceptions,
       refundsPendingCount: refunds.count,
       refundsPendingByCurrency: refunds.amountByCurrency,

@@ -69,10 +69,11 @@ describe("capability matrix", () => {
     expect([...MODULE_CAPABILITY_KEYS.departure_groups].sort()).toEqual(defined);
   });
 
-  it("every role can open the module, and no capability is missing from any role's set", () => {
+  it("every role but HR can open the module, and no capability is missing from any role's set", () => {
     const keys = Object.keys(capabilitiesFor("ADMIN")).sort();
     for (const role of STAFF_ROLES) {
-      expect(capabilitiesFor(role).viewModule, role).toBe(true);
+      // HR works in payroll and the staff directory only.
+      expect(capabilitiesFor(role).viewModule, role).toBe(role !== "HR");
       expect(Object.keys(capabilitiesFor(role)).sort(), role).toEqual(keys);
     }
   });

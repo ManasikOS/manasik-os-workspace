@@ -5,7 +5,7 @@ import { z } from "zod";
  * `lib/validations/suppliers.ts` / `lib/validations/pilgrims.ts`.
  */
 
-const ROLES = ["ADMIN", "CEO", "FINANCE", "MARKETING", "OPERATIONS", "VISA", "GUIDE"] as const;
+const ROLES = ["ADMIN", "CEO", "FINANCE", "MARKETING", "OPERATIONS", "VISA", "GUIDE", "HR"] as const;
 const EMPLOYMENT_TYPES = ["PERMANENT", "SEASONAL", "CONTRACT", "EXTERNAL_PARTNER"] as const;
 const INVITATION_CHANNELS = ["EMAIL", "WHATSAPP"] as const;
 const RESPONSIBILITIES = [

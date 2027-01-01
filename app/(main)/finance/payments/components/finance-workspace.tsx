@@ -33,6 +33,7 @@ import InvoicesTab from "./tabs/invoices-tab";
 import SupplierPayablesTab from "./tabs/supplier-payables-tab";
 import RefundsTab from "./tabs/refunds-tab";
 import ReconciliationTab from "./tabs/reconciliation-tab";
+import { PayRunsTable } from "../../../payroll/components/pay-runs-table";
 import RecordPaymentDialog from "./record-payment-dialog";
 import PaymentPlansView from "../../payment-plans/components/payment-plans-view";
 import ProfitabilityView from "../../departure-profitability/components/profitability-view";
@@ -47,6 +48,7 @@ const FINANCE_WORKSPACE_VIEW_LABELS: Record<FinanceWorkspaceView, string> = {
   reconciliation: "Reconciliation",
   "departure-pnl": "Departure P&L",
   "departure-safety": "Departure Safety",
+  payroll: "Payroll",
 };
 
 const FINANCE_RECEIVABLES_SUBVIEW_LABELS: Record<FinanceReceivablesSubview, string> = {
@@ -126,6 +128,8 @@ export default function FinanceWorkspace({
         return <ProfitabilityView groups={snapshot.departureProfitability} nowIso={snapshot.nowIso} />;
       case "departure-safety":
         return can.viewSupplierPayables ? <DepartureFinancialSafetyView results={snapshot.departureFinancialSafety} /> : null;
+      case "payroll":
+        return <PayRunsTable runs={snapshot.payRuns} />;
       default:
         return null;
     }
@@ -163,26 +167,29 @@ export default function FinanceWorkspace({
       <div className="flex flex-col gap-5">
         {/* One tab row. Sections inside Receivables are a menu on the same line, not a second row. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs
-            value={navigation.view}
-            onValueChange={(value) => {
-              const nextView = visibleViews.find((view) => view === value);
-              if (!nextView) return;
-              navigateToFinanceWorkspace(
-                nextView === "receivables"
-                  ? { view: "receivables", subview: "balances" }
-                  : { view: nextView },
-              );
-            }}
-          >
-            <TabsList>
-              {visibleViews.map((view) => (
-                <TabsTrigger key={view} value={view}>
-                  {FINANCE_WORKSPACE_VIEW_LABELS[view]}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          {/* Scrolls sideways on its own when the tabs do not fit, so the page never does. */}
+          <div className="max-w-full min-w-0 overflow-x-auto no-scrollbar">
+            <Tabs
+              value={navigation.view}
+              onValueChange={(value) => {
+                const nextView = visibleViews.find((view) => view === value);
+                if (!nextView) return;
+                navigateToFinanceWorkspace(
+                  nextView === "receivables"
+                    ? { view: "receivables", subview: "balances" }
+                    : { view: nextView },
+                );
+              }}
+            >
+              <TabsList>
+                {visibleViews.map((view) => (
+                  <TabsTrigger key={view} value={view}>
+                    {FINANCE_WORKSPACE_VIEW_LABELS[view]}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
 
           {navigation.view === "receivables" && (
             <DropdownMenu>

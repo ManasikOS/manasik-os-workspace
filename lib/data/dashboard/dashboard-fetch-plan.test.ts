@@ -14,7 +14,7 @@ function planFor(role: (typeof STAFF_ROLES)[number], who = WHO) {
 }
 
 describe("planDashboardFetch", () => {
-  it("runs nothing optional for a GUIDE except their own tasks", () => {
+  it("runs nothing optional for a GUIDE except their own tasks and earnings", () => {
     expect(planFor("GUIDE")).toEqual({
       leads: false,
       receivables: false,
@@ -29,6 +29,7 @@ describe("planDashboardFetch", () => {
       suppliers: false,
       quotes: false,
       myTasks: true,
+      payroll: true,
     });
   });
 

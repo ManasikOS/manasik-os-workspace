@@ -139,6 +139,7 @@ const CAPABILITIES: Record<StaffRole, DocumentCapabilities> = {
     downloadVerifiedFiles: true,
   },
   GUIDE: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForDocuments(role: StaffRole): DocumentCapabilities {

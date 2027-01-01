@@ -62,6 +62,10 @@ const KPI_PRESENTATION: Record<string, { icon: LucideIcon; tone: Tone }> = {
   "supplier-payments-due": { icon: Banknote, tone: "warning" },
   "open-quotes": { icon: FileSignature, tone: "info" },
   "quote-booking-rate": { icon: Percent, tone: "success" },
+  "pay-awaiting": { icon: Clock, tone: "warning" },
+  "pay-paid-year": { icon: Wallet, tone: "success" },
+  "salary-bill": { icon: Banknote, tone: "info" },
+  "unpriced-trips": { icon: TriangleAlert, tone: "warning" },
 };
 
 /** The headline figures, on the same KPI tiles every list page uses. */

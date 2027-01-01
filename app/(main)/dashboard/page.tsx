@@ -12,6 +12,7 @@ import {
   resolveDashboardLayout,
   type DashboardPanelId,
 } from "@/lib/data/dashboard/dashboard-layout";
+import { guideEarnings, monthlyPayCost } from "@/lib/data/payroll/payroll";
 import { visibleBlocks } from "@/lib/access/dashboard-access";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { withTiming } from "@/lib/timing";
@@ -22,6 +23,9 @@ import AttentionRail from "./components/attention-rail";
 import BlockBoundary, { BlockErrorCard } from "./components/block-boundary";
 import Collections from "./components/collections";
 import DocumentReview from "./components/document-review";
+import Earnings from "./components/earnings";
+import PayrollCost from "./components/payroll-cost";
+import RecentPayRuns from "./components/recent-pay-runs";
 import DashboardMetrics from "./components/metrics";
 import MyDay from "./components/my-day";
 import PeriodSelector from "./components/period-selector";
@@ -72,6 +76,9 @@ const BLOCKS: Record<DashboardPanelId, { label: string; width: string }> = {
   approvals: { label: "Copilot approvals", width: HALF },
   "quotes-expiring": { label: "Quotes expiring soon", width: HALF },
   "supplier-payables": { label: "Supplier payables", width: HALF },
+  "payroll-cost": { label: "Pay by month", width: HALF },
+  "pay-runs": { label: "Pay runs", width: WIDE },
+  earnings: { label: "Earnings", width: "basis-full" },
 };
 
 function renderBlock(id: DashboardPanelId, data: DashboardData, role: StaffRole): ReactNode {
@@ -122,6 +129,31 @@ function renderBlock(id: DashboardPanelId, data: DashboardData, role: StaffRole)
       return data.quotePipeline && <QuotesExpiring data={data.quotePipeline} />;
     case "supplier-payables":
       return data.supplierPayables && <SupplierPayables data={data.supplierPayables} />;
+    case "payroll-cost":
+      return data.payroll && <PayrollCost points={monthlyPayCost(data.payroll.runs, data.payroll.currency)} currency={data.payroll.currency} />;
+    case "pay-runs":
+      return data.payroll && <RecentPayRuns runs={data.payroll.runs.slice(0, 6)} />;
+    case "earnings": {
+      const { payroll } = data;
+      // A guide's payroll read holds only their own rows.
+      const own = payroll?.staff[0];
+      return (
+        payroll &&
+        own && (
+          <Earnings
+            currency={payroll.currency}
+            data={guideEarnings({
+              staffId: own.staffId,
+              runs: payroll.runs,
+              fees: payroll.fees,
+              monthlySalary: own.monthlySalary,
+              currency: payroll.currency,
+              nowIso: new Date().toISOString(),
+            })}
+          />
+        )
+      );
+    }
   }
 }
 

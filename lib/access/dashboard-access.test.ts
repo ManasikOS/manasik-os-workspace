@@ -22,6 +22,7 @@ function withOverrides(
     suppliers: { ...base.suppliers, ...overrides.suppliers },
     quotes: { ...base.quotes, ...overrides.quotes },
     marketing: { ...base.marketing, ...overrides.marketing },
+    payroll: { ...base.payroll, ...overrides.payroll },
   };
 }
 

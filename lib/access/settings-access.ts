@@ -153,6 +153,7 @@ const CAPABILITIES: Record<StaffRole, SettingsCapabilities> = {
   // Personal preferences only — no Settings section. Redirected to their own
   // Team profile, same as Team does for non-directory roles.
   GUIDE: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForSettings(role: StaffRole): SettingsCapabilities {

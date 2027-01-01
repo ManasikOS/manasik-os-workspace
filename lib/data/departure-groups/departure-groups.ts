@@ -39,8 +39,7 @@ import {
   visibleTabsFor,
   capabilitiesFor,
   type DepartureGroupCapabilities,
-  type StaffRole,
-} from "@/lib/access/departure-groups-access";
+  type StaffRole, STAFF_ROLES } from "@/lib/access/departure-groups-access";
 import {
   DEFAULT_COPY_OPTIONS,
   buildAccommodations,
@@ -415,15 +414,7 @@ async function db(client?: Db): Promise<Db> {
  */
 const DENIED_ROLE: StaffRole = "GUIDE";
 
-const KNOWN_ROLES: StaffRole[] = [
-  "ADMIN",
-  "CEO",
-  "FINANCE",
-  "MARKETING",
-  "OPERATIONS",
-  "VISA",
-  "GUIDE",
-];
+const KNOWN_ROLES: readonly StaffRole[] = STAFF_ROLES;
 
 /**
  * Resolves the signed-in user's role from `staff_profiles`.

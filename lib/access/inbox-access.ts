@@ -94,6 +94,7 @@ const CAPABILITIES: Record<StaffRole, InboxRoleCapabilities> = {
   FINANCE: { ...NONE, viewModule: true },
   VISA: { ...NONE, viewModule: true },
   GUIDE: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForInbox(role: StaffRole): InboxCapabilities {

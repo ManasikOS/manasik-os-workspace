@@ -168,6 +168,7 @@ const CAPABILITIES: Record<StaffRole, LeadCapabilities> = {
   },
   // No general Leads access.
   GUIDE: { ...NONE },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForLeads(role: StaffRole): LeadCapabilities {

@@ -42,7 +42,7 @@ export const agencyBasicsSchema = z.object({
 export const setupTeamInviteSchema = z.object({
   fullName: z.string().trim().min(1, "Enter your team member's full name.").max(120),
   email: z.string().trim().toLowerCase().pipe(z.email({ error: "Enter a valid email address." })),
-  role: z.enum(["CEO", "FINANCE", "MARKETING", "OPERATIONS", "VISA", "GUIDE"], { error: "Choose a role." }),
+  role: z.enum(["CEO", "FINANCE", "MARKETING", "OPERATIONS", "VISA", "GUIDE", "HR"], { error: "Choose a role." }),
 });
 
 export type AgencyBasicsInput = z.infer<typeof agencyBasicsSchema>;
