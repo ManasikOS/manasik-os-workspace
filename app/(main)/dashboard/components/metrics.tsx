@@ -24,25 +24,22 @@ import {
   FileSignature,
   type LucideIcon,
 } from "lucide-react";
-import React from "react";
 import { AdminKpi } from "@/lib/types/dashboard";
+import type { RevenueTrendPoint } from "@/lib/data/reports/reports";
+import Sparkline from "./sparkline";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
-import { KpiCard } from "@/components/data-table/kpi-card";
+import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
+import { UI_ICON } from "@/design-tokens";
 
 interface DashboardMetricsProps {
   kpis: AdminKpi[];
+  /** The last 12 months, for the two money tiles; absent when the finance report was not read. */
+  trend?: RevenueTrendPoint[];
 }
 
-/**
- * Each KPI's category icon + tone — purely categorical (what kind of
- * number this is), never a stand-in for a real trend. `AdminKpi` carries no
- * historical series (see lib/types/dashboard.ts), so the tile never renders
- * a sparkline it would have to invent one for — the icon badge is the
- * closest thing to the reference dashboards' inline mini-charts that this
- * data actually supports.
- */
+/** Each KPI's category icon and tone: what kind of number this is, not how it is doing. */
 const KPI_PRESENTATION: Record<string, { icon: LucideIcon; tone: Tone }> = {
   "new-inquiries": { icon: MessageSquarePlus, tone: "info" },
   "active-pilgrims": { icon: ContactRound, tone: "brand" },
@@ -67,60 +64,41 @@ const KPI_PRESENTATION: Record<string, { icon: LucideIcon; tone: Tone }> = {
   "quote-booking-rate": { icon: Percent, tone: "success" },
 };
 
-export default function DashboardMetrics({ kpis }: DashboardMetricsProps) {
+/** The headline figures, on the same KPI tiles every list page uses. */
+export default function DashboardMetrics({ kpis, trend = [] }: DashboardMetricsProps) {
+  const series: Record<string, number[]> = {
+    revenue: trend.map((point) => point.bookedValue),
+    "collections-period": trend.map((point) => point.cashCollected),
+  };
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {kpis.map((kpi, index) => {
-        const presentation = KPI_PRESENTATION[kpi.id] ?? {
-          icon: ClipboardCheck,
-          tone: "neutral" as Tone,
-        };
-        const Icon = presentation.icon;
+    <KpiRow columns={kpis.length >= 4 ? 4 : kpis.length === 2 ? 2 : 3}>
+      {kpis.map((kpi) => {
+        const { icon: Icon, tone } = KPI_PRESENTATION[kpi.id] ?? { icon: ClipboardCheck, tone: "neutral" as Tone };
+        const trendTone: Tone = kpi.trendType === "positive" ? "success" : kpi.trendType === "negative" ? "danger" : "neutral";
         return (
-          <Link
-            key={kpi.id}
-            href={kpi.destination}
-            className="block group outline-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:fill-mode-backwards"
-            style={{
-              animationDelay: `${index * 40}ms`,
-              animationDuration: "400ms",
-            }}
-          >
+          <Link key={kpi.id} href={kpi.destination} className="block rounded-md focus-visible:outline-2 focus-visible:outline-ring">
             <KpiCard
               title={kpi.title}
-              icon={
-                <Icon
-                  className={cn("size-4.5", TONE_TEXT[presentation.tone])}
-                />
-              }
-              desc={
-                kpi.trend && (
-                  <div
-                    className={cn(
-                      "flex gap-1 items-center text-xs font-medium px-2 py-0.5 rounded-full",
-                      TONE_CLASS[
-                        kpi.trendType === "positive"
-                          ? "success"
-                          : kpi.trendType === "negative"
-                            ? "danger"
-                            : "neutral"
-                      ],
-                    )}
-                  >
-                    {kpi.trendType === "positive" ? (
-                      <ArrowUp className="size-3 shrink-0" />
-                    ) : kpi.trendType === "negative" ? (
-                      <ArrowDown className="size-3 shrink-0" />
-                    ) : null}
-                    <span>{kpi.trend}</span>
-                  </div>
-                )
-              }
+              icon={<Icon className={cn(UI_ICON.md, TONE_TEXT[tone])} />}
               value={kpi.value}
+              desc={
+                <>
+                  {kpi.trend ? (
+                    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5", TONE_CLASS[trendTone])}>
+                      {kpi.trendType === "positive" && <ArrowUp className={UI_ICON.xs} />}
+                      {kpi.trendType === "negative" && <ArrowDown className={UI_ICON.xs} />}
+                      {kpi.trend}
+                    </span>
+                  ) : (
+                    kpi.supportingText
+                  )}
+                  {series[kpi.id] && <Sparkline values={series[kpi.id]} />}
+                </>
+              }
             />
           </Link>
         );
       })}
-    </div>
+    </KpiRow>
   );
 }

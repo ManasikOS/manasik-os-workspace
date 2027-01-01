@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { UI_PANEL, UI_STACK } from "@/design-tokens";
 
 function Card({
   className,
@@ -10,7 +11,7 @@ function Card({
   ...props
 }: React.ComponentProps<"div"> & {
   size?: "default" | "sm";
-  variant?: "default" | "md-shadow";
+  variant?: "default" | "md-shadow" | "in-card";
 }) {
   return (
     <div
@@ -20,6 +21,7 @@ function Card({
         "group/card relative flex flex-col gap-4 rounded-md border border-muted-foreground/5 bg-card px-6 py-5 text-sm text-card-foreground backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] dark:border-muted-foreground/5 dark:bg-card/80",
         variant == "default" &&
           "shadow-md shadow-muted dark:shadow-card border border-muted-foreground/8 dark:border-muted/40 dark:shadow-md",
+        variant == "in-card" && `${UI_PANEL.summary} hover:bg-muted`,
 
         // "shadow-[0_1px_3px_rgba(0,0,0,0.01),0_10px_10px_rgba(0,0,0,0.02),0_20px_40px_rgba(0,0,0,0.02)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.2),0_8px_16px_rgba(0,0,0,0.4)]",
         variant == "md-shadow" &&

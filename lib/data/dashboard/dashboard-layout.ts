@@ -24,145 +24,32 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
  * as one grid cell — see page.tsx's `renderDashboardPanels`.
  */
 export const DASHBOARD_PANEL_IDS = [
-  // Full-width banner blocks, stacked above the grid.
-  "ai-briefing", // carries the status line
   "kpis",
-  "inbox-owner",
-  // Grid panels.
-  "pipeline",
-  "my-day",
-  "upcoming-departures",
+  "revenue-trend", // revenue trend and receivables aging
   "attention-rail",
-  "approvals",
+  "upcoming-departures",
   "seat-fill-pace",
-  "revenue-trend",
-  "readiness-heatmap",
   "collections",
-  "team-performance",
-  "recent-activity",
+  "pipeline",
   "visa-queue",
   "document-review",
+  "my-day",
+  "approvals",
+  "quotes-expiring",
   "supplier-payables",
-  "quotes-pending",
-  "campaign-pulse",
-  "inbox-sla",
 ] as const;
 
 export type DashboardPanelId = (typeof DASHBOARD_PANEL_IDS)[number];
 
-/** Blocks rendered full-width above the 12-column grid, in preset order. Everything else is a grid panel. */
-export const DASHBOARD_BANNER_BLOCKS = ["ai-briefing", "kpis", "inbox-owner"] as const;
-export type DashboardBannerBlockId = (typeof DASHBOARD_BANNER_BLOCKS)[number];
-export type DashboardGridPanelId = Exclude<DashboardPanelId, DashboardBannerBlockId>;
-
-const BANNER_SET: ReadonlySet<string> = new Set(DASHBOARD_BANNER_BLOCKS);
-
-export function isBannerBlock(id: DashboardPanelId): id is DashboardBannerBlockId {
-  return BANNER_SET.has(id);
-}
-
-/** Splits a resolved block list into the full-width banners and the grid panels, each keeping its order. */
-export function splitDashboardBlocks(ids: readonly DashboardPanelId[]): {
-  banners: DashboardBannerBlockId[];
-  panels: DashboardGridPanelId[];
-} {
-  const banners: DashboardBannerBlockId[] = [];
-  const panels: DashboardGridPanelId[] = [];
-  for (const id of ids) {
-    if (isBannerBlock(id)) banners.push(id);
-    else panels.push(id);
-  }
-  return { banners, panels };
-}
-
-/**
- * Order follows the Answer → Act → Understand layers (spec §2 rule 5: the
- * hero is the role's job). Every role opens with the briefing and KPI row;
- * only ADMIN and CEO get the inbox owner panel.
- *
- * Non-ADMIN presets stay at ≤ 8 grid panels (tested). ADMIN owns every
- * module and is the one exception.
- */
+/** One shape for every role: stat tiles, then charts where the role has them, then the work lists. */
 export const DASHBOARD_LAYOUTS: Record<StaffRole, DashboardPanelId[]> = {
-  ADMIN: [
-    "ai-briefing",
-    "kpis",
-    "inbox-owner",
-    "my-day",
-    "inbox-sla",
-    "attention-rail",
-    "approvals",
-    "upcoming-departures",
-    "revenue-trend",
-    "seat-fill-pace",
-    "readiness-heatmap",
-    "pipeline",
-    "quotes-pending",
-    "campaign-pulse",
-    "collections",
-    "supplier-payables",
-    "team-performance",
-    "recent-activity",
-  ],
-  CEO: [
-    "ai-briefing",
-    "kpis",
-    "inbox-owner",
-    "revenue-trend",
-    "seat-fill-pace",
-    "upcoming-departures",
-    "attention-rail",
-    "supplier-payables",
-    "pipeline",
-    "quotes-pending",
-    "team-performance",
-  ],
-  FINANCE: [
-    "ai-briefing",
-    "kpis",
-    "my-day",
-    "collections",
-    "supplier-payables",
-    "attention-rail",
-    "revenue-trend",
-    "quotes-pending",
-    "upcoming-departures",
-  ],
-  MARKETING: [
-    "ai-briefing",
-    "kpis",
-    "my-day",
-    "inbox-sla",
-    "pipeline",
-    "quotes-pending",
-    "campaign-pulse",
-    "attention-rail",
-    "seat-fill-pace",
-    "team-performance",
-  ],
-  OPERATIONS: [
-    "ai-briefing",
-    "kpis",
-    "my-day",
-    "attention-rail",
-    "approvals",
-    "visa-queue",
-    "upcoming-departures",
-    "readiness-heatmap",
-    "seat-fill-pace",
-    "recent-activity",
-  ],
-  VISA: [
-    "ai-briefing",
-    "kpis",
-    "visa-queue",
-    "document-review",
-    "my-day",
-    "attention-rail",
-    "upcoming-departures",
-    "recent-activity",
-  ],
-  GUIDE: ["ai-briefing", "kpis", "upcoming-departures", "my-day", "recent-activity"],
+  ADMIN: ["kpis", "revenue-trend", "attention-rail", "my-day", "collections", "pipeline", "upcoming-departures", "approvals"],
+  CEO: ["kpis", "revenue-trend", "attention-rail", "collections", "upcoming-departures"],
+  FINANCE: ["kpis", "revenue-trend", "collections", "my-day", "supplier-payables", "attention-rail"],
+  MARKETING: ["kpis", "pipeline", "quotes-expiring", "attention-rail", "my-day", "seat-fill-pace"],
+  OPERATIONS: ["kpis", "visa-queue", "document-review", "upcoming-departures", "my-day", "attention-rail", "approvals"],
+  VISA: ["kpis", "visa-queue", "document-review", "attention-rail", "my-day", "upcoming-departures"],
+  GUIDE: ["kpis", "upcoming-departures", "my-day"],
 };
 
 export function resolveDashboardLayout(role: StaffRole): DashboardPanelId[] {
@@ -204,42 +91,15 @@ export type DashboardKpiId =
 /** One row of tiles never carries more than this — five-second readability, spec section 2. */
 export const DASHBOARD_KPI_CAP = 6;
 
+/** Four tiles where the role has them. The date selector moves only those that name a period. */
 export const DASHBOARD_KPI_ORDER: Record<StaffRole, DashboardKpiId[]> = {
-  ADMIN: [
-    "new-inquiries",
-    "active-pilgrims",
-    "departing-30",
-    "collections-period",
-    "outstanding-balance",
-    "group-readiness",
-  ],
-  CEO: ["revenue", "collections-period", "outstanding-balance", "gross-margin", "group-readiness", "new-inquiries"],
-  FINANCE: [
-    "collections-period",
-    "outstanding-balance",
-    "overdue-balance",
-    "refunds-pending",
-    "supplier-payments-due",
-    "departing-30",
-  ],
-  MARKETING: [
-    "new-inquiries",
-    "open-quotes",
-    "quote-booking-rate",
-    "active-pilgrims",
-    "departing-30",
-    "avg-seat-fill",
-  ],
-  OPERATIONS: [
-    "groups-at-risk",
-    "group-readiness",
-    "departing-30",
-    "open-tasks",
-    "supplier-confirmations-pending",
-    "active-pilgrims",
-  ],
-  VISA: ["visa-pending", "docs-awaiting-review", "departing-30", "my-open-tasks"],
-  GUIDE: ["my-open-tasks", "my-groups", "departing-30"],
+  ADMIN: ["revenue", "collections-period", "new-inquiries", "overdue-balance"],
+  CEO: ["revenue", "collections-period", "gross-margin", "new-inquiries"],
+  FINANCE: ["revenue", "collections-period", "overdue-balance", "outstanding-balance"],
+  MARKETING: ["new-inquiries", "quote-booking-rate", "open-quotes", "avg-seat-fill"],
+  OPERATIONS: ["departing-30", "open-tasks", "my-open-tasks", "supplier-confirmations-pending"],
+  VISA: ["visa-pending", "docs-awaiting-review", "departing-30"],
+  GUIDE: ["my-groups", "my-open-tasks"],
 };
 
 export function resolveDashboardKpiOrder(role: StaffRole): DashboardKpiId[] {
@@ -248,7 +108,7 @@ export function resolveDashboardKpiOrder(role: StaffRole): DashboardKpiId[] {
 
 /**
  * Shown when a person's role resolves to no renderable block at all - every
- * built-in preset opens with the briefing and KPI row, so today this needs a
+ * built-in preset opens with the KPI row, so today this needs a
  * hand-edited preset or a future block-level restriction, but a blank page
  * with no explanation is the one outcome we never want.
  */

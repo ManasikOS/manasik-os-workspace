@@ -2,291 +2,144 @@ import type { ReactNode } from "react";
 
 import PageHeader from "@/components/shared/page-header";
 import { Card } from "@/components/ui/card";
-import DashboardMetrics from "./components/metrics";
-import MyDay from "./components/my-day";
-import UpcomingDepartures from "./components/upcoming-departures";
-import AttentionRail from "./components/attention-rail";
-import AgentApprovals from "./components/agent-approvals";
-import RevenueTrendCard from "./components/revenue-trend";
-import ReceivablesAgingCard from "./components/receivables-aging";
-import ReadinessHeatmap from "./components/readiness-heatmap";
-import SeatFillPace from "./components/seat-fill-pace";
-import Pipeline from "./components/pipeline";
-import VisaQueue from "./components/visa-queue";
-import DocumentReview from "./components/document-review";
-import SupplierPayables from "./components/supplier-payables";
-import QuotesPending from "./components/quotes-pending";
-import CampaignPulse from "./components/campaign-pulse";
-import InboxSla from "./components/inbox-sla";
-import TeamPerformance from "./components/team-performance";
-import CollectionsAttention from "./components/collections-attention";
-import RecentActivity from "./components/recent-activity";
-import AiBriefing from "./components/ai-briefing";
-import SetupGuideCard from "./components/setup-guide-card";
-import PeriodSelector from "./components/period-selector";
 import { getCurrentStaffRole } from "@/lib/data/departure-groups/departure-groups";
 import { getCurrentDashboardCapabilities } from "@/lib/data/dashboard/dashboard-capabilities";
-import {
-  loadDashboardData,
-  loadInboxOwnerIntelligence,
-} from "@/lib/data/dashboard/dashboard-repository";
-import { withTiming } from "@/lib/timing";
+import { loadDashboardData } from "@/lib/data/dashboard/dashboard-repository";
 import { resolveDashboardPeriod } from "@/lib/data/dashboard/dashboard";
 import {
   emptyDashboardMessage,
   resolveDashboardLayout,
-  splitDashboardBlocks,
-  type DashboardBannerBlockId,
-  type DashboardGridPanelId,
   type DashboardPanelId,
 } from "@/lib/data/dashboard/dashboard-layout";
 import { visibleBlocks } from "@/lib/access/dashboard-access";
-import { reportHandledError } from "@/lib/observability/report-error";
-import BlockBoundary, { BlockErrorCard } from "./components/block-boundary";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
+import { withTiming } from "@/lib/timing";
 import type { DashboardData } from "@/lib/types/dashboard";
-import {
-  InboxIntelligencePanel,
-} from "./components/inbox-intelligence-panel";
-import type { InboxOwnerIntelligence } from "@/lib/data/dashboard/dashboard-repository";
+
+import AgentApprovals from "./components/agent-approvals";
+import AttentionRail from "./components/attention-rail";
+import BlockBoundary, { BlockErrorCard } from "./components/block-boundary";
+import Collections from "./components/collections";
+import DocumentReview from "./components/document-review";
+import DashboardMetrics from "./components/metrics";
+import MyDay from "./components/my-day";
+import PeriodSelector from "./components/period-selector";
+import PipelineChart from "./components/pipeline-chart";
+import ReceivablesAge from "./components/receivables-age";
+import QuotesExpiring from "./components/quotes-expiring";
+import RevenueCard from "./components/revenue-card";
+import SeatList from "./components/seat-list";
+import SetupGuideCard from "./components/setup-guide-card";
+import SupplierPayables from "./components/supplier-payables";
+import TodayStrip from "./components/today-strip";
+import UpcomingDepartures from "./components/upcoming-departures";
+import VisaQueue from "./components/visa-queue";
 
 /**
  * Dashboard — the landing route (`/` redirects here). A Server Component so
- * the KPIs, tasks and readiness figures below are all measured against one
- * clock and fetched once per render, same reasoning as
- * `app/(main)/documents/page.tsx`. See `lib/data/dashboard/dashboard-repository.ts` for
- * how each section is assembled and role-gated, and
- * `lib/data/dashboard/dashboard-layout.ts` for which blocks a role's page prefers and
- * in what order, and `lib/access/dashboard-access.ts` for which of those the
- * signed-in person may actually see
- * (docs/modules/dashboard-role-blocks-spec.md). Everything below the header
- * and the setup guide is rendered from that one resolved list.
+ * every figure is measured against one clock and fetched once per render.
+ * `lib/data/dashboard/dashboard-layout.ts` says which blocks a role's page
+ * prefers and in what order; `lib/access/dashboard-access.ts` says which of
+ * those the signed-in person may see.
  */
 export const dynamic = "force-dynamic";
 
 /**
- * Column span (of 12, at `lg:`) each panel takes in the dashboard grid.
- * "My Day" / "Attention Rail" / "Approvals" are narrow list-style cards that
- * read well three-across; "Upcoming Departures" carries dense per-group
- * content and stays full-width. Seat Fill Pace is the headline forward-
- * looking chart (§5.6) so it gets the wide 7-of-12 hero slot; Revenue Trend
- * and Receivables Aging stack in the remaining 5 alongside it, mirroring how
- * the two used to share one tabbed "Business Health" card but are now both
- * visible without a click. `grid-flow-row-dense` (set on the container)
- * backfills any gap a role's shorter panel list would otherwise leave.
+ * How much of a row each block asks for. Rows wrap and stretch to fill, so a
+ * role (or custom role) with fewer blocks never leaves a hole in the page.
  */
-const PANEL_SPAN: Record<DashboardGridPanelId, string> = {
-  pipeline: "lg:col-span-6",
-  "my-day": "lg:col-span-6",
-  "attention-rail": "lg:col-span-5",
-  approvals: "lg:col-span-4",
-  "upcoming-departures": "lg:col-span-12",
-  "seat-fill-pace": "lg:col-span-7",
-  "revenue-trend": "lg:col-span-9",
-  "readiness-heatmap": "lg:col-span-4",
-  "team-performance": "lg:col-span-4",
-  collections: "lg:col-span-6",
-  "recent-activity": "lg:col-span-6",
-  "visa-queue": "lg:col-span-6",
-  "document-review": "lg:col-span-6",
-  "supplier-payables": "lg:col-span-6",
-  "quotes-pending": "lg:col-span-6",
-  "campaign-pulse": "lg:col-span-6",
-  "inbox-sla": "lg:col-span-6",
+const WIDE = "flex-[8_1_34rem]";
+const HALF = "flex-[6_1_26rem]";
+const NARROW = "flex-[4_1_19rem]";
+
+/** The tiles whose figure follows the date selector. */
+const PERIOD_KPIS: ReadonlySet<string> = new Set(["revenue", "collections-period", "new-inquiries"]);
+
+/** A `Record` over every block id, so a new block cannot ship without a name and a width. */
+const BLOCKS: Record<DashboardPanelId, { label: string; width: string }> = {
+  kpis: { label: "Key figures", width: "basis-full" },
+  "revenue-trend": { label: "Booked and collected", width: "basis-full" },
+  "attention-rail": { label: "Needs attention", width: "flex-[8_1_46rem]" },
+  "upcoming-departures": { label: "Next departures", width: WIDE },
+  "seat-fill-pace": { label: "Seats to sell", width: HALF },
+  // Its table needs the room: too wide to share a row with another main queue.
+  collections: { label: "Payments to follow up", width: "flex-[8_1_46rem]" },
+  pipeline: { label: "Sales pipeline", width: NARROW },
+  "visa-queue": { label: "Visa queue", width: HALF },
+  "document-review": { label: "Document review", width: HALF },
+  "my-day": { label: "My tasks", width: NARROW },
+  approvals: { label: "Copilot approvals", width: HALF },
+  "quotes-expiring": { label: "Quotes expiring soon", width: HALF },
+  "supplier-payables": { label: "Supplier payables", width: HALF },
 };
 
-/**
- * What each block is called in an error card. A `Record` over every panel id
- * so a new block cannot ship without a name.
- */
-const BLOCK_LABEL: Record<DashboardPanelId, string> = {
-  "ai-briefing": "Briefing",
-  kpis: "Key figures",
-  "inbox-owner": "Inbox intelligence",
-  pipeline: "Pipeline",
-  "my-day": "My Day",
-  "upcoming-departures": "Upcoming departures",
-  "attention-rail": "Needs attention",
-  approvals: "Agent approvals",
-  "seat-fill-pace": "Seat fill pace",
-  "revenue-trend": "Revenue and receivables",
-  "readiness-heatmap": "Readiness",
-  collections: "Collections",
-  "team-performance": "Team performance",
-  "recent-activity": "Recent activity",
-  "visa-queue": "Visa queue",
-  "document-review": "Document review",
-  "supplier-payables": "Supplier payables",
-  "quotes-pending": "Quotes pending",
-  "campaign-pulse": "Campaign pulse",
-  "inbox-sla": "Inbox",
-};
-
-function renderDashboardPanels(
-  layout: DashboardGridPanelId[],
-  data: DashboardData,
-  role: StaffRole,
-) {
-  const panels: { id: DashboardGridPanelId; node: ReactNode }[] = [];
-
-  for (const id of layout) {
-    // A failed read is not "nothing to show": say so, in the block's place.
-    if (data.blockErrors[id]) {
-      panels.push({ id, node: <BlockErrorCard label={BLOCK_LABEL[id]} /> });
-      continue;
-    }
-    switch (id) {
-      case "pipeline":
-        if (data.pipeline)
-          panels.push({ id, node: <Pipeline data={data.pipeline} /> });
-        break;
-      case "my-day":
-        panels.push({ id, node: <MyDay data={data.myDay} /> });
-        break;
-      case "upcoming-departures":
-        panels.push({
-          id,
-          node: <UpcomingDepartures groups={data.departureGroups} />,
-        });
-        break;
-      case "attention-rail":
-        panels.push({ id, node: <AttentionRail rows={data.attentionRail} /> });
-        break;
-      case "approvals":
-        if (data.approvals) {
-          panels.push({
-            id,
-            node: (
-              <AgentApprovals
-                totalCount={data.approvals.totalCount}
-                top={data.approvals.top}
-                role={role}
-                daily={data.copilotToday}
-              />
-            ),
-          });
-        }
-        break;
-      case "revenue-trend":
-        if (data.businessHealth)
-          panels.push({
-            id,
-            node: (
-              <div className="flex flex-col gap-6">
-                <RevenueTrendCard data={data.businessHealth} />
-                <ReceivablesAgingCard data={data.businessHealth} />
-              </div>
-            ),
-          });
-        break;
-      case "readiness-heatmap":
-        panels.push({
-          id,
-          node: <ReadinessHeatmap groups={data.departureGroups} />,
-        });
-        break;
-      case "seat-fill-pace":
-        panels.push({ id, node: <SeatFillPace points={data.seatPace} /> });
-        break;
-
-      case "team-performance":
-        if (data.teamPerformance)
-          panels.push({
-            id,
-            node: <TeamPerformance rows={data.teamPerformance} />,
-          });
-        break;
-      case "collections":
-        if (data.collections)
-          panels.push({
-            id,
-            node: <CollectionsAttention collections={data.collections} />,
-          });
-        break;
-      case "visa-queue":
-        if (data.visaQueue) panels.push({ id, node: <VisaQueue data={data.visaQueue} /> });
-        break;
-      case "inbox-sla":
-        if (data.inboxSla) panels.push({ id, node: <InboxSla data={data.inboxSla} /> });
-        break;
-      case "campaign-pulse":
-        if (data.campaignPulse) panels.push({ id, node: <CampaignPulse data={data.campaignPulse} /> });
-        break;
-      case "quotes-pending":
-        if (data.quotePipeline) panels.push({ id, node: <QuotesPending data={data.quotePipeline} /> });
-        break;
-      case "supplier-payables":
-        if (data.supplierPayables) panels.push({ id, node: <SupplierPayables data={data.supplierPayables} /> });
-        break;
-      case "document-review":
-        if (data.documentReview) panels.push({ id, node: <DocumentReview data={data.documentReview} /> });
-        break;
-      case "recent-activity":
-        panels.push({
-          id,
-          node: <RecentActivity activities={data.recentActivities} />,
-        });
-        break;
-    }
-  }
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-flow-row-dense gap-6">
-      {panels.map(({ id, node }) => (
-        <div key={id} className={PANEL_SPAN[id]} data-dashboard-block={id}>
-          <BlockBoundary label={BLOCK_LABEL[id]}>{node}</BlockBoundary>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** The full-width blocks above the grid — each a registry id, rendered in preset order. */
-function renderDashboardBanner(
-  id: DashboardBannerBlockId,
-  data: DashboardData,
-  role: StaffRole,
-  name: string | null,
-  inboxIntelligence: InboxOwnerIntelligence | null | "error",
-): ReactNode {
-  const body = renderBannerBody(id, data, role, name, inboxIntelligence);
-  if (body === null) return null;
-  return (
-    <div key={id} data-dashboard-block={id}>
-      <BlockBoundary label={BLOCK_LABEL[id]}>{body}</BlockBoundary>
-    </div>
-  );
-}
-
-function renderBannerBody(
-  id: DashboardBannerBlockId,
-  data: DashboardData,
-  role: StaffRole,
-  name: string | null,
-  inboxIntelligence: InboxOwnerIntelligence | null | "error",
-): ReactNode {
+function renderBlock(id: DashboardPanelId, data: DashboardData, role: StaffRole): ReactNode {
   switch (id) {
-    case "ai-briefing":
-      return (
-        <AiBriefing
-          staffName={name}
-          role={role}
-          status={data.statusLine}
-          attentionRail={data.attentionRail}
-          approvals={data.approvals}
-          daily={data.copilotToday}
-        />
-      );
     case "kpis":
-      return <DashboardMetrics kpis={data.kpis} />;
-    case "inbox-owner":
-      if (inboxIntelligence === "error") {
-        return <BlockErrorCard label={BLOCK_LABEL[id]} />;
-      }
-      return inboxIntelligence ? (
-        <InboxIntelligencePanel data={inboxIntelligence} />
-      ) : null;
+      return <DashboardMetrics kpis={data.kpis} trend={data.businessHealth?.revenueTrend} />;
+    case "revenue-trend":
+      // The trend takes two thirds, the ring the rest.
+      return (
+        data.businessHealth && (
+          <div className="grid h-full gap-5 lg:grid-cols-3">
+            <div className="min-w-0 lg:col-span-2">
+              <RevenueCard data={data.businessHealth} />
+            </div>
+            <ReceivablesAge aging={data.businessHealth.receivablesAging} />
+          </div>
+        )
+      );
+    case "attention-rail":
+      return <AttentionRail rows={data.attention} />;
+    case "upcoming-departures":
+      return <UpcomingDepartures groups={data.departureGroups} />;
+    case "seat-fill-pace":
+      return <SeatList points={data.seatPace} />;
+    case "collections":
+      return data.collections && <Collections collections={data.collections} />;
+    case "pipeline":
+      return data.pipeline && <PipelineChart data={data.pipeline} />;
+    case "visa-queue":
+      return data.visaQueue && <VisaQueue data={data.visaQueue} />;
+    case "document-review":
+      return data.documentReview && <DocumentReview data={data.documentReview} />;
+    case "my-day":
+      return (
+        <div id="my-tasks" className="h-full scroll-mt-20">
+          <MyDay data={data.myDay} />
+        </div>
+      );
+    case "approvals":
+      // Space only when there is a decision to make.
+      return (
+        data.approvals &&
+        data.approvals.totalCount > 0 && (
+          <AgentApprovals totalCount={data.approvals.totalCount} top={data.approvals.top} role={role} daily={data.copilotToday} />
+        )
+      );
+    case "quotes-expiring":
+      return data.quotePipeline && <QuotesExpiring data={data.quotePipeline} />;
+    case "supplier-payables":
+      return data.supplierPayables && <SupplierPayables data={data.supplierPayables} />;
   }
+}
+
+/** Rows wrap and stretch, so a role with fewer blocks never leaves a hole. */
+function BlockRow({ ids, data, role }: { ids: DashboardPanelId[]; data: DashboardData; role: StaffRole }) {
+  return (
+    <div className="flex flex-wrap items-stretch gap-5">
+      {ids.map((id) => {
+        const { label, width } = BLOCKS[id];
+        const body = data.blockErrors[id] ? <BlockErrorCard label={label} /> : renderBlock(id, data, role);
+        if (!body) return null;
+        return (
+          <div key={id} className={`min-w-0 ${width}`} data-dashboard-block={id}>
+            <BlockBoundary label={label}>{body}</BlockBoundary>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 export default async function DashboardPage({
@@ -294,52 +147,21 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { role, staffId, agencyId, name } = await getCurrentStaffRole();
-  const resolvedSearchParams = await searchParams;
-  const period = resolveDashboardPeriod(resolvedSearchParams.period);
+  const { role, staffId, agencyId } = await getCurrentStaffRole();
+  const period = resolveDashboardPeriod((await searchParams).period);
 
   // Base role + custom-role overrides; decides what is fetched, not just shown.
   const caps = await getCurrentDashboardCapabilities();
-
-  // The role's preset pruned to what this person's capabilities allow — the
-  // single list everything below renders from, and the input that decides
-  // which extra loaders run.
   const blocks = visibleBlocks(resolveDashboardLayout(role), caps);
-  const { banners, panels } = splitDashboardBlocks(blocks);
 
   // Nothing to render: say so, and read nothing.
-  if (blocks.length === 0) {
-    return (
-      <div className="flex flex-col gap-6 w-full max-w-[1600px] mx-auto pb-10">
-        <PageHeader
-          title="Dashboard"
-          breadcrumb={[
-            { title: "Home", link: "/dashboard" },
-            { title: "Dashboard", link: "/dashboard" },
-          ]}
-          action={<PeriodSelector period={period} />}
-        />
-        <Card className="p-6 text-sm text-muted-foreground" role="status">
-          {emptyDashboardMessage(role)}
-        </Card>
-      </div>
-    );
-  }
+  const data =
+    blocks.length === 0
+      ? null
+      : await withTiming("dashboard.loadData", () => loadDashboardData(role, staffId, agencyId, period, caps, blocks));
 
-  const [data, inboxIntelligence] = await Promise.all([
-    withTiming("dashboard.loadData", () =>
-      loadDashboardData(role, staffId, agencyId, period, caps, blocks),
-    ),
-    // Optional like every other read: a failure here is an error card, not a
-    // failed page.
-    banners.includes("inbox-owner")
-      ? loadInboxOwnerIntelligence(role, agencyId).catch((error: unknown) => {
-          console.error("[dashboard] the inbox owner panel read failed:", error);
-          reportHandledError("dashboard.inboxOwner", error, { agencyId: agencyId ?? undefined });
-          return "error" as const;
-        })
-      : Promise.resolve(null),
-  ]);
+  // The overdue tile already states the amount; the strip need not repeat it.
+  const today = data?.today.filter((item) => item.id !== "overdue" || !data.kpis.some((kpi) => kpi.id === "overdue-balance")) ?? [];
 
   return (
     <div className="flex flex-col gap-6 w-full max-w-[1600px] mx-auto pb-10">
@@ -349,16 +171,34 @@ export default async function DashboardPage({
           { title: "Home", link: "/dashboard" },
           { title: "Dashboard", link: "/dashboard" },
         ]}
-        action={<PeriodSelector period={period} />}
+        // Only where something on the page follows it.
+        action={
+          data && (blocks.includes("pipeline") || data.kpis.some((kpi) => PERIOD_KPIS.has(kpi.id))) ? (
+            <PeriodSelector period={period} />
+          ) : null
+        }
       />
 
-      <SetupGuideCard />
-
-      {banners.map((id) =>
-        renderDashboardBanner(id, data, role, name, inboxIntelligence),
+      {data ? (
+        <>
+          <TodayStrip
+            items={today}
+            note={
+              data.statusLine.message.includes("couldn't be loaded")
+                ? "Some figures couldn't be loaded"
+                : data.today.length === 0
+                  ? "Nothing is waiting on you right now."
+                  : null
+            }
+          />
+          <SetupGuideCard />
+          <BlockRow ids={blocks} data={data} role={role} />
+        </>
+      ) : (
+        <Card className="p-6 text-sm text-muted-foreground" role="status">
+          {emptyDashboardMessage(role)}
+        </Card>
       )}
-
-      {renderDashboardPanels(panels, data, role)}
     </div>
   );
 }

@@ -35,9 +35,6 @@ const loaders = {
   visaQueue: vi.fn(),
   documentQueue: vi.fn(),
   supplierDirectory: vi.fn(),
-  campaigns: vi.fn(),
-  queueCounts: vi.fn(),
-  entitlements: vi.fn(),
 };
 
 vi.mock("@/lib/data/operations/operations-repository", () => ({ buildOperationsSnapshot: (...a: unknown[]) => loaders.snapshot(...a) }));
@@ -66,9 +63,6 @@ vi.mock("@/lib/data/reports/reports-repository", () => ({
 vi.mock("@/lib/data/visa/visa-repository", () => ({ loadVisaQueue: (...a: unknown[]) => loaders.visaQueue(...a) }));
 vi.mock("@/lib/data/documents/documents-repository", () => ({ loadDocumentQueue: (...a: unknown[]) => loaders.documentQueue(...a) }));
 vi.mock("@/lib/data/suppliers/suppliers-repository", () => ({ loadSupplierDirectory: (...a: unknown[]) => loaders.supplierDirectory(...a) }));
-vi.mock("@/lib/data/marketing/campaigns-repository", () => ({ listCampaignsWithMetrics: (...a: unknown[]) => loaders.campaigns(...a) }));
-vi.mock("@/lib/data/inbox/inbox-queue-repository", () => ({ loadQueueCounts: (...a: unknown[]) => loaders.queueCounts(...a) }));
-vi.mock("@/lib/billing/entitlements", () => ({ resolveEntitlements: (...a: unknown[]) => loaders.entitlements(...a) }));
 
 import { baseDashboardCapabilities, visibleBlocks } from "@/lib/access/dashboard-access";
 import { STAFF_ROLES } from "@/lib/access/departure-groups-access";
@@ -107,9 +101,6 @@ function seedLoaders() {
   loaders.visaQueue.mockResolvedValue([]);
   loaders.documentQueue.mockResolvedValue([]);
   loaders.supplierDirectory.mockResolvedValue([]);
-  loaders.campaigns.mockResolvedValue([]);
-  loaders.queueCounts.mockResolvedValue({});
-  loaders.entitlements.mockResolvedValue({ features: {} });
 }
 
 beforeEach(seedLoaders);
@@ -137,11 +128,11 @@ async function readsFor(role: Role): Promise<{ total: number; calls: Partial<Rec
  * number here is allowed - it just has to be a decision someone reviewed.
  */
 const READS_PER_RENDER: Record<Role, number> = {
-  ADMIN: 15,
-  CEO: 10,
+  ADMIN: 11,
+  CEO: 7,
   FINANCE: 9,
-  MARKETING: 8,
-  OPERATIONS: 6,
+  MARKETING: 5,
+  OPERATIONS: 7,
   VISA: 5,
   GUIDE: 3,
 };
@@ -157,14 +148,5 @@ describe("Dashboard read budget", () => {
     for (const [name, n] of Object.entries(calls)) {
       expect({ name, n }).toEqual({ name, n: 1 });
     }
-  });
-
-  it("runs the heaviest read (campaign metrics) only for roles whose page shows the block", async () => {
-    const withCampaigns: Role[] = [];
-    for (const role of STAFF_ROLES) {
-      const { calls } = await readsFor(role);
-      if (calls.campaigns) withCampaigns.push(role);
-    }
-    expect(withCampaigns).toEqual(["ADMIN", "MARKETING"]);
   });
 });

@@ -144,7 +144,7 @@ const OperationsControlCenter = () => {
       case "tasks":
         return (
           <TasksTab
-            initialView={pendingFilter}
+            initialView={pendingFilter ?? (typeof query.saved === "string" ? query.saved : null)}
             onConsumeFilter={() => setPendingFilter(null)}
           />
         );
