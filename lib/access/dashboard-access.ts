@@ -60,52 +60,27 @@ export function baseDashboardCapabilities(role: StaffRole): DashboardCapabilitie
  * One gate per block. A block is absent — and its data not fetched — when
  * its gate is false; there is no greyed-out teaser.
  *
- * `ai-briefing`, `kpis`, `my-day`, `attention-rail` and `recent-activity`
- * have no module gate of their own: the briefing and KPI row assemble only
- * from sections that are themselves gated (a gated-off figure is simply
- * absent), My Day is scoped to the signed-in staff member's tasks, and the
- * other two filter their individual rows by the capabilities above.
- *
- * `inbox-owner` has no dedicated owner-panel capability to hang on, so this
- * gate only stops a custom role with Inbox switched off. The panel's real
- * audience (ADMIN/CEO) is its presence in those presets, and its loader
- * additionally checks the role and the plan entitlement.
+ * `kpis`, `my-day` and `attention-rail` have no module gate of their own: the
+ * KPI row assembles only from sections that are themselves gated, My Tasks is
+ * scoped to the signed-in staff member, and the attention list filters its
+ * rows by the capabilities above.
  */
 export const BLOCK_GATES: Record<DashboardPanelId, (caps: DashboardCapabilities) => boolean> = {
-  "ai-briefing": () => true,
   kpis: () => true,
-  "inbox-owner": (c) => c.inbox.viewModule,
   "my-day": () => true,
   "attention-rail": () => true,
-  "recent-activity": () => true,
   "upcoming-departures": (c) => c.departureGroups.viewModule,
   "seat-fill-pace": (c) => c.departureGroups.viewModule,
-  "readiness-heatmap": (c) => c.departureGroups.viewModule,
   approvals: (c) => c.operations.viewModule,
   collections: (c) => c.finance.viewLedger,
   "revenue-trend": (c) => c.reports.viewFinance,
-  // A role limited to payment blockers sees a filtered, redacted slice on the
-  // Visa page itself; the block's counts would not match that slice, so it is
-  // simply not offered to them.
-  // A role limited to payment proofs sees a one-document-type slice on the
-  // Documents page; the block's counts would not match it, so it is not offered.
-  // Money owed to suppliers: needs the cost figures *and* the payment ledger
-  // (OPERATIONS manages commitments but has no `viewPayments`; the directory
-  // loader would zero its amounts anyway).
-  // The Quotes page itself gates on the `quotes` module (not `leads.viewQuotes`,
-  // which the two capability sets seed independently).
-  // The Campaigns page gates on the `marketing` module, not `leads.viewModule`
-  // (which the sidebar uses for the nav link).
-  // The Inbox's own counts; the plan's SLA entitlement is a separate, billing
-  // gate applied to the two SLA figures inside the block, not to its presence.
-  "inbox-sla": (c) => c.inbox.viewModule,
-  "campaign-pulse": (c) => c.marketing.viewModule,
-  "quotes-pending": (c) => c.quotes.viewModule,
-  "supplier-payables": (c) => c.suppliers.viewModule && c.suppliers.viewCosts && c.suppliers.viewPayments,
+  // A role limited to payment blockers or payment proofs sees a filtered slice
+  // on the module page; a block's counts would not match it, so it is not offered.
   "document-review": (c) => c.documents.viewModule && !c.documents.scopedToPaymentProof,
   "visa-queue": (c) => c.visa.viewModule && !c.visa.viewPaymentBlockersOnly,
   pipeline: (c) => c.reports.viewSales,
-  "team-performance": (c) => c.reports.viewSales,
+  "quotes-expiring": (c) => c.quotes.viewModule,
+  "supplier-payables": (c) => c.suppliers.viewModule && c.suppliers.viewCosts && c.suppliers.viewPayments,
 };
 
 /** `preset` filtered to what `caps` allow, order preserved. */

@@ -68,19 +68,9 @@ test.describe("Dashboard - role boundaries that must never move", () => {
     const { context, page } = await signInToDashboard(browser, environment.staff.GUIDE);
     try {
       await page.goto("/dashboard");
-      for (const id of ["collections", "revenue-trend", "supplier-payables", "pipeline", "team-performance", "quotes-pending", "approvals"]) {
+      for (const id of ["collections", "revenue-trend", "pipeline", "approvals"]) {
         await expect(page.locator(`[data-dashboard-block="${id}"]`)).toHaveCount(0);
       }
-    } finally {
-      await context.close();
-    }
-  });
-
-  test("OPERATIONS never gets supplier payments, however its preset changes", async ({ browser }) => {
-    const { context, page } = await signInToDashboard(browser, environment.staff.OPERATIONS);
-    try {
-      await page.goto("/dashboard");
-      await expect(page.locator('[data-dashboard-block="supplier-payables"]')).toHaveCount(0);
     } finally {
       await context.close();
     }

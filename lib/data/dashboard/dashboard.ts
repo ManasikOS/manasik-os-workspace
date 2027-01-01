@@ -15,7 +15,7 @@ import { marginBelowTarget, type ExecutiveSummary, type TrendGranularity } from 
 import type { DashboardKpiId } from "@/lib/data/dashboard/dashboard-layout";
 import type { OperationsGroupSummary } from "@/lib/types/operations";
 import type { Tone } from "@/lib/ui/tone";
-import type { AdminKpi, RecentActivityItem, StatusLine } from "@/lib/types/dashboard";
+import type { AdminKpi, StatusLine } from "@/lib/types/dashboard";
 
 export type { StatusLine };
 
@@ -321,6 +321,7 @@ export function buildKpiCandidates(input: {
       id: "outstanding-balance",
       title: "Outstanding Balance",
       value: formatByCurrency(input.outstandingBalance),
+      supportingText: "As of now",
       // Point-in-time balance - no historical snapshot to diff against, so
       // no delta rather than a fabricated one.
       destination: "/finance?view=receivables&subview=balances",
@@ -396,6 +397,7 @@ export function buildKpiCandidates(input: {
       id: "overdue-balance",
       title: "Overdue Balance",
       value: formatByCurrency(input.overdueBalance),
+      supportingText: "As of now",
       destination: "/finance?view=receivables&subview=balances",
     };
   }
@@ -461,7 +463,7 @@ export function buildKpiCandidates(input: {
     if (q.acceptRatePercent !== null) {
       kpis["quote-booking-rate"] = {
         id: "quote-booking-rate",
-        title: "Quote Accept Rate",
+        title: "Quote accept rate",
         value: `${q.acceptRatePercent}%`,
         supportingText: `${q.accepted} of ${q.total} quotes accepted`,
         destination: "/quotes",
@@ -479,7 +481,7 @@ export function buildKpiCandidates(input: {
       const trend = kpiTrendFromPercent(summary.revenueDeltaPercent, "previous period");
       kpis.revenue = {
         id: "revenue",
-        title: `Revenue (${input.periodLabel})`,
+        title: `Booked value (${input.periodLabel})`,
         value: formatCurrencyCompact(currencies[0] ?? "LKR", summary.revenue),
         trend: trend?.trend,
         trendType: trend?.trendType,
@@ -494,9 +496,9 @@ export function buildKpiCandidates(input: {
       const margin = summary.projectedGrossMarginPercent;
       kpis["gross-margin"] = {
         id: "gross-margin",
-        title: "Gross Margin",
+        title: "Projected margin",
         value: margin === null ? "\u2014" : `${Math.round(margin)}%`,
-        supportingText: "Projected, all groups",
+        supportingText: "As of now, all groups",
         trend: marginBelowTarget(margin) ? "Below target" : undefined,
         trendType: marginBelowTarget(margin) ? "negative" : undefined,
         destination: "/reports",
@@ -507,23 +509,3 @@ export function buildKpiCandidates(input: {
   return kpis;
 }
 
-/* ── Recent activity ──────────────────────────────────────────────────────── */
-
-/**
- * The group activity log's `entity_type` -> the feed's category icon. Only
- * payments, documents and visas have a category of their own; everything
- * else a group can log (flights, rooms, tasks, bookings, ...) is operations.
- * No "lead" here: lead activity is a different log with no Dashboard loader.
- */
-export function activityTypeFor(entityType: string): RecentActivityItem["type"] {
-  switch (entityType) {
-    case "PAYMENT":
-      return "payment";
-    case "DOCUMENT":
-      return "document";
-    case "VISA":
-      return "visa";
-    default:
-      return "operations";
-  }
-}

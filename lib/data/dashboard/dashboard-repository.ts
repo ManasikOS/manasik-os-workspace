@@ -39,22 +39,27 @@ import {
 } from "@/lib/data/reports/reports-repository";
 import { buildRevenueTrend, computeExecutiveSummary } from "@/lib/data/reports/reports";
 import { buildCollectionsSummary, buildReceivablesAging, buildPackageProfitability } from "@/lib/data/reports/reports-finance";
-import { buildLeadFunnel, buildLeadSourcePerformance, buildSalesTeamPerformance } from "@/lib/data/reports/reports-sales";
+import { buildLeadFunnel, buildLeadSourcePerformance } from "@/lib/data/reports/reports-sales";
 import {
   dashboardPeriodLabel,
   buildStatusLine,
   selectKpis,
-  activityTypeFor,
   buildKpiCandidates,
   dashboardWindows,
   formatByCurrency,
   sumByCurrency,
   type PeriodCount,
   toReportPeriod,
-  trendGranularityFor,
   type DashboardPeriod,
 } from "@/lib/data/dashboard/dashboard";
-import { rankAttentionRows } from "@/lib/data/dashboard/dashboard-attention";
+import {
+  blockersForRole,
+  buildAttentionItems,
+  deadlineLabel,
+  departsIn,
+  isAwaitingDeparture,
+  needsDepartureRecord,
+} from "@/lib/data/dashboard/dashboard-work";
 import { planDashboardFetch } from "@/lib/data/dashboard/dashboard-fetch-plan";
 import {
   DASHBOARD_KPI_CAP,
@@ -62,14 +67,9 @@ import {
   type DashboardPanelId,
 } from "@/lib/data/dashboard/dashboard-layout";
 import { buildSeatPacePoints } from "@/lib/data/dashboard/dashboard-pace";
-import { resolvePeriod } from "@/lib/data/reports/reports-period";
 import { DEFAULT_REPORT_FILTERS, type ReportFilters } from "@/app/(main)/reports/types";
-import type { OperationsFlightItem, OperationsGroupSummary } from "@/lib/types/operations";
+import type { OperationsGroupSummary } from "@/lib/types/operations";
 import { buildDocumentReview } from "@/lib/data/dashboard/dashboard-documents";
-import { buildCampaignPulse } from "@/lib/data/dashboard/dashboard-campaigns";
-import { buildInboxSla } from "@/lib/data/dashboard/dashboard-inbox";
-import { loadQueueCounts } from "@/lib/data/inbox/inbox-queue-repository";
-import { listCampaignsWithMetrics } from "@/lib/data/marketing/campaigns-repository";
 import { buildQuotePipeline } from "@/lib/data/dashboard/dashboard-quotes";
 import { buildSupplierPayables } from "@/lib/data/dashboard/dashboard-suppliers";
 import { toSupplierListItems } from "@/lib/data/suppliers/suppliers";
@@ -80,66 +80,23 @@ import { loadDocumentQueue } from "@/lib/data/documents/documents-repository";
 import { toVisaListItems } from "@/lib/data/visa/visa";
 import { loadVisaQueue } from "@/lib/data/visa/visa-repository";
 import { reportHandledError } from "@/lib/observability/report-error";
-import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createClient } from "@/lib/supabase/server";
 import { COLOMBO_TZ, colomboDayBounds, colomboDayKey } from "@/lib/date";
 
 import type {
   ApprovalsSummary,
-  AttentionRow,
   BusinessHealthData,
   DashboardData,
   LeadAttentionMetric,
   MyDayData,
   MyDayTask,
   PipelineData,
+  TodayItem,
   UpcomingDepartureGroup,
 } from "@/lib/types/dashboard";
-import { bucketPipelineValue, type PipelineValueBucket } from "@/lib/inbox/pipeline-value";
-import { ownerInboxMetricsFromRow } from "@/lib/inbox/owner-kpis";
-import { resolveEntitlements } from "@/lib/billing/entitlements";
-import { resolveInboxFeatureAvailability } from "@/lib/inbox/feature-availability";
 
 async function db() {
   return createClient(await cookies());
-}
-
-export interface InboxOwnerIntelligence {
-  metrics: Array<{ label: string; value: number; queueCode: string }>;
-  pipeline: PipelineValueBucket[];
-  languageBuckets: Array<{ languageCode: string; conversations: number }>;
-}
-
-export async function loadInboxOwnerIntelligence(role: StaffRole, agencyId: string | null): Promise<InboxOwnerIntelligence | null> {
-  if (!agencyId || (role !== "ADMIN" && role !== "CEO")) return null;
-  const client = await db();
-  const availability = resolveInboxFeatureAvailability({ entitlements: await resolveEntitlements(client, agencyId), inboxQueuesV2: false });
-  if (availability.ownerPanel === "NONE") return null;
-  const [{ data: kpi }, { data: qualifiedMembership }, { data: settings }, { data: languageRows }] = await Promise.all([
-    client.from("inbox_owner_kpis").select("*").eq("agency_id", agencyId).maybeSingle(),
-    fetchAllRows<{ conversation_id: string }, unknown>((from, to) =>
-      client.from("conversation_queue_membership").select("conversation_id").eq("agency_id", agencyId).eq("queue_code", "QUALIFIED").order("conversation_id").range(from, to),
-    ),
-    client.from("agency_settings").select("default_currency").eq("agency_id", agencyId).maybeSingle(),
-    client.from("inbox_language_kpis_daily").select("language_code, conversations").eq("agency_id", agencyId).gte("day", new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)),
-  ]);
-  const qualifiedIds = ((qualifiedMembership ?? []) as Array<{ conversation_id: string }>).map((row) => row.conversation_id);
-  // In parts: the ids travel in the request address.
-  const intelligence: unknown[] = [];
-  for (let start = 0; start < qualifiedIds.length; start += 200) {
-    const { data } = await client.from("conversation_intelligence").select("matched_offer").eq("agency_id", agencyId).in("conversation_id", qualifiedIds.slice(start, start + 200)).not("matched_offer", "is", null);
-    intelligence.push(...(data ?? []));
-  }
-  const row = (kpi ?? {}) as Record<string, unknown>;
-  const metrics = ownerInboxMetricsFromRow(row);
-  const offers = (intelligence as Array<{ matched_offer: { currency?: string; totalPrice?: number; pricePerPerson?: number } | null }>).flatMap(({ matched_offer }) => {
-    if (!matched_offer?.currency) return [];
-    const amount = matched_offer.totalPrice ?? matched_offer.pricePerPerson;
-    return amount === undefined ? [] : [{ currency: matched_offer.currency, amountCents: Math.round(amount * 100) }];
-  });
-  const languageBuckets = new Map<string, number>();
-  for (const row of (languageRows ?? []) as Array<{ language_code: string; conversations: number | string }>) languageBuckets.set(row.language_code, (languageBuckets.get(row.language_code) ?? 0) + Number(row.conversations));
-  return { metrics, pipeline: bucketPipelineValue(offers, (settings?.default_currency as string | undefined) ?? "LKR"), languageBuckets: [...languageBuckets].map(([languageCode, conversations]) => ({ languageCode, conversations })) };
 }
 
 const numberFormatter = new Intl.NumberFormat("en-US");
@@ -151,23 +108,6 @@ function formatExact(currency: string, value: number): string {
 const dateFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: COLOMBO_TZ });
 const dateYearFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: COLOMBO_TZ });
 const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: COLOMBO_TZ });
-
-function timeAgo(iso: string, nowMs: number): string {
-  const diffMs = nowMs - new Date(iso).getTime();
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hr${hours === 1 ? "" : "s"} ago`;
-  const days = Math.floor(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
-}
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "—";
-  return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
-}
 
 function isWithinIso(iso: string, fromIso: string, toIso: string): boolean {
   const t = new Date(iso).getTime();
@@ -232,186 +172,38 @@ function buildMyDay(input: {
   return { overdue, dueToday, upcoming, unassignedCount: input.unassignedCount };
 }
 
-/* ── Upcoming departures ──────────────────────────────────────────────────── */
+/* ── Departures ───────────────────────────────────────────────────────────── */
 
-function readinessStateFor(group: OperationsGroupSummary): UpcomingDepartureGroup["readinessState"] {
-  if (group.groupStatus === "PLANNING" && group.daysUntilDeparture > 60) return "Selling";
-  if (group.readinessStatus === "READY") return "Ready";
-  if (group.readinessStatus === "BLOCKED") return "At Risk";
-  return "Needs Attention";
-}
+/** The next three to leave, then up to three whose date passed with no departure recorded. */
+function buildDepartureGroups(groups: OperationsGroupSummary[], role: StaffRole): UpcomingDepartureGroup[] {
+  const upcoming = groups.filter(isAwaitingDeparture).sort((a, b) => a.daysUntilDeparture - b.daysUntilDeparture);
+  const passed = groups.filter(needsDepartureRecord).sort((a, b) => b.daysUntilDeparture - a.daysUntilDeparture);
 
-function buildDepartureGroups(groups: OperationsGroupSummary[]): UpcomingDepartureGroup[] {
-  return groups
-    .filter((g) => g.groupStatus !== "COMPLETED" && g.groupStatus !== "CLOSED" && g.groupStatus !== "CANCELLED")
-    .sort((a, b) => a.daysUntilDeparture - b.daysUntilDeparture)
-    .slice(0, 3)
-    .map((g) => {
-      const documentsComplete = Math.max(g.pilgrimCount - g.documentsMissingCount, 0);
-      const visasComplete = Math.max(g.pilgrimCount - g.visaPendingCount, 0);
-      const paymentsComplete = Math.max(g.pilgrimCount - (g.paymentsOverdueCount ?? 0), 0);
-      const departureLabel = g.departureDate ? dateFormatter.format(new Date(g.departureDate)) : "";
-      const returnLabel = g.returnDate ? dateYearFormatter.format(new Date(g.returnDate)) : "";
-
-      return {
-        id: g.id,
-        category: g.journeyType === "UMRAH" ? "Umrah" : "Hajj",
-        name: g.groupName,
-        code: g.groupCode,
-        countdownDays: g.daysUntilDeparture,
-        countdownLabel: g.salesStatus === "SELLING" && g.groupStatus === "PLANNING" ? "Selling" : `Departs in ${g.daysUntilDeparture} days`,
-        routeAndDates: `${g.branch} · ${departureLabel}–${returnLabel}`,
-        pilgrimCount: g.pilgrimCount,
-        totalCapacity: g.capacity,
-        guideName: g.primaryGuideName ?? "Unassigned",
-        guideArabic: "مشرف المجموعة",
-        readiness: {
-          documents: { completed: documentsComplete, total: g.pilgrimCount },
-          visas: { completed: visasComplete, total: g.pilgrimCount },
-          payments: { completed: paymentsComplete, total: g.pilgrimCount },
-          operationsStatus: g.blockers[0]?.message ?? "On track",
-        },
-        progressPercentage: g.readinessScore,
-        readinessState: readinessStateFor(g),
-        riskReason: g.blockers[0]?.message ?? "All core requirements on track",
-        destination: `/departure-groups/${g.id}`,
-      };
-    });
-}
-
-/* ── Attention Rail ───────────────────────────────────────────────────────── */
-
-function minDays(groups: { daysUntilDeparture: number }[]): number | null {
-  return groups.length === 0 ? null : Math.min(...groups.map((g) => g.daysUntilDeparture));
-}
-
-/**
- * Candidate rows for the Attention Rail (§5.4) — every count here comes
- * straight from data already loaded for this render (the Operations
- * snapshot, the lead-attention items, the refunds summary). Nothing is
- * queried again. `rankAttentionRows()` (pure, in `dashboard-attention.ts`)
- * does the ordering; this function only builds the pool it ranks from.
- */
-function buildAttentionCandidates(input: {
-  activeGroups: OperationsGroupSummary[];
-  flights: OperationsFlightItem[];
-  supplierConfirmationsPending: number;
-  minSupplierDays: number | null;
-  leadItems: LeadAttentionMetric[];
-  refundsPendingCount: number | null;
-}): AttentionRow[] {
-  const rows: AttentionRow[] = [];
-
-  const withDocsMissing = input.activeGroups.filter((g) => g.documentsMissingCount > 0);
-  const documentsMissing = withDocsMissing.reduce((sum, g) => sum + g.documentsMissingCount, 0);
-  rows.push({
-    id: "docs-missing",
-    title: `Chase ${documentsMissing} missing document${documentsMissing === 1 ? "" : "s"}`,
-    count: documentsMissing,
-    severity: "warning",
-    destination: "/documents",
-    minDaysUntilDeparture: minDays(withDocsMissing),
+  return [...upcoming.slice(0, 3), ...passed.slice(0, 3)].map((g) => {
+    const datePassed = g.daysUntilDeparture < 0;
+    const top = datePassed ? undefined : [...g.blockers].sort((a, b) => Number(b.overdue) - Number(a.overdue))[0];
+    return {
+      id: g.id,
+      name: g.groupName,
+      departureLabel: g.departureDate ? dateYearFormatter.format(new Date(g.departureDate)) : "No date",
+      countdownDays: g.daysUntilDeparture,
+      countdownLabel: datePassed ? "Scheduled date passed" : departsIn(g.daysUntilDeparture),
+      datePassed,
+      bookedSeats: g.bookedSeats,
+      totalCapacity: g.capacity,
+      pilgrimCount: g.pilgrimCount,
+      readiness: {
+        documents: { completed: Math.max(g.pilgrimCount - g.documentsMissingCount, 0), total: g.pilgrimCount },
+        visas: { completed: Math.max(g.pilgrimCount - g.visaPendingCount, 0), total: g.pilgrimCount },
+        overdueBookings: g.paymentsOverdueCount,
+      },
+      blocker: top
+        ? { problem: top.title, action: top.actionLabel, href: top.href, owner: top.owner, deadline: top.dueAt ? deadlineLabel(top) : null }
+        : null,
+      // A guide wants the run sheet; everyone else the group's overview.
+      destination: role === "GUIDE" ? `/departure-groups/${g.id}?tab=guide` : `/departure-groups/${g.id}`,
+    };
   });
-
-  const withVisaPending = input.activeGroups.filter((g) => g.visaPendingCount > 0);
-  const visaPending = withVisaPending.reduce((sum, g) => sum + g.visaPendingCount, 0);
-  rows.push({
-    id: "visa-pending",
-    title: `Submit ${visaPending} pending visa application${visaPending === 1 ? "" : "s"}`,
-    count: visaPending,
-    severity: "critical",
-    destination: "/visa",
-    minDaysUntilDeparture: minDays(withVisaPending),
-  });
-
-  const withPaymentsOverdue = input.activeGroups.filter((g) => (g.paymentsOverdueCount ?? 0) > 0);
-  const paymentsOverdue = withPaymentsOverdue.reduce((sum, g) => sum + (g.paymentsOverdueCount ?? 0), 0);
-  rows.push({
-    id: "payments-overdue",
-    title: `Collect from ${paymentsOverdue} overdue pilgrim${paymentsOverdue === 1 ? "" : "s"}`,
-    count: paymentsOverdue,
-    severity: "warning",
-    destination: "/finance?view=receivables&subview=balances",
-    minDaysUntilDeparture: minDays(withPaymentsOverdue),
-  });
-
-  const overdueFlights = input.flights.filter((f) => f.riskState === "OVERDUE");
-  rows.push({
-    id: "flights-overdue",
-    title: `Ticket ${overdueFlights.length} flight${overdueFlights.length === 1 ? "" : "s"} past deadline`,
-    count: overdueFlights.length,
-    severity: "critical",
-    destination: "/operations",
-    minDaysUntilDeparture: minDays(overdueFlights),
-  });
-
-  const mismatchFlights = input.flights.filter((f) => f.nameMismatchCount > 0);
-  const nameMismatches = mismatchFlights.reduce((sum, f) => sum + f.nameMismatchCount, 0);
-  rows.push({
-    id: "name-mismatches",
-    title: `Fix ${nameMismatches} passenger name mismatch${nameMismatches === 1 ? "" : "es"}`,
-    count: nameMismatches,
-    severity: "warning",
-    destination: "/operations",
-    minDaysUntilDeparture: minDays(mismatchFlights),
-  });
-
-  rows.push({
-    id: "suppliers-pending",
-    title: `Confirm ${input.supplierConfirmationsPending} supplier booking${input.supplierConfirmationsPending === 1 ? "" : "s"}`,
-    count: input.supplierConfirmationsPending,
-    severity: "warning",
-    destination: "/operations",
-    minDaysUntilDeparture: input.minSupplierDays,
-  });
-
-  const withRoomingIncomplete = input.activeGroups.filter((g) => g.pilgrimCount > 0 && g.roomingAssignedCount < g.pilgrimCount);
-  const roomingIncomplete = withRoomingIncomplete.reduce((sum, g) => sum + (g.pilgrimCount - g.roomingAssignedCount), 0);
-  rows.push({
-    id: "rooming-incomplete",
-    title: `Assign rooming for ${roomingIncomplete} pilgrim${roomingIncomplete === 1 ? "" : "s"}`,
-    count: roomingIncomplete,
-    severity: "info",
-    destination: "/departure-groups",
-    minDaysUntilDeparture: minDays(withRoomingIncomplete),
-  });
-
-  const unassignedLeads = input.leadItems.find((i) => i.id === "lat-unassigned");
-  if (unassignedLeads) {
-    rows.push({
-      id: "leads-unassigned",
-      title: `Assign ${unassignedLeads.count} unassigned inquir${unassignedLeads.count === 1 ? "y" : "ies"}`,
-      count: unassignedLeads.count,
-      severity: "critical",
-      destination: unassignedLeads.destination,
-      minDaysUntilDeparture: null,
-    });
-  }
-
-  const staleLeads = input.leadItems.find((i) => i.id === "lat-not-contacted");
-  if (staleLeads) {
-    rows.push({
-      id: "leads-not-contacted",
-      title: `Call ${staleLeads.count} lead${staleLeads.count === 1 ? "" : "s"} not contacted in 24h`,
-      count: staleLeads.count,
-      severity: "warning",
-      destination: staleLeads.destination,
-      minDaysUntilDeparture: null,
-    });
-  }
-
-  if (input.refundsPendingCount !== null) {
-    rows.push({
-      id: "refunds-pending",
-      title: `Approve ${input.refundsPendingCount} pending refund${input.refundsPendingCount === 1 ? "" : "s"}`,
-      count: input.refundsPendingCount,
-      severity: "info",
-      destination: "/finance?view=receivables&subview=adjustments",
-      minDaysUntilDeparture: null,
-    });
-  }
-
-  return rows;
 }
 
 /* ── Lead attention ───────────────────────────────────────────────────────── */
@@ -442,6 +234,13 @@ function buildLeadAttention(leads: DashboardLeadFacts[], nowMs: number) {
 
 /* ── Main entry point ─────────────────────────────────────────────────────── */
 
+/** The first instant, Colombo time (UTC+5:30), of the month 11 months before this one. */
+function trailingYearStart(nowMs: number): string {
+  const offsetMs = 5.5 * 60 * 60 * 1000;
+  const wall = new Date(nowMs + offsetMs);
+  return new Date(Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth() - 11, 1) - offsetMs).toISOString();
+}
+
 /** The optional reads a Dashboard render can make; each can fail without taking the page down. */
 type DashboardRead =
   | "leads"
@@ -457,9 +256,7 @@ type DashboardRead =
   | "visaQueue"
   | "documentQueue"
   | "supplierDirectory"
-  | "quotes"
-  | "campaigns"
-  | "inboxQueues";
+  | "quotes";
 
 export async function loadDashboardData(
   role: StaffRole,
@@ -483,12 +280,9 @@ export async function loadDashboardData(
   const supabase = await db();
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
-  const monthStart = new Date(dashboardWindows("THIS_MONTH", new Date(nowMs)).current.fromIso);
 
   // Drives L1 KPI deltas and L3 trend charts (§6) — L2 panels stay pinned
   // to "this calendar month" / "live", never the selector.
-  // The revenue trend keeps Reports' own window: its facts are loaded and bucketed by Reports.
-  const resolvedPeriod = resolvePeriod(toReportPeriod(period), null, null, nowIso);
   const { current: kpiWindow, previous: comparisonWindow } = dashboardWindows(period, new Date(nowMs));
   const periodLabel = dashboardPeriodLabel(period);
   // Business Health / Pipeline / Team Performance read the same six-filter
@@ -530,9 +324,9 @@ export async function loadDashboardData(
     }
   };
 
-  const [snapshot, leadFacts, receivables, payments, refundsPending, myTasksRead, openProposals, copilotToday, financeReport, salesReport, overview, visaQueue, documentReview, supplierPayables, quotePipeline, campaignPulse, inboxSla] =
+  const [snapshot, leadFacts, receivables, payments, refundsPending, myTasksRead, openProposals, copilotToday, financeReport, salesReport, overview, visaQueue, documentReview, supplierPayables, quotePipeline] =
     await Promise.all([
-      buildOperationsSnapshot(supabase, role, assignedGroupIds),
+      buildOperationsSnapshot(supabase, role, assignedGroupIds, caps.departureGroups),
       read("leads", plan.leads, () => loadLeadDashboardFacts(supabase)),
       read("receivables", plan.receivables, () => loadFinanceReceivables(supabase, financeCan)),
       read("payments", plan.payments, () => loadFinancePayments(supabase)),
@@ -544,8 +338,14 @@ export async function loadDashboardData(
       // figure it shows (revenue, bookings, collections, receivables,
       // margin) is finance-flavoured; `viewCostAndMargin` narrows the
       // margin tab specifically, below.
-      read("financeReport", plan.financeReport, () => loadReportsFinanceSnapshot(supabase, reportFilters, nowIso, reportsCan)),
-      // Pipeline (§5.9) and Team Performance (§5.10) share one fact set.
+      read("financeReport", plan.financeReport, () => loadReportsFinanceSnapshot(
+        supabase,
+        // Its trend spans a fixed 12 months, whatever the selector says.
+        { ...reportFilters, period: "CUSTOM", customFrom: trailingYearStart(nowMs), customTo: nowIso },
+        nowIso,
+        reportsCan,
+      )),
+      // Pipeline (§5.9).
       read("salesReport", plan.salesReport, () => loadReportsSalesSnapshot(supabase, reportFilters, nowIso)),
       // Revenue / Gross Margin tiles - Reports' own executive summary, never a re-derivation.
       read("overview", plan.overview, () => loadReportsOverviewSnapshot(supabase, reportFilters, nowIso, reportsCan)),
@@ -560,20 +360,8 @@ export async function loadDashboardData(
       read("supplierDirectory", plan.suppliers, async () =>
         buildSupplierPayables(toSupplierListItems(await loadSupplierDirectory(supabase, caps.suppliers)), nowIso),
       ),
-      // Quotes pending - a column-limited read of lead_quotes, counted with the Quotes page's own rules.
+      // Quote tiles - a column-limited read of lead_quotes, counted with the Quotes page's own rules.
       read("quotes", plan.quotes, async () => buildQuotePipeline(await loadQuoteDashboardFacts(supabase), nowIso)),
-      // Campaign pulse - the Campaigns module's own per-campaign metrics (its heaviest read; budgeted in T17).
-      read("campaigns", plan.campaigns, async () => buildCampaignPulse(await listCampaignsWithMetrics(supabase), nowIso)),
-      // Inbox - the rail's own queue counts (one RPC), with the plan's SLA entitlement
-      // deciding whether the two SLA figures exist at all.
-      read("inboxQueues", plan.inboxSla, async () => {
-        const [counts, entitlements] = await Promise.all([
-          loadQueueCounts(supabase, staffId),
-          agencyId ? resolveEntitlements(supabase, agencyId) : Promise.resolve(null),
-        ]);
-        const availability = resolveInboxFeatureAvailability({ entitlements, inboxQueuesV2: false });
-        return buildInboxSla(counts, availability.sla);
-      }),
     ]);
 
   const myTasks = myTasksRead ?? [];
@@ -585,11 +373,6 @@ export async function loadDashboardData(
   // `overdue_amount` is the unpaid part of milestones past due (Finance's own definition), not the whole balance.
   const overdueBalance = sumByCurrency(receivableRows, (r) => r.currency, (r) => Number(r.overdue_amount));
   const overdueTotal = Object.values(overdueBalance).reduce((sum, amount) => sum + amount, 0);
-  const collectedThisMonth = sumByCurrency(
-    payments?.filter((p) => p.status === "COMPLETED" && new Date(p.paid_at).getTime() >= monthStart.getTime()) ?? [],
-    (p) => p.currency,
-    (p) => p.amount,
-  );
 
   const sumCompletedPayments = (fromIso: string, toIso: string): number =>
     payments
@@ -613,7 +396,6 @@ export async function loadDashboardData(
 
   const collections = blocks.includes("collections") && receivables && payments && !failed.has("refunds")
     ? {
-        thisMonth: formatByCurrency(collectedThisMonth),
         due7Days: formatByCurrency(
           sumByCurrency(
             receivables.filter((r) => r.next_due_at && new Date(r.next_due_at).getTime() <= nowMs + 7 * 24 * 60 * 60 * 1000 && new Date(r.next_due_at).getTime() >= nowMs),
@@ -625,45 +407,32 @@ export async function loadDashboardData(
         pendingRefundsCount: refundsPending?.count ?? 0,
         records: receivables
           .filter((r) => r.outstanding_balance > 0)
-          .sort((a, b) => (a.next_due_at ?? "9999").localeCompare(b.next_due_at ?? "9999"))
-          .slice(0, 6)
+          .sort(
+            (a, b) =>
+              Number(b.overdue_milestone_count > 0) - Number(a.overdue_milestone_count > 0) ||
+              (a.next_due_at ?? "9999").localeCompare(b.next_due_at ?? "9999"),
+          )
+          .slice(0, 5)
           .map((r) => {
             const overdue = r.overdue_milestone_count > 0;
+            const due = Math.min(
+              r.outstanding_balance,
+              (overdue ? Number(r.overdue_amount) : r.next_milestone_amount) || r.outstanding_balance,
+            );
             return {
               id: r.booking_id,
               pilgrimName: r.primary_contact_name,
               groupName: r.group_name,
-              amount: formatExact(r.currency, r.outstanding_balance),
-              statusLabel: overdue ? "Overdue" : r.next_due_at ? `Due ${dateFormatter.format(new Date(r.next_due_at))}` : "No due date set",
-              dueDate: r.next_due_at ? dateFormatter.format(new Date(r.next_due_at)) : "—",
+              amount: formatExact(r.currency, due),
+              remaining: due < r.outstanding_balance ? formatExact(r.currency, r.outstanding_balance) : null,
+              statusLabel: overdue ? "Overdue" : "Upcoming",
+              dueDate: r.next_due_at ? dateFormatter.format(new Date(r.next_due_at)) : "No due date",
               severity: (overdue ? "critical" : "warning") as "critical" | "warning",
               phone: r.primary_contact_phone,
             };
           }),
       }
     : null;
-
-  // The group activity log, already scoped by `buildOperationsSnapshot` (a
-  // GUIDE sees only their assigned groups). Not `loadMergedActivityFeed`:
-  // that is one person's own log plus their account-security events, which
-  // would show an admin only their own actions on the landing page.
-  //
-  // Payment lines can carry amounts, and every role other than GUIDE reads
-  // every group's log, so they are shown only to a role that may see the
-  // ledger. Filtered *before* the cap so the feed still fills.
-  const activity = snapshot.activity
-    .filter((a) => a.entityType !== "PAYMENT" || financeCan.viewLedger)
-    .slice(0, 8)
-    .map((a) => ({
-      id: a.id,
-      actor: a.isSystem ? "System" : a.actorName,
-      action: a.message,
-      target: a.groupName,
-      timeAgo: timeAgo(a.createdAt, nowMs),
-      avatarInitials: a.isSystem ? "SY" : initials(a.actorName),
-      type: activityTypeFor(a.entityType),
-      destination: `/departure-groups/${a.groupId}`,
-    }));
 
   // `computeOperationsKpis()` is Operations' own derivation — reused here
   // rather than re-defining "at risk" or "supplier confirmations pending" a
@@ -697,17 +466,47 @@ export async function loadDashboardData(
     unassignedCount: role === "ADMIN" || role === "CEO" ? opsKpis.unassignedWork : null,
   });
 
-  const pendingSupplierRows = snapshot.supplierRows.filter((r) => r.status === "NOT_REQUESTED" || r.status === "REQUESTED");
-  const attentionRail = rankAttentionRows(
-    buildAttentionCandidates({
-      activeGroups: activeGroupsForStatus,
-      flights: snapshot.flights,
-      supplierConfirmationsPending: opsKpis.supplierConfirmationsPending,
-      minSupplierDays: minDays(pendingSupplierRows),
-      leadItems: leadAttention.items,
-      refundsPendingCount: refundsPending ? refundsPending.count : null,
-    }),
-  );
+  const attention = buildAttentionItems({
+    groups: snapshot.groups,
+    role,
+    leadItems: leadAttention.items,
+    refundsPending: refundsPending ? refundsPending.count : null,
+  });
+
+  const today: TodayItem[] = [];
+  const groupsNeedingAttention = caps.departureGroups.viewModule
+    ? snapshot.groups.filter((g) => isAwaitingDeparture(g) && blockersForRole(g, role).length > 0).length
+    : 0;
+  if (groupsNeedingAttention > 0) {
+    today.push({
+      id: "groups",
+      value: String(groupsNeedingAttention),
+      label: `group${groupsNeedingAttention === 1 ? " needs" : "s need"} attention`,
+      href: "/departure-groups?view=needs-attention",
+      tone: "warning",
+    });
+  }
+  // A guide's count is their own work; an operations viewer gets the team's.
+  const teamTasks = caps.operations.viewModule && role !== "GUIDE";
+  const taskCount = teamTasks ? overdueTaskCount : myDay.overdue.length;
+  if (taskCount > 0) {
+    today.push({
+      id: "tasks",
+      value: String(taskCount),
+      label: teamTasks ? `team task${taskCount === 1 ? "" : "s"} overdue` : "of your tasks overdue",
+      href: teamTasks ? "/operations?tab=tasks&saved=Overdue" : "#my-tasks",
+      tone: "warning",
+    });
+  }
+  if (receivables && overdueTotal > 0) {
+    today.push({
+      id: "overdue",
+      value: formatByCurrency(overdueBalance),
+      label: "overdue",
+      href: "/finance?view=receivables&subview=balances",
+      tone: "danger",
+    });
+  }
 
   const approvals: ApprovalsSummary | null = openProposals
     ? { totalCount: openProposals.length, top: openProposals.slice(0, 3) }
@@ -718,14 +517,15 @@ export async function loadDashboardData(
         revenueTrend: buildRevenueTrend(
           financeReport.bookings,
           financeReport.payments,
-          resolvedPeriod.fromIso,
-          resolvedPeriod.toIso,
-          trendGranularityFor(period),
+          // A fixed 12 months: the selected period can be a day old, which is no trend at all.
+          trailingYearStart(nowMs),
+          nowIso,
+          "MONTH",
         ),
-        fromIso: resolvedPeriod.fromIso,
-        toIso: resolvedPeriod.toIso,
+        fromIso: trailingYearStart(nowMs),
+        toIso: nowIso,
         collections: buildCollectionsSummary(financeReport.bookings, financeReport.payments, financeReport.groups),
-        receivablesAging: buildReceivablesAging(financeReport.milestones, nowIso),
+        receivablesAging: buildReceivablesAging(financeReport.milestones, nowIso, financeReport.groups),
         margin: reportsCan.viewCostAndMargin ? buildPackageProfitability(financeReport.groups) : null,
       }
     : null;
@@ -737,13 +537,6 @@ export async function loadDashboardData(
       }
     : null;
 
-  // Team Performance (§5.10) — ADMIN, CEO, MARKETING only, matching the
-  // plan's role table; every other role already sees its own work in My Day.
-  const teamPerformance =
-    salesReport && (role === "ADMIN" || role === "CEO" || role === "MARKETING")
-      ? buildSalesTeamPerformance(salesReport.leads).slice(0, 6)
-      : null;
-
   // Seat Fill Pace (§5.6) — scoped by the same `activeGroupsForStatus` list
   // every other panel uses, so a GUIDE sees only their assigned groups here
   // too, with no extra gating needed.
@@ -754,17 +547,14 @@ export async function loadDashboardData(
     if (blocks.includes(id) && reads.some((name) => failed.has(name))) blockErrors[id] = true;
   };
   markFailed("collections", "receivables", "payments", "refunds");
+  markFailed("quotes-expiring", "quotes");
+  markFailed("supplier-payables", "supplierDirectory");
   markFailed("approvals", "proposals");
   markFailed("revenue-trend", "financeReport");
   markFailed("pipeline", "salesReport");
-  markFailed("team-performance", "salesReport");
   markFailed("my-day", "myTasks");
   markFailed("visa-queue", "visaQueue");
   markFailed("document-review", "documentQueue");
-  markFailed("supplier-payables", "supplierDirectory");
-  markFailed("quotes-pending", "quotes");
-  markFailed("campaign-pulse", "campaigns");
-  markFailed("inbox-sla", "inboxQueues");
 
   return {
     statusLine,
@@ -809,22 +599,19 @@ export async function loadDashboardData(
       DASHBOARD_KPI_CAP,
     ),
     myDay,
-    departureGroups: buildDepartureGroups(snapshot.groups),
-    attentionRail,
+    departureGroups: buildDepartureGroups(snapshot.groups, role),
+    today,
+    attention,
+    quotePipeline,
+    supplierPayables,
     approvals,
     copilotToday,
     businessHealth,
     pipeline,
     visaQueue,
     documentReview,
-    supplierPayables,
-    quotePipeline,
-    campaignPulse,
-    inboxSla,
-    teamPerformance,
     seatPace,
     leadAttention,
     collections,
-    recentActivities: activity,
   };
 }

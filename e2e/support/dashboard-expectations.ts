@@ -15,25 +15,15 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { DASHBOARD_PANEL_IDS, resolveDashboardLayout, type DashboardPanelId } from "@/lib/data/dashboard/dashboard-layout";
 
 /**
- * Visible to the role, but only rendered when the agency's plan includes the
- * owner panel - so absence is not a failure. (Presence for a role that is
- * not allowed it always is.)
- */
-export const ENTITLEMENT_DEPENDENT_BLOCKS: readonly DashboardPanelId[] = ["inbox-owner"];
-
-/**
  * Text that appears only on a block's card, used to prove a forbidden
  * block's content is not in the document (and so not in the RSC payload
  * either). Only blocks with a title distinctive enough not to collide with
  * navigation or shared copy are listed.
  */
 export const BLOCK_DISTINCTIVE_TEXT: Partial<Record<DashboardPanelId, string>> = {
-  collections: "Collections & Payment Attention",
-  "supplier-payables": "Supplier payables",
+  collections: "Payments to follow up",
   "visa-queue": "Visa queue",
   "document-review": "Document review",
-  "campaign-pulse": "Campaign pulse",
-  "quotes-pending": "Quotes pending",
 };
 
 /** Blocks this built-in role's page may render (before data-dependent absence). */
@@ -47,7 +37,7 @@ export function forbiddenBlocksFor(role: StaffRole): DashboardPanelId[] {
   return DASHBOARD_PANEL_IDS.filter((id) => !expected.has(id));
 }
 
-/** Blocks that must be present: expected, minus those a plan entitlement can legitimately remove. */
+/** Blocks that must be present. Approvals is left out: it takes no space when nothing is waiting. */
 export function mustBePresentBlocksFor(role: StaffRole): DashboardPanelId[] {
-  return expectedBlocksFor(role).filter((id) => !ENTITLEMENT_DEPENDENT_BLOCKS.includes(id));
+  return expectedBlocksFor(role).filter((id) => id !== "approvals");
 }

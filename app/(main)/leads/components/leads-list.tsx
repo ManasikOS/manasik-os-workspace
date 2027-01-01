@@ -128,7 +128,6 @@ const LeadsList = () => {
     staffOptions,
   } = useLeads();
 
-  const [savedView, setSavedView] = useState<LeadSavedView>("All Leads");
   const [quickFilter, setQuickFilter] = useState<QuickFilter | null>(null);
 
   const [importOpen, setImportOpen] = useState(false);
@@ -138,6 +137,10 @@ const LeadsList = () => {
   // Read once, lazily, as the initial value — not in an effect — so this is
   // a plain render-time derivation rather than a synchronised external state.
   const searchParams = useSearchParams();
+  // `?view=` opens a saved view, so a Dashboard count lands on the leads it counted.
+  const [savedView, setSavedView] = useState<LeadSavedView>(
+    () => LEAD_SAVED_VIEWS.find((view) => view === searchParams.get("view")) ?? "All Leads",
+  );
   const [openLeadId, setOpenLeadId] = useState<string | null>(() =>
     searchParams.get("open"),
   );

@@ -40,9 +40,9 @@ describe("visibleBlocks", () => {
     expect(visibleBlocks(preset, caps)).toEqual(["collections", "my-day", "pipeline"]);
   });
 
-  it("shows a GUIDE no finance, sales, team or approvals block even if the preset asked for every block", () => {
+  it("shows a GUIDE no finance or sales block even if the preset asked for every block", () => {
     const visible = visibleBlocks(ALL_IDS, baseDashboardCapabilities("GUIDE"));
-    for (const id of ["collections", "revenue-trend", "pipeline", "team-performance"] as const) {
+    for (const id of ["collections", "revenue-trend", "pipeline"] as const) {
       expect(visible).not.toContain(id);
     }
   });
@@ -54,12 +54,11 @@ describe("visibleBlocks", () => {
     expect(visible).toContain("my-day");
   });
 
-  it("removes revenue-trend when reports.viewFinance is off, and pipeline/team when reports.viewSales is off", () => {
+  it("removes revenue-trend when reports.viewFinance is off, and pipeline when reports.viewSales is off", () => {
     const caps = withOverrides("ADMIN", { reports: { viewFinance: false, viewSales: false } });
     const visible = visibleBlocks(DASHBOARD_LAYOUTS.ADMIN, caps);
     expect(visible).not.toContain("revenue-trend");
     expect(visible).not.toContain("pipeline");
-    expect(visible).not.toContain("team-performance");
   });
 
   it("removes agent approvals when Operations is off", () => {
@@ -70,22 +69,16 @@ describe("visibleBlocks", () => {
   it("removes departure-driven blocks when Departure Groups is off", () => {
     const caps = withOverrides("ADMIN", { departureGroups: { viewModule: false } });
     const visible = visibleBlocks(DASHBOARD_LAYOUTS.ADMIN, caps);
-    for (const id of ["upcoming-departures", "seat-fill-pace", "readiness-heatmap"] as const) {
+    for (const id of ["upcoming-departures", "seat-fill-pace"] as const) {
       expect(visible).not.toContain(id);
     }
   });
 
-  it("keeps the briefing and KPI row for every role — they are not module-gated", () => {
+  it("keeps the KPI row for every role — it is not module-gated", () => {
     for (const role of STAFF_ROLES) {
-      const visible = visibleBlocks(["ai-briefing", "kpis"], baseDashboardCapabilities(role));
-      expect(visible).toEqual(["ai-briefing", "kpis"]);
+      const visible = visibleBlocks(["kpis"], baseDashboardCapabilities(role));
+      expect(visible).toEqual(["kpis"]);
     }
-  });
-
-  it("removes the inbox owner panel when a custom role has Inbox switched off, even on an ADMIN base", () => {
-    const caps = withOverrides("ADMIN", { inbox: { viewModule: false } });
-    expect(visibleBlocks(DASHBOARD_LAYOUTS.ADMIN, caps)).not.toContain("inbox-owner");
-    expect(visibleBlocks(DASHBOARD_LAYOUTS.ADMIN, baseDashboardCapabilities("ADMIN"))).toContain("inbox-owner");
   });
 
   it("shows the visa queue only to a role with the Visa module and more than payment blockers", () => {
@@ -104,46 +97,4 @@ describe("visibleBlocks", () => {
     expect(visibleBlocks(["document-review"], baseDashboardCapabilities("GUIDE"))).toEqual([]);
   });
 
-  it("shows supplier payables only to a role that may see supplier costs and payments", () => {
-    for (const role of ["ADMIN", "CEO", "FINANCE"] as const) {
-      expect(visibleBlocks(["supplier-payables"], baseDashboardCapabilities(role))).toEqual(["supplier-payables"]);
-    }
-    for (const role of ["OPERATIONS", "MARKETING", "VISA", "GUIDE"] as const) {
-      expect(visibleBlocks(["supplier-payables"], baseDashboardCapabilities(role))).toEqual([]);
-    }
-  });
-
-  it("removes supplier payables when a custom role loses payments or costs, even on an ADMIN base", () => {
-    expect(visibleBlocks(["supplier-payables"], withOverrides("ADMIN", { suppliers: { viewPayments: false } }))).toEqual([]);
-    expect(visibleBlocks(["supplier-payables"], withOverrides("ADMIN", { suppliers: { viewCosts: false } }))).toEqual([]);
-    expect(visibleBlocks(["supplier-payables"], withOverrides("ADMIN", { suppliers: { viewModule: false } }))).toEqual([]);
-  });
-
-  it("shows quotes pending to ADMIN, MARKETING, CEO and FINANCE - the roles with the Quotes module", () => {
-    for (const role of ["ADMIN", "MARKETING", "CEO", "FINANCE"] as const) {
-      expect(visibleBlocks(["quotes-pending"], baseDashboardCapabilities(role))).toEqual(["quotes-pending"]);
-    }
-    for (const role of ["OPERATIONS", "VISA", "GUIDE"] as const) {
-      expect(visibleBlocks(["quotes-pending"], baseDashboardCapabilities(role))).toEqual([]);
-    }
-  });
-
-  it("removes quotes pending when a custom role has the Quotes module off, even on an ADMIN base", () => {
-    expect(visibleBlocks(["quotes-pending"], withOverrides("ADMIN", { quotes: { viewModule: false } }))).toEqual([]);
-  });
-
-  it("shows campaign pulse to a role with the Marketing module, and removes it when a custom role loses it", () => {
-    expect(visibleBlocks(["campaign-pulse"], baseDashboardCapabilities("MARKETING"))).toEqual(["campaign-pulse"]);
-    expect(visibleBlocks(["campaign-pulse"], baseDashboardCapabilities("ADMIN"))).toEqual(["campaign-pulse"]);
-    expect(visibleBlocks(["campaign-pulse"], baseDashboardCapabilities("GUIDE"))).toEqual([]);
-    expect(visibleBlocks(["campaign-pulse"], withOverrides("ADMIN", { marketing: { viewModule: false } }))).toEqual([]);
-  });
-
-  it("shows the inbox SLA block to a role with the Inbox module, and removes it when a custom role loses it", () => {
-    for (const role of ["ADMIN", "MARKETING", "OPERATIONS"] as const) {
-      expect(visibleBlocks(["inbox-sla"], baseDashboardCapabilities(role))).toEqual(["inbox-sla"]);
-    }
-    expect(visibleBlocks(["inbox-sla"], baseDashboardCapabilities("GUIDE"))).toEqual([]);
-    expect(visibleBlocks(["inbox-sla"], withOverrides("ADMIN", { inbox: { viewModule: false } }))).toEqual([]);
-  });
 });

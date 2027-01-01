@@ -1,112 +1,65 @@
 import Link from "next/link";
-import {
-  AlertCircle,
-  ArrowRight,
-  ChevronRight,
-  FileSearch,
-  FileQuestion,
-} from "lucide-react";
 
-import SectionHeading from "@/components/shared/section-heading";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/tone-badge";
-import { TONE_BORDER, TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
-import type { AttentionRow } from "@/lib/types/dashboard";
+import { UI_TABLE, UI_TEXT } from "@/design-tokens";
+import type { AttentionItem } from "@/lib/types/dashboard";
+import { TONE_TEXT } from "@/lib/ui/tone";
+import { cn } from "@/lib/utils";
 
-const SEVERITY_TONE: Record<AttentionRow["severity"], Tone> = {
-  critical: "danger",
-  warning: "warning",
-  info: "info",
-};
+import DashboardCard from "./dashboard-card";
 
-/**
- * The Attention Rail (§5.4) — one ranked list of everything across the
- * agency's active groups, leads and receivables that needs a decision.
- * Replaces the old Documents & Visa Exceptions panel plus the orphaned
- * Lead Attention and Operational Alerts panels Phase 0 removed. Rows arrive
- * pre-ranked from `rankAttentionRows()` — this component only renders them.
- */
-export default function AttentionRail({ rows }: { rows: AttentionRow[] }) {
-  const styleFor = (severity: AttentionRow["severity"]) => {
-    const tone = SEVERITY_TONE[severity];
-    const iconClass = cn("size-4 shrink-0", TONE_TEXT[tone]);
-    const icon =
-      severity === "critical" ? (
-        <AlertCircle className={iconClass} />
-      ) : severity === "warning" ? (
-        <FileQuestion className={iconClass} />
-      ) : (
-        <FileSearch className={iconClass} />
-      );
-    return {
-      icon,
-      badge: cn(TONE_CLASS[tone], "font-bold"),
-      border: TONE_BORDER[tone],
-    };
-  };
+const action = (row: AttentionItem) => (
+  <Button variant="outline" size="xs" className="w-44" nativeButton={false} render={<Link href={row.href} />}>
+    {row.action}
+  </Button>
+);
 
+/** The exceptions to clear: record, problem, deadline, owner and the next action. */
+export default function AttentionRail({ rows }: { rows: AttentionItem[] }) {
   return (
-    <Card className="p-5 flex flex-col gap-4 h-full">
-      <div>
-        <SectionHeading
-          title="Needs Attention"
-          act={
-            <Button
-              variant="link"
-              size="sm"
-              className="h-5 p-0 text-xs font-medium gap-1"
-              render={<Link href="/operations" />}
-            >
-              <span>Open Operations</span>
-              <ArrowRight className="size-3.5" />
-            </Button>
-          }
-        />
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Ranked by how soon it bites, most urgent first.
-        </p>
-      </div>
-
+    <DashboardCard title="Needs attention" description="As of now, most urgent first" href="/departure-groups?view=needs-attention">
       {rows.length === 0 ? (
-        <EmptyState
-          title="All clear"
-          description="Nothing across your groups, leads or receivables needs attention right now."
-        />
+        <EmptyState title="All clear" description="No open exceptions for your role." />
       ) : (
-        <div className="flex flex-col gap-2.5">
-          {rows.map((item) => {
-            const style = styleFor(item.severity);
-            return (
-              <Link
-                key={item.id}
-                href={item.destination}
-                className="block group outline-none"
-              >
-                <Card
-                  className={`bg-card/50! flex-row hover:bg-input/40! transition-all flex items-center justify-between gap-3 group-focus-visible:ring-2 group-focus-visible:ring-ring ${style.border}`}
-                >
-                  <div className="flex items-center gap-3">
-                    {style.icon}
-                    <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
-                      {item.title}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs tabular-nums ${style.badge}`}
-                    >
-                      {item.count}
-                    </span>
-                    <ChevronRight className="size-4 text-muted-foreground/60 group-hover:text-foreground transition-colors" />
-                  </div>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
+        <Table>
+          <TableHeader>
+            <TableRow className={UI_TABLE.headerRow}>
+              <TableHead className={UI_TABLE.headCompact}>Record and problem</TableHead>
+              <TableHead className={cn(UI_TABLE.headCompact, "hidden sm:table-cell")}>Deadline</TableHead>
+              <TableHead className={cn(UI_TABLE.headCompact, "hidden sm:table-cell")}>Owner</TableHead>
+              <TableHead className={cn(UI_TABLE.headCompact, "hidden text-right sm:table-cell")}>Next action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className={UI_TABLE.body}>
+            {rows.map((row) => (
+              <TableRow key={row.id}>
+                <TableCell className={cn(UI_TABLE.cellCompact, "whitespace-normal sm:min-w-48")}>
+                  <span className={cn(UI_TEXT.bodyStrong, "block")}>{row.record}</span>
+                  <span className={UI_TEXT.meta}>
+                    {row.problem}
+                    {row.more > 0 && ` · ${row.more} more`}
+                  </span>
+                  <span className="mt-1 flex flex-col items-start gap-1 sm:hidden">
+                    {row.deadline && (
+                      <span className={UI_TEXT.meta}>
+                        {row.deadline} · {row.owner ?? "No owner"}
+                      </span>
+                    )}
+                    {action(row)}
+                  </span>
+                </TableCell>
+                <TableCell className={cn(UI_TABLE.cellCompact, "hidden text-xs sm:table-cell", TONE_TEXT[row.tone])}>{row.deadline ?? "—"}</TableCell>
+                <TableCell className={cn(UI_TABLE.cellCompact, UI_TEXT.meta, "hidden sm:table-cell")}>{row.owner ?? (row.deadline ? "No owner" : "—")}</TableCell>
+                <TableCell className={cn(UI_TABLE.cellCompact, "hidden text-right sm:table-cell")}>
+                  {action(row)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
-    </Card>
+    </DashboardCard>
   );
 }

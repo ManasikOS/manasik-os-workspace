@@ -35,14 +35,10 @@ export interface DashboardFetchPlan {
   visaQueue: boolean;
   /** Document queue - the Document review block and the Docs Awaiting Review tile. */
   documents: boolean;
-  /** Supplier directory - the Supplier payables block and the Supplier Payments Due tile. */
+  /** Supplier directory - the Supplier Payments Due tile. */
   suppliers: boolean;
-  /** Quote facts - the Quotes pending block and the Open Quotes / Accept Rate tiles. */
+  /** Quote facts - the Open Quotes / Accept Rate tiles. */
   quotes: boolean;
-  /** Campaigns with metrics - the Campaign pulse block only. */
-  campaigns: boolean;
-  /** Inbox queue counts - the Inbox block only. */
-  inboxSla: boolean;
   /** The signed-in person's own tasks — My Day and the My Open Tasks tile. */
   myTasks: boolean;
 }
@@ -60,12 +56,12 @@ export function planDashboardFetch(
 
   return {
     leads: caps.leads.viewModule && (has("kpis") || has("attention-rail")),
-    receivables: ledger && (has("collections") || has("kpis") || has("ai-briefing")),
+    receivables: ledger && (has("collections") || has("kpis")),
     payments: ledger && (has("collections") || has("kpis")),
     refunds: ledger && (has("collections") || has("attention-rail") || kpi("refunds-pending")),
     proposals: caps.operations.viewModule && who.agencyId !== null && has("approvals"),
     financeReport: caps.reports.viewFinance && has("revenue-trend"),
-    salesReport: caps.reports.viewSales && (has("pipeline") || has("team-performance")),
+    salesReport: caps.reports.viewSales && has("pipeline"),
     overview: caps.reports.viewOverview && (kpi("revenue") || kpi("gross-margin")),
     visaQueue: caps.visa.viewModule && !caps.visa.viewPaymentBlockersOnly && (has("visa-queue") || kpi("visa-pending")),
     documents:
@@ -75,11 +71,7 @@ export function planDashboardFetch(
       caps.suppliers.viewCosts &&
       caps.suppliers.viewPayments &&
       (has("supplier-payables") || kpi("supplier-payments-due")),
-    quotes:
-      caps.quotes.viewModule &&
-      (has("quotes-pending") || kpi("open-quotes") || kpi("quote-booking-rate")),
-    campaigns: caps.marketing.viewModule && has("campaign-pulse"),
-    inboxSla: caps.inbox.viewModule && has("inbox-sla"),
+    quotes: caps.quotes.viewModule && (has("quotes-expiring") || kpi("open-quotes") || kpi("quote-booking-rate")),
     myTasks: who.staffId !== null && (has("my-day") || kpi("my-open-tasks")),
   };
 }

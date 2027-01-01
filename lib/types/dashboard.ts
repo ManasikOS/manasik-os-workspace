@@ -11,7 +11,7 @@ import type { Tone } from "@/lib/ui/tone";
 import type { AgencyOpenProposal, CopilotDailySummary } from "@/lib/data/departure-groups/departure-groups-agent";
 import type { RevenueTrendPoint } from "@/lib/data/reports/reports";
 import type { AgingBucketRow, CollectionsSummary, PackageProfitabilityRow } from "@/lib/data/reports/reports-finance";
-import type { FunnelStageRow, LeadSourceRow, SalesOwnerRow } from "@/lib/data/reports/reports-sales";
+import type { FunnelStageRow, LeadSourceRow } from "@/lib/data/reports/reports-sales";
 import type { SeatPacePoint } from "@/lib/data/dashboard/dashboard-pace";
 import type { DashboardPanelId } from "@/lib/data/dashboard/dashboard-layout";
 
@@ -56,45 +56,52 @@ export interface MyDayData {
 }
 
 export interface DepartureGroupReadiness {
+  /** Travellers whose required documents are complete. */
   documents: { completed: number; total: number };
+  /** Travellers with no visa step outstanding (issued or not required). */
   visas: { completed: number; total: number };
-  payments: { completed: number; total: number };
-  operationsStatus: string;
+  /** Bookings with an overdue payment; `null` when the viewer may not see finance. Not a "fully paid" measure. */
+  overdueBookings: number | null;
 }
 
 export interface UpcomingDepartureGroup {
   id: string;
-  category: "Umrah" | "Hajj";
   name: string;
-  code: string;
+  departureLabel: string;
   countdownDays: number;
   countdownLabel: string;
-  routeAndDates: string;
-  pilgrimCount: number;
+  /** `true` once the scheduled date has passed with no departure recorded. */
+  datePassed: boolean;
+  bookedSeats: number;
   totalCapacity: number;
-  guideName: string;
-  guideArabic: string;
+  pilgrimCount: number;
   readiness: DepartureGroupReadiness;
-  progressPercentage: number;
-  readinessState: "Ready" | "Needs Attention" | "At Risk" | "Selling";
-  riskReason: string;
+  /** The next thing standing in the way, if anything. */
+  blocker: { problem: string; action: string; href: string; owner: string | null; deadline: string | null } | null;
   destination: string;
 }
 
-/**
- * One ranked row on the Attention Rail (§5.4) — the merger of the old
- * documents/visa exceptions, lead attention and operational-alerts panels
- * into one ordered list. `minDaysUntilDeparture` is the closest departure
- * this count is tied to — `null` for a row not tied to any one group (e.g.
- * refunds) — and is consumed only by the ranking function, never rendered.
- */
-export interface AttentionRow {
+/** A linked count at the top of the page; each opens the worklist it counts. */
+export interface TodayItem {
+  id: "groups" | "tasks" | "overdue";
+  value: string;
+  label: string;
+  href: string;
+  tone: Tone;
+}
+
+/** One actionable exception: the record, the problem, when, who and what to do. */
+export interface AttentionItem {
   id: string;
-  title: string;
-  count: number;
-  severity: "critical" | "warning" | "info";
-  destination: string;
-  minDaysUntilDeparture: number | null;
+  record: string;
+  problem: string;
+  deadline: string | null;
+  owner: string | null;
+  action: string;
+  href: string;
+  tone: "danger" | "warning";
+  /** Further open issues on the same departure. */
+  more: number;
 }
 
 export interface LeadAttentionMetric {
@@ -109,23 +116,14 @@ export interface CollectionRecord {
   id: string;
   pilgrimName: string;
   groupName: string;
+  /** What to ask for now: the overdue amount, else the next instalment. */
   amount: string;
+  /** The whole balance, when it differs from `amount`. */
+  remaining: string | null;
   statusLabel: string;
   dueDate: string;
   severity: "critical" | "warning" | "info";
   phone: string;
-}
-
-export interface RecentActivityItem {
-  id: string;
-  actor: string;
-  action: string;
-  target: string;
-  timeAgo: string;
-  avatarInitials: string;
-  type: "document" | "payment" | "visa" | "lead" | "operations";
-  /** The departure group the event happened on - every row is a door into it. */
-  destination: string;
 }
 
 /** Top-risk-first slice of the agent's open queue (§5.7) — `null` for a role without Operations access. */
@@ -255,43 +253,6 @@ export interface QuotePipelineData {
   expiring: QuoteExpiringRow[];
 }
 
-/** One active campaign on the Campaign pulse block - progress against its own targets, no spend or revenue. */
-export interface CampaignPulseRow {
-  campaignId: string;
-  name: string;
-  channel: string;
-  /** Negative when the end date has passed; `null` when the campaign has none. */
-  daysToEnd: number | null;
-  /** Still ACTIVE after its end date - one to close or extend. */
-  pastEnd: boolean;
-  leads: number;
-  targetLeads: number | null;
-  qualifiedLeads: number;
-  bookings: number;
-  targetBookings: number | null;
-  /** Live seats left on the linked departure; `null` when the campaign has none linked. */
-  seatsLeft: number | null;
-  linkedGroupName: string | null;
-}
-
-/** Campaign pulse (spec section 3.2) - the Campaigns module's own per-campaign metrics, trimmed. */
-export interface CampaignPulseData {
-  counts: { active: number; scheduled: number; paused: number };
-  /** The ending-soonest active campaigns - `counts.active` is the full number. */
-  campaigns: CampaignPulseRow[];
-  total: number;
-}
-
-/** Inbox block (spec section 3.2) - the Inbox rail's own queue counts; SLA figures `null` when the plan has no SLA. */
-export interface InboxSlaData {
-  mine: number;
-  needsReply: number;
-  unassigned: number;
-  slaBreached: number | null;
-  nearingDeadline: number | null;
-  slaAvailable: boolean;
-}
-
 export interface DashboardData {
   statusLine: StatusLine;
   /**
@@ -304,7 +265,10 @@ export interface DashboardData {
   kpis: AdminKpi[];
   myDay: MyDayData;
   departureGroups: UpcomingDepartureGroup[];
-  attentionRail: AttentionRow[];
+  today: TodayItem[];
+  attention: AttentionItem[];
+  quotePipeline: QuotePipelineData | null;
+  supplierPayables: SupplierPayablesData | null;
   approvals: ApprovalsSummary | null;
   copilotToday: CopilotDailySummary | null;
   businessHealth: BusinessHealthData | null;
@@ -313,25 +277,14 @@ export interface DashboardData {
   visaQueue: VisaQueueData | null;
   /** `null` for a role without the Document review block (or without Documents access). */
   documentReview: DocumentReviewData | null;
-  /** `null` for a role that may not see supplier payments. */
-  supplierPayables: SupplierPayablesData | null;
-  /** `null` for a role without the Quotes module. */
-  quotePipeline: QuotePipelineData | null;
-  /** `null` for a role without the Campaign pulse block (or without the Marketing module). */
-  campaignPulse: CampaignPulseData | null;
-  /** `null` for a role without the Inbox block (or without Inbox access). */
-  inboxSla: InboxSlaData | null;
-  teamPerformance: SalesOwnerRow[] | null;
   seatPace: SeatPacePoint[];
   leadAttention: {
     items: LeadAttentionMetric[];
   };
   collections: {
-    thisMonth: string;
     due7Days: string;
     overdue: string;
     pendingRefundsCount: number;
     records: CollectionRecord[];
   } | null;
-  recentActivities: RecentActivityItem[];
 }

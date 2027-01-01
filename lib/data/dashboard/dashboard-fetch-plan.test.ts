@@ -28,8 +28,6 @@ describe("planDashboardFetch", () => {
       documents: false,
       suppliers: false,
       quotes: false,
-      campaigns: false,
-      inboxSla: false,
       myTasks: true,
     });
   });
@@ -49,13 +47,12 @@ describe("planDashboardFetch", () => {
     }
   });
 
-  it("reads the finance report only for revenue-trend, and the sales report only for pipeline or team-performance", () => {
+  it("reads the finance report only for revenue-trend, and the sales report only for pipeline", () => {
     const caps = baseDashboardCapabilities("ADMIN");
-    const without = (ids: DashboardPanelId[]) =>
-      planDashboardFetch(DASHBOARD_LAYOUTS.ADMIN.filter((b) => !ids.includes(b)), caps, WHO);
-    expect(without(["revenue-trend"]).financeReport).toBe(false);
-    expect(without(["pipeline"]).salesReport).toBe(true); // team-performance still needs it
-    expect(without(["pipeline", "team-performance"]).salesReport).toBe(false);
+    const without = (id: DashboardPanelId) =>
+      planDashboardFetch(DASHBOARD_LAYOUTS.ADMIN.filter((b) => b !== id), caps, WHO);
+    expect(without("revenue-trend").financeReport).toBe(false);
+    expect(without("pipeline").salesReport).toBe(false);
   });
 
   it("skips My Day's task read without a block or without a signed-in staff member", () => {
@@ -85,7 +82,7 @@ describe("planDashboardFetch", () => {
       expect(planDashboardFetch(kpisOnly, caps, WHO, ["gross-margin"]).overview).toBe(true);
       expect(planDashboardFetch(kpisOnly, caps, WHO, ["departing-30"]).overview).toBe(false);
       expect(planFor("CEO").overview).toBe(true);
-      expect(planFor("FINANCE").overview).toBe(false);
+      expect(planFor("FINANCE").overview).toBe(true);
       expect(planFor("GUIDE").overview).toBe(false);
     });
 
@@ -151,88 +148,23 @@ describe("planDashboardFetch", () => {
     });
   });
 
-  describe("supplier payables", () => {
-    it("is read for ADMIN, CEO and FINANCE", () => {
-      for (const role of ["ADMIN", "CEO", "FINANCE"] as const) {
-        expect(planFor(role).suppliers).toBe(true);
-      }
-    });
-
-    it("is not read for roles that may not see supplier payments", () => {
-      for (const role of ["OPERATIONS", "MARKETING", "VISA", "GUIDE"] as const) {
-        expect(planFor(role).suppliers).toBe(false);
-      }
-    });
-
-    it("is never read without payments access, even if the block and tile are asked for", () => {
+  describe("supplier payments tile", () => {
+    it("reads the supplier directory for the tile alone, and only with payments access", () => {
       const base = baseDashboardCapabilities("FINANCE");
+      expect(planFor("FINANCE").suppliers).toBe(true);
+      expect(planDashboardFetch(["kpis"], base, WHO, ["departing-30"]).suppliers).toBe(false);
       const caps = { ...base, suppliers: { ...base.suppliers, viewPayments: false } };
-      expect(planDashboardFetch(["supplier-payables"], caps, WHO, ["supplier-payments-due"]).suppliers).toBe(false);
-    });
-
-    it("is read for the KPI alone when the block is not shown", () => {
-      const caps = baseDashboardCapabilities("FINANCE");
-      expect(planDashboardFetch(["kpis"], caps, WHO, ["supplier-payments-due"]).suppliers).toBe(true);
-      expect(planDashboardFetch(["kpis"], caps, WHO, ["departing-30"]).suppliers).toBe(false);
+      expect(planDashboardFetch(["kpis"], caps, WHO, ["supplier-payments-due"]).suppliers).toBe(false);
     });
   });
 
-  describe("quotes pending", () => {
-    it("is read for ADMIN, MARKETING, CEO and FINANCE", () => {
-      for (const role of ["ADMIN", "MARKETING", "CEO", "FINANCE"] as const) {
-        expect(planFor(role).quotes).toBe(true);
-      }
-    });
-
-    it("is not read for roles without the Quotes module", () => {
-      for (const role of ["OPERATIONS", "VISA", "GUIDE"] as const) {
-        expect(planFor(role).quotes).toBe(false);
-      }
-    });
-
-    it("is read for the quote tiles alone when the block is not shown", () => {
+  describe("quote tiles", () => {
+    it("reads quotes for the tiles alone, and only with the Quotes module", () => {
       const caps = baseDashboardCapabilities("MARKETING");
       expect(planDashboardFetch(["kpis"], caps, WHO, ["open-quotes"]).quotes).toBe(true);
       expect(planDashboardFetch(["kpis"], caps, WHO, ["quote-booking-rate"]).quotes).toBe(true);
       expect(planDashboardFetch(["kpis"], caps, WHO, ["departing-30"]).quotes).toBe(false);
-    });
-
-    it("is never read without the Quotes module, even if the block is asked for", () => {
-      expect(planDashboardFetch(["quotes-pending"], baseDashboardCapabilities("GUIDE"), WHO, []).quotes).toBe(false);
-    });
-  });
-
-  describe("campaign pulse", () => {
-    it("is read for MARKETING and ADMIN, whose presets show the block", () => {
-      expect(planFor("MARKETING").campaigns).toBe(true);
-      expect(planFor("ADMIN").campaigns).toBe(true);
-    });
-
-    it("is not read for any other role, even those with the Marketing module (CEO, FINANCE, OPERATIONS)", () => {
-      for (const role of ["CEO", "FINANCE", "OPERATIONS", "VISA", "GUIDE"] as const) {
-        expect(planFor(role).campaigns).toBe(false);
-      }
-    });
-
-    it("is never read without the Marketing module, even if the block is asked for", () => {
-      expect(planDashboardFetch(["campaign-pulse"], baseDashboardCapabilities("GUIDE"), WHO, []).campaigns).toBe(false);
-    });
-  });
-
-  describe("inbox SLA", () => {
-    it("is read for ADMIN and MARKETING, whose presets show the block", () => {
-      expect(planFor("ADMIN").inboxSla).toBe(true);
-      expect(planFor("MARKETING").inboxSla).toBe(true);
-    });
-
-    it("is not read for roles whose page does not show it", () => {
-      for (const role of ["CEO", "FINANCE", "OPERATIONS", "VISA", "GUIDE"] as const) {
-        expect(planFor(role).inboxSla).toBe(false);
-      }
-    });
-
-    it("is never read without the Inbox module, even if the block is asked for", () => {
-      expect(planDashboardFetch(["inbox-sla"], baseDashboardCapabilities("GUIDE"), WHO, []).inboxSla).toBe(false);
+      expect(planDashboardFetch(["kpis"], baseDashboardCapabilities("GUIDE"), WHO, ["open-quotes"]).quotes).toBe(false);
     });
   });
 });
