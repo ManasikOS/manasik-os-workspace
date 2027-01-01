@@ -1,5 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useMemo, useState } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 
@@ -84,6 +87,9 @@ export default function QuotesListView({
   quotes,
   canManage,
 }: QuotesListViewProps) {
+  const td = useTranslations("quotes");
+  const say = useDataLabel();
+  const locale = useLocale();
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("OPEN");
@@ -119,61 +125,61 @@ export default function QuotesListView({
       status: next,
     });
     if (!result.ok) {
-      toast.add({ title: "Could not update quote", description: result.error });
+      toast.add({ title: say("Could not update quote"), description: result.error });
       return;
     }
-    toast.add({ title: `Quote marked ${STATUS_LABELS[next].toLowerCase()}` });
+    toast.add({ title: td("marked", { status: say(STATUS_LABELS[next]) }) });
   };
 
   const columns = useMemo(
-    () => buildQuoteColumns({ canManage, now, onDecide: decide }),
-    [canManage, now],
+    () => buildQuoteColumns({ canManage, now, onDecide: decide, say, locale }),
+    [canManage, now, say, locale],
   );
 
   return (
     <div className="mx-auto flex w-full flex-col gap-8 pb-10">
       <PageHeader
-        title="Quotes"
+        title={say("Quotes")}
         breadcrumb={[
           { title: "Home", link: "/dashboard" },
           { title: "Quotes", link: "/quotes" },
         ]}
-        subTitle="Every quote across every lead. Quotes are still drafted and sent from each lead's own Send Quote sheet."
+        subTitle={say("Every quote across every lead. Quotes are still drafted and sent from each lead's own Send Quote sheet.")}
         action={null}
       />
 
       <KpiRow>
         <KpiCard
-          title="Sent"
+          title={say("Sent")}
           value={String(sentCount)}
           icon={<Send className={UI_ICON.mdMuted} />}
-          desc="Awaiting a customer decision"
+          desc={say("Awaiting a customer decision")}
         />
         <KpiCard
-          title="Accepted"
+          title={say("Accepted")}
           value={String(acceptedCount)}
           icon={<CircleCheck className={UI_ICON.mdMuted} />}
-          desc={`of ${quotes.length} quote${quotes.length === 1 ? "" : "s"} in total`}
+          desc={td("ofTotal", { count: quotes.length })}
         />
         <KpiCard
-          title="Expiring within 2 days"
+          title={say("Expiring within 2 days")}
           value={String(expiringSoonCount)}
           icon={<TriangleAlert className={cn(UI_ICON.md, TONE_TEXT.warning)} />}
           desc={
             expiringSoonCount > 0 ? (
               <span className={cn(UI_ROW.tight, TONE_TEXT.warning)}>
-                Follow up before these lapse
+                {say("Follow up before these lapse")}
               </span>
             ) : (
-              "Nothing about to lapse"
+              say("Nothing about to lapse")
             )
           }
         />
         <KpiCard
-          title="Accept rate"
+          title={say("Accept rate")}
           value={`${conversionRate}%`}
           icon={<Percent className={UI_ICON.mdMuted} />}
-          desc="Accepted out of all quotes"
+          desc={say("Accepted out of all quotes")}
         />
       </KpiRow>
 
@@ -184,7 +190,7 @@ export default function QuotesListView({
         <TabsList mdShadow className="w-full">
           {STATUS_FILTERS.map((key) => (
             <TabsTrigger key={key} value={key}>
-              {filterLabel(key)}
+              {say(filterLabel(key))}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -193,9 +199,9 @@ export default function QuotesListView({
       <DataTable<QuoteListRow>
         heading={
           <div className="flex items-end justify-between">
-            <SectionHeading title={`${filterLabel(status)} quotes`} />
+            <SectionHeading title={td("filtered", { status: say(filterLabel(status)) })} />
             <span className={`${UI_TEXT.meta} min-w-fit`}>
-              {filtered.length} quote{filtered.length === 1 ? "" : "s"}
+              {td("count", { count: filtered.length })}
             </span>
           </div>
         }
@@ -203,17 +209,19 @@ export default function QuotesListView({
         data={filtered}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search reference, contact, or package..."
+        searchPlaceholder={say("Search reference, contact, or package...")}
         emptyMessage={
-          quotes.length
-            ? "No quotes match this search or filter."
-            : "No quotes yet. Send one from a lead's Send Quote sheet."
+          say(
+            quotes.length
+              ? "No quotes match this search or filter."
+              : "No quotes yet. Send one from a lead's Send Quote sheet.",
+          )
         }
         onRowClick={(quote) => router.push(`/quotes/${quote.id}`)}
         getRowId={(quote) => quote.id}
         resetPageToken={`${status}|${search}`}
         rowsAreButtons
-        rowAriaLabel={(quote) => `Open quote ${quote.reference}`}
+        rowAriaLabel={(quote) => td("open", { reference: quote.reference })}
       />
     </div>
   );

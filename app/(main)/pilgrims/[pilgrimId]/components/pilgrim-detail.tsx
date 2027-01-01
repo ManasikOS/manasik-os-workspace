@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import PageHeader from "@/components/shared/page-header";
 import {
   Tabs,
@@ -81,6 +83,8 @@ const PilgrimDetailView = ({
   visibleTabs,
   initialTab,
 }: PilgrimDetailViewProps) => {
+  const td = useTranslations("pilgrims");
+  const say = useDataLabel();
   const { person, activeJourney } = profile;
   const [tab, setTab] = useState<PilgrimTabId>(initialTab);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -99,10 +103,10 @@ const PilgrimDetailView = ({
     const result = await addPilgrimNoteAction({ pilgrimId: person.id, note });
     setSavingNote(false);
     if (!result.ok) {
-      toast.add({ title: "Could not save note", description: result.error });
+      toast.add({ title: say("Could not save note"), description: result.error });
       return;
     }
-    toast.add({ title: "Note added" });
+    toast.add({ title: say("Note added") });
     setNote("");
     setNoteOpen(false);
   };
@@ -148,7 +152,7 @@ const PilgrimDetailView = ({
             { title: person.full_name, link: `/pilgrims/${person.id}` },
           ]}
           title={person.full_name}
-          subTitle={`${person.reference} · Pilgrim record`}
+          subTitle={td("record", { reference: person.reference })}
           action={
             <div className="flex items-center gap-3">
               <Button
@@ -161,14 +165,14 @@ const PilgrimDetailView = ({
                   })
                 }
               >
-                <MessageCircle /> Send WhatsApp
+                <MessageCircle />{" "}{say("Send WhatsApp")}
               </Button>
               <Button
                 variant="outline_without_border"
                 aria-expanded={noteOpen}
                 onClick={() => setNoteOpen((v) => !v)}
               >
-                <StickyNote /> Add Note
+                <StickyNote />{" "}{say("Add Note")}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -176,7 +180,7 @@ const PilgrimDetailView = ({
                     <Button
                       variant="outline_without_border"
                       size="icon"
-                      aria-label="More pilgrim actions"
+                      aria-label={say("More pilgrim actions")}
                     >
                       <MoreVertical />
                     </Button>
@@ -184,10 +188,10 @@ const PilgrimDetailView = ({
                 />
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem disabled>
-                    Move to another group (soon)
+                    {say("Move to another group (soon)")}
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled>
-                    Replace pilgrim (soon)
+                    {say("Replace pilgrim (soon)")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -203,21 +207,21 @@ const PilgrimDetailView = ({
                 <ToneBadge
                   tone="brand"
                   label={
-                    JOURNEY_TYPE_LABELS[activeJourney.journeyType] ??
-                    activeJourney.journeyType
+                    say(JOURNEY_TYPE_LABELS[activeJourney.journeyType] ??
+                    activeJourney.journeyType)
                   }
                 />
                 <ToneBadge
                   tone={JOURNEY_STATUS_TONES[activeJourney.journeyStatus]}
-                  label={JOURNEY_STATUS_LABELS[activeJourney.journeyStatus]}
+                  label={say(JOURNEY_STATUS_LABELS[activeJourney.journeyStatus])}
                 />
                 <ToneBadge
                   tone={
                     VISA_STATUS_TONES[activeJourney.visaStatus] ?? "neutral"
                   }
                   label={
-                    VISA_STATUS_LABELS[activeJourney.visaStatus] ??
-                    activeJourney.visaStatus
+                    say(VISA_STATUS_LABELS[activeJourney.visaStatus] ??
+                    activeJourney.visaStatus)
                   }
                 />
                 {activeJourney.outstandingBalance > 0 && (
@@ -226,7 +230,7 @@ const PilgrimDetailView = ({
                       PAYMENT_STATUS_TONES[activeJourney.paymentStatus] ??
                       "warning"
                     }
-                    label="Payment Attention"
+                    label={say("Payment Attention")}
                   />
                 )}
               </div>
@@ -254,7 +258,7 @@ const PilgrimDetailView = ({
             </>
           ) : (
             <p className={UI_TEXT.bodyMuted}>
-              This person is not yet enrolled on a departure group.
+              {say("This person is not yet enrolled on a departure group.")}
             </p>
           )}
         </div>
@@ -263,8 +267,8 @@ const PilgrimDetailView = ({
       {noteOpen && (
         <Card className="gap-3">
           <Textarea
-            aria-label="Internal note"
-            placeholder="Add an internal note…"
+            aria-label={say("Internal note")}
+            placeholder={say("Add an internal note…")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
@@ -274,14 +278,14 @@ const PilgrimDetailView = ({
               size="sm"
               onClick={() => setNoteOpen(false)}
             >
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button
               size="sm"
               onClick={saveNote}
               disabled={savingNote || !note.trim()}
             >
-              {savingNote ? "Saving…" : "Save Note"}
+              {savingNote ? say("Saving…") : say("Save Note")}
             </Button>
           </div>
         </Card>
@@ -295,7 +299,7 @@ const PilgrimDetailView = ({
           <TabsList mdShadow className="w-full">
             {visibleTabs.map((id) => (
               <TabsTrigger key={id} value={id}>
-                {TAB_LABELS[id]}
+                {say(TAB_LABELS[id])}
               </TabsTrigger>
             ))}
           </TabsList>

@@ -1,7 +1,11 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -86,6 +90,8 @@ const PilgrimDocumentsDrawer = ({
   open,
   onClose,
 }: PilgrimDocumentsDrawerProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -137,15 +143,15 @@ const PilgrimDocumentsDrawer = ({
       try {
         const result = await work();
         if (!result.ok) {
-          toast.add({ title: "Could not update", description: result.error });
+          toast.add({ title: say("Could not update"), description: result.error });
           return;
         }
         toast.add({ title: successTitle, description: row?.fullName });
       } catch {
         // A dropped connection must not leave the row spinning with no way back.
         toast.add({
-          title: "Could not update",
-          description: "The change did not reach the server. Try again.",
+          title: say("Could not update"),
+          description: say("The change did not reach the server. Try again."),
         });
       } finally {
         setBusyId(null);
@@ -171,7 +177,7 @@ const PilgrimDocumentsDrawer = ({
           sizeBytes: file.size,
         });
         if (!signed.ok) {
-          toast.add({ title: "Upload refused", description: signed.error });
+          toast.add({ title: say("Upload refused"), description: signed.error });
           return;
         }
 
@@ -187,8 +193,8 @@ const PilgrimDocumentsDrawer = ({
 
         if (!response.ok) {
           toast.add({
-            title: "Upload failed",
-            description: "The file could not be stored. Try again.",
+            title: say("Upload failed"),
+            description: say("The file could not be stored. Try again."),
           });
           return;
         }
@@ -202,19 +208,19 @@ const PilgrimDocumentsDrawer = ({
         });
 
         if (!recorded.ok) {
-          toast.add({ title: "Could not record", description: recorded.error });
+          toast.add({ title: say("Could not record"), description: recorded.error });
           return;
         }
         toast.add({
-          title: "Document received",
-          description: `${document.name} — awaiting ${ROLE_LABELS[document.verifiedByRole as StaffRole] ?? document.verifiedByRole} verification.`,
+          title: say("Document received"),
+          description: td("awaitingVerification", { name: document.name, role: say(ROLE_LABELS[document.verifiedByRole as StaffRole] ?? document.verifiedByRole) }),
         });
       } catch {
         // The PUT to storage is a plain fetch: a dropped connection rejects here
         // rather than returning, and would otherwise leave the row spinning.
         toast.add({
-          title: "Upload failed",
-          description: "The file could not be stored. Try again.",
+          title: say("Upload failed"),
+          description: say("The file could not be stored. Try again."),
         });
       } finally {
         setBusyId(null);
@@ -235,7 +241,7 @@ const PilgrimDocumentsDrawer = ({
         const link = await createDocumentDownloadUrl(path);
         if (!link.ok) {
           tab?.close();
-          toast.add({ title: "Could not open", description: link.error });
+          toast.add({ title: say("Could not open"), description: link.error });
           return;
         }
         if (tab) tab.location.replace(link.url);
@@ -243,8 +249,8 @@ const PilgrimDocumentsDrawer = ({
       } catch {
         tab?.close();
         toast.add({
-          title: "Could not open",
-          description: "That document could not be reached. Try again.",
+          title: say("Could not open"),
+          description: say("That document could not be reached. Try again."),
         });
       }
     });
@@ -318,7 +324,7 @@ const PilgrimDocumentsDrawer = ({
   const passportIssue = row?.passportValidityIssue ?? null;
   const summary = [
     rejected.length > 0 &&
-      `${rejected.length} item${rejected.length === 1 ? "" : "s"} rejected`,
+      td("itemsRejected", { count: rejected.length }),
     passportIssue &&
       (!rejected.some((d) => d.rejectionReason === passportIssue)
         ? passportIssue
@@ -345,8 +351,8 @@ const PilgrimDocumentsDrawer = ({
               {row && <VisaStatusBadge value={row.visaStatus} />}
             </DialogTitle>
             <DialogDescription>
-              {row?.bookingReference} · {row?.documentsCompleted} of{" "}
-              {row?.documentsRequired} requirements verified
+              {row?.bookingReference} · {row?.documentsCompleted}{" "}{say("of")}{" "}
+              {row?.documentsRequired}{" "}{say("requirements verified")}
             </DialogDescription>
           </DialogHeader>
 
@@ -370,14 +376,14 @@ const PilgrimDocumentsDrawer = ({
                     saveRecord();
                   }}
                 >
-                  <SectionHeading title="Traveller record" />
+                  <SectionHeading title={say("Traveller record")} />
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                     <InputGroup>
                       <InputGroupAddon align={"block-start"}>
-                        <InputGroupText>Passport number</InputGroupText>
+                        <InputGroupText>{say("Passport number")}</InputGroupText>
                       </InputGroupAddon>
                       <InputGroupInput
-                        aria-label="Passport number"
+                        aria-label={say("Passport number")}
                         value={passportNumber}
                         onChange={(e) => setPassportNumber(e.target.value)}
                         maxLength={20}
@@ -388,17 +394,17 @@ const PilgrimDocumentsDrawer = ({
                     </InputGroup>
 
                     <DatePicker
-                      label={"Passport expiry"}
+                      label={say("Passport expiry")}
                       value={passportExpiry}
                       onChange={setPassportExpiry}
                     />
 
                     <InputGroup>
                       <InputGroupAddon align={"block-start"}>
-                        <InputGroupText>Contact Name</InputGroupText>
+                        <InputGroupText>{say("Contact Name")}</InputGroupText>
                       </InputGroupAddon>
                       <InputGroupInput
-                        aria-label="Contact Name"
+                        aria-label={say("Contact Name")}
                         value={contactName}
                         onChange={(e) => setContactName(e.target.value)}
                         placeholder="Mohamed"
@@ -407,10 +413,10 @@ const PilgrimDocumentsDrawer = ({
 
                     <InputGroup>
                       <InputGroupAddon align={"block-start"}>
-                        <InputGroupText>Contact Phone</InputGroupText>
+                        <InputGroupText>{say("Contact Phone")}</InputGroupText>
                       </InputGroupAddon>
-                      <InputGroupInput
-                        aria-label="Contact Phone"
+                      <PhoneInput
+                        aria-label={say("Contact Phone")}
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
                         placeholder="+94 …"
@@ -426,7 +432,7 @@ const PilgrimDocumentsDrawer = ({
                       {isPending && busyId === "record" && (
                         <Loader2 className="animate-spin" />
                       )}
-                      Save traveller record
+                      {say("Save traveller record")}
                     </Button>
                   </div>
                 </form>
@@ -444,8 +450,7 @@ const PilgrimDocumentsDrawer = ({
 
                 {row.documents.length === 0 ? (
                   <p className={UI_TEXT.meta}>
-                    No document checklist was copied for this traveller&apos;s
-                    group.
+                    {say("No document checklist was copied for this traveller's group.")}
                   </p>
                 ) : (
                   stages.map((stage) => {
@@ -456,7 +461,7 @@ const PilgrimDocumentsDrawer = ({
 
                     return (
                       <div key={stage} className={UI_STACK.sm}>
-                        <SectionHeading title={DOCUMENT_STAGE_LABELS[stage]} />
+                        <SectionHeading title={say(DOCUMENT_STAGE_LABELS[stage])} />
                         <ul
                           className={`divide-y  border-y border-border/60 ${UI_ROW.divider}`}
                         >
@@ -515,13 +520,13 @@ const PilgrimDocumentsDrawer = ({
         <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
             <DialogTitle>
-              {waiving ? "Waive requirement" : "Reject document"}
+              {waiving ? say("Waive requirement") : say("Reject document")}
             </DialogTitle>
             <DialogDescription>
               {rejecting?.name}
               {waiving
-                ? " — say why it does not apply to this traveller."
-                : " — the traveller sees this reason, so name the actual problem."}
+                ? say("— say why it does not apply to this traveller.")
+                : say("— the traveller sees this reason, so name the actual problem.")}
             </DialogDescription>
           </DialogHeader>
           <Textarea
@@ -530,8 +535,8 @@ const PilgrimDocumentsDrawer = ({
             rows={3}
             placeholder={
               waiving
-                ? "Infant — no NIC issued."
-                : "Scan is cropped; the full bio-page must be visible."
+                ? say("Infant — no NIC issued.")
+                : say("Scan is cropped; the full bio-page must be visible.")
             }
           />
           <div className={UI_ROW.footer}>
@@ -544,7 +549,7 @@ const PilgrimDocumentsDrawer = ({
                 setWaiving(false);
               }}
             >
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button
               size="sm"
@@ -553,7 +558,7 @@ const PilgrimDocumentsDrawer = ({
               disabled={reason.trim().length < 3 || isPending}
             >
               {isPending && <Loader2 className="animate-spin" />}
-              {waiving ? "Waive" : "Reject"}
+              {waiving ? say("Waive") : say("Reject")}
             </Button>
           </div>
         </DialogContent>
@@ -581,6 +586,9 @@ function DocumentRow({
   onReject: () => void;
   onWaive: () => void;
 }) {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   // The template names the role that signs each requirement off; Admin may
   // always act, because somebody has to be able to unblock a group.
@@ -611,10 +619,10 @@ function DocumentRow({
         <p className={UI_TEXT.caption}>
           {document.category} ·{" "}
           {document.systemChecked
-            ? "checked automatically"
-            : `verified by ${ROLE_LABELS[document.verifiedByRole as StaffRole] ?? document.verifiedByRole}`}
+            ? say("checked automatically")
+            : td("verifiedBy", { role: say(ROLE_LABELS[document.verifiedByRole as StaffRole] ?? document.verifiedByRole) })}
           {document.verifiedAt && document.status === "VERIFIED"
-            ? ` · ${document.verifiedByName ?? "Staff"} on ${formatDate(document.verifiedAt)}`
+            ? td("verifiedOn", { name: document.verifiedByName ?? say("Staff"), date: formatDate(document.verifiedAt, locale) })
             : ""}
         </p>
         {document.status === "REJECTED" && document.rejectionReason && (
@@ -632,7 +640,7 @@ function DocumentRow({
       <div className={`${UI_ROW.tight} shrink-0 sm:min-w-44 sm:justify-end`}>
         {document.filePath && can.viewSensitiveTravellerData && (
           <Button variant="ghost" size="xs" onClick={onOpen}>
-            View
+            {say("View")}
           </Button>
         )}
 
@@ -645,11 +653,11 @@ function DocumentRow({
             )}
           >
             {busy && <Loader2 className="animate-spin" />}
-            Upload
+            {say("Upload")}
             <input
               type="file"
               className="sr-only"
-              aria-label={`Upload ${document.name}`}
+              aria-label={td("uploadName", { name: document.name })}
               accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -670,7 +678,7 @@ function DocumentRow({
               disabled={busy}
               onClick={onVerify}
             >
-              Verify
+              {say("Verify")}
             </Button>
           )}
 
@@ -682,7 +690,7 @@ function DocumentRow({
                   variant="ghost"
                   size="icon-xs"
                   disabled={busy}
-                  aria-label={`More actions for ${document.name}`}
+                  aria-label={td("moreFor", { name: document.name })}
                 >
                   <MoreHorizontal />
                 </Button>
@@ -691,12 +699,12 @@ function DocumentRow({
             <DropdownMenuContent align="end" className="min-w-48">
               {mayReject && (
                 <DropdownMenuItem onClick={onReject}>
-                  <XCircle /> Reject
+                  <XCircle />{" "}{say("Reject")}
                 </DropdownMenuItem>
               )}
               {mayWaive && (
                 <DropdownMenuItem onClick={onWaive}>
-                  <Ban /> Waive (not applicable)
+                  <Ban />{" "}{say("Waive (not applicable)")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>

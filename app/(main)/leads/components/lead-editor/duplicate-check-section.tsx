@@ -1,9 +1,10 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, SelectMenu } from "@/components/shared/form-field";
-import { InputGroupInput } from "@/components/ui/input-group";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 
 import type { DuplicateLeadSummary } from "@/lib/data/leads/leads-repository";
@@ -15,7 +16,6 @@ import {
   TONE_TEXT,
 } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface DuplicateCheckSectionProps {
@@ -57,6 +57,7 @@ export default function DuplicateCheckSection({
   onCreateAnywayChange,
   checkStatus,
 }: DuplicateCheckSectionProps) {
+  const say = useDataLabel();
   const digits = mobile.replace(/\D/g, "");
   const checked = digits.length >= 9;
   const isChecking = checkStatus === "checking";
@@ -66,30 +67,22 @@ export default function DuplicateCheckSection({
   return (
     <div className={UI_STACK.md}>
       <div className={`${UI_STACK.sm} items-start justify-start w-full`}>
-        <Field label="WhatsApp / mobile number" required className="w-full max-w-md">
+        <Field label={say("WhatsApp / mobile number")} required className="w-full max-w-md">
           {/* `type="tel"`, not `type="number"`: a number input rejects spaces,
               eats leading zeros and changes value on scroll. */}
-          <ButtonGroup className="w-full">
-            <InputGroupInput
-              value="+94"
-              className="flex-1"
-              readOnly
-              tabIndex={-1}
-              aria-label="Country code"
-            />
-            <InputGroupInput
-              id="duplicate-mobile"
-              aria-label="WhatsApp or mobile number"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              placeholder="77 123 4567"
-              aria-describedby="duplicate-mobile-status"
-              value={mobile}
-              onChange={(event) => onMobileChange(event.target.value)}
-              className="flex-6 tabular-nums"
-            />
-          </ButtonGroup>
+          <PhoneInput
+            countryCode="+94"
+            countryCodeLabel={say("Country code")}
+            id="duplicate-mobile"
+            aria-label={say("WhatsApp or mobile number")}
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="77 123 4567"
+            aria-describedby="duplicate-mobile-status"
+            value={mobile}
+            onChange={(event) => onMobileChange(event.target.value)}
+          />
         </Field>
 
         <p
@@ -106,15 +99,14 @@ export default function DuplicateCheckSection({
         >
           {showClear ? (
             <>
-              <CheckCircle2 className={UI_ICON.sm} /> No existing lead uses this
-              number. You can continue.
+              <CheckCircle2 className={UI_ICON.sm} />{" "}{say("No existing lead uses this number. You can continue.")}
             </>
           ) : isChecking ? (
-            "Checking for an existing lead…"
+            say("Checking for an existing lead…")
           ) : checkFailed ? (
-            "We could not check just now. You can continue; the check runs again when you create the lead."
+            say("We could not check just now. You can continue; the check runs again when you create the lead.")
           ) : !checked ? (
-            "Enter the mobile number to check whether this person is already in the CRM."
+            say("Enter the mobile number to check whether this person is already in the CRM.")
           ) : null}
         </p>
 
@@ -136,7 +128,7 @@ export default function DuplicateCheckSection({
                 <AlertTriangle
                   className={cn("size-4 shrink-0", TONE_TEXT.warning)}
                 />
-                Existing lead with the same{" "}
+                {say("Existing lead with the same")}{" "}
                 {duplicate.matchedOn === "mobile" ? "mobile" : "email"}
               </div>
               <Badge
@@ -168,11 +160,11 @@ export default function DuplicateCheckSection({
                 {duplicate.lead.email ? ` · ${duplicate.lead.email}` : ""}
               </span>
               <span className={`${UI_TEXT.caption} mt-0.5`}>
-                Owner:{" "}
+                {say("Owner:")}{" "}
                 <strong className="text-foreground">
                   {duplicate.lead.assignedToName}
                 </strong>{" "}
-                · Interested in <strong>{duplicate.lead.interestedIn}</strong>
+                {say("· Interested in")}{" "}<strong>{duplicate.lead.interestedIn}</strong>
               </span>
             </div>
 
@@ -183,12 +175,12 @@ export default function DuplicateCheckSection({
               )}
             >
               <p className={cn("text-xs font-medium", TONE_TEXT.warning)}>
-                To create a separate lead anyway, choose a reason:
+                {say("To create a separate lead anyway, choose a reason:")}
               </p>
               <div className={UI_ROW.actions}>
-                <Field label="Reason" className="w-full max-w-md">
+                <Field label={say("Reason")} className="w-full max-w-md">
                   <SelectMenu
-                    label="Reason for a separate lead"
+                    label={say("Reason for a separate lead")}
                     value={duplicateReason}
                     options={DUPLICATE_REASONS}
                     onChange={onDuplicateReasonChange}
@@ -203,7 +195,7 @@ export default function DuplicateCheckSection({
                         onCreateAnywayChange(value === true)
                       }
                     />
-                    Proceed with creation
+                    {say("Proceed with creation")}
                   </label>
                 )}
               </div>

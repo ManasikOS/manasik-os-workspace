@@ -44,7 +44,7 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         <span
           className={cn(
             "pointer-events-none block size-4.5 rounded-full bg-white shadow-md ring-0 transition-transform",
-            checked ? "translate-x-4.5 bg-white" : "translate-x-0",
+            checked ? "translate-x-4.5 rtl:-translate-x-4.5 bg-white" : "translate-x-0 rtl:-translate-x-0",
           )}
         />
       </button>

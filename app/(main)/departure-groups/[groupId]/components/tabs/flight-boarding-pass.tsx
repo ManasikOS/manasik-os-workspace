@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TONE_CLASS } from "@/lib/ui/tone";
@@ -41,6 +44,7 @@ function Endpoint({
   at: string;
   className?: string;
 }) {
+  const locale = useLocale();
   return (
     <div className={cn("flex min-w-0 flex-col", className)}>
       <span className={LABEL_CLASS}>{label}</span>
@@ -61,7 +65,7 @@ function Endpoint({
         {formatTime(at)}
       </span>
       <span className={UI_TEXT.numberMuted}>
-        {formatDate(at)}
+        {formatDate(at, locale)}
       </span>
     </div>
   );
@@ -88,8 +92,9 @@ function UnconfiguredFlight({
   canManage: boolean;
   onEdit: (flight: DepartureGroupFlight) => void;
 }) {
+  const say = useDataLabel();
   const name =
-    flight.direction === "OUTBOUND" ? "Outbound Flight" : "Return Flight";
+    say(flight.direction === "OUTBOUND" ? "Outbound Flight" : "Return Flight");
   const DirectionIcon =
     flight.direction === "OUTBOUND" ? PlaneTakeoff : PlaneLanding;
 
@@ -98,10 +103,10 @@ function UnconfiguredFlight({
       <DirectionIcon aria-hidden="true" className="size-6 text-primary" />
       <div className={UI_STACK.xs}>
         <h2 className="text-base font-semibold text-foreground">
-          {name} not configured yet
+          {name}{" "}{say("not configured yet")}
         </h2>
         <p className={UI_TEXT.meta}>
-          Add the route and schedule to create its boarding pass.
+          {say("Add the route and schedule to create its boarding pass.")}
         </p>
       </div>
       {flight.notes && (
@@ -111,7 +116,7 @@ function UnconfiguredFlight({
       )}
       {canManage && (
         <Button variant="secondary" size="sm" onClick={() => onEdit(flight)}>
-          <Plus /> Configure {name}
+          <Plus />{" "}{say("Configure")}{" "}{name}
         </Button>
       )}
     </Card>
@@ -129,12 +134,15 @@ export default function FlightBoardingPass({
   onEdit: (flight: DepartureGroupFlight) => void;
   onViewItinerary: (flight: DepartureGroupFlight) => void;
 }) {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const outbound = flight.direction === "OUTBOUND";
   const DirectionIcon = outbound ? PlaneTakeoff : PlaneLanding;
   const legs = flight.legs.slice().sort((a, b) => a.legOrder - b.legOrder);
   const stops = Math.max(0, legs.length - 1);
   const stopsLabel =
-    stops === 0 ? "Direct" : `${stops} stop${stops === 1 ? "" : "s"}`;
+    stops === 0 ? say("Direct") : td("stops", { count: stops });
   const airline = [flight.airline, flight.flightNumber]
     .filter(Boolean)
     .join(" · ");
@@ -155,7 +163,7 @@ export default function FlightBoardingPass({
         "flex flex-col text-sm text-card-foreground lg:flex-row",
         styles.ticket,
       )}
-      aria-label={outbound ? "Outbound flight" : "Return flight"}
+      aria-label={outbound ? say("Outbound flight") : say("Return flight")}
     >
       {/* The pass */}
       <div
@@ -169,7 +177,7 @@ export default function FlightBoardingPass({
             <DirectionIcon className="size-5 shrink-0 text-primary" />
             <div className="min-w-0">
               <h2 className="whitespace-nowrap text-base font-semibold text-foreground">
-                {outbound ? "Outbound Flight" : "Return Flight"}
+                {outbound ? say("Outbound Flight") : say("Return Flight")}
               </h2>
               <p className={`${UI_TEXT.meta} truncate`}>
                 {airline}
@@ -183,11 +191,11 @@ export default function FlightBoardingPass({
               size="sm"
               onClick={() => onViewItinerary(flight)}
             >
-              <Compass /> Itinerary
+              <Compass />{" "}{say("Itinerary")}
             </Button>
             {canManage && (
               <Button variant="ghost" size="sm" onClick={() => onEdit(flight)}>
-                Edit Flight
+                {say("Edit Flight")}
               </Button>
             )}
           </div>
@@ -196,7 +204,7 @@ export default function FlightBoardingPass({
         <div className={`${UI_STACK.page} px-6 py-5`}>
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(2.5rem,0.6fr)_minmax(0,1fr)] items-center gap-3 sm:gap-6">
             <Endpoint
-              label="From"
+              label={say("From")}
               code={flight.originAirportCode}
               name={flight.originAirportName}
               at={flight.departureAt}
@@ -212,7 +220,7 @@ export default function FlightBoardingPass({
               <span className={LABEL_CLASS}>{stopsLabel}</span>
             </div>
             <Endpoint
-              label="To"
+              label={say("To")}
               code={flight.destinationAirportCode}
               name={flight.destinationAirportName}
               at={flight.arrivalAt}
@@ -222,17 +230,17 @@ export default function FlightBoardingPass({
 
           <div className="grid grid-cols-2 gap-4 border-t border-border/60 pt-4 sm:grid-cols-3 xl:grid-cols-5">
             <Field
-              label="Booking reference"
+              label={say("Booking reference")}
               value={flight.bookingReference ?? "—"}
             />
-            <Field label="Supplier / agent" value={flight.supplierName ?? "—"} />
+            <Field label={say("Supplier / agent")} value={flight.supplierName ?? "—"} />
             <Field
-              label="Ticketing deadline"
-              value={formatDate(flight.ticketingDeadline)}
+              label={say("Ticketing deadline")}
+              value={formatDate(flight.ticketingDeadline, locale)}
             />
-            <Field label="Seats held" value={flight.seatsHeld} />
+            <Field label={say("Seats held")} value={flight.seatsHeld} />
             <Field
-              label="Seat capacity"
+              label={say("Seat capacity")}
               value={flight.seatCapacity || "Not set"}
             />
           </div>
@@ -241,7 +249,7 @@ export default function FlightBoardingPass({
             <p
               className={cn("rounded-sm px-3 py-2 text-xs", TONE_CLASS.warning)}
             >
-              Marked confirmed, but no seats are recorded for this flight.
+              {say("Marked confirmed, but no seats are recorded for this flight.")}
             </p>
           )}
 
@@ -258,8 +266,8 @@ export default function FlightBoardingPass({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className={UI_TEXT.meta}>
                   {legs.length > 0
-                    ? "Transit legs"
-                    : "Direct flight — no transit legs."}
+                    ? say("Transit legs")
+                    : say("Direct flight — no transit legs.")}
                 </p>
                 {canManage && (
                   <Button
@@ -267,7 +275,7 @@ export default function FlightBoardingPass({
                     size="xs"
                     onClick={() => onEdit(flight)}
                   >
-                    <Plus /> Add Stop
+                    <Plus />{" "}{say("Add Stop")}
                   </Button>
                 )}
               </div>
@@ -277,7 +285,7 @@ export default function FlightBoardingPass({
                   className={`${UI_STACK.xs} justify-between rounded-sm bg-muted/50 px-3 py-2.5 sm:flex-row sm:items-center`}
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className={LABEL_CLASS}>Leg {leg.legOrder}</span>
+                    <span className={LABEL_CLASS}>{say("Leg")}{" "}{leg.legOrder}</span>
                     <span className={`${UI_TEXT.bodyStrong} tabular-nums`}>
                       {leg.originAirportCode} → {leg.destinationAirportCode}
                     </span>
@@ -292,7 +300,7 @@ export default function FlightBoardingPass({
                     </span>
                     {leg.transitDurationMinutes !== null && (
                       <span>
-                        Transit {Math.floor(leg.transitDurationMinutes / 60)}h{" "}
+                        {say("Transit")}{" "}{Math.floor(leg.transitDurationMinutes / 60)}h{" "}
                         {leg.transitDurationMinutes % 60}m
                       </span>
                     )}
@@ -317,20 +325,20 @@ export default function FlightBoardingPass({
           className="absolute inset-x-4 top-0 border-t-2 border-dashed border-border lg:inset-x-auto lg:inset-y-4 lg:left-0 lg:border-t-0 lg:border-l-2"
         />
         <div className={UI_STACK.xxs}>
-          <span className={LABEL_CLASS}>PNR</span>
+          <span className={LABEL_CLASS}>{say("PNR")}</span>
           <span
             className={cn(
               "break-all text-2xl font-semibold tracking-wide tabular-nums",
               flight.pnr ? "text-foreground" : "text-muted-foreground",
             )}
           >
-            {flight.pnr ?? "Not issued"}
+            {flight.pnr ?? say("Not issued")}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Cabin class" value={flight.cabinClass} />
+          <Field label={say("Cabin class")} value={flight.cabinClass} />
           <Field
-            label="Seats ticketed"
+            label={say("Seats ticketed")}
             value={
               flight.seatCapacity
                 ? `${flight.seatsTicketed} / ${flight.seatCapacity}`

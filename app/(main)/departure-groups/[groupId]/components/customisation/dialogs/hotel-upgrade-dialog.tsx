@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +60,7 @@ const HotelUpgradeDialog = ({
   onClose,
   embedded = false,
 }: HotelUpgradeDialogProps) => {
+  const say = useDataLabel();
   const [accommodationId, setAccommodationId] = useState("");
   const [city, setCity] = useState<AccommodationCity>("MAKKAH");
   const [hotelName, setHotelName] = useState("");
@@ -115,7 +117,7 @@ const HotelUpgradeDialog = ({
       <div className={deviationFieldsCls}>
         {accommodations.length > 0 && (
           <SelectMenu
-            label="Current Accommodation"
+            label={say("Current Accommodation")}
             onChange={(e) => setAccommodationId(e)}
             value={accommodationId}
             options={accommodations.map((e) => ({
@@ -131,7 +133,7 @@ const HotelUpgradeDialog = ({
         )}
 
         <SelectMenu
-          label="City"
+          label={say("City")}
           value={city}
           onChange={(e) => setCity(e as AccommodationCity)}
           options={CITIES.map((c) => ({
@@ -141,7 +143,7 @@ const HotelUpgradeDialog = ({
         />
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>New Hotel Name</InputGroupText>
+            <InputGroupText>{say("New Hotel Name")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
             placeholder="e.g Raffles Hotel"
@@ -152,7 +154,7 @@ const HotelUpgradeDialog = ({
         <div className={deviationGrid2Cls}>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Supplier (optional)</InputGroupText>
+              <InputGroupText>{say("Supplier (optional)")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               placeholder="e.g Raffles"
@@ -162,10 +164,10 @@ const HotelUpgradeDialog = ({
           </InputGroup>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Distance (optional)</InputGroupText>
+              <InputGroupText>{say("Distance (optional)")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
-              placeholder="e.g 450m to Haram"
+              placeholder={say("e.g 450m to Haram")}
               value={distance}
               onChange={(e) => setDistance(e.target.value)}
             />
@@ -204,7 +206,7 @@ const HotelUpgradeDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-lg! flex! max-h-[85vh] flex-col! overflow-hidden">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Different Hotel</DialogTitle>
+          <DialogTitle>{say("Different Hotel")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

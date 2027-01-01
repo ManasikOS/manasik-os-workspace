@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Loader2, TriangleAlert } from "lucide-react";
 import React, { useState, useTransition } from "react";
 
@@ -43,6 +45,8 @@ const EraseTravellerDataDialog = ({
   open,
   onClose,
 }: EraseTravellerDataDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -68,10 +72,8 @@ const EraseTravellerDataDialog = ({
         return;
       }
       toast.add({
-        title: "Sensitive details erased",
-        description: `${traveller.fullName}: ${result.filesRemoved} stored file${
-          result.filesRemoved === 1 ? "" : "s"
-        } removed.`,
+        title: say("Sensitive details erased"),
+        description: td("filesRemoved", { name: traveller.fullName, count: result.filesRemoved }),
       });
       onClose();
     });
@@ -81,37 +83,32 @@ const EraseTravellerDataDialog = ({
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Erase sensitive details?</DialogTitle>
+          <DialogTitle>{say("Erase sensitive details?")}</DialogTitle>
           <DialogDescription>
-            {traveller ? `${traveller.fullName}. ` : ""}This cannot be undone.
+            {traveller ? `${traveller.fullName}. ` : ""}{say("This cannot be undone.")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-3 text-sm text-foreground">
           <div>
-            <p className="font-medium">What will be erased</p>
+            <p className="font-medium">{say("What will be erased")}</p>
             <p className="text-muted-foreground">
-              Passport number, expiry and country, date of birth, phone number,
-              emergency contact, the visa number, and every uploaded file
-              (passport, visa and ticket) along with what the AI review read
-              from them.
+              {say("Passport number, expiry and country, date of birth, phone number, emergency contact, the visa number, and every uploaded file (passport, visa and ticket) along with what the AI review read from them.")}
             </p>
           </div>
           <div>
-            <p className="font-medium">What stays</p>
+            <p className="font-medium">{say("What stays")}</p>
             <p className="text-muted-foreground">
-              The traveller&apos;s name, their booking, payments and invoices,
-              and a record that the erasure happened.
+              {say("The traveller's name, their booking, payments and invoices, and a record that the erasure happened.")}
             </p>
           </div>
           <p className="text-muted-foreground">
-            This is only allowed once the trip has finished or the booking was
-            cancelled.
+            {say("This is only allowed once the trip has finished or the booking was cancelled.")}
           </p>
 
           <InputGroup>
             <InputGroupAddon align="block-start">
-              Type {CONFIRM_WORD} to confirm
+              {say("Type")}{" "}{CONFIRM_WORD}{" "}{say("to confirm")}
             </InputGroupAddon>
             <InputGroupInput
               value={typed}
@@ -131,7 +128,7 @@ const EraseTravellerDataDialog = ({
 
         <DialogFooter>
           <Button variant="outline_without_border" onClick={onClose} disabled={isPending}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -139,7 +136,7 @@ const EraseTravellerDataDialog = ({
             disabled={!confirmed || isPending}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Erase Details
+            {say("Erase Details")}
           </Button>
         </DialogFooter>
       </DialogContent>

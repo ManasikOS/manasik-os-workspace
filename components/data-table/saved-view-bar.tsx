@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import React from "react";
 
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ export function SavedViewBar<T extends string>({
   active: T;
   onChange: (view: T) => void;
 }) {
+  const label = useDataLabel();
   return (
     <Tabs
       value={active}
@@ -34,7 +36,7 @@ export function SavedViewBar<T extends string>({
               value={view}
               className={cn(!selected && "text-muted-foreground")}
             >
-              {view}
+              {label(view)}
             </TabsTrigger>
           );
         })}

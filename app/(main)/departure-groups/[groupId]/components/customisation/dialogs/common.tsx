@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -105,6 +106,7 @@ export function DeviationFormFooter({
   submitLabel?: string;
   consequence?: Consequence;
 }) {
+  const say = useDataLabel();
   const cancel = useContext(ImpactContext)?.cancel ?? onClose;
   return (
     <DialogFooter
@@ -126,7 +128,7 @@ export function DeviationFormFooter({
         disabled={isPending}
         className="w-full sm:w-auto"
       >
-        Cancel
+        {say("Cancel")}
       </Button>
       <Button
         disabled={disabled}
@@ -220,6 +222,7 @@ export function DeviationCommonFields({
   /** Type-specific optional notes, grouped with the internal notes. */
   notesLead?: React.ReactNode;
 }) {
+  const say = useDataLabel();
   const [editingSummary, setEditingSummary] = useState(false);
   const summary = common.summary || autoSummary;
   // Mirrors `useDeviationSubmit`: without both a label and an amount no charge
@@ -233,27 +236,27 @@ export function DeviationCommonFields({
       {!editingSummary ? (
         <div className={UI_ROW.split}>
           <p className={UI_TEXT.meta}>
-            {summary || "The summary appears once the change is filled in."}
+            {summary || say("The summary appears once the change is filled in.")}
           </p>
           <Button
             type="button"
             variant="ghost"
             size="xs"
-            aria-label="Edit summary"
+            aria-label={say("Edit summary")}
             onClick={() => setEditingSummary(true)}
           >
-            Edit
+            {say("Edit")}
           </Button>
         </div>
       ) : (
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>Summary (auto-generated, editable)</InputGroupText>
+            <InputGroupText>{say("Summary (auto-generated, editable)")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
             autoFocus
-            aria-label="Summary"
-            placeholder="Brief description for the manifest"
+            aria-label={say("Summary")}
+            placeholder={say("Brief description for the manifest")}
             value={summary}
             onChange={(e) => common.setSummary(e.target.value)}
           />
@@ -266,12 +269,12 @@ export function DeviationCommonFields({
             checked={common.addCharge}
             onCheckedChange={(v) => common.setAddCharge(v === true)}
           />
-          Add a charge for this
+          {say("Add a charge for this")}
         </label>
         {common.addCharge && (
           <div className={`${UI_STACK.md} border-l border-border pl-4`}>
             <InputGroupInput
-              placeholder="Charge label"
+              placeholder={say("Charge label")}
               value={common.chargeLabel}
               onChange={(e) => common.setChargeLabel(e.target.value)}
             />
@@ -285,7 +288,7 @@ export function DeviationCommonFields({
 
                 <CurrencyInput
                   className="flex-5 tabular-nums"
-                  placeholder="Amount (LKR)"
+                  placeholder={say("Amount (LKR)")}
                   value={
                     common.chargeAmount === ""
                       ? ""
@@ -296,7 +299,7 @@ export function DeviationCommonFields({
               </ButtonGroup>
 
               <InputGroupInput
-                placeholder="Reason (optional)"
+                placeholder={say("Reason (optional)")}
                 value={common.chargeReason}
                 onChange={(e) => common.setChargeReason(e.target.value)}
               />
@@ -304,7 +307,7 @@ export function DeviationCommonFields({
             {chargeQuantity > 1 && common.chargeAmount && (
               <p className={`${UI_TEXT.meta} tabular-nums`}>
                 × {chargeQuantity}
-                {chargeQuantityLabel ? ` ${chargeQuantityLabel}` : ""} — total{" "}
+                {chargeQuantityLabel ? ` ${chargeQuantityLabel}` : ""}{" "}{say("— total")}{" "}
                 {CURRENT_CURRENCY}{" "}
                 {(
                   Math.abs(Number(common.chargeAmount)) * chargeQuantity
@@ -320,14 +323,14 @@ export function DeviationCommonFields({
           checked={common.blocksDeparture}
           onCheckedChange={(v) => common.setBlocksDeparture(v === true)}
         />
-        Must be resolved before the group can depart
+        {say("Must be resolved before the group can depart")}
       </label>
 
       {notesLead}
 
       <InputGroupTextarea
         rows={2}
-        placeholder="Internal notes (optional)"
+        placeholder={say("Internal notes (optional)")}
         value={common.generalNote}
         onChange={(e) => common.setGeneralNote(e.target.value)}
       />
@@ -352,6 +355,7 @@ export function useDeviationSubmit({
   suggestedChargeType?: ChargeType;
   onClose: () => void;
 }) {
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
 
   const submit = (
@@ -366,8 +370,8 @@ export function useDeviationSubmit({
     const finalSummary = common.summary.trim() || autoSummary;
     if (finalSummary.length < 3) {
       toast.add({
-        title: "Summary too short",
-        description: "Describe the deviation.",
+        title: say("Summary too short"),
+        description: say("Describe the deviation."),
       });
       return;
     }
@@ -401,18 +405,18 @@ export function useDeviationSubmit({
           charge,
         });
         if (!result.ok) {
-          toast.add({ title: "Could not create", description: result.error });
+          toast.add({ title: say("Could not create"), description: result.error });
           return;
         }
         toast.add({
-          title: "Customisation created",
+          title: say("Customisation created"),
           description: pilgrim.fullName,
         });
         onClose();
       } catch {
         toast.add({
-          title: "Error",
-          description: "The change did not reach the server.",
+          title: say("Error"),
+          description: say("The change did not reach the server."),
         });
       }
     });

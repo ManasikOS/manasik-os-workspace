@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ToneBadge } from "@/components/ui/tone-badge";
 import {
@@ -16,37 +17,37 @@ import type { PilgrimProfile } from "../../../types";
 import { FLIGHT_STATUS_LABELS, ROOM_STATUS_LABELS } from "../../../utils";
 
 export default function TravelTab({ profile }: { profile: PilgrimProfile }) {
+  const say = useDataLabel();
   const journey = profile.activeJourneyRaw;
   if (!journey)
     return (
       <EmptyState
-        title="No active journey"
-        description="Travel details apply once this pilgrim is enrolled on a group."
+        title={say("No active journey")}
+        description={say("Travel details apply once this pilgrim is enrolled on a group.")}
       />
     );
 
   return (
     <div className="flex flex-col gap-5">
       <DetailSection
-        title="Flight"
+        title={say("Flight")}
         act={
           <ToneBadge
             tone={journey.flight_status === "TICKETED" ? "success" : "warning"}
             label={
-              FLIGHT_STATUS_LABELS[journey.flight_status] ??
-              journey.flight_status
+              say(FLIGHT_STATUS_LABELS[journey.flight_status] ??
+              journey.flight_status)
             }
           />
         }
       >
         <p className={UI_TEXT.bodyMuted}>
-          Flight legs, PNR and seat allocation are managed on the departure
-          group&apos;s Flights tab and reflected here.
+          {say("Flight legs, PNR and seat allocation are managed on the departure group's Flights tab and reflected here.")}
         </p>
       </DetailSection>
 
       <DetailSection
-        title="Rooming"
+        title={say("Rooming")}
         act={
           <ToneBadge
             tone={
@@ -55,21 +56,21 @@ export default function TravelTab({ profile }: { profile: PilgrimProfile }) {
                 : "success"
             }
             label={
-              ROOM_STATUS_LABELS[journey.room_assignment_status] ??
-              journey.room_assignment_status
+              say(ROOM_STATUS_LABELS[journey.room_assignment_status] ??
+              journey.room_assignment_status)
             }
           />
         }
       >
         <p className={UI_TEXT.bodyMuted}>
           {journey.room_assignment_status === "UNASSIGNED"
-            ? "No room assigned yet. Rooming is managed from the departure group's Hotels & Rooms tab."
-            : "A room has been assigned for this journey. See the departure group's Hotels & Rooms tab for the hotel, room number and occupants."}
+            ? say("No room assigned yet. Rooming is managed from the departure group's Hotels & Rooms tab.")
+            : say("A room has been assigned for this journey. See the departure group's Hotels & Rooms tab for the hotel, room number and occupants.")}
         </p>
       </DetailSection>
 
       <DetailSection
-        title="Group Logistics"
+        title={say("Group Logistics")}
         act={
           <Button
             variant="ghost"
@@ -80,16 +81,16 @@ export default function TravelTab({ profile }: { profile: PilgrimProfile }) {
               />
             }
           >
-            <ExternalLink /> Manage in {journey.group_name}
+            <ExternalLink />{" "}{say("Manage in")}{" "}{journey.group_name}
           </Button>
         }
       >
         <FieldGrid>
           <Field
-            label="Guide"
+            label={say("Guide")}
             value={journey.primary_guide_name ?? "Not yet assigned"}
           />
-          <Field label="Departs" value={journey.departure_date} />
+          <Field label={say("Departs")} value={journey.departure_date} />
         </FieldGrid>
       </DetailSection>
     </div>

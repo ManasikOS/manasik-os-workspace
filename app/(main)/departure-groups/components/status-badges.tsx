@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import React from "react";
@@ -101,10 +103,11 @@ export function JourneyTypeBadge({
   value: GroupJourneyType;
   filled?: boolean;
 }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={"neutral"}
-      label={JOURNEY_TYPE_LABELS[value]}
+      label={say(JOURNEY_TYPE_LABELS[value])}
       filled={filled}
     />
   );
@@ -117,10 +120,11 @@ export function SalesStatusBadge({
   value: GroupSalesStatus;
   filled?: boolean;
 }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={salesTone(value)}
-      label={SALES_STATUS_LABELS[value]}
+      label={say(SALES_STATUS_LABELS[value])}
       filled={filled}
     />
   );
@@ -133,18 +137,20 @@ export function GroupStatusBadge({
   value: DepartureGroupStatus;
   filled?: boolean;
 }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={groupStatusTone(value)}
-      label={GROUP_STATUS_LABELS[value]}
+      label={say(GROUP_STATUS_LABELS[value])}
       filled={filled}
     />
   );
 }
 
 export function DepartureNotRecordedBadge({ filled }: { filled?: boolean }) {
+  const say = useDataLabel();
   return (
-    <ToneBadge tone="warning" label="Departure not recorded" filled={filled} />
+    <ToneBadge tone="warning" label={say("Departure not recorded")} filled={filled} />
   );
 }
 
@@ -155,10 +161,11 @@ export function ReadinessStatusBadge({
   value: GroupReadinessStatus;
   filled?: boolean;
 }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={readinessTone(value)}
-      label={READINESS_STATUS_LABELS[value]}
+      label={say(READINESS_STATUS_LABELS[value])}
       filled={filled}
     />
   );
@@ -169,58 +176,66 @@ export function ReadinessItemStatusBadge({
 }: {
   value: ReadinessItemStatus;
 }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={readinessItemTone(value)}
-      label={READINESS_ITEM_STATUS_LABELS[value]}
+      label={say(READINESS_ITEM_STATUS_LABELS[value])}
     />
   );
 }
 
 export function SupplierStatusBadge({ value }: { value: SupplierStatus }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={supplierTone(value)}
-      label={SUPPLIER_STATUS_LABELS[value]}
+      label={say(SUPPLIER_STATUS_LABELS[value])}
     />
   );
 }
 
 export function FlightStatusBadge({ value }: { value: FlightStatus }) {
+  const say = useDataLabel();
   return (
-    <ToneBadge tone={flightTone(value)} label={FLIGHT_STATUS_LABELS[value]} />
+    <ToneBadge tone={flightTone(value)} label={say(FLIGHT_STATUS_LABELS[value])} />
   );
 }
 
 export function BookingStatusBadge({ value }: { value: BookingStatus }) {
+  const say = useDataLabel();
   return (
-    <ToneBadge tone={bookingTone(value)} label={BOOKING_STATUS_LABELS[value]} />
+    <ToneBadge tone={bookingTone(value)} label={say(BOOKING_STATUS_LABELS[value])} />
   );
 }
 
 export function SeatStatusBadge({ value }: { value: SeatStatus }) {
-  return <ToneBadge tone={seatTone(value)} label={SEAT_STATUS_LABELS[value]} />;
+  const say = useDataLabel();
+  return <ToneBadge tone={seatTone(value)} label={say(SEAT_STATUS_LABELS[value])} />;
 }
 
 export function DocumentStatusBadge({ value }: { value: DocumentStatus }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={documentTone(value)}
-      label={DOCUMENT_STATUS_LABELS[value]}
+      label={say(DOCUMENT_STATUS_LABELS[value])}
     />
   );
 }
 
 export function VisaStatusBadge({ value }: { value: PilgrimVisaStatus }) {
-  return <ToneBadge tone={visaTone(value)} label={VISA_STATUS_LABELS[value]} />;
+  const say = useDataLabel();
+  return <ToneBadge tone={visaTone(value)} label={say(VISA_STATUS_LABELS[value])} />;
 }
 
 export function PaymentStatusBadge({ value }: { value: PilgrimPaymentStatus }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={paymentTone(value)}
       className="w-full"
-      label={PAYMENT_STATUS_LABELS[value]}
+      label={say(PAYMENT_STATUS_LABELS[value])}
     />
   );
 }
@@ -230,16 +245,18 @@ export function PilgrimFlightStatusBadge({
 }: {
   value: PilgrimFlightStatus;
 }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={pilgrimFlightTone(value)}
-      label={FLIGHT_PILGRIM_STATUS_LABELS[value]}
+      label={say(FLIGHT_PILGRIM_STATUS_LABELS[value])}
     />
   );
 }
 
 export function RoomStatusBadge({ value }: { value: RoomStatus }) {
-  return <ToneBadge tone={roomTone(value)} label={ROOM_STATUS_LABELS[value]} />;
+  const say = useDataLabel();
+  return <ToneBadge tone={roomTone(value)} label={say(ROOM_STATUS_LABELS[value])} />;
 }
 
 export function DeviationStatusBadge({
@@ -249,17 +266,19 @@ export function DeviationStatusBadge({
   value: DeviationStatus;
   className?: string;
 }) {
+  const say = useDataLabel();
   return (
     <ToneBadge
       tone={deviationTone(value)}
-      label={DEVIATION_STATUS_LABELS[value]}
+      label={say(DEVIATION_STATUS_LABELS[value])}
       className={className}
     />
   );
 }
 
 export function TaskStatusBadge({ value }: { value: TaskStatus }) {
-  return <ToneBadge tone={taskTone(value)} label={TASK_STATUS_LABELS[value]} />;
+  const say = useDataLabel();
+  return <ToneBadge tone={taskTone(value)} label={say(TASK_STATUS_LABELS[value])} />;
 }
 
 /** Matches the dashboard's readiness bars. */
@@ -303,7 +322,8 @@ export function PersonChip({
   name: string | null;
   fallback?: string;
 }) {
-  return <ActorChip name={name} fallback={fallback} />;
+  const say = useDataLabel();
+  return <ActorChip name={name} fallback={say(fallback)} />;
 }
 
 /** Consistent empty state for tabs and tables. */
@@ -332,10 +352,12 @@ export function EmptyState({
 
 /** Shown instead of a tab's contents when the role lacks the capability. */
 export function PermissionDenied({ what }: { what: string }) {
+  const say = useDataLabel();
+  const tGroups = useTranslations("groups");
   return (
     <EmptyState
-      title="You do not have access to this section"
-      description={`${what} is restricted to roles with the matching permission. Ask an administrator if you need access.`}
+      title={say("You do not have access to this section")}
+      description={tGroups("restricted", { what: say(what) })}
     />
   );
 }

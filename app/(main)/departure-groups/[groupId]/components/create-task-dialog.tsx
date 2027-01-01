@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -78,6 +80,8 @@ const CreateTaskDialog = ({
   open,
   onClose,
 }: CreateTaskDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
 
   const [title, setTitle] = useState("");
@@ -114,7 +118,7 @@ const CreateTaskDialog = ({
 
     const due = fromLocalInputValue(dueAt);
     if (!due) {
-      setError("Pick a due date and time for this task.");
+      setError(say("Pick a due date and time for this task."));
       return;
     }
 
@@ -130,7 +134,7 @@ const CreateTaskDialog = ({
 
     const check = createGroupTaskSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That task is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That task is not valid."));
       return;
     }
 
@@ -143,8 +147,8 @@ const CreateTaskDialog = ({
       }
 
       toast.add({
-        title: "Task created",
-        description: `${result.title} · assigned to ${ownerName.trim()}`,
+        title: say("Task created"),
+        description: td("taskAssigned", { title: result.title, owner: ownerName.trim() }),
       });
       onClose();
     });
@@ -154,7 +158,7 @@ const CreateTaskDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-xl! max-h-[85vh] overflow-y-auto custom-scroll">
         <DialogHeader>
-          <DialogTitle>Create Task</DialogTitle>
+          <DialogTitle>{say("Create Task")}</DialogTitle>
           <DialogDescription>
             {group.groupName} · {group.groupCode}
           </DialogDescription>
@@ -164,7 +168,7 @@ const CreateTaskDialog = ({
           <InputGroup>
             <InputGroupAddon align="block-start">
               <InputGroupText>
-                Task <span className="text-destructive">*</span>
+                {say("Task")}{" "}<span className="text-destructive">*</span>
               </InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
@@ -177,12 +181,12 @@ const CreateTaskDialog = ({
 
           <InputGroup className="overflow-hidden">
             <InputGroupAddon align="block-start">
-              <InputGroupText>Description</InputGroupText>
+              <InputGroupText>{say("Description")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupTextarea
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="What needs doing, and what does done look like?"
+              placeholder={say("What needs doing, and what does done look like?")}
               rows={3}
               className="max-h-28 overflow-y-auto"
             />
@@ -192,19 +196,19 @@ const CreateTaskDialog = ({
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>
-                  Owner <span className="text-destructive">*</span>
+                  {say("Owner")}{" "}<span className="text-destructive">*</span>
                 </InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={ownerName}
                 onChange={(event) => setOwnerName(event.target.value)}
-                placeholder="Who is doing this?"
+                placeholder={say("Who is doing this?")}
               />
             </InputGroup>
 
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Due <span className="text-destructive">*</span>
+                {say("Due")}{" "}<span className="text-destructive">*</span>
               </span>
               <Input
                 type="datetime-local"
@@ -218,14 +222,14 @@ const CreateTaskDialog = ({
           <div className={UI_GRID.form}>
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Category
+                {say("Category")}
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
                     <InputGroupInput
                       readOnly
-                      value={CATEGORY_LABELS[category]}
+                      value={say(CATEGORY_LABELS[category])}
                     />
                   </InputGroup>
                 </DropdownMenuTrigger>
@@ -235,7 +239,7 @@ const CreateTaskDialog = ({
                       key={option}
                       onClick={() => setCategory(option)}
                     >
-                      {CATEGORY_LABELS[option]}
+                      {say(CATEGORY_LABELS[option])}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -244,7 +248,7 @@ const CreateTaskDialog = ({
 
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Linked requirement
+                {say("Linked requirement")}
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger disabled={readinessItems.length === 0}>
@@ -264,14 +268,14 @@ const CreateTaskDialog = ({
                   className="min-w-72 max-h-72 overflow-y-auto custom-scroll"
                 >
                   <DropdownMenuItem selected={linkedId === NO_LINK} onClick={() => setLinkedId(NO_LINK)}>
-                    Not linked
+                    {say("Not linked")}
                   </DropdownMenuItem>
                   {readinessItems.map((item) => (
                     <DropdownMenuItem selected={linkedId === item.id}
                       key={item.id}
                       onClick={() => setLinkedId(item.id)}
                     >
-                      {item.label}
+                      {say(item.label)}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -289,7 +293,7 @@ const CreateTaskDialog = ({
 
         <div className={UI_ROW.footer}>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button
             disabled={
@@ -300,7 +304,7 @@ const CreateTaskDialog = ({
             onClick={submit}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Create Task
+            {say("Create Task")}
           </Button>
         </div>
       </DialogContent>

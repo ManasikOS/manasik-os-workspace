@@ -1,5 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,6 +36,8 @@ export default function AddPilgrimDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const td = useTranslations("pilgrims");
+  const say = useDataLabel();
   const { createPilgrim } = usePilgrims();
   const [fullName, setFullName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -59,12 +64,12 @@ export default function AddPilgrimDialog({
     });
     setSubmitting(false);
     if (!result.ok) {
-      setError(result.error ?? "Could not create the pilgrim record.");
+      setError(result.error ?? say("Could not create the pilgrim record."));
       return;
     }
     toast.add({
-      title: "Pilgrim record created",
-      description: `${fullName} has been added.`,
+      title: say("Pilgrim record created"),
+      description: td("added", { name: fullName }),
     });
     reset();
     onClose();
@@ -74,31 +79,30 @@ export default function AddPilgrimDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={`${UI_DIALOG.md} gap-4`}>
         <DialogHeader className="gap-2">
-          <DialogTitle>Add Pilgrim</DialogTitle>
+          <DialogTitle>{say("Add Pilgrim")}</DialogTitle>
           <DialogDescription>
-            Standalone record for walk-ins or migrations. Booking-linked
-            pilgrims are created automatically.
+            {say("Standalone record for walk-ins or migrations. Booking-linked pilgrims are created automatically.")}
           </DialogDescription>
         </DialogHeader>
 
         <div className={UI_STACK.md}>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Full name</InputGroupText>
+              <InputGroupText>{say("Full name")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
-              aria-label="Full name"
+              aria-label={say("Full name")}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Mohamed"
+              placeholder={say("Mohamed")}
             />
           </InputGroup>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>WhatsApp / mobile</InputGroupText>
+              <InputGroupText>{say("WhatsApp / mobile")}</InputGroupText>
             </InputGroupAddon>
-            <InputGroupInput
-              aria-label="WhatsApp / mobile"
+            <PhoneInput
+              aria-label={say("WhatsApp / mobile")}
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               placeholder="77 123 4567"
@@ -106,10 +110,10 @@ export default function AddPilgrimDialog({
           </InputGroup>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Passport number</InputGroupText>
+              <InputGroupText>{say("Passport number")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
-              aria-label="Passport number"
+              aria-label={say("Passport number")}
               value={passport}
               onChange={(e) => setPassport(e.target.value)}
               placeholder="N1234567"
@@ -117,13 +121,13 @@ export default function AddPilgrimDialog({
           </InputGroup>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>City</InputGroupText>
+              <InputGroupText>{say("City")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
-              aria-label="City"
+              aria-label={say("City")}
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              placeholder="Colombo"
+              placeholder={say("Colombo")}
             />
           </InputGroup>
           {error && (
@@ -135,13 +139,13 @@ export default function AddPilgrimDialog({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button
             onClick={submit}
             disabled={submitting || !fullName.trim() || !whatsapp.trim()}
           >
-            {submitting ? "Creating…" : "Create Pilgrim"}
+            {submitting ? say("Creating…") : say("Create Pilgrim")}
           </Button>
         </DialogFooter>
       </DialogContent>

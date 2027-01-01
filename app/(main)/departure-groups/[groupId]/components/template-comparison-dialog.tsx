@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Badge } from "@/components/ui/badge";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
@@ -53,6 +56,7 @@ function Line({
   live: React.ReactNode;
   drifted?: boolean;
 }) {
+  const say = useDataLabel();
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2">
       <div className="min-w-0">
@@ -66,7 +70,7 @@ function Line({
         )}
       />
       <div className="min-w-0 text-right">
-        <p className={UI_TEXT.caption}>In this group</p>
+        <p className={UI_TEXT.caption}>{say("In this group")}</p>
         <p
           className={cn(
             "text-sm truncate",
@@ -101,6 +105,9 @@ const TemplateComparisonDialog = ({
   open,
   onClose,
 }: TemplateComparisonDialogProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
 
   const confirmedHotels = accommodations.filter(
@@ -119,31 +126,28 @@ const TemplateComparisonDialog = ({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-2xl! max-h-[85vh] overflow-y-auto custom-scroll">
         <DialogHeader>
-          <DialogTitle>Compare with Package Template</DialogTitle>
+          <DialogTitle>{say("Compare with Package Template")}</DialogTitle>
           <DialogDescription>
-            {snapshot.packageName} ({snapshot.packageCode}) · frozen{" "}
-            {formatDate(snapshot.copiedAt)}
+            {snapshot.packageName} ({snapshot.packageCode}{say(") · frozen")}{" "}
+            {formatDate(snapshot.copiedAt, locale)}
           </DialogDescription>
         </DialogHeader>
 
         <Card className="flex-row items-start gap-2 rounded-sm bg-muted/40 px-3 py-2.5 shadow-none">
           <Lock className="size-3.5 mt-0.5 shrink-0 text-muted-foreground" />
           <p className={UI_TEXT.caption}>
-            The left column is what this group&apos;s pilgrims bought.
-            It never changes when the Package Template is edited, so this view
-            is a record of drift — not something to sync. Change the group
-            itself if a figure is wrong.
+            {say("The left column is what this group's pilgrims bought. It never changes when the Package Template is edited, so this view is a record of drift — not something to sync. Change the group itself if a figure is wrong.")}
           </p>
         </Card>
 
         <div className={UI_STACK.card}>
           <div>
             <p className={`${UI_TEXT.label} mb-1`}>
-              Commercial terms
+              {say("Commercial terms")}
             </p>
             <div className="divide-y divide-border/30">
               <Line
-                label="Package"
+                label={say("Package")}
                 frozen={snapshot.packageName || "—"}
                 // Fetched fresh from the live `packages` row — never read
                 // off the snapshot the way `group.packageTemplateName`
@@ -167,16 +171,13 @@ const TemplateComparisonDialog = ({
                 snapshot.packageVersionId !==
                   snapshot.livePackagePublishedVersionId && (
                   <p className={`text-xs ${TONE_TEXT.warning} py-1`}>
-                    The template has been republished since this group was
-                    created — its content may no longer match what this
-                    group&apos;s pilgrims actually booked. The frozen record on
-                    the left is still what governs this group.
+                    {say("The template has been republished since this group was created — its content may no longer match what this group's pilgrims actually booked. The frozen record on the left is still what governs this group.")}
                   </p>
                 )}
               {can.viewFinance && (
                 <>
                   <Line
-                    label="Quad price"
+                    label={say("Quad price")}
                     frozen={
                       snapshot.quadPrice === null
                         ? "Not priced"
@@ -196,7 +197,7 @@ const TemplateComparisonDialog = ({
                     drifted={pricing.priceSource === "OVERRIDDEN"}
                   />
                   <Line
-                    label="Advance deposit"
+                    label={say("Advance deposit")}
                     frozen={
                       snapshot.advanceDeposit === null
                         ? "Not set"
@@ -229,16 +230,16 @@ const TemplateComparisonDialog = ({
               )}
               <div className="flex items-center justify-between py-2 text-sm">
                 <span className="text-muted-foreground">
-                  Inclusions / exclusions frozen for this group
+                  {say("Inclusions / exclusions frozen for this group")}
                 </span>
                 <span className="text-foreground tabular-nums">
                   {snapshot.inclusions.length} / {snapshot.exclusions.length}
                 </span>
               </div>
               <Line
-                label="Itinerary days copied"
+                label={say("Itinerary days copied")}
                 frozen={`${snapshot.itinerary.length} days`}
-                live={`${group.durationDays} days on the group`}
+                live={td("daysOnGroup", { count: group.durationDays })}
                 drifted={
                   snapshot.itinerary.length > 0 &&
                   snapshot.itinerary.length !== group.durationDays
@@ -251,37 +252,31 @@ const TemplateComparisonDialog = ({
 
           <div>
             <p className={`${UI_TEXT.label} mb-1`}>
-              Execution against the copy
+              {say("Execution against the copy")}
             </p>
             <div className="divide-y divide-border/30">
               <Line
-                label="Accommodation blocks copied"
-                frozen={`${accommodations.length} block${
-                  accommodations.length === 1 ? "" : "s"
-                } · ${nights} night${nights === 1 ? "" : "s"}`}
-                live={`${confirmedHotels} of ${accommodations.length} confirmed`}
+                label={say("Accommodation blocks copied")}
+                frozen={td("blocksNights", { blocks: accommodations.length, nights })}
+                live={td("confirmedOfHotels", { done: confirmedHotels, total: accommodations.length })}
                 drifted={confirmedHotels < accommodations.length}
               />
               <Line
-                label="Transport routes copied"
-                frozen={`${transports.length} route${
-                  transports.length === 1 ? "" : "s"
-                }`}
-                live={`${confirmedTransport} of ${transports.length} confirmed`}
+                label={say("Transport routes copied")}
+                frozen={td("routes", { count: transports.length })}
+                live={td("confirmedOfTransport", { done: confirmedTransport, total: transports.length })}
                 drifted={confirmedTransport < transports.length}
               />
               <Line
-                label="Readiness checklist copied"
-                frozen={`${readinessItems.length} requirement${
-                  readinessItems.length === 1 ? "" : "s"
-                }`}
-                live={`${completedReadiness} complete · ${group.readinessScore}% ready`}
+                label={say("Readiness checklist copied")}
+                frozen={td("requirements", { count: readinessItems.length })}
+                live={td("completeReady", { count: completedReadiness, score: group.readinessScore })}
                 drifted={completedReadiness < readinessItems.length}
               />
               <Line
-                label="Capacity at creation"
+                label={say("Capacity at creation")}
                 frozen={`${group.capacity} seats`}
-                live={`${group.bookedSeats} booked · ${group.availableSeats} available`}
+                live={td("bookedAvailable", { booked: group.bookedSeats, available: group.availableSeats })}
               />
             </div>
           </div>
@@ -291,7 +286,7 @@ const TemplateComparisonDialog = ({
               <Separator />
               <div className={UI_STACK.sm}>
                 <p className={UI_TEXT.label}>
-                  Inclusions frozen for this group
+                  {say("Inclusions frozen for this group")}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {snapshot.inclusions.map((inclusion) => (
@@ -310,7 +305,7 @@ const TemplateComparisonDialog = ({
         </div>
 
         <div className="flex justify-end">
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{say("Close")}</Button>
         </div>
       </DialogContent>
     </Dialog>

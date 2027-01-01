@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,6 +43,8 @@ const RejectVisaDialog = ({
   open,
   onClose,
 }: RejectVisaDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [reason, setReason] = useState("");
   const [canReapply, setCanReapply] = useState(true);
@@ -67,7 +71,7 @@ const RejectVisaDialog = ({
 
     const check = rejectVisaSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That refusal is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That refusal is not valid."));
       return;
     }
 
@@ -78,10 +82,10 @@ const RejectVisaDialog = ({
         return;
       }
       toast.add({
-        title: "Refusal recorded",
+        title: say("Refusal recorded"),
         description: canReapply
-          ? `${result.fullName} moved to rework — the documents queue will pick it up.`
-          : `${result.fullName}'s seat cannot travel. Cancel or move the booking.`,
+          ? td("movedToRework", { name: result.fullName })
+          : td("cannotTravel", { name: result.fullName }),
       });
       onClose();
     });
@@ -91,7 +95,7 @@ const RejectVisaDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Record a visa refusal</DialogTitle>
+          <DialogTitle>{say("Record a visa refusal")}</DialogTitle>
           <DialogDescription>
             {row?.fullName} · {row?.bookingReference}
           </DialogDescription>
@@ -103,20 +107,20 @@ const RejectVisaDialog = ({
               htmlFor="refusal-reason"
               className={UI_TEXT.label}
             >
-              Reason given by the consulate
+              {say("Reason given by the consulate")}
             </label>
             <Textarea
               id="refusal-reason"
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Photograph did not meet the specification."
+              placeholder={say("Photograph did not meet the specification.")}
             />
           </div>
 
           <div className={UI_STACK.sm}>
             <span className={UI_TEXT.label}>
-              What happens next
+              {say("What happens next")}
             </span>
             <label className="flex items-start gap-2.5 rounded-md border border-border/50 p-2.5 cursor-pointer">
               <input
@@ -127,9 +131,9 @@ const RejectVisaDialog = ({
                 onChange={() => setCanReapply(true)}
               />
               <span className="text-xs">
-                <span className="text-foreground">Can be corrected</span>
+                <span className="text-foreground">{say("Can be corrected")}</span>
                 <span className="block text-muted-foreground">
-                  Moves to rework so the documents can be fixed and lodged again.
+                  {say("Moves to rework so the documents can be fixed and lodged again.")}
                 </span>
               </span>
             </label>
@@ -142,10 +146,9 @@ const RejectVisaDialog = ({
                 onChange={() => setCanReapply(false)}
               />
               <span className="text-xs">
-                <span className="text-foreground">Final refusal</span>
+                <span className="text-foreground">{say("Final refusal")}</span>
                 <span className="block text-muted-foreground">
-                  This seat cannot travel. The group shows a critical blocker
-                  until the booking is cancelled or moved.
+                  {say("This seat cannot travel. The group shows a critical blocker until the booking is cancelled or moved.")}
                 </span>
               </span>
             </label>
@@ -155,9 +158,7 @@ const RejectVisaDialog = ({
             <div className="flex items-start gap-2.5 rounded-md bg-destructive/10 p-3">
               <AlertTriangle className="size-4 shrink-0 text-destructive mt-0.5" />
               <p className={UI_TEXT.error}>
-                Recording a final refusal does not release the seat or raise a
-                refund — cancel the booking to do that, so the money decision
-                stays deliberate.
+                {say("Recording a final refusal does not release the seat or raise a refund — cancel the booking to do that, so the money decision stays deliberate.")}
               </p>
             </div>
           )}
@@ -172,7 +173,7 @@ const RejectVisaDialog = ({
 
         <div className={UI_ROW.footer}>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button
             size="sm"
@@ -181,7 +182,7 @@ const RejectVisaDialog = ({
             disabled={!row || reason.trim().length < 3 || isPending}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Record refusal
+            {say("Record refusal")}
           </Button>
         </div>
       </DialogContent>

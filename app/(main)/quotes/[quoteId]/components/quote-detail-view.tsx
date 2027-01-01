@@ -1,5 +1,8 @@
 "use client";
 
+import { useLeadText } from "@/app/(main)/leads/use-lead-text";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useState, useTransition } from "react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import Link from "next/link";
@@ -112,6 +115,9 @@ export default function QuoteDetailView({
   data: QuoteDetailData;
   can: QuotesCapabilities;
 }) {
+  const td = useTranslations("quotes");
+  const say = useDataLabel();
+  const words = useLeadText();
   const router = useRouter();
   const { quote, lead, activity, revisions, supersedes, signals } = data;
   const [pending, startTransition] = useTransition();
@@ -151,13 +157,13 @@ export default function QuoteDetailView({
       });
       if (!result.ok) {
         toast.add({
-          title: "Could not update quote",
+          title: say("Could not update quote"),
           description: result.error,
         });
         return;
       }
       toast.add({
-        title: `Quote marked ${QUOTE_STATUS_LABEL[status].toLowerCase()}`,
+        title: td("marked", { status: say(QUOTE_STATUS_LABEL[status]) }),
       });
     });
 
@@ -166,12 +172,12 @@ export default function QuoteDetailView({
       const result = await createQuoteRevisionAction(quote.id);
       if (!result.ok) {
         toast.add({
-          title: "Could not draft a revision",
+          title: say("Could not draft a revision"),
           description: result.error,
         });
         return;
       }
-      toast.add({ title: "Revision drafted" });
+      toast.add({ title: say("Revision drafted") });
       if (result.quoteId) router.push(`/quotes/${result.quoteId}`);
     });
 
@@ -183,12 +189,12 @@ export default function QuoteDetailView({
       });
       if (!result.ok) {
         toast.add({
-          title: "Could not extend validity",
+          title: say("Could not extend validity"),
           description: result.error,
         });
         return;
       }
-      toast.add({ title: `Validity extended by ${days} day(s)` });
+      toast.add({ title: td("extended", { days }) });
     });
 
   const confirmCancel = () =>
@@ -199,12 +205,12 @@ export default function QuoteDetailView({
       });
       if (!result.ok) {
         toast.add({
-          title: "Could not cancel quote",
+          title: say("Could not cancel quote"),
           description: result.error,
         });
         return;
       }
-      toast.add({ title: "Quote cancelled" });
+      toast.add({ title: say("Quote cancelled") });
       setCancelling(false);
     });
 
@@ -217,13 +223,13 @@ export default function QuoteDetailView({
       });
       if (!result.ok) {
         toast.add({
-          title: "Could not create booking",
+          title: say("Could not create booking"),
           description: result.error,
         });
         return;
       }
       toast.add({
-        title: "Booking created",
+        title: say("Booking created"),
         description: result.bookingReference,
       });
     });
@@ -237,21 +243,21 @@ export default function QuoteDetailView({
     if (can.acceptOnBehalf && isAwaitingDecision) {
       return (
         <Button onClick={() => decide("ACCEPTED")} disabled={pending}>
-          <CheckCircle2 /> Accept
+          <CheckCircle2 />{" "}{say("Accept")}
         </Button>
       );
     }
     if (can.approveDiscount && quote.status === "PENDING_APPROVAL") {
       return (
         <Button onClick={() => decide("DRAFT")} disabled={pending}>
-          <CheckCircle2 /> Approve discount
+          <CheckCircle2 />{" "}{say("Approve discount")}
         </Button>
       );
     }
     if (can.sendQuote && quote.status === "DRAFT") {
       return (
         <Button onClick={() => decide("SENT")} disabled={pending}>
-          <Send /> Record as sent
+          <Send />{" "}{say("Record as sent")}
         </Button>
       );
     }
@@ -261,7 +267,7 @@ export default function QuoteDetailView({
           nativeButton={false}
           render={<Link href={`/bookings/${quote.booking_id}`} />}
         >
-          <PackageCheck /> View booking
+          <PackageCheck />{" "}{say("View booking")}
         </Button>
       );
     }
@@ -269,7 +275,7 @@ export default function QuoteDetailView({
       return (
         <Button onClick={convert} disabled={pending}>
           {pending ? <Loader2 className="animate-spin" /> : <PackageCheck />}
-          Convert to booking
+          {say("Convert to booking")}
         </Button>
       );
     }
@@ -280,13 +286,11 @@ export default function QuoteDetailView({
     signals.expiringWithoutFollowUp &&
       "Expiring within 72 hours with no follow-up logged.",
     signals.discountOutsideBand &&
-      `Discount exceeds the ${data.discountBandPercent}% approval-free band.`,
+      td("overBand", { percent: data.discountBandPercent }),
     signals.priceDiffersFromCurrent &&
-      `Snapshot price differs from the group's current pricing${
-        data.currentPricePerPerson !== null
-          ? ` (now ${formatExactLKR(data.currentPricePerPerson)}/person)`
-          : ""
-      }.`,
+      (data.currentPricePerPerson !== null
+        ? td("priceDiffersNow", { price: formatExactLKR(data.currentPricePerPerson) })
+        : td("priceDiffers")),
   ].filter((warning): warning is string => Boolean(warning));
 
   const travellerCount = quote.adults + quote.children;
@@ -295,7 +299,7 @@ export default function QuoteDetailView({
     <div className="mx-auto flex w-full flex-col gap-8 pb-10">
       <div>
         <PageHeader
-          title={`Quote ${quote.reference}`}
+          title={td("title", { reference: quote.reference })}
           breadcrumb={[
             { title: "Quotes", link: "/quotes" },
             { title: quote.reference, link: `/quotes/${quote.id}` },
@@ -322,7 +326,7 @@ export default function QuoteDetailView({
                     render={
                       <Button
                         variant="outline_without_border"
-                        aria-label="More quote actions"
+                        aria-label={say("More quote actions")}
                       >
                         <MoreVertical />
                       </Button>
@@ -331,7 +335,7 @@ export default function QuoteDetailView({
                   <DropdownMenuContent align="end">
                     {canRevise && (
                       <DropdownMenuItem onClick={revise} disabled={pending}>
-                        <History /> Revise
+                        <History />{" "}{say("Revise")}
                       </DropdownMenuItem>
                     )}
                     {canReject && (
@@ -340,7 +344,7 @@ export default function QuoteDetailView({
                         onClick={() => decide("DECLINED")}
                         disabled={pending}
                       >
-                        <XCircle /> Reject
+                        <XCircle />{" "}{say("Reject")}
                       </DropdownMenuItem>
                     )}
                     {canCancel && (
@@ -349,7 +353,7 @@ export default function QuoteDetailView({
                         onClick={() => setCancelling(true)}
                         disabled={pending}
                       >
-                        <Ban /> Cancel quote
+                        <Ban />{" "}{say("Cancel quote")}
                       </DropdownMenuItem>
                     )}
                   </DropdownMenuContent>
@@ -363,11 +367,11 @@ export default function QuoteDetailView({
           <div className={UI_ROW.actions}>
             <ToneBadge
               tone={QUOTE_STATUS_TONE[quote.status]}
-              label={QUOTE_STATUS_LABEL[quote.status]}
+              label={say(QUOTE_STATUS_LABEL[quote.status])}
             />
             {data.bookingReference && (
               <Badge variant="secondary">
-                Booked: {data.bookingReference}
+                {td("booked", { reference: data.bookingReference })}
               </Badge>
             )}
             {supersedes && (
@@ -375,7 +379,7 @@ export default function QuoteDetailView({
                 href={`/quotes/${supersedes.id}`}
                 className={`${UI_TEXT.meta} underline`}
               >
-                Revision of {supersedes.reference}
+                {td("revisionOf", { reference: supersedes.reference })}
               </Link>
             )}
             {revisions.length > 0 && (
@@ -383,7 +387,7 @@ export default function QuoteDetailView({
                 href={`/quotes/${revisions[0].id}`}
                 className={`${UI_TEXT.meta} underline`}
               >
-                {revisions.length} revision{revisions.length === 1 ? "" : "s"} →
+                {td("revisions", { count: revisions.length })} →
               </Link>
             )}
           </div>
@@ -392,11 +396,11 @@ export default function QuoteDetailView({
           >
             <span className={UI_ROW.icon}>
               <CalendarDays className={UI_ICON.sm} />
-              Valid until {formatDate(quote.valid_until)}
+              {td("validUntil", { date: formatDate(quote.valid_until, words) })}
             </span>
             <span className={UI_ROW.icon}>
               <Users className={UI_ICON.sm} />
-              {travellerCount} traveller{travellerCount === 1 ? "" : "s"} ·{" "}
+              {td("travellers", { count: travellerCount })} ·{" "}
               {formatExactLKR(quote.total_lkr)}
             </span>
           </div>
@@ -430,7 +434,7 @@ export default function QuoteDetailView({
               aria-busy={explaining}
             >
               {explaining && <Loader2 className="animate-spin" />}
-              Ask Manasik Copilot to explain
+              {say("Ask Manasik Copilot to explain")}
             </Button>
           )}
         </Card>
@@ -440,7 +444,7 @@ export default function QuoteDetailView({
         <TabsList mdShadow className="w-full">
           {TAB_IDS.map((id) => (
             <TabsTrigger key={id} value={id}>
-              {TAB_LABELS[id]}
+              {say(TAB_LABELS[id])}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -463,7 +467,7 @@ export default function QuoteDetailView({
       <Dialog open={cancelling} onOpenChange={setCancelling}>
         <DialogContent className={UI_DIALOG.md}>
           <DialogHeader>
-            <DialogTitle>Cancel quote</DialogTitle>
+            <DialogTitle>{say("Cancel quote")}</DialogTitle>
             <DialogDescription>
               {quote.reference}
               {lead ? ` · ${lead.full_name}` : ""}
@@ -471,20 +475,20 @@ export default function QuoteDetailView({
           </DialogHeader>
           <div className={UI_STACK.field}>
             <label htmlFor="cancel-quote-reason" className={UI_TEXT.label}>
-              Reason <span className="text-destructive">*</span>
+              {say("Reason")}{" "}<span className="text-destructive">*</span>
             </label>
             <Textarea
               id="cancel-quote-reason"
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Why is this quote being cancelled?"
+              placeholder={say("Why is this quote being cancelled?")}
               rows={3}
               required
             />
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setCancelling(false)}>
-              Back
+              {say("Back")}
             </Button>
             <Button
               variant="destructive"
@@ -492,7 +496,7 @@ export default function QuoteDetailView({
               disabled={pending || !cancelReason.trim()}
             >
               {pending && <Loader2 className="animate-spin" />}
-              Cancel quote
+              {say("Cancel quote")}
             </Button>
           </DialogFooter>
         </DialogContent>

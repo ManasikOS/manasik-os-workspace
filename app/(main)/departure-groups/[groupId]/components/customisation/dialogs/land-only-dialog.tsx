@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -47,6 +48,7 @@ const LandOnlyDialog = ({
   onClose,
   embedded = false,
 }: LandOnlyDialogProps) => {
+  const say = useDataLabel();
   const [flightIds, setFlightIds] = useState<string[]>([]);
   const [note, setNote] = useState("");
 
@@ -85,7 +87,7 @@ const LandOnlyDialog = ({
         {flights.length > 0 && (
           <div className={UI_STACK.xs}>
             <p className={UI_TEXT.meta}>
-              Which group flight(s) does this replace?
+              {say("Which group flight(s) does this replace?")}
             </p>
             {flights.map((f) => (
               <label key={f.id} className={`${UI_ROW.default} ${UI_TEXT.body}`}>
@@ -105,7 +107,7 @@ const LandOnlyDialog = ({
           </div>
         )}
         <InputGroupInput
-          placeholder="Note (optional)"
+          placeholder={say("Note (optional)")}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -130,7 +132,7 @@ const LandOnlyDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Land Only</DialogTitle>
+          <DialogTitle>{say("Land Only")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

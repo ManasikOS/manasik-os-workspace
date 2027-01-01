@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -18,18 +19,19 @@ const action = (row: AttentionItem) => (
 
 /** The exceptions to clear: record, problem, deadline, owner and the next action. */
 export default function AttentionRail({ rows }: { rows: AttentionItem[] }) {
+  const t = useTranslations("dashboard");
   return (
-    <DashboardCard title="Needs attention" description="As of now, most urgent first" href="/departure-groups?view=needs-attention">
+    <DashboardCard title={t("attention.title")} description={t("attention.description")} href="/departure-groups?view=needs-attention">
       {rows.length === 0 ? (
-        <EmptyState title="All clear" description="No open exceptions for your role." />
+        <EmptyState title={t("attention.clear")} description={t("attention.clearDescription")} />
       ) : (
         <Table>
           <TableHeader>
             <TableRow className={UI_TABLE.headerRow}>
-              <TableHead className={UI_TABLE.headCompact}>Record and problem</TableHead>
-              <TableHead className={cn(UI_TABLE.headCompact, "hidden sm:table-cell")}>Deadline</TableHead>
-              <TableHead className={cn(UI_TABLE.headCompact, "hidden sm:table-cell")}>Owner</TableHead>
-              <TableHead className={cn(UI_TABLE.headCompact, "hidden text-right sm:table-cell")}>Next action</TableHead>
+              <TableHead className={UI_TABLE.headCompact}>{t("attention.record")}</TableHead>
+              <TableHead className={cn(UI_TABLE.headCompact, "hidden sm:table-cell")}>{t("attention.deadline")}</TableHead>
+              <TableHead className={cn(UI_TABLE.headCompact, "hidden sm:table-cell")}>{t("attention.owner")}</TableHead>
+              <TableHead className={cn(UI_TABLE.headCompact, "hidden text-end sm:table-cell")}>{t("attention.next")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className={UI_TABLE.body}>
@@ -39,20 +41,20 @@ export default function AttentionRail({ rows }: { rows: AttentionItem[] }) {
                   <span className={cn(UI_TEXT.bodyStrong, "block")}>{row.record}</span>
                   <span className={UI_TEXT.meta}>
                     {row.problem}
-                    {row.more > 0 && ` · ${row.more} more`}
+                    {row.more > 0 && ` · ${t("more", { count: row.more })}`}
                   </span>
                   <span className="mt-1 flex flex-col items-start gap-1 sm:hidden">
                     {row.deadline && (
                       <span className={UI_TEXT.meta}>
-                        {row.deadline} · {row.owner ?? "No owner"}
+                        {row.deadline} · {row.owner ?? t("noOwner")}
                       </span>
                     )}
                     {action(row)}
                   </span>
                 </TableCell>
                 <TableCell className={cn(UI_TABLE.cellCompact, "hidden text-xs sm:table-cell", TONE_TEXT[row.tone])}>{row.deadline ?? "—"}</TableCell>
-                <TableCell className={cn(UI_TABLE.cellCompact, UI_TEXT.meta, "hidden sm:table-cell")}>{row.owner ?? (row.deadline ? "No owner" : "—")}</TableCell>
-                <TableCell className={cn(UI_TABLE.cellCompact, "hidden text-right sm:table-cell")}>
+                <TableCell className={cn(UI_TABLE.cellCompact, UI_TEXT.meta, "hidden sm:table-cell")}>{row.owner ?? (row.deadline ? t("noOwner") : "—")}</TableCell>
+                <TableCell className={cn(UI_TABLE.cellCompact, "hidden text-end sm:table-cell")}>
                   {action(row)}
                 </TableCell>
               </TableRow>

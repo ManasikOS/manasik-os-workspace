@@ -101,7 +101,7 @@ function SidebarStepperNavItem({
       aria-disabled={isLocked}
       aria-current={isActive ? "step" : undefined}
       className={cn(
-        "group relative w-full flex items-center gap-3 rounded-sm px-3 py-2.5 text-left transition-all duration-150 outline-none",
+        "group relative w-full flex items-center gap-3 rounded-sm px-3 py-2.5 text-start transition-all duration-150 outline-none",
         "focus-visible:ring-2 disabled:opacity-100 focus-visible:ring-primary/40",
         isLocked
           ? "pointer-events-none opacity-40"
@@ -247,7 +247,7 @@ export function SidebarStepperDialogBody({
 
       {/* Sidebar (md+) + step panel */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        <aside className="hidden md:flex w-44 lg:w-70 shrink-0 flex-col gap-0.5 border-r border-border/50 bg-muted/30 px-2 lg:px-3 py-4">
+        <aside className="hidden md:flex w-44 lg:w-70 shrink-0 flex-col gap-0.5 border-e border-border/50 bg-muted/30 px-2 lg:px-3 py-4">
           <div className="mb-5 px-1">
             <h2 className="font-heading text-base lg:text-xl font-semibold leading-tight tracking-tight">
               {title}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import type { ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Wrench } from "lucide-react";
@@ -39,6 +40,7 @@ export function DepartureCustomisationCountBadge({
 }: {
   pilgrim: DepartureGroupManifestRow;
 }) {
+  const say = useDataLabel();
   const count =
     pilgrim.deviations.filter(
       (deviation) =>
@@ -50,16 +52,18 @@ export function DepartureCustomisationCountBadge({
 
   return (
     <Badge className="w-fit bg-primary/10 text-primary">
-      <Wrench /> {count || "Yes"}
+      <Wrench /> {count || say("Yes")}
     </Badge>
   );
 }
 
 export function buildDeparturePilgrimColumns({
+  say,
   showPricing,
   renderActions,
   renderCustomisations,
 }: {
+  say: (text: string) => string;
   showPricing: boolean;
   renderActions: (pilgrim: DepartureGroupManifestRow) => ReactNode;
   renderCustomisations: (pilgrim: DepartureGroupManifestRow) => ReactNode;
@@ -67,7 +71,7 @@ export function buildDeparturePilgrimColumns({
   return [
     {
       id: "pilgrim",
-      header: header("Pilgrim"),
+      header: header(say("Pilgrim")),
       cell: ({ row }) => (
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
@@ -86,7 +90,7 @@ export function buildDeparturePilgrimColumns({
     },
     {
       id: "booking",
-      header: header("Booking / Family"),
+      header: header(say("Booking / Family")),
       cell: ({ row }) => (
         <div className={`${UI_STACK.xs} min-w-0`}>
           <Badge variant="outline" className={`${UI_TEXT.meta} w-fit max-w-full rounded-sm`}>
@@ -100,21 +104,21 @@ export function buildDeparturePilgrimColumns({
     },
     {
       id: "roomType",
-      header: header("Room Type"),
-      cell: ({ row }) => ROOM_TYPE_LABELS[row.original.roomTypePreference],
+      header: header(say("Room Type")),
+      cell: ({ row }) => say(ROOM_TYPE_LABELS[row.original.roomTypePreference]),
     },
     {
       id: "payment",
-      header: header("Payment Status"),
+      header: header(say("Payment Status")),
       cell: ({ row }) => <PaymentStatusBadge value={row.original.paymentStatus} />,
     },
     {
       id: "documents",
-      header: header("Documents"),
+      header: header(say("Documents")),
       cell: ({ row }) => (
         <div className={`${UI_STACK.xs} min-w-24`}>
           <span className="text-xs">
-            {row.original.documentsCompleted} / {row.original.documentsRequired} complete
+            {row.original.documentsCompleted} / {row.original.documentsRequired} {say("complete")}
           </span>
           <ProgressBar percent={row.original.documentCompletionPercent} />
         </div>
@@ -122,30 +126,30 @@ export function buildDeparturePilgrimColumns({
     },
     {
       id: "visa",
-      header: header("Visa"),
+      header: header(say("Visa")),
       cell: ({ row }) => <VisaStatusBadge value={row.original.visaStatus} />,
     },
     {
       id: "roomAssigned",
-      header: header("Room Assigned"),
+      header: header(say("Room Assigned")),
       cell: ({ row }) => {
         const rooms = row.original.roomAssignments
           .map(
             (assignment) =>
-              `${CITY_LABELS[assignment.city] ?? assignment.city}: ${assignment.roomLabel}`,
+              `${say(CITY_LABELS[assignment.city] ?? assignment.city)}: ${assignment.roomLabel}`,
           )
           .join(" · ");
-        return <span className="max-w-56 whitespace-normal text-xs">{rooms || "Room unassigned"}</span>;
+        return <span className="max-w-56 whitespace-normal text-xs">{rooms || say("Room unassigned")}</span>;
       },
     },
     {
       id: "seat",
-      header: header("Seat Status"),
+      header: header(say("Seat Status")),
       cell: ({ row }) => <SeatStatusBadge value={row.original.seatStatus} />,
     },
     {
       id: "emergencyContact",
-      header: header("Emergency Contact"),
+      header: header(say("Emergency Contact")),
       cell: ({ row }) => (
         <span
           className={
@@ -155,10 +159,10 @@ export function buildDeparturePilgrimColumns({
           }
         >
           {row.original.emergencyContactStatus === "COMPLETE"
-            ? "Complete"
+            ? say("Complete")
             : row.original.emergencyContactStatus === "INCOMPLETE"
-              ? "Incomplete"
-              : "Missing"}
+              ? say("Incomplete")
+              : say("Missing")}
         </span>
       ),
     },
@@ -166,7 +170,7 @@ export function buildDeparturePilgrimColumns({
       ? [
           {
             id: "totalPrice",
-            header: header("Total Price"),
+            header: header(say("Total Price")),
             cell: ({ row }: { row: { original: DepartureGroupManifestRow } }) => (
               <span className="whitespace-nowrap tabular-nums">
                 {formatExactCurrency(row.original.totalPrice ?? 0)}
@@ -177,27 +181,29 @@ export function buildDeparturePilgrimColumns({
       : []),
     {
       id: "customised",
-      header: header("Customised"),
+      header: header(say("Customised")),
       cell: ({ row }) =>
         row.original.hasCustomisations ? (
           renderCustomisations(row.original)
         ) : (
-          <span className={UI_TEXT.caption}>Standard</span>
+          <span className={UI_TEXT.caption}>{say("Standard")}</span>
         ),
     },
     {
       id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
+      header: () => <span className="sr-only">{say("Actions")}</span>,
       cell: ({ row }) => renderActions(row.original),
     },
   ];
 }
 
 export function buildDepartureBookingColumns({
+  say,
   showFinance,
   renderActions,
   renderOccupancy,
 }: {
+  say: (text: string) => string;
   showFinance: boolean;
   renderActions: (booking: DepartureGroupBooking) => ReactNode;
   /** Replaces the plain occupancy label, e.g. with a quick-change control. */
@@ -207,12 +213,12 @@ export function buildDepartureBookingColumns({
     ? [
         {
           id: "value",
-          header: header("Value"),
+          header: header(say("Value")),
           cell: ({ row }) => formatExactCurrency(row.original.totalBookingValue),
         },
         {
           id: "paid",
-          header: header("Paid"),
+          header: header(say("Paid")),
           cell: ({ row }) => (
             <span className={TONE_TEXT.success}>
               {formatExactCurrency(row.original.amountPaid)}
@@ -221,7 +227,7 @@ export function buildDepartureBookingColumns({
         },
         {
           id: "balance",
-          header: header("Balance"),
+          header: header(say("Balance")),
           cell: ({ row }) => (
             <span className={row.original.outstandingBalance > 0 ? "text-destructive" : "text-muted-foreground"}>
               {formatExactCurrency(row.original.outstandingBalance)}
@@ -234,12 +240,12 @@ export function buildDepartureBookingColumns({
   return [
     {
       id: "reference",
-      header: header("Reference"),
+      header: header(say("Reference")),
       cell: ({ row }) => <span className="font-medium">{row.original.bookingReference}</span>,
     },
     {
       id: "primaryContact",
-      header: header("Primary Contact"),
+      header: header(say("Primary Contact")),
       cell: ({ row }) => (
         <div className="min-w-0">
           <p className="truncate">{row.original.primaryContactName}</p>
@@ -251,25 +257,25 @@ export function buildDepartureBookingColumns({
     },
     {
       id: "travellers",
-      header: header("Travellers"),
+      header: header(say("Travellers")),
       cell: ({ row }) => row.original.travellerCount,
     },
     {
       id: "occupancy",
-      header: header("Room preference"),
+      header: header(say("Room preference")),
       cell: ({ row }) =>
         renderOccupancy?.(row.original) ??
-        ROOM_TYPE_LABELS[row.original.roomOccupancyPreference],
+        say(ROOM_TYPE_LABELS[row.original.roomOccupancyPreference]),
     },
     ...financeColumns,
     {
       id: "status",
-      header: header("Status"),
+      header: header(say("Status")),
       cell: ({ row }) => <BookingStatusBadge value={row.original.bookingStatus} />,
     },
     {
       id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
+      header: () => <span className="sr-only">{say("Actions")}</span>,
       cell: ({ row }) => renderActions(row.original),
     },
   ];

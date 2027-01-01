@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -48,6 +50,8 @@ export default function WaitlistPromotionDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -78,8 +82,8 @@ export default function WaitlistPromotionDialog({
       });
       if (!result.ok) return setError(result.error);
       toast.add({
-        title: "Promoted from waitlist",
-        description: `${result.bookingReference} (${result.primaryContactName}) now holds ${result.travellerCount} seat${result.travellerCount === 1 ? "" : "s"}.`,
+        title: say("Promoted from waitlist"),
+        description: td("nowHolds", { reference: result.bookingReference, name: result.primaryContactName, count: result.travellerCount }),
       });
       onClose();
     });
@@ -89,10 +93,9 @@ export default function WaitlistPromotionDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !isPending && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader>
-          <DialogTitle>Promote from waitlist</DialogTitle>
+          <DialogTitle>{say("Promote from waitlist")}</DialogTitle>
           <DialogDescription>
-            {availableSeats} seat{availableSeats === 1 ? "" : "s"} available. A promoted booking gets a seat hold, not a
-            confirmation.
+            {availableSeats}{" "}{say("seat")}{availableSeats === 1 ? "" : "s"}{" "}{say("available. A promoted booking gets a seat hold, not a confirmation.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -100,8 +103,8 @@ export default function WaitlistPromotionDialog({
           {!firstFits && first && (
             <p className={UI_TEXT.meta}>
               {eligible.length > 0
-                ? `The first party needs ${travellers(first.travellerCount)} and cannot fit. Choose a booking that does.`
-                : "No waitlisted party fits the available seats."}
+                ? td("cannotFit", { needed: travellers(first.travellerCount) })
+                : say("No waitlisted party fits the available seats.")}
             </p>
           )}
           <ol className={UI_STACK.sm}>
@@ -130,7 +133,7 @@ export default function WaitlistPromotionDialog({
                         {booking.bookingReference} · {travellers(booking.travellerCount)}
                       </span>
                     </span>
-                    {booking.travellerCount > availableSeats && <ToneBadge tone="warning" label="Does not fit" />}
+                    {booking.travellerCount > availableSeats && <ToneBadge tone="warning" label={say("Does not fit")} />}
                   </label>
                 </li>
               );
@@ -140,7 +143,7 @@ export default function WaitlistPromotionDialog({
           {bypassing && (
             <div className={UI_STACK.field}>
               <label htmlFor="waitlist-bypass-reason" className={UI_TEXT.label}>
-                Why is the queue being bypassed?
+                {say("Why is the queue being bypassed?")}
               </label>
               <Textarea
                 id="waitlist-bypass-reason"
@@ -157,11 +160,11 @@ export default function WaitlistPromotionDialog({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button onClick={promote} disabled={isPending || !chosen || (bypassing && !reason.trim())}>
             {isPending && <Loader2 className="animate-spin" />}
-            Promote booking
+            {say("Promote booking")}
           </Button>
         </DialogFooter>
       </DialogContent>

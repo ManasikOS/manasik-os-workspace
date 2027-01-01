@@ -12,6 +12,7 @@
  * block cannot leak a passport number or a name whatever the role.
  */
 
+import { ENGLISH_DASHBOARD_TEXT, type DashboardText } from "@/lib/data/dashboard/dashboard-text";
 import type { VisaQueueData, VisaQueueGroupRow } from "@/lib/types/dashboard";
 
 import { computeGroupVisaBoards, computeVisaKpis, type GroupVisaBoard, type VisaListItem } from "@/lib/data/visa/visa";
@@ -24,15 +25,15 @@ function needsAction(board: GroupVisaBoard): boolean {
 }
 
 /** The single most urgent verb for a group, in the order a visa officer would work it. */
-function nextAction(board: GroupVisaBoard): string {
-  if (board.rejected > 0) return `Resolve ${board.rejected} rejected`;
-  if (board.reworkRequired > 0) return `Rework ${board.reworkRequired}`;
-  if (board.readyToSubmit > 0) return `Submit ${board.readyToSubmit}`;
+function nextAction(board: GroupVisaBoard, text: DashboardText): string {
+  if (board.rejected > 0) return text.t("resolveRejected", { count: board.rejected });
+  if (board.reworkRequired > 0) return text.t("rework", { count: board.reworkRequired });
+  if (board.readyToSubmit > 0) return text.t("submit", { count: board.readyToSubmit });
   const blockers = board.criticalBlockers.length;
-  return `Review ${blockers} blocker${blockers === 1 ? "" : "s"}`;
+  return text.t("reviewBlockers", { count: blockers });
 }
 
-function toRow(board: GroupVisaBoard): VisaQueueGroupRow {
+function toRow(board: GroupVisaBoard, text: DashboardText): VisaQueueGroupRow {
   return {
     groupId: board.groupId,
     groupName: board.groupName,
@@ -46,12 +47,12 @@ function toRow(board: GroupVisaBoard): VisaQueueGroupRow {
     issued: board.issued,
     readinessPercent: board.readinessPercent,
     riskBand: board.riskBand,
-    action: nextAction(board),
+    action: nextAction(board, text),
     blockers: board.criticalBlockers,
   };
 }
 
-export function buildVisaQueue(allItems: VisaListItem[]): VisaQueueData {
+export function buildVisaQueue(allItems: VisaListItem[], text: DashboardText = ENGLISH_DASHBOARD_TEXT): VisaQueueData {
   // A group that has already left has nothing a visa officer can still do.
   const items = allItems.filter((i) => i.daysToDeparture >= 0);
   const kpis = computeVisaKpis(items);
@@ -65,7 +66,7 @@ export function buildVisaQueue(allItems: VisaListItem[]): VisaQueueData {
       issued: kpis.issued,
     },
     // `computeGroupVisaBoards` already sorts soonest departure first.
-    groups: actionable.slice(0, VISA_QUEUE_ROW_LIMIT).map(toRow),
+    groups: actionable.slice(0, VISA_QUEUE_ROW_LIMIT).map((board) => toRow(board, text)),
     actionableGroupCount: actionable.length,
     totalApplications: items.length,
   };

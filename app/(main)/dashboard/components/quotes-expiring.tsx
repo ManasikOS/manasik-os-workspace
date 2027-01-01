@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,16 +11,17 @@ import DashboardCard from "./dashboard-card";
 
 /** Quotes about to lapse, with how many are still waiting on a reply. */
 export default function QuotesExpiring({ data }: { data: QuotePipelineData }) {
+  const t = useTranslations("dashboard.quotes");
   return (
-    <DashboardCard title="Quotes expiring soon" description={`${data.counts.awaitingReply} awaiting reply, as of now`} href="/quotes">
+    <DashboardCard title={t("title")} description={t("description", { count: data.counts.awaitingReply })} href="/quotes">
       {data.expiring.length === 0 ? (
-        <EmptyState title="Nothing expiring" description="No sent quote is close to lapsing." />
+        <EmptyState title={t("none")} description={t("noneDescription")} />
       ) : (
         <Table>
           <TableHeader>
             <TableRow className={UI_TABLE.headerRow}>
-              <TableHead className={UI_TABLE.headCompact}>Quote</TableHead>
-              <TableHead className={UI_TABLE.headCompact}>Expires in</TableHead>
+              <TableHead className={UI_TABLE.headCompact}>{t("quote")}</TableHead>
+              <TableHead className={UI_TABLE.headCompact}>{t("expiresIn")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className={UI_TABLE.body}>
@@ -31,7 +33,7 @@ export default function QuotesExpiring({ data }: { data: QuotePipelineData }) {
                   </Link>
                 </TableCell>
                 <TableCell className={cn(UI_TABLE.cellCompact, UI_TEXT.number)}>
-                  {quote.daysLeft} day{quote.daysLeft === 1 ? "" : "s"}
+                  {t("days", { count: quote.daysLeft })}
                 </TableCell>
               </TableRow>
             ))}

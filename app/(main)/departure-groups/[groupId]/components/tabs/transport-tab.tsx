@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
 import { TableHeading } from "@/components/data-table/table-heading";
@@ -126,9 +129,12 @@ function RouteRow({
   onUpload: () => void;
   onConfirm: () => void;
 }) {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const vehicle = [
-    VEHICLE_LABELS[transport.vehicleType],
-    transport.vehicleCapacity ? plural(transport.vehicleCapacity, "seat") : null,
+    say(VEHICLE_LABELS[transport.vehicleType]),
+    transport.vehicleCapacity ? td("seats", { count: transport.vehicleCapacity }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -160,7 +166,7 @@ function RouteRow({
                 className="max-sm:border max-sm:border-border"
                 onClick={onConfigure}
               >
-                Configure
+                {say("Configure")}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -169,7 +175,7 @@ function RouteRow({
                       variant="ghost"
                       size="sm"
                       className="max-sm:absolute max-sm:top-2 max-sm:right-0"
-                      aria-label={`More actions for ${transport.routeLabel}`}
+                      aria-label={td("moreFor", { name: transport.routeLabel })}
                     >
                       {confirming ? (
                         <Loader2 className="animate-spin" />
@@ -181,17 +187,17 @@ function RouteRow({
                 />
                 <DropdownMenuContent align="end" className="min-w-52">
                   <DropdownMenuItem onClick={onConfigure}>
-                    <UserCog /> Assign supplier
+                    <UserCog />{" "}{say("Assign supplier")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onReference}>
-                    <Hash /> Add reference
+                    <Hash />{" "}{say("Add reference")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onUpload}>
-                    <Upload /> Upload confirmation
+                    <Upload />{" "}{say("Upload confirmation")}
                   </DropdownMenuItem>
                   {confirmable && (
                     <DropdownMenuItem disabled={confirming} onClick={onConfirm}>
-                      <CheckCircle2 /> Mark confirmed
+                      <CheckCircle2 />{" "}{say("Mark confirmed")}
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>
@@ -223,26 +229,26 @@ function RouteRow({
           className="mt-3 grid cursor-auto grid-cols-2 gap-3 md:grid-cols-4"
         >
           <Detail
-            label="Supplier / broker"
+            label={say("Supplier / broker")}
             value={transport.supplierName ?? "Not assigned"}
           />
           <Detail
-            label="Booking reference"
+            label={say("Booking reference")}
             value={transport.bookingReference ?? "—"}
             mono
           />
           <Detail
-            label="Passengers assigned"
+            label={say("Passengers assigned")}
             value={transport.passengerCount ?? "—"}
             mono
           />
-          <Detail label="Pickup" value={formatDateTime(transport.pickupAt)} />
+          <Detail label={say("Pickup")} value={formatDateTime(transport.pickupAt, locale)} />
           <Detail
-            label="Pickup location"
+            label={say("Pickup location")}
             value={transport.pickupLocation ?? "—"}
           />
           <Detail
-            label="Driver"
+            label={say("Driver")}
             value={
               transport.driverName
                 ? [transport.driverName, transport.driverPhone]
@@ -252,7 +258,7 @@ function RouteRow({
             }
           />
           <Detail
-            label="Coordinator"
+            label={say("Coordinator")}
             value={
               transport.coordinatorName
                 ? [transport.coordinatorName, transport.coordinatorPhone]
@@ -263,13 +269,13 @@ function RouteRow({
           />
           {transport.internalCost !== null && (
             <Detail
-              label="Internal cost"
+              label={say("Internal cost")}
               value={formatExactCurrency(transport.internalCost)}
               mono
             />
           )}
           <Detail
-            label="Confirmation"
+            label={say("Confirmation")}
             value={
               transport.confirmationUrl ? (
                 <a
@@ -278,7 +284,7 @@ function RouteRow({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-primary hover:underline"
                 >
-                  <FileText className={UI_ICON.sm} /> View confirmation
+                  <FileText className={UI_ICON.sm} /> {say("View confirmation")}
                 </a>
               ) : (
                 "Not uploaded"
@@ -303,6 +309,8 @@ const TransportTab = ({
   manifest,
   role,
 }: TransportTabProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isConfirming, startConfirming] = useTransition();
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -341,14 +349,14 @@ const TransportTab = ({
 
       if (!result.ok) {
         toast.add({
-          title: "Could not confirm route",
+          title: say("Could not confirm route"),
           description: result.error,
         });
         return;
       }
 
       toast.add({
-        title: "Transport route confirmed",
+        title: say("Transport route confirmed"),
         description: result.routeLabel,
       });
     });
@@ -388,10 +396,10 @@ const TransportTab = ({
 
       <Card className="gap-2">
         <TableHeading
-          title="Transport routes"
+          title={say("Transport routes")}
           actions={[
             can.manageTransport && {
-              label: "Add Transport Route",
+              label: say("Add Transport Route"),
               icon: <Plus />,
               variant: "outline",
               size: "sm",
@@ -402,17 +410,16 @@ const TransportTab = ({
         />
         <p className={UI_TEXT.meta}>
           <strong className="tabular-nums text-foreground">{confirmed}</strong>{" "}
-          of {transports.length} routes confirmed.
-          {unrequested.length > 0 && ` ${unrequested.length} not requested yet.`}{" "}
-          Routes are copied from the
-          Package Template and belong to this group once created.
+          {say("of")}{" "}{transports.length}{" "}{say("routes confirmed.")}
+          {unrequested.length > 0 && ` ${td("notRequested", { count: unrequested.length })}`}{" "}
+          {say("Routes are copied from the Package Template and belong to this group once created.")}
         </p>
 
         {visibleRoutes.length === 0 ? (
           <EmptyState
             icon={<Bus className="size-6" />}
-            title="No transport routes copied"
-            description="Transport requirements from the Package Template become execution rows here."
+            title={say("No transport routes copied")}
+            description={say("Transport requirements from the Package Template become execution rows here.")}
           />
         ) : (
           <ul className="divide-y divide-border/60">
@@ -462,10 +469,10 @@ const TransportTab = ({
         return (
           <Card className="gap-4">
             <SectionHeading
-              title="Transport deviations"
+              title={say("Transport deviations")}
               act={
                 <span className={UI_TEXT.meta}>
-                  {transportDevs.length} deviation
+                  {transportDevs.length}{" "}{say("deviation")}
                   {transportDevs.length === 1 ? "" : "s"}
                 </span>
               }

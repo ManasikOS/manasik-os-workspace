@@ -9,6 +9,7 @@
  * and only when lead data and live Departure Group data genuinely disagree.
  */
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { X } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
 import React, { useEffect, useState, useTransition } from "react";
@@ -44,6 +45,7 @@ interface ManasikDecisionProps {
 }
 
 export default function ManasikDecision({ lead, onViewAllGroups }: ManasikDecisionProps) {
+  const say = useDataLabel();
   const { can, store } = useLeads();
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -86,7 +88,7 @@ export default function ManasikDecision({ lead, onViewAllGroups }: ManasikDecisi
   const dismiss = async (target: CopilotSuggestion) => {
     const result = await dismissCopilotAlertAction({ leadId: lead.id, type: target.type, fingerprint: target.id });
     if (!result.ok) {
-      toast.add({ title: "Could not dismiss", description: result.error });
+      toast.add({ title: say("Could not dismiss"), description: result.error });
       return;
     }
     setAlert({ key: alertKey, suggestion: null });
@@ -101,7 +103,7 @@ export default function ManasikDecision({ lead, onViewAllGroups }: ManasikDecisi
 
   return (
     <Card className="p-3 gap-2">
-      <h3 className={`${UI_TEXT.emphasis}`}>Manasik Decision</h3>
+      <h3 className={`${UI_TEXT.emphasis}`}>{say("Manasik Decision")}</h3>
 
       {suggestion && (
         <div
@@ -112,7 +114,7 @@ export default function ManasikDecision({ lead, onViewAllGroups }: ManasikDecisi
           <Button size="xs" variant="secondary" onClick={() => runSuggestion(suggestion)}>
             {suggestion.actionLabel}
           </Button>
-          <Button size="icon-xs" variant="ghost" aria-label="Dismiss alert" onClick={() => dismiss(suggestion)}>
+          <Button size="icon-xs" variant="ghost" aria-label={say("Dismiss alert")} onClick={() => dismiss(suggestion)}>
             <X className={UI_ICON.sm} />
           </Button>
         </div>
@@ -120,8 +122,8 @@ export default function ManasikDecision({ lead, onViewAllGroups }: ManasikDecisi
 
       {selectedOffer && (
         <p className={UI_TEXT.meta}>
-          Offer: {selectedOffer.groupName}
-          {selectedOffer.roomType ? ` · ${OCCUPANCY_LABELS[selectedOffer.roomType]}` : ""} · departs{" "}
+          {say("Offer:")}{" "}{selectedOffer.groupName}
+          {selectedOffer.roomType ? ` · ${OCCUPANCY_LABELS[selectedOffer.roomType]}` : ""}{" "}{say("· departs")}{" "}
           {formatShortDate(selectedOffer.departureDate)}
         </p>
       )}
@@ -129,17 +131,17 @@ export default function ManasikDecision({ lead, onViewAllGroups }: ManasikDecisi
       <div className="flex flex-wrap gap-1.5">
         {can.applyCopilotChanges && (
           <Button size="sm" variant="outline" onClick={() => setPanel({ kind: "analyse", adjust: false })}>
-            Analyse Enquiry
+            {say("Analyse Enquiry")}
           </Button>
         )}
         <Button size="sm" variant="outline" onClick={() => setPanel({ kind: "build" })}>
-          Build Offer
+          {say("Build Offer")}
         </Button>
         <Button size="sm" variant="outline" onClick={() => setPanel({ kind: "compare" })}>
-          Compare Options
+          {say("Compare Options")}
         </Button>
         <Button size="sm" variant="outline" onClick={() => setPanel({ kind: "ask" })}>
-          Ask Manasik
+          {say("Ask Manasik")}
         </Button>
       </div>
 

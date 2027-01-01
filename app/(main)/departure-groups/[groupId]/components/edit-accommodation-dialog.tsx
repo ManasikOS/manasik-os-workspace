@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   SheetAccordion,
@@ -131,6 +133,8 @@ const EditAccommodationSheet = ({
   open,
   setOpen,
 }: EditAccommodationSheetProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
   const isEdit = accommodation !== null;
@@ -273,7 +277,7 @@ const EditAccommodationSheet = ({
         }
 
         toast.add({
-          title: "Accommodation updated",
+          title: say("Accommodation updated"),
           description: result.hotelName,
         });
         setOpen(false);
@@ -301,7 +305,7 @@ const EditAccommodationSheet = ({
       }
 
       toast.add({
-        title: "Accommodation added",
+        title: say("Accommodation added"),
         description: result.hotelName,
       });
       setOpen(false);
@@ -312,11 +316,11 @@ const EditAccommodationSheet = ({
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent className="max-w-xl! overflow-y-hidden custom-scroll gap-0">
         <SheetHeader className="px-5 pr-12">
-          <SheetTitle>{isEdit ? "Edit Accommodation" : "Add Hotel"}</SheetTitle>
+          <SheetTitle>{isEdit ? say("Edit Accommodation") : say("Add Hotel")}</SheetTitle>
           <SheetDescription>
             {isEdit
               ? (CITY_LABELS[accommodation.city] ?? accommodation.city)
-              : "Add an accommodation block for this group."}
+              : say("Add an accommodation block for this group.")}
           </SheetDescription>
         </SheetHeader>
 
@@ -324,18 +328,18 @@ const EditAccommodationSheet = ({
           <SheetAccordion value={openSections} onValueChange={setOpenSections}>
             <SheetAccordionSection
               value="stay"
-              title="Hotel & Stay"
+              title={say("Hotel & Stay")}
               summary={[
-                `${hotelName.trim() || "Hotel not named"} · ${CITY_LABELS[city]}`,
+                td("hotelCity", { hotel: hotelName.trim() || say("Hotel not named"), city: say(CITY_LABELS[city]) }),
                 checkInDate || checkOutDate
-                  ? `Check-in ${shortDate(checkInDate)} · Check-out ${shortDate(checkOutDate)}`
+                  ? td("checkInOut", { from: shortDate(checkInDate), to: shortDate(checkOutDate) })
                   : "No dates",
               ]}
             >
               <InputGroup>
                 <InputGroupAddon align="block-start">
                   <InputGroupText>
-                    Hotel name <span className="text-destructive">*</span>
+                    {say("Hotel name")}{" "}<span className="text-destructive">*</span>
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
@@ -351,10 +355,10 @@ const EditAccommodationSheet = ({
                     <InputGroup>
                       <InputGroupAddon align={"block-start"}>
                         <InputGroupText>
-                          City <span className="text-destructive">*</span>
+                          {say("City")}{" "}<span className="text-destructive">*</span>
                         </InputGroupText>
                       </InputGroupAddon>
-                      <InputGroupInput readOnly value={CITY_LABELS[city]} />
+                      <InputGroupInput readOnly value={say(CITY_LABELS[city])} />
                     </InputGroup>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="min-w-40">
@@ -363,7 +367,7 @@ const EditAccommodationSheet = ({
                         key={option}
                         onClick={() => setCity(option)}
                       >
-                        {CITY_LABELS[option]}
+                        {say(CITY_LABELS[option])}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -391,9 +395,9 @@ const EditAccommodationSheet = ({
 
             <SheetAccordionSection
               value="rooms"
-              title="Rooms & Meals"
+              title={say("Rooms & Meals")}
               summary={[
-                `${Number(roomsReserved) || 0} reserved · capacity ${Number(roomCapacity) || 0}`,
+                td("reservedCapacity", { reserved: Number(roomsReserved) || 0, capacity: Number(roomCapacity) || 0 }),
                 mealPlan.trim(),
               ]
                 .filter(Boolean)
@@ -402,7 +406,7 @@ const EditAccommodationSheet = ({
               <div className={UI_GRID.form}>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Room capacity</InputGroupText>
+                    <InputGroupText>{say("Room capacity")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     type="number"
@@ -416,7 +420,7 @@ const EditAccommodationSheet = ({
                 </InputGroup>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Rooms reserved</InputGroupText>
+                    <InputGroupText>{say("Rooms reserved")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     type="number"
@@ -433,22 +437,22 @@ const EditAccommodationSheet = ({
               <div className={UI_GRID.form}>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Meal plan</InputGroupText>
+                    <InputGroupText>{say("Meal plan")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={mealPlan}
                     onChange={(e) => setMealPlan(e.target.value)}
-                    placeholder="Half board"
+                    placeholder={say("Half board")}
                   />
                 </InputGroup>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Distance</InputGroupText>
+                    <InputGroupText>{say("Distance")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={distanceDescription}
                     onChange={(e) => setDistanceDescription(e.target.value)}
-                    placeholder="100m from Masjid al-Haram"
+                    placeholder={say("100m from Masjid al-Haram")}
                   />
                 </InputGroup>
               </div>
@@ -456,7 +460,7 @@ const EditAccommodationSheet = ({
 
             <SheetAccordionSection
               value="supplier"
-              title="Supplier & Booking"
+              title={say("Supplier & Booking")}
               summary={[
                 supplierName || "No supplier assigned",
                 SUPPLIER_STATUS_LABELS[status],
@@ -467,7 +471,7 @@ const EditAccommodationSheet = ({
                   <DropdownMenuTrigger className="w-full">
                     <InputGroup>
                       <InputGroupAddon align="block-start">
-                        <InputGroupText>Supplier</InputGroupText>
+                        <InputGroupText>{say("Supplier")}</InputGroupText>
                       </InputGroupAddon>
                       <InputGroupInput
                         readOnly
@@ -490,12 +494,12 @@ const EditAccommodationSheet = ({
                         }}
                         className="text-muted-foreground"
                       >
-                        <Link2Off className={UI_ICON.sm} /> Clear supplier
+                        <Link2Off className={UI_ICON.sm} />{" "}{say("Clear supplier")}
                       </DropdownMenuItem>
                     )}
                     {supplierOptions.length === 0 ? (
                       <div className={`${UI_TEXT.meta} px-2 py-1.5 max-w-56`}>
-                        No hotels or brokers in your Supplier Directory yet.
+                        {say("No hotels or brokers in your Supplier Directory yet.")}
                       </div>
                     ) : (
                       supplierOptions.map((s) => (
@@ -519,7 +523,7 @@ const EditAccommodationSheet = ({
                     rel="noopener noreferrer"
                     className="text-xs text-primary hover:underline"
                   >
-                    Add a hotel to your Supplier Directory →
+                    {say("Add a hotel to your Supplier Directory →")}
                   </a>
                 )}
               </div>
@@ -528,11 +532,11 @@ const EditAccommodationSheet = ({
                   <DropdownMenuTrigger className="w-full">
                     <InputGroup>
                       <InputGroupAddon align={"block-start"}>
-                        <InputGroupText>Status</InputGroupText>
+                        <InputGroupText>{say("Status")}</InputGroupText>
                       </InputGroupAddon>
                       <InputGroupInput
                         readOnly
-                        value={SUPPLIER_STATUS_LABELS[status]}
+                        value={say(SUPPLIER_STATUS_LABELS[status])}
                       />
                     </InputGroup>
                   </DropdownMenuTrigger>
@@ -542,20 +546,20 @@ const EditAccommodationSheet = ({
                         key={option}
                         onClick={() => setStatus(option)}
                       >
-                        {SUPPLIER_STATUS_LABELS[option]}
+                        {say(SUPPLIER_STATUS_LABELS[option])}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Booking reference</InputGroupText>
+                    <InputGroupText>{say("Booking reference")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     value={bookingReference}
                     readOnly
                     disabled
-                    title="Use the Reference button to change this."
+                    title={say("Use the Reference button to change this.")}
                   />
                 </InputGroup>
               </div>
@@ -563,7 +567,7 @@ const EditAccommodationSheet = ({
 
             <SheetAccordionSection
               value="cost"
-              title={can.viewSupplierCosts ? "Cost & Notes" : "Notes"}
+              title={can.viewSupplierCosts ? say("Cost & Notes") : say("Notes")}
               summary={
                 [
                   can.viewSupplierCosts && Number(internalCost) > 0
@@ -581,18 +585,18 @@ const EditAccommodationSheet = ({
               {can.viewSupplierCosts && (
                 <InputGroup>
                   <InputGroupAddon align="block-start">
-                    <InputGroupText>Internal cost</InputGroupText>
+                    <InputGroupText>{say("Internal cost")}</InputGroupText>
                   </InputGroupAddon>
                   <ButtonGroup className="w-full items-center">
                     <InputGroupInput
-                      aria-label="Currency"
+                      aria-label={say("Currency")}
                       value={CURRENT_CURRENCY}
                       readOnly
                       tabIndex={-1}
                       className="flex-1"
                     />
                     <CurrencyInput
-                      aria-label="Internal cost"
+                      aria-label={say("Internal cost")}
                       value={internalCost === "" ? "" : Number(internalCost)}
                       onValueChange={(next) => setInternalCost(String(next))}
                       placeholder="150,000"
@@ -604,7 +608,7 @@ const EditAccommodationSheet = ({
 
               <InputGroup className="overflow-hidden min-h-fit">
                 <InputGroupAddon align="block-start">
-                  <InputGroupText>Notes (optional)</InputGroupText>
+                  <InputGroupText>{say("Notes (optional)")}</InputGroupText>
                 </InputGroupAddon>
                 <InputGroupTextarea
                   value={notes}
@@ -626,11 +630,11 @@ const EditAccommodationSheet = ({
 
         <SheetFooter className="px-5">
           <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button disabled={isPending} onClick={submit}>
             {isPending && <Loader2 className="animate-spin" />}
-            {isEdit ? "Save Changes" : "Add Hotel"}
+            {isEdit ? say("Save Changes") : say("Add Hotel")}
           </Button>
         </SheetFooter>
       </SheetContent>

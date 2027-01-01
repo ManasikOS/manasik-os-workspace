@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -44,6 +45,7 @@ const ItineraryOptOutDialog = ({
   onClose,
   embedded = false,
 }: ItineraryOptOutDialogProps) => {
+  const say = useDataLabel();
   const [itemIds, setItemIds] = useState<string[]>([]);
   const [reason, setReason] = useState("");
 
@@ -96,13 +98,13 @@ const ItineraryOptOutDialog = ({
                     )
                   }
                 />
-                Day {item.dayNumber}: {item.title} — {item.location}
+                {say("Day")}{" "}{item.dayNumber}: {item.title} — {item.location}
               </label>
             ))}
           </div>
         ) : (
           <p className={UI_TEXT.meta}>
-            No itinerary items in this group&apos;s package.
+            {say("No itinerary items in this group's package.")}
           </p>
         )}
         <DeviationCommonFields
@@ -110,7 +112,7 @@ const ItineraryOptOutDialog = ({
           autoSummary={autoSummary}
           notesLead={
             <InputGroupInput
-              placeholder="Reason (optional)"
+              placeholder={say("Reason (optional)")}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -135,7 +137,7 @@ const ItineraryOptOutDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-xl! flex! max-h-[85vh] flex-col! overflow-hidden">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Opt Out of Itinerary Day(s)</DialogTitle>
+          <DialogTitle>{say("Opt Out of Itinerary Day(s)")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

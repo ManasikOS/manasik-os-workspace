@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -55,6 +56,7 @@ const OwnFlightDialog = ({
   onClose,
   embedded = false,
 }: OwnFlightDialogProps) => {
+  const say = useDataLabel();
   const [flightIds, setFlightIds] = useState<string[]>([]);
   const [direction, setDirection] = useState("OUTBOUND");
   const [airline, setAirline] = useState("");
@@ -121,7 +123,7 @@ const OwnFlightDialog = ({
     <>
       <div className={deviationFieldsCls}>
         <SegmentedControl
-          label="Direction"
+          label={say("Direction")}
           value={direction}
           onChange={setDirection}
           options={[
@@ -133,10 +135,10 @@ const OwnFlightDialog = ({
         {flights.length > 0 && (
           <div
             role="group"
-            aria-label="Replaces which group flight(s)?"
+            aria-label={say("Replaces which group flight(s)?")}
             className="space-y-2"
           >
-            <p className={UI_TEXT.meta}>Replaces which group flight(s)?</p>
+            <p className={UI_TEXT.meta}>{say("Replaces which group flight(s)?")}</p>
             {flights.map((f) => (
               <label key={f.id} className={`${UI_ROW.default} ${UI_TEXT.body}`}>
                 <Checkbox
@@ -156,34 +158,34 @@ const OwnFlightDialog = ({
         )}
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>Airline</InputGroupText>
+            <InputGroupText>{say("Airline")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
-            placeholder="Enter new airline"
+            placeholder={say("Enter new airline")}
             value={airline}
             onChange={(e) => setAirline(e.target.value)}
           />
         </InputGroup>
         <div className={deviationGrid2Cls}>
           <InputGroupInput
-            placeholder="Flight number"
+            placeholder={say("Flight number")}
             value={flightNumber}
             onChange={(e) => setFlightNumber(e.target.value)}
           />
           <InputGroupInput
-            placeholder="PNR"
+            placeholder={say("PNR")}
             value={pnr}
             onChange={(e) => setPnr(e.target.value)}
           />
         </div>
         <div className={deviationGrid2Cls}>
           <InputGroupInput
-            placeholder="Origin (e.g. CMB)"
+            placeholder={say("Origin (e.g. CMB)")}
             value={origin}
             onChange={(e) => setOrigin(e.target.value)}
           />
           <InputGroupInput
-            placeholder="Destination (e.g. JED)"
+            placeholder={say("Destination (e.g. JED)")}
             value={destination}
             onChange={(e) => setDestination(e.target.value)}
           />
@@ -192,14 +194,14 @@ const OwnFlightDialog = ({
           <DateTimePicker
             value={departureAt}
             onChange={(e) => setDepartureAt(e)}
-            label="Departure"
-            placeholder="Pick departure date"
+            label={say("Departure")}
+            placeholder={say("Pick departure date")}
           />
           <DateTimePicker
             value={arrivalAt}
             onChange={(e) => setArrivalAt(e)}
-            label="Arrival"
-            placeholder="Pick arrival date"
+            label={say("Arrival")}
+            placeholder={say("Pick arrival date")}
           />
         </div>
         <label className={`${UI_ROW.default} ${UI_TEXT.meta}`}>
@@ -207,7 +209,7 @@ const OwnFlightDialog = ({
             checked={arrivesWithGroup}
             onCheckedChange={(v) => setArrivesWithGroup(v === true)}
           />
-          Arrives with the group (transport still applies)
+          {say("Arrives with the group (transport still applies)")}
         </label>
 
         <DeviationCommonFields common={common} autoSummary={autoSummary} />
@@ -230,7 +232,7 @@ const OwnFlightDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-lg! flex! max-h-[85vh] flex-col! overflow-hidden">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Own Flight</DialogTitle>
+          <DialogTitle>{say("Own Flight")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

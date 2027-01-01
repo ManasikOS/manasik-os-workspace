@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -13,7 +14,7 @@ export default function DashboardCard({
   title,
   description,
   href,
-  hrefLabel = "View all",
+  hrefLabel,
   children,
 }: {
   title: string;
@@ -22,6 +23,7 @@ export default function DashboardCard({
   hrefLabel?: string;
   children: ReactNode;
 }) {
+  const t = useTranslations("dashboard");
   return (
     <Card className={cn(UI_STACK.card, "h-full min-w-0")}>
       <SectionHeading
@@ -30,8 +32,8 @@ export default function DashboardCard({
         act={
           href && (
             <Button variant="link" size="sm" className="h-5 gap-1 p-0" nativeButton={false} render={<Link href={href} />}>
-              {hrefLabel}
-              <ArrowRight className={UI_ICON.sm} />
+              {hrefLabel ?? t("viewAll")}
+              <ArrowRight className={cn(UI_ICON.sm, "rtl:rotate-180")} />
             </Button>
           )
         }

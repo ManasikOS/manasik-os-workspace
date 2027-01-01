@@ -15,6 +15,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { Bell, MessageCircle, Sparkles } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -38,6 +39,7 @@ export default function NotificationBell({
   initialUnreadCount: number;
   initialNotifications: StaffNotificationRow[];
 }) {
+  const t = useTranslations("shell");
   const [notifications, setNotifications] = useState(initialNotifications);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
   const [loaded, setLoaded] = useState(initialNotifications);
@@ -73,11 +75,11 @@ export default function NotificationBell({
     <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
       <PopoverTrigger
         className="relative size-8.5 rounded-full inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
-        title="Notifications"
+        title={t("notifications")}
       >
         <Bell className="size-4" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 min-w-3.5 h-3.5 px-0.5 rounded-full bg-primary-solid text-white text-[9px] font-medium leading-3.5 text-center">
+          <span className="absolute top-1 end-1 min-w-3.5 h-3.5 px-0.5 rounded-full bg-primary-solid text-white text-[9px] font-medium leading-3.5 text-center">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -85,14 +87,14 @@ export default function NotificationBell({
 
       <PopoverContent align="end" className="w-80 p-0 gap-0">
         <div className="flex items-center justify-between px-3 py-2.5 border-b border-border/60">
-          <span className="text-sm font-medium">Notifications</span>
+          <span className="text-sm font-medium">{t("notifications")}</span>
           {unreadCount > 0 && (
             <button
               type="button"
               onClick={markAllRead}
               className="text-xs text-primary hover:underline"
             >
-              Mark all read
+              {t("markAllRead")}
             </button>
           )}
         </div>
@@ -100,13 +102,13 @@ export default function NotificationBell({
         {notifications.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-8 px-4 text-center">
             <Sparkles className="size-5 text-muted-foreground" />
-            <p className="text-xs text-muted-foreground">Nothing yet — customers waiting for a reply and decisions Manasik Copilot needs will show up here.</p>
+            <p className="text-xs text-muted-foreground">{t("noNotifications")}</p>
           </div>
         ) : (
           <div className="max-h-96 overflow-y-auto custom-scroll flex flex-col">
             {notifications.map((n) => {
               const rowClassName = cn(
-                "flex w-full items-start gap-2.5 px-3 py-2.5 text-left border-b border-border/40 last:border-b-0 hover:bg-muted/50 transition-colors",
+                "flex w-full items-start gap-2.5 px-3 py-2.5 text-start border-b border-border/40 last:border-b-0 hover:bg-muted/50 transition-colors",
                 !n.readAt && "bg-primary/5",
               );
               const rowContent = (

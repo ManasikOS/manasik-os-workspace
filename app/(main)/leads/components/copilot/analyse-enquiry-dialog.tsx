@@ -6,6 +6,7 @@
  * Extraction happens on the server (rules, or OpenRouter when configured).
  */
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
@@ -70,6 +71,7 @@ export default function AnalyseEnquiryDialog({
   onApplied,
   onFindBestGroup,
 }: AnalyseEnquiryDialogProps) {
+  const say = useDataLabel();
   const [text, setText] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,12 +126,12 @@ export default function AnalyseEnquiryDialog({
     const result = await applyTravelIntentAction({ leadId: lead.id, intent, fields: selected });
     setPending(false);
     if (!result.ok) {
-      toast.add({ title: "Could not apply", description: result.error });
+      toast.add({ title: say("Could not apply"), description: result.error });
       return;
     }
     toast.add({
-      title: "Travel intent applied",
-      description: selected.length > 0 ? `${selected.length} lead field(s) updated.` : "Saved for offer matching.",
+      title: say("Travel intent applied"),
+      description: selected.length > 0 ? `${selected.length} lead field(s) updated.` : say("Saved for offer matching."),
     });
     onApplied();
     onClose();
@@ -142,7 +144,7 @@ export default function AnalyseEnquiryDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
-          <DialogTitle>Analyse Customer Enquiry</DialogTitle>
+          <DialogTitle>{say("Analyse Customer Enquiry")}</DialogTitle>
           <DialogDescription>
             {lead.name} · {lead.reference}
           </DialogDescription>
@@ -154,14 +156,14 @@ export default function AnalyseEnquiryDialog({
               <Textarea
                 value={text}
                 onChange={(event) => setText(event.target.value)}
-                placeholder="Paste the customer’s WhatsApp messages, call notes, or enquiry here…"
+                placeholder={say("Paste the customer’s WhatsApp messages, call notes, or enquiry here…")}
                 className="min-h-40 text-sm"
-                aria-label="Customer enquiry"
+                aria-label={say("Customer enquiry")}
               />
               {lead.notes.length > 0 && (
                 <details className={UI_TEXT.meta}>
                   <summary className="cursor-pointer">
-                    {lead.notes.length} existing internal note{lead.notes.length === 1 ? "" : "s"} will be included as read-only context
+                    {lead.notes.length}{" "}{say("existing internal note")}{lead.notes.length === 1 ? "" : "s"}{" "}{say("will be included as read-only context")}
                   </summary>
                   <ul className={`${UI_STACK.xs} mt-1.5`}>
                     {lead.notes.slice(0, 5).map((entry) => (
@@ -174,7 +176,7 @@ export default function AnalyseEnquiryDialog({
               )}
               {pending && (
                 <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
-                  <Loader2 className={`${UI_ICON.md} animate-spin`} /> Manasik Copilot is reading the enquiry…
+                  <Loader2 className={`${UI_ICON.md} animate-spin`} />{" "}{say("Manasik Copilot is reading the enquiry…")}
                 </p>
               )}
               {error && <p className={UI_TEXT.error}>{error}</p>}
@@ -187,10 +189,10 @@ export default function AnalyseEnquiryDialog({
               <SourceNote source={source} note={note} />
 
               <div className={UI_STACK.field}>
-                <SectionLabel>Apply to lead</SectionLabel>
+                <SectionLabel>{say("Apply to lead")}</SectionLabel>
                 {proposals.length === 0 ? (
                   <p className={UI_TEXT.meta}>
-                    No lead fields would change. Applying saves this travel intent for offer matching.
+                    {say("No lead fields would change. Applying saves this travel intent for offer matching.")}
                   </p>
                 ) : (
                   proposals.map((proposal) => (
@@ -208,10 +210,10 @@ export default function AnalyseEnquiryDialog({
                       />
                       <span className="flex-1">
                         {proposal.label}: <span className="font-medium">{proposal.proposedValue}</span>{" "}
-                        <span className="text-muted-foreground">(lead: {proposal.currentValue})</span>
+                        <span className="text-muted-foreground">{say("(lead:")}{" "}{proposal.currentValue})</span>
                         {proposal.conflict && (
                           <span className={cn("block text-xs", TONE_TEXT.warning)}>
-                            Differs from what staff entered — only applied if ticked.
+                            {say("Differs from what staff entered — only applied if ticked.")}
                           </span>
                         )}
                       </span>
@@ -227,26 +229,26 @@ export default function AnalyseEnquiryDialog({
           {!intent ? (
             <>
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                {say("Cancel")}
               </Button>
               <Button onClick={analyse} disabled={pending || text.trim().length < 10}>
                 {pending && <Loader2 className="animate-spin" />}
-                Analyse with Manasik
+                {say("Analyse with Manasik")}
               </Button>
             </>
           ) : editing ? (
-            <Button onClick={finishEditing}>Done Editing</Button>
+            <Button onClick={finishEditing}>{say("Done Editing")}</Button>
           ) : (
             <>
               <Button variant="outline" onClick={() => setEditing(true)}>
-                Edit Details
+                {say("Edit Details")}
               </Button>
               <Button variant="outline" onClick={() => onFindBestGroup(intent)}>
-                Find Best Group
+                {say("Find Best Group")}
               </Button>
               <Button onClick={apply} disabled={pending}>
                 {pending && <Loader2 className="animate-spin" />}
-                Apply to Lead
+                {say("Apply to Lead")}
               </Button>
             </>
           )}
@@ -259,6 +261,7 @@ export default function AnalyseEnquiryDialog({
 /* ── Summary ──────────────────────────────────────────────────────────────── */
 
 function IntentSummary({ intent }: { intent: TravelIntent }) {
+  const say = useDataLabel();
   const room = intent.accommodationPreferences.roomType;
   const familyRoom = intent.extractedFacts.some((fact) => /family room/i.test(fact));
   const roomText = room
@@ -290,23 +293,23 @@ function IntentSummary({ intent }: { intent: TravelIntent }) {
   return (
     <div className={UI_STACK.md}>
       <div className={UI_STACK.field}>
-        <DetailLine label="Journey">{intent.journeyType ? JOURNEY_LABEL[intent.journeyType] : "Not mentioned"}</DetailLine>
-        <DetailLine label="Travel window">{describeTravelWindow(intent) ?? "Not mentioned"}</DetailLine>
-        <DetailLine label="Travellers">
+        <DetailLine label={say("Journey")}>{intent.journeyType ? JOURNEY_LABEL[intent.journeyType] : say("Not mentioned")}</DetailLine>
+        <DetailLine label={say("Travel window")}>{describeTravelWindow(intent) ?? say("Not mentioned")}</DetailLine>
+        <DetailLine label={say("Travellers")}>
           {travellers.adults > 0
             ? `${travellersLabel(travellers.adults, travellers.children, travellers.infants)} · ${GROUP_TYPE_LABEL[travellers.groupType]}`
-            : "Not mentioned"}
+            : say("Not mentioned")}
         </DetailLine>
-        <DetailLine label="Room preference">{roomText}</DetailLine>
-        <DetailLine label="Hotel preference">{hotel || "Not mentioned"}</DetailLine>
+        <DetailLine label={say("Room preference")}>{roomText}</DetailLine>
+        <DetailLine label={say("Hotel preference")}>{hotel || say("Not mentioned")}</DetailLine>
       </div>
-      <BulletList title="Commercial" items={commercial} />
-      <BulletList title="Travel preferences" items={preferences} />
-      <BulletList title="Questions / missing information" items={intent.unansweredQuestions} />
+      <BulletList title={say("Commercial")} items={commercial} />
+      <BulletList title={say("Travel preferences")} items={preferences} />
+      <BulletList title={say("Questions / missing information")} items={intent.unansweredQuestions} />
       {intent.extractedFacts.length > 0 && (
         <details className={UI_TEXT.meta}>
           <summary className="cursor-pointer">
-            Evidence ({intent.extractedFacts.length}) · confidence {Math.round(intent.confidence * 100)}%
+            {say("Evidence (")}{intent.extractedFacts.length}{say(") · confidence")}{" "}{Math.round(intent.confidence * 100)}%
           </summary>
           <ul className={`${UI_STACK.xs} mt-1.5`}>
             {intent.extractedFacts.map((fact) => (
@@ -372,6 +375,7 @@ function count(value: string, min: number): number {
 }
 
 function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (intent: TravelIntent) => void }) {
+  const say = useDataLabel();
   const month = (MONTH_NAMES as readonly string[]).includes(intent.travelWindow.preferredMonth ?? "")
     ? (intent.travelWindow.preferredMonth as Month)
     : "NONE";
@@ -380,7 +384,7 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
   return (
     <div className={UI_GRID.form}>
       <div className={UI_STACK.xs}>
-        <FieldLabel htmlFor="intent-journey">Journey</FieldLabel>
+        <FieldLabel htmlFor="intent-journey">{say("Journey")}</FieldLabel>
         <ChoiceSelect
           id="intent-journey"
           value={intent.journeyType ?? "NONE"}
@@ -389,11 +393,11 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
         />
       </div>
       <div className={UI_STACK.xs}>
-        <FieldLabel htmlFor="intent-month">Travel month</FieldLabel>
+        <FieldLabel htmlFor="intent-month">{say("Travel month")}</FieldLabel>
         <ChoiceSelect id="intent-month" value={month} choices={MONTH_CHOICES} onChange={(value) => onChange(withMonth(intent, value))} />
       </div>
       <div className={UI_STACK.xs}>
-        <FieldLabel htmlFor="intent-flex">Flexibility</FieldLabel>
+        <FieldLabel htmlFor="intent-flex">{say("Flexibility")}</FieldLabel>
         <ChoiceSelect
           id="intent-flex"
           value={intent.travelWindow.flexibility}
@@ -402,7 +406,7 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
         />
       </div>
       <div className={UI_STACK.xs}>
-        <FieldLabel htmlFor="intent-room">Room</FieldLabel>
+        <FieldLabel htmlFor="intent-room">{say("Room")}</FieldLabel>
         <ChoiceSelect
           id="intent-room"
           value={intent.accommodationPreferences.roomType ?? "NOT_DECIDED"}
@@ -425,7 +429,7 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
         </div>
       ))}
       <div className={UI_STACK.xs}>
-        <FieldLabel htmlFor="intent-distance">Hotel distance</FieldLabel>
+        <FieldLabel htmlFor="intent-distance">{say("Hotel distance")}</FieldLabel>
         <ChoiceSelect
           id="intent-distance"
           value={intent.accommodationPreferences.hotelDistancePreference ?? "UNKNOWN"}
@@ -436,13 +440,13 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
         />
       </div>
       <div className={UI_STACK.xs}>
-        <FieldLabel htmlFor="intent-budget">Budget per person (LKR)</FieldLabel>
+        <FieldLabel htmlFor="intent-budget">{say("Budget per person (LKR)")}</FieldLabel>
         <Input
           id="intent-budget"
           type="number"
           min={0}
           value={intent.commercialSignals.statedBudget ?? ""}
-          placeholder="Not stated"
+          placeholder={say("Not stated")}
           onChange={(event) => {
             const raw = event.target.value.trim();
             const value = raw === "" ? undefined : Math.max(Number(raw), 0);
@@ -457,7 +461,7 @@ function IntentEditor({ intent, onChange }: { intent: TravelIntent; onChange: (i
         />
       </div>
       <div className={`${UI_ROW.between} col-span-2 gap-3 pt-1`}>
-        <FieldLabel htmlFor="intent-instalments">Interested in instalments</FieldLabel>
+        <FieldLabel htmlFor="intent-instalments">{say("Interested in instalments")}</FieldLabel>
         <Switch
           id="intent-instalments"
           checked={intent.commercialSignals.instalmentInterest}

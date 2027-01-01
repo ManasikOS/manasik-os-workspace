@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { UI_ICON, UI_TABLE, UI_TEXT } from "@/design-tokens";
 import Link from "next/link";
 import { useState } from "react";
@@ -22,13 +23,14 @@ export default function Collections({
 }: {
   collections: NonNullable<DashboardData["collections"]>;
 }) {
+  const t = useTranslations("dashboard.collections");
   const [record, setRecord] = useState<CollectionRecord | null>(null);
   const [open, setOpen] = useState(false);
 
   const figures = [
-    { label: "Overdue now", value: collections.overdue, tone: TONE_TEXT.danger },
-    { label: "Due in the next 7 days", value: collections.due7Days, tone: "" },
-    { label: "Refunds pending", value: String(collections.pendingRefundsCount), tone: "" },
+    { label: t("overdueNow"), value: collections.overdue, tone: TONE_TEXT.danger },
+    { label: t("due7"), value: collections.due7Days, tone: "" },
+    { label: t("refunds"), value: String(collections.pendingRefundsCount), tone: "" },
   ];
 
   const remind = (row: CollectionRecord) => (
@@ -42,7 +44,7 @@ export default function Collections({
       }}
     >
       <Bell className={UI_ICON.xs} />
-      Draft reminder
+      {t("draft")}
     </Button>
   );
 
@@ -55,10 +57,10 @@ export default function Collections({
   );
 
   return (
-    <DashboardCard title="Payments to follow up" description="As of now, overdue first" href="/finance?view=receivables&subview=balances" hrefLabel="Open finance">
+    <DashboardCard title={t("title")} description={t("description")} href="/finance?view=receivables&subview=balances" hrefLabel={t("open")}>
       <dl className="grid grid-cols-3 divide-x divide-border/60 border-y border-border/60">
         {figures.map((figure) => (
-          <div key={figure.label} className="flex min-w-0 flex-col justify-between gap-1 px-3 py-2 first:pl-0">
+          <div key={figure.label} className="flex min-w-0 flex-col justify-between gap-1 px-3 py-2 first:ps-0">
             <dt className={UI_TEXT.meta}>{figure.label}</dt>
             <dd className={cn(UI_TEXT.emphasis, "tabular-nums wrap-anywhere", figure.tone)}>{figure.value}</dd>
           </div>
@@ -66,15 +68,15 @@ export default function Collections({
       </dl>
 
       {collections.records.length === 0 ? (
-        <EmptyState title="Nothing outstanding" description="Every booking is paid up." />
+        <EmptyState title={t("none")} description={t("noneDescription")} />
       ) : (
         <Table>
           <TableHeader>
             <TableRow className={UI_TABLE.headerRow}>
-              <TableHead className={UI_TABLE.headCompact}>Booking</TableHead>
-              <TableHead className={UI_TABLE.headCompact}>Amount</TableHead>
-              <TableHead className={cn(UI_TABLE.headCompact, "hidden sm:table-cell")}>Due</TableHead>
-              <TableHead className={cn(UI_TABLE.headCompact, "hidden text-right sm:table-cell")}>Next action</TableHead>
+              <TableHead className={UI_TABLE.headCompact}>{t("booking")}</TableHead>
+              <TableHead className={UI_TABLE.headCompact}>{t("amount")}</TableHead>
+              <TableHead className={cn(UI_TABLE.headCompact, "hidden sm:table-cell")}>{t("due")}</TableHead>
+              <TableHead className={cn(UI_TABLE.headCompact, "hidden text-end sm:table-cell")}>{t("next")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className={UI_TABLE.body}>
@@ -88,7 +90,7 @@ export default function Collections({
                 </TableCell>
                 <TableCell className={cn(UI_TABLE.cellCompact, UI_TEXT.figure, "tabular-nums")}>
                   {row.amount}
-                  {row.remaining && <span className={cn(UI_TEXT.meta, "block")}>{row.remaining} total remaining</span>}
+                  {row.remaining && <span className={cn(UI_TEXT.meta, "block")}>{t("remaining", { amount: row.remaining })}</span>}
                   <span className="mt-1 flex flex-col items-start gap-1 sm:hidden">
                     {due(row)}
                     {remind(row)}
@@ -97,7 +99,7 @@ export default function Collections({
                 <TableCell className={cn(UI_TABLE.cellCompact, "hidden sm:table-cell")}>
                   {due(row)}
                 </TableCell>
-                <TableCell className={cn(UI_TABLE.cellCompact, "hidden text-right sm:table-cell")}>
+                <TableCell className={cn(UI_TABLE.cellCompact, "hidden text-end sm:table-cell")}>
                   {remind(row)}
                 </TableCell>
               </TableRow>

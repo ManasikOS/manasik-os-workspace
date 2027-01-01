@@ -1,5 +1,9 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { PermissionDenied } from "@/app/(main)/departure-groups/components/status-badges";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { DetailSection, RowList } from "@/components/shared/detail-field";
 import {
@@ -30,7 +34,6 @@ import {
 } from "@/components/ui/select";
 import {
   EmptyState,
-  PermissionDenied,
   ToneBadge,
 } from "@/components/ui/tone-badge";
 import { toast } from "@/components/ui/toast";
@@ -116,6 +119,7 @@ export default function SupportTab({
   profile: PilgrimProfile;
   can: PilgrimCapabilities;
 }) {
+  const say = useDataLabel();
   const router = useRouter();
   const [medical, setMedical] = useState({
     mobilitySupport: profile.medical?.mobility_support ?? false,
@@ -150,8 +154,8 @@ export default function SupportTab({
     });
     setSavingMedical(false);
     if (!result.ok)
-      return toast.add({ title: "Could not save", description: result.error });
-    toast.add({ title: "Medical record updated" });
+      return toast.add({ title: say("Could not save"), description: result.error });
+    toast.add({ title: say("Medical record updated") });
     router.refresh();
   };
 
@@ -168,10 +172,10 @@ export default function SupportTab({
     });
     if (!result.ok)
       return toast.add({
-        title: "Could not create request",
+        title: say("Could not create request"),
         description: result.error,
       });
-    toast.add({ title: "Support request raised" });
+    toast.add({ title: say("Support request raised") });
     setRequestOpen(false);
     setTitle("");
     setDetail("");
@@ -188,7 +192,7 @@ export default function SupportTab({
     });
     if (!result.ok)
       return toast.add({
-        title: "Could not update",
+        title: say("Could not update"),
         description: result.error,
       });
     router.refresh();
@@ -197,7 +201,7 @@ export default function SupportTab({
   return (
     <div className={UI_STACK.page}>
       <DetailSection
-        title="Support Cases"
+        title={say("Support Cases")}
         act={
           can.manageSupportRequests && (
             <Button
@@ -205,13 +209,13 @@ export default function SupportTab({
               variant="outline_without_border"
               onClick={() => setRequestOpen(true)}
             >
-              Create Support Request
+              {say("Create Support Request")}
             </Button>
           )
         }
       >
         {profile.support.length === 0 ? (
-          <EmptyState title="No support requests" />
+          <EmptyState title={say("No support requests")} />
         ) : (
           <RowList>
             {profile.support.map((request) => (
@@ -233,7 +237,7 @@ export default function SupportTab({
       </DetailSection>
 
       {can.viewMedical && (
-        <DetailSection title="Medical & Accessibility">
+        <DetailSection title={say("Medical & Accessibility")}>
           <label className={UI_ROW.default}>
             <Checkbox
               checked={medical.mobilitySupport}
@@ -242,7 +246,7 @@ export default function SupportTab({
               }
               disabled={!can.editMedical}
             />
-            <span className={UI_TEXT.body}>Mobility support required</span>
+            <span className={UI_TEXT.body}>{say("Mobility support required")}</span>
           </label>
           <label className={UI_ROW.default}>
             <Checkbox
@@ -252,12 +256,12 @@ export default function SupportTab({
               }
               disabled={!can.editMedical}
             />
-            <span className={UI_TEXT.body}>Wheelchair needed</span>
+            <span className={UI_TEXT.body}>{say("Wheelchair needed")}</span>
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InputGroup>
               <InputGroupAddon align={"block-start"}>
-                <InputGroupText> Dietary requirement</InputGroupText>
+                <InputGroupText>{" "}{say("Dietary requirement")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={medical.dietaryRequirement}
@@ -272,7 +276,7 @@ export default function SupportTab({
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align={"block-start"}>
-                <InputGroupText> Allergy information</InputGroupText>
+                <InputGroupText>{" "}{say("Allergy information")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={medical.allergyInformation}
@@ -287,7 +291,7 @@ export default function SupportTab({
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align={"block-start"}>
-                <InputGroupText> Medication note</InputGroupText>
+                <InputGroupText>{" "}{say("Medication note")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={medical.medicationNote}
@@ -299,7 +303,7 @@ export default function SupportTab({
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align={"block-start"}>
-                <InputGroupText> Accessibility requirement</InputGroupText>
+                <InputGroupText>{" "}{say("Accessibility requirement")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={medical.accessibilityNote}
@@ -315,7 +319,7 @@ export default function SupportTab({
           </div>
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText> Special assistance notes</InputGroupText>
+              <InputGroupText>{" "}{say("Special assistance notes")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupTextarea
               value={medical.specialAssistance}
@@ -328,13 +332,12 @@ export default function SupportTab({
           {can.editMedical && (
             <div className="flex justify-end">
               <Button size="sm" onClick={saveMedical} disabled={savingMedical}>
-                {savingMedical ? "Saving…" : "Save Medical Record"}
+                {savingMedical ? say("Saving…") : say("Save Medical Record")}
               </Button>
             </div>
           )}
           <p className={UI_TEXT.meta}>
-            Optional. Never exposed broadly — Finance and Marketing do not see
-            this section. Every view is logged.
+            {say("Optional. Never exposed broadly — Finance and Marketing do not see this section. Every view is logged.")}
           </p>
         </DetailSection>
       )}
@@ -342,18 +345,18 @@ export default function SupportTab({
       <Dialog open={requestOpen} onOpenChange={setRequestOpen}>
         <DialogContent className={`${UI_DIALOG.md} gap-4`}>
           <DialogHeader>
-            <DialogTitle>Create support request</DialogTitle>
+            <DialogTitle>{say("Create support request")}</DialogTitle>
           </DialogHeader>
           <div className={UI_STACK.md}>
             <Input
-              aria-label="Title"
-              placeholder="Title, e.g. Wheelchair assistance at airport"
+              aria-label={say("Title")}
+              placeholder={say("Title, e.g. Wheelchair assistance at airport")}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
             <Input
-              aria-label="Detail"
-              placeholder="Detail (optional)"
+              aria-label={say("Detail")}
+              placeholder={say("Detail (optional)")}
               value={detail}
               onChange={(e) => setDetail(e.target.value)}
             />
@@ -362,7 +365,7 @@ export default function SupportTab({
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {CATEGORY_CHOICES.map((c) => (
-                    <SelectItem key={c} value={c}>{CATEGORY_LABELS[c]}</SelectItem>
+                    <SelectItem key={c} value={c}>{say(CATEGORY_LABELS[c])}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -378,10 +381,10 @@ export default function SupportTab({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRequestOpen(false)}>
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button onClick={createRequest} disabled={!title.trim()}>
-              Create
+              {say("Create")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -413,6 +416,9 @@ function CaseRow({
   onChangeStatus: (status: PilgrimSupportRequestRow["status"]) => void;
   onRefresh: () => void;
 }) {
+  const locale = useLocale();
+  const td = useTranslations("pilgrims");
+  const say = useDataLabel();
   const [comment, setComment] = useState("");
   const [postingComment, setPostingComment] = useState(false);
   const [escalateOpen, setEscalateOpen] = useState(false);
@@ -443,7 +449,7 @@ function CaseRow({
       message: comment,
     });
     setPostingComment(false);
-    if (!result.ok) return toast.add({ title: "Could not add comment", description: result.error });
+    if (!result.ok) return toast.add({ title: say("Could not add comment"), description: result.error });
     setComment("");
     onRefresh();
   };
@@ -458,8 +464,8 @@ function CaseRow({
       reason: escalateReason,
     });
     setEscalating(false);
-    if (!result.ok) return toast.add({ title: "Could not escalate", description: result.error });
-    toast.add({ title: `Escalated to ${ROLE_LABELS[escalateRole]}` });
+    if (!result.ok) return toast.add({ title: say("Could not escalate"), description: result.error });
+    toast.add({ title: td("escalatedTo", { role: say(ROLE_LABELS[escalateRole]) }) });
     setEscalateOpen(false);
     setEscalateReason("");
     onRefresh();
@@ -476,7 +482,7 @@ function CaseRow({
       supplierName: supplier?.name ?? null,
     });
     setLinkingSupplier(false);
-    if (!result.ok) return toast.add({ title: "Could not link supplier", description: result.error });
+    if (!result.ok) return toast.add({ title: say("Could not link supplier"), description: result.error });
     onRefresh();
   };
 
@@ -491,7 +497,7 @@ function CaseRow({
         sizeBytes: file.size,
       });
       if (!signed.ok) {
-        toast.add({ title: "Upload refused", description: signed.error });
+        toast.add({ title: say("Upload refused"), description: signed.error });
         return;
       }
 
@@ -502,7 +508,7 @@ function CaseRow({
         body: file,
       });
       if (!response.ok) {
-        toast.add({ title: "Upload failed", description: "The file could not be stored. Try again." });
+        toast.add({ title: say("Upload failed"), description: say("The file could not be stored. Try again.") });
         return;
       }
 
@@ -515,7 +521,7 @@ function CaseRow({
         sizeBytes: file.size,
       });
       if (!recorded.ok) {
-        toast.add({ title: "Could not record attachment", description: recorded.error });
+        toast.add({ title: say("Could not record attachment"), description: recorded.error });
         return;
       }
       onRefresh();
@@ -527,13 +533,13 @@ function CaseRow({
 
   const openAttachment = async (attachment: SupportCaseAttachmentRow) => {
     const result = await createSupportCaseAttachmentDownloadUrl(attachment.file_path);
-    if (!result.ok) return toast.add({ title: "Could not open file", description: result.error });
+    if (!result.ok) return toast.add({ title: say("Could not open file"), description: result.error });
     window.open(result.url, "_blank", "noopener,noreferrer");
   };
 
   const removeAttachment = async (attachmentId: string) => {
     const result = await removeSupportCaseAttachmentAction({ pilgrimId, requestId: request.id, attachmentId });
-    if (!result.ok) return toast.add({ title: "Could not remove attachment", description: result.error });
+    if (!result.ok) return toast.add({ title: say("Could not remove attachment"), description: result.error });
     onRefresh();
   };
 
@@ -552,17 +558,17 @@ function CaseRow({
           <span className={`${UI_TEXT.bodyStrong} truncate`}>{request.title}</span>
           <span className={`${UI_TEXT.meta} truncate`}>{request.detail}</span>
           <span className={UI_TEXT.caption}>
-            Assigned to: {request.assigned_role}
+            {say("Assigned to:")}{" "}{request.assigned_role}
             {request.sla_due_at && (
               <>
                 {" · "}
                 <span className={isOverdue ? "text-destructive" : undefined}>
-                  SLA due {formatDateTime(request.sla_due_at)}
+                  {say("SLA due")}{" "}{formatDateTime(request.sla_due_at, locale)}
                 </span>
               </>
             )}
             {request.escalated_to_role && (
-              <span className={TONE_TEXT.warning}> · Escalated to {request.escalated_to_role}</span>
+              <span className={TONE_TEXT.warning}> · {td("escalatedTo", { role: say(request.escalated_to_role) })}</span>
             )}
           </span>
         </button>
@@ -574,12 +580,12 @@ function CaseRow({
           />
           {canManage && (
             <Select value={request.status} onValueChange={(v) => onChangeStatus(v as PilgrimSupportRequestRow["status"])}>
-              <SelectTrigger aria-label="Case status" className="h-8 w-32 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={say("Case status")} className="h-8 w-32 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="OPEN">Open</SelectItem>
-                <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                <SelectItem value="RESOLVED">Resolved</SelectItem>
-                <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                <SelectItem value="OPEN">{say("Open")}</SelectItem>
+                <SelectItem value="IN_PROGRESS">{say("In Progress")}</SelectItem>
+                <SelectItem value="RESOLVED">{say("Resolved")}</SelectItem>
+                <SelectItem value="CANCELLED">{say("Cancelled")}</SelectItem>
               </SelectContent>
             </Select>
           )}
@@ -592,7 +598,7 @@ function CaseRow({
             <div className={UI_ROW.actions}>
               {!isClosed && (
                 <Button size="sm" variant="outline_without_border" onClick={() => setEscalateOpen(true)}>
-                  Escalate
+                  {say("Escalate")}
                 </Button>
               )}
               <Select
@@ -601,10 +607,10 @@ function CaseRow({
                 disabled={linkingSupplier}
               >
                 <SelectTrigger className="h-8 w-48 text-xs">
-                  <SelectValue placeholder="Link a supplier" />
+                  <SelectValue placeholder={say("Link a supplier")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="NONE">No supplier linked</SelectItem>
+                  <SelectItem value="NONE">{say("No supplier linked")}</SelectItem>
                   {(suppliers ?? []).map((s) => (
                     <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
                   ))}
@@ -615,7 +621,7 @@ function CaseRow({
 
           <div className={UI_STACK.sm}>
             <div className={UI_ROW.between}>
-              <span className="text-xs font-medium text-muted-foreground">Attachments</span>
+              <span className="text-xs font-medium text-muted-foreground">{say("Attachments")}</span>
               {canManage && (
                 <>
                   <input
@@ -634,13 +640,13 @@ function CaseRow({
                     disabled={uploading}
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    {uploading ? "Uploading…" : "Add file"}
+                    {uploading ? say("Uploading…") : say("Add file")}
                   </Button>
                 </>
               )}
             </div>
             {attachments.length === 0 ? (
-              <p className={UI_TEXT.meta}>No files attached.</p>
+              <p className={UI_TEXT.meta}>{say("No files attached.")}</p>
             ) : (
               <div className="flex flex-col gap-1">
                 {attachments.map((attachment) => (
@@ -656,7 +662,7 @@ function CaseRow({
                       <Button
                         size="icon"
                         variant="ghost"
-                        aria-label="Remove attachment"
+                        aria-label={say("Remove attachment")}
                         onClick={() => removeAttachment(attachment.id)}
                       >
                         <X className={UI_ICON.sm} />
@@ -669,16 +675,16 @@ function CaseRow({
           </div>
 
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Case history</span>
+            <span className="text-xs font-medium text-muted-foreground">{say("Case history")}</span>
             {events.length === 0 ? (
-              <p className={UI_TEXT.meta}>No activity recorded on this case yet.</p>
+              <p className={UI_TEXT.meta}>{say("No activity recorded on this case yet.")}</p>
             ) : (
               <div className="flex flex-col gap-2 max-h-56 overflow-y-auto no-scrollbar">
                 {events.map((event) => (
                   <div key={event.id} className="text-xs">
                     <p className="text-foreground">{event.message}</p>
                     <p className={UI_TEXT.micro}>
-                      {event.actor_name} · {formatDateTime(event.created_at)}
+                      {event.actor_name} · {formatDateTime(event.created_at, locale)}
                     </p>
                   </div>
                 ))}
@@ -689,13 +695,13 @@ function CaseRow({
           {canManage && (
             <div className="flex items-center gap-2">
               <Input
-                placeholder="Add a comment…"
+                placeholder={say("Add a comment…")}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 className="h-8 text-xs"
               />
               <Button size="sm" disabled={postingComment || !comment.trim()} onClick={postComment}>
-                {postingComment ? "Posting…" : "Post"}
+                {postingComment ? say("Posting…") : say("Post")}
               </Button>
             </div>
           )}
@@ -705,30 +711,30 @@ function CaseRow({
       <Dialog open={escalateOpen} onOpenChange={setEscalateOpen}>
         <DialogContent className={`${UI_DIALOG.md} gap-4`}>
           <DialogHeader>
-            <DialogTitle>Escalate case</DialogTitle>
-            <DialogDescription>Bumps priority to at least High and reassigns the case.</DialogDescription>
+            <DialogTitle>{say("Escalate case")}</DialogTitle>
+            <DialogDescription>{say("Bumps priority to at least High and reassigns the case.")}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3">
             <Select value={escalateRole} onValueChange={(v) => setEscalateRole(v as StaffRole)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {ESCALATION_ROLES.map((r) => (
-                  <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>
+                  <SelectItem key={r} value={r}>{say(ROLE_LABELS[r])}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Input
-              placeholder="Reason for escalating"
+              placeholder={say("Reason for escalating")}
               value={escalateReason}
               onChange={(e) => setEscalateReason(e.target.value)}
             />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEscalateOpen(false)}>
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button onClick={submitEscalation} disabled={escalating || !escalateReason.trim()}>
-              {escalating ? "Escalating…" : "Escalate"}
+              {escalating ? say("Escalating…") : say("Escalate")}
             </Button>
           </DialogFooter>
         </DialogContent>

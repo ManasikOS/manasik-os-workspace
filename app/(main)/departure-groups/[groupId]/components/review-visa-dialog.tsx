@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { AlertTriangle, Eye, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -36,6 +38,8 @@ const ReviewVisaDialog = ({
   onViewFile: (path: string) => void;
   onClose: () => void;
 }) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -55,7 +59,7 @@ const ReviewVisaDialog = ({
     setError(null);
     startTransition(async () => {
       const result = await analysePilgrimVisaAction(departureGroupId, row.id);
-      if (!result.ok) setError(result.error ?? "The AI check could not run.");
+      if (!result.ok) setError(result.error ?? say("The AI check could not run."));
     });
   };
 
@@ -73,7 +77,7 @@ const ReviewVisaDialog = ({
         setError(result.error);
         return;
       }
-      toast.add({ title: "Visa approved", description: `${result.fullName}'s visa is approved.` });
+      toast.add({ title: say("Visa approved"), description: td("visaApprovedFor", { name: result.fullName }) });
       onClose();
     });
   };
@@ -82,26 +86,25 @@ const ReviewVisaDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Review visa</DialogTitle>
+          <DialogTitle>{say("Review visa")}</DialogTitle>
           <DialogDescription>
-            {row.fullName} · Visa {row.visaId}. Open the file and compare it before approving.
+            {row.fullName}{" "}{say("· Visa")}{" "}{row.visaId}{say(". Open the file and compare it before approving.")}
           </DialogDescription>
         </DialogHeader>
 
         <div className={UI_STACK.card}>
           {row.visaFilePath && (
             <Button variant="outline" size="sm" onClick={() => onViewFile(row.visaFilePath!)}>
-              <Eye className={UI_ICON.sm} /> View visa file
+              <Eye className={UI_ICON.sm} />{" "}{say("View visa file")}
             </Button>
           )}
 
           {!checkedAt ? (
             <p className={UI_TEXT.bodyMuted}>
-              {row.visaAiError ?? "The AI check has not run yet."} It has to complete before this visa
-              can be approved.
+              {row.visaAiError ?? say("The AI check has not run yet.")}{" "}{say("It has to complete before this visa can be approved.")}
             </p>
           ) : issues.length === 0 ? (
-            <p className={UI_TEXT.body}>The AI check found no problems.</p>
+            <p className={UI_TEXT.body}>{say("The AI check found no problems.")}</p>
           ) : (
             <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto text-sm">
               {issues.map((issue, index) => (
@@ -121,7 +124,7 @@ const ReviewVisaDialog = ({
           {checkedAt && needsNote && (
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Why approve despite these? <span className="text-destructive">*</span>
+                {say("Why approve despite these?")}{" "}<span className="text-destructive">*</span>
               </span>
               <Textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
             </div>
@@ -137,17 +140,17 @@ const ReviewVisaDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           {checkedAt ? (
             <Button disabled={isPending || (needsNote && !note.trim())} onClick={approve}>
               {isPending && <Loader2 className="animate-spin" />}
-              Approve visa
+              {say("Approve visa")}
             </Button>
           ) : (
             <Button disabled={isPending} onClick={runCheck}>
               {isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-              Run AI check
+              {say("Run AI check")}
             </Button>
           )}
         </DialogFooter>

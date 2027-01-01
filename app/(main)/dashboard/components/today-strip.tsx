@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { UI_PANEL, UI_TEXT } from "@/design-tokens";
@@ -7,8 +8,9 @@ import { cn } from "@/lib/utils";
 
 /** What needs a person today, each count a door into its worklist. */
 export default function TodayStrip({ items, note }: { items: TodayItem[]; note: string | null }) {
+  const t = useTranslations("dashboard");
   return (
-    <section aria-label="Today" className="flex flex-wrap items-center gap-2">
+    <section aria-label={t("today")} className="flex flex-wrap items-center gap-2">
       {items.map((item) => (
         <Link
           key={item.id}

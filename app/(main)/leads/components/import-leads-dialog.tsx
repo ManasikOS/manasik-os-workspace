@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -56,6 +57,7 @@ const ImportLeadsDialog = ({
   staffOptions,
   onImport,
 }: ImportLeadsDialogProps) => {
+  const say = useDataLabel();
   const fileInput = useRef<HTMLInputElement>(null);
   const [filename, setFilename] = useState<string | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -114,12 +116,11 @@ const ImportLeadsDialog = ({
       <DialogContent className={UI_DIALOG.xl}>
         <DialogHeader>
           <DialogTitle className={UI_ROW.default}>
-            <Import className={`${UI_ICON.md} text-primary`} /> Import leads
+            <Import className={`${UI_ICON.md} text-primary`} />{" "}{say("Import leads")}
           </DialogTitle>
           <DialogDescription>
-            Upload a CSV with at least a <strong>Full Name</strong> and a{" "}
-            <strong>Mobile</strong> column. The file is checked in your browser,
-            then the rows you confirm are saved to the CRM.
+            {say("Upload a CSV with at least a")}{" "}<strong>{say("Full Name")}</strong>{" "}{say("and a")}{" "}
+            <strong>{say("Mobile")}</strong>{" "}{say("column. The file is checked in your browser, then the rows you confirm are saved to the CRM.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -136,7 +137,7 @@ const ImportLeadsDialog = ({
               }}
             />
             <Button variant="secondary" onClick={() => fileInput.current?.click()}>
-              <Upload /> Choose CSV
+              <Upload />{" "}{say("Choose CSV")}
             </Button>
             <Button
               variant="ghost"
@@ -144,7 +145,7 @@ const ImportLeadsDialog = ({
                 downloadTextFile("leads-import-template.csv", importTemplateCsv())
               }
             >
-              <Download /> Download template
+              <Download />{" "}{say("Download template")}
             </Button>
             {filename && (
               <span className={`${UI_TEXT.meta} truncate`}>
@@ -173,26 +174,25 @@ const ImportLeadsDialog = ({
                 ) : (
                   <AlertTriangle className={cn("size-4", TONE_TEXT.warning)} />
                 )}
-                {preview.rows.length} lead
-                {preview.rows.length === 1 ? "" : "s"} ready to import
+                {preview.rows.length}{" "}{say("lead")}
+                {preview.rows.length === 1 ? "" : "s"}{" "}{say("ready to import")}
               </p>
 
               {preview.duplicates.length > 0 && (
                 <div className={UI_TEXT.meta}>
                   <p className={cn("font-medium", TONE_TEXT.warning)}>
-                    {preview.duplicates.length} row
-                    {preview.duplicates.length === 1 ? "" : "s"} skipped as
-                    duplicates:
+                    {preview.duplicates.length}{" "}{say("row")}
+                    {preview.duplicates.length === 1 ? "" : "s"}{" "}{say("skipped as duplicates:")}
                   </p>
                   <ul className="list-disc ps-4 mt-1 space-y-0.5">
                     {preview.duplicates.slice(0, 8).map((duplicate) => (
                       <li key={`${duplicate.row}-${duplicate.name}`}>
-                        Row {duplicate.row}: {duplicate.name} already exists as{" "}
+                        {say("Row")}{" "}{duplicate.row}: {duplicate.name}{" "}{say("already exists as")}{" "}
                         {duplicate.existingReference}
                       </li>
                     ))}
                     {preview.duplicates.length > 8 && (
-                      <li>…and {preview.duplicates.length - 8} more</li>
+                      <li>{say("…and")}{" "}{preview.duplicates.length - 8}{" "}{say("more")}</li>
                     )}
                   </ul>
                 </div>
@@ -201,17 +201,17 @@ const ImportLeadsDialog = ({
               {preview.issues.length > 0 && (
                 <div className={UI_TEXT.meta}>
                   <p className="font-medium text-destructive">
-                    {preview.issues.length} issue
+                    {preview.issues.length}{" "}{say("issue")}
                     {preview.issues.length === 1 ? "" : "s"}:
                   </p>
                   <ul className="list-disc ps-4 mt-1 space-y-0.5">
                     {preview.issues.slice(0, 8).map((issue, index) => (
                       <li key={`${issue.row}-${index}`}>
-                        Row {issue.row}: {issue.message}
+                        {say("Row")}{" "}{issue.row}: {issue.message}
                       </li>
                     ))}
                     {preview.issues.length > 8 && (
-                      <li>…and {preview.issues.length - 8} more</li>
+                      <li>{say("…and")}{" "}{preview.issues.length - 8}{" "}{say("more")}</li>
                     )}
                   </ul>
                 </div>
@@ -225,7 +225,7 @@ const ImportLeadsDialog = ({
                     </li>
                   ))}
                   {preview.rows.length > 5 && (
-                    <li>…and {preview.rows.length - 5} more</li>
+                    <li>{say("…and")}{" "}{preview.rows.length - 5}{" "}{say("more")}</li>
                   )}
                 </ul>
               )}
@@ -235,22 +235,22 @@ const ImportLeadsDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={close}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button
             disabled={!ready}
             onClick={() => {
               if (!ready) {
                 toast.add({
-                  title: "Nothing to import",
-                  description: "No valid rows were found in that file.",
+                  title: say("Nothing to import"),
+                  description: say("No valid rows were found in that file."),
                 });
                 return;
               }
               confirm();
             }}
           >
-            <Import /> Import {preview?.rows.length ?? 0} lead
+            <Import />{" "}{say("Import")}{" "}{preview?.rows.length ?? 0}{" "}{say("lead")}
             {preview?.rows.length === 1 ? "" : "s"}
           </Button>
         </DialogFooter>

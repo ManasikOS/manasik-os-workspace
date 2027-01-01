@@ -8,6 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -40,7 +41,6 @@ import {
 } from "@/lib/data/suppliers/suppliers-copy";
 import { useSuppliers } from "../suppliers-store";
 import SectionHeading from "@/components/shared/section-heading";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { Card } from "@/components/ui/card";
 import { TONE_TEXT } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
@@ -281,7 +281,7 @@ export default function AddSupplierSheet({
               />
             </Field>
             <Field label="WhatsApp / Phone *">
-              <InputGroupInput
+              <PhoneInput
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
                 placeholder="+966 5xx xxx xxxx"

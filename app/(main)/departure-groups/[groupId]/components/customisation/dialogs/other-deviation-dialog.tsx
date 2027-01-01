@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +39,7 @@ const OtherDeviationDialog = ({
   onClose,
   embedded = false,
 }: OtherDeviationDialogProps) => {
+  const say = useDataLabel();
   const [note, setNote] = useState("");
 
   const common = useDeviationCommonFields({ blocksDeparture: false });
@@ -66,7 +68,7 @@ const OtherDeviationDialog = ({
       <div className={deviationFieldsCls}>
         <Textarea
           rows={3}
-          placeholder="Describe the deviation"
+          placeholder={say("Describe the deviation")}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -91,7 +93,7 @@ const OtherDeviationDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Other Customisation</DialogTitle>
+          <DialogTitle>{say("Other Customisation")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

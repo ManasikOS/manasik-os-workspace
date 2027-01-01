@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
@@ -116,6 +119,9 @@ const GuideOperationsTab = ({
   readinessItems,
   role,
 }: GuideOperationsTabProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -184,13 +190,13 @@ const GuideOperationsTab = ({
 
       if (!result.ok) {
         toast.add({
-          title: "Could not update task",
+          title: say("Could not update task"),
           description: result.error,
         });
         return;
       }
       toast.add({
-        title: complete ? "Task completed" : "Task reopened",
+        title: complete ? say("Task completed") : say("Task reopened"),
         description: result.title,
       });
     });
@@ -205,19 +211,19 @@ const GuideOperationsTab = ({
     const rows: string[][] = [
       ["Day-of-departure run sheet"],
       ["Group", `${group.groupName} (${group.groupCode})`],
-      ["Departure", formatDate(group.departureDate)],
+      ["Departure", formatDate(group.departureDate, locale)],
       ["Meeting point", meetingPoint],
       [
         "Assembly time",
-        assemblyAt ? formatDateTime(assemblyAt) : "To be confirmed",
+        assemblyAt ? formatDateTime(assemblyAt, locale) : "To be confirmed",
       ],
       [
         "Check-in opens",
-        checkInAt ? formatDateTime(checkInAt) : "To be confirmed",
+        checkInAt ? formatDateTime(checkInAt, locale) : "To be confirmed",
       ],
       [
         "Flight departure",
-        outbound ? formatDateTime(outbound.departureAt) : "Not scheduled",
+        outbound ? formatDateTime(outbound.departureAt, locale) : "Not scheduled",
       ],
       ["Guide", group.primaryGuideName ?? "Unassigned"],
       ["Backup guide", group.backupGuideName ?? "None"],
@@ -225,7 +231,7 @@ const GuideOperationsTab = ({
       ["Local coordinator", group.localCoordinatorName ?? "Not appointed"],
       ["Emergency contact", emergencyContact ?? "—"],
       ["Transport pickup", firstTransport?.routeLabel ?? "Not scheduled"],
-      ["Pilgrims booked", `${group.bookedSeats} of ${group.capacity}`],
+      ["Pilgrims booked", td("ofCapacity", { booked: group.bookedSeats, capacity: group.capacity })],
       [],
       ["Open tasks", "Owner", "Due", "Status"],
       ...tasks
@@ -233,7 +239,7 @@ const GuideOperationsTab = ({
         .map((task) => [
           task.title,
           task.ownerName,
-          formatDate(task.dueAt),
+          formatDate(task.dueAt, locale),
           task.status,
         ]),
     ];
@@ -243,8 +249,8 @@ const GuideOperationsTab = ({
       toCsv(rows),
     );
     toast.add({
-      title: "Run sheet exported",
-      description: `${group.groupCode} day-of-departure run sheet downloaded.`,
+      title: say("Run sheet exported"),
+      description: td("runSheetDownloaded", { code: group.groupCode }),
     });
   };
 
@@ -263,15 +269,15 @@ const GuideOperationsTab = ({
       <Card className="grid gap-0 lg:grid-cols-2 lg:divide-x lg:divide-border">
         <section className={`${UI_STACK.card} pb-6 lg:pr-6 lg:pb-0`}>
           <SectionHeading
-            title="Assignments"
+            title={say("Assignments")}
             act={
               <div className="flex items-center gap-3">
                 <span className={UI_TEXT.numberMuted}>
-                  {assigned}/6 assigned
+                  {assigned}{say("/6 assigned")}
                 </span>
                 {onEditAssignment && assigned > 0 && (
                   <Button variant="ghost" size="sm" onClick={onEditAssignment}>
-                    Edit
+                    {say("Edit")}
                   </Button>
                 )}
               </div>
@@ -279,46 +285,46 @@ const GuideOperationsTab = ({
           />
           <div className="grid grid-cols-2 gap-4">
             <Assignment
-              label="Primary guide"
+              label={say("Primary guide")}
               name={group.primaryGuideName}
               action={addSlot("Assign guide")}
             />
             <Assignment
-              label="Backup guide"
+              label={say("Backup guide")}
               name={group.backupGuideName}
               // Backup guides are assigned from the team screen.
               action={
                 onEditAssignment && (
                   <Link href="/management/team" className={SLOT_CLASS}>
-                    <Plus className={UI_ICON.sm} /> Assign backup
+                    <Plus className={UI_ICON.sm} />{" "}{say("Assign backup")}
                   </Link>
                 )
               }
             />
             <Assignment
-              label="Operations owner"
+              label={say("Operations owner")}
               name={group.operationsOwnerName}
               action={addSlot("Assign owner")}
             />
             <Assignment
-              label="Visa owner"
+              label={say("Visa owner")}
               name={group.visaOwnerName}
               action={addSlot("Assign owner")}
             />
             <Assignment
-              label="Finance owner"
+              label={say("Finance owner")}
               name={group.financeOwnerName}
               action={addSlot("Assign owner")}
             />
             <Assignment
-              label="Local coordinator"
+              label={say("Local coordinator")}
               name={group.localCoordinatorName}
               action={addSlot("Appoint coordinator")}
             />
           </div>
           <div className={`${UI_STACK.xs} items-start`}>
             <span className={UI_TEXT.caption}>
-              Local emergency contact
+              {say("Local emergency contact")}
             </span>
             {emergencyContact ? (
               <span className={UI_TEXT.figure}>
@@ -337,12 +343,12 @@ const GuideOperationsTab = ({
             Per-booking reminders, which are real and logged, live on the
             Pilgrims and Documents tabs. */}
         <section className={`${UI_STACK.card} border-t border-border pt-6 lg:border-t-0 lg:pt-0 lg:pl-6`}>
-          <SectionHeading title="Communication" />
+          <SectionHeading title={say("Communication")} />
           {hasChannels ? (
             <dl className="flex flex-col divide-y divide-border/60">
               {group.guideWhatsappLink && (
               <div className="flex items-center justify-between py-2.5">
-                <dt className={UI_TEXT.meta}>Guide WhatsApp group</dt>
+                <dt className={UI_TEXT.meta}>{say("Guide WhatsApp group")}</dt>
                 <dd>
                   <a
                   href={group.guideWhatsappLink}
@@ -350,14 +356,14 @@ const GuideOperationsTab = ({
                   rel="noreferrer"
                   className="text-xs text-primary hover:underline"
                 >
-                  Open group chat
+                  {say("Open group chat")}
                 </a>
                 </dd>
               </div>
               )}
               {group.pilgrimBroadcastLink && (
               <div className="flex items-center justify-between py-2.5">
-                <dt className={UI_TEXT.meta}>Pilgrim broadcast list</dt>
+                <dt className={UI_TEXT.meta}>{say("Pilgrim broadcast list")}</dt>
                 <dd>
                   <a
                   href={group.pilgrimBroadcastLink}
@@ -365,14 +371,14 @@ const GuideOperationsTab = ({
                   rel="noreferrer"
                   className="text-xs text-primary hover:underline"
                 >
-                  Open broadcast list
+                  {say("Open broadcast list")}
                 </a>
                 </dd>
               </div>
               )}
               {group.emergencyPhone && (
               <div className="flex items-center justify-between py-2.5">
-                <dt className={UI_TEXT.meta}>Emergency phone</dt>
+                <dt className={UI_TEXT.meta}>{say("Emergency phone")}</dt>
                 <dd>
                   <a
                     href={`tel:${group.emergencyPhone}`}
@@ -387,7 +393,7 @@ const GuideOperationsTab = ({
             </dl>
           ) : (
             <p className={UI_TEXT.bodyMuted}>
-              No group chat, broadcast list or emergency phone on this group.
+              {say("No group chat, broadcast list or emergency phone on this group.")}
             </p>
           )}
         </section>
@@ -396,11 +402,11 @@ const GuideOperationsTab = ({
       {/* Day-of-departure run sheet */}
       <Card className="gap-4">
         <SectionHeading
-          title="Day-of-departure run sheet"
+          title={say("Day-of-departure run sheet")}
           act={
             can.exportReports && (
               <Button variant="outline" size="sm" onClick={exportRunSheet}>
-                <Download /> Export Run Sheet
+                <Download />{" "}{say("Export Run Sheet")}
               </Button>
             )
           }
@@ -419,9 +425,9 @@ const GuideOperationsTab = ({
                 <p className="text-2xl font-semibold tabular-nums text-foreground">
                   {formatTime(step.at)}
                 </p>
-                <p className={UI_TEXT.body}>{step.label}</p>
+                <p className={UI_TEXT.body}>{say(step.label)}</p>
                 <p className={`${UI_TEXT.caption} tabular-nums`}>
-                  {formatDate(step.at)}
+                  {formatDate(step.at, locale)}
                   {step.note ? ` · ${step.note}` : ""}
                 </p>
               </li>
@@ -429,30 +435,30 @@ const GuideOperationsTab = ({
           </ol>
         ) : (
           <p className={UI_TEXT.bodyMuted}>
-            No outbound flight scheduled yet.
+            {say("No outbound flight scheduled yet.")}
           </p>
         )}
         {!assemblyAt && (
           <p className={UI_TEXT.meta}>
-            Meet at {meetingPoint}. Assembly time to be confirmed.
+            {say("Meet at")}{" "}{meetingPoint}{say(". Assembly time to be confirmed.")}
           </p>
         )}
         <div className="grid gap-4 border-t border-border/60 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <RunSheetItem
-            label="Guide"
+            label={say("Guide")}
             value={group.primaryGuideName ?? "Not assigned"}
           />
           <RunSheetItem
-            label="Emergency contact"
+            label={say("Emergency contact")}
             value={emergencyContact ?? "Not set"}
           />
           <RunSheetItem
-            label="Transport pickup"
+            label={say("Transport pickup")}
             value={firstTransport?.routeLabel ?? "Not scheduled"}
           />
           <RunSheetItem
-            label="Last updated"
-            value={formatDate(group.updatedAt)}
+            label={say("Last updated")}
+            value={formatDate(group.updatedAt, locale)}
           />
         </div>
       </Card>
@@ -460,7 +466,7 @@ const GuideOperationsTab = ({
       {/* Tasks */}
       <Card className="gap-4">
         <SectionHeading
-          title="Tasks"
+          title={say("Tasks")}
           act={
             can.manageTasks && (
               <Button
@@ -468,13 +474,13 @@ const GuideOperationsTab = ({
                 size="sm"
                 onClick={() => setCreateTaskOpen(true)}
               >
-                <Plus /> Create Task
+                <Plus />{" "}{say("Create Task")}
               </Button>
             )
           }
         />
         {tasks.length === 0 ? (
-          <EmptyState title="No tasks for this group" />
+          <EmptyState title={say("No tasks for this group")} />
         ) : (
           <div className="overflow-x-auto no-scrollbar">
             <Table>
@@ -513,12 +519,12 @@ const GuideOperationsTab = ({
                         {task.dueLabel}
                       </span>
                       <span className={`${UI_TEXT.caption} block tabular-nums`}>
-                        {task.status === "COMPLETE" && "Was due "}
-                        {formatDate(task.dueAt)}
+                        {task.status === "COMPLETE" && say("Was due")}
+                        {formatDate(task.dueAt, locale)}
                       </span>
                     </TableCell>
                     <TableCell className={`${UI_TEXT.meta} px-3 py-3`}>
-                      {TASK_CATEGORY_LABELS[task.category]}
+                      {say(TASK_CATEGORY_LABELS[task.category])}
                     </TableCell>
                     <TableCell className={UI_TABLE.cell}>
                       <TaskStatusBadge value={task.status} />
@@ -540,7 +546,7 @@ const GuideOperationsTab = ({
                           ) : (
                             <CheckCircle2 />
                           )}
-                          {task.status === "COMPLETE" ? "Reopen" : "Complete"}
+                          {task.status === "COMPLETE" ? say("Reopen") : say("Complete")}
                         </Button>
                       )}
                     </TableCell>
@@ -560,6 +566,7 @@ const INBOX_BACK_LINK =
 
 /** A task raised from the Inbox carries its thread's address; show it as a link. */
 function TaskNote({ text }: { text: string }) {
+  const say = useDataLabel();
   const thread = text.match(INBOX_BACK_LINK);
   const note = (thread ? text.replace(thread[0], "") : text).trim();
   return (
@@ -570,7 +577,7 @@ function TaskNote({ text }: { text: string }) {
           href={thread[1]}
           className="shrink-0 text-primary hover:underline"
         >
-          Inbox thread ↗
+          {say("Inbox thread ↗")}
         </Link>
       )}
     </div>

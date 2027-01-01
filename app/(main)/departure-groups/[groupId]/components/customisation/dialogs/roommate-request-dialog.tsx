@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -41,6 +42,7 @@ const RoommateRequestDialog = ({
   onClose,
   embedded = false,
 }: RoommateRequestDialogProps) => {
+  const say = useDataLabel();
   const [roommateIds, setRoommateIds] = useState<string[]>([]);
   const [note, setNote] = useState("");
 
@@ -80,7 +82,7 @@ const RoommateRequestDialog = ({
     <>
       <div className={deviationFieldsCls}>
         <p className={UI_TEXT.meta}>
-          Select travellers this person wants to room with:
+          {say("Select travellers this person wants to room with:")}
         </p>
 
         <div className="flex flex-wrap gap-4 max-h-40">
@@ -104,7 +106,7 @@ const RoommateRequestDialog = ({
         </div>
         <InputGroup className="">
           <InputGroupInput
-            placeholder="Note (optional)"
+            placeholder={say("Note (optional)")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
@@ -130,7 +132,7 @@ const RoommateRequestDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Roommate Request</DialogTitle>
+          <DialogTitle>{say("Roommate Request")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

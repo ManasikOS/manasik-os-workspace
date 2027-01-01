@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useState } from "react";
 import {
   ArrowRightLeft,
@@ -132,6 +135,9 @@ export default function BookingDetailView({
   travellerRelationships,
   initialTab,
 }: BookingDetailViewProps) {
+  const td = useTranslations("bookings");
+  const locale = useLocale();
+  const say = useDataLabel();
   const router = useRouter();
   const can = useDepartureCapabilities(role);
   const currency = snapshot.currency || "LKR";
@@ -182,9 +188,9 @@ export default function BookingDetailView({
     <div className="mx-auto flex w-full flex-col gap-8 pb-10">
       <div>
         <PageHeader
-          title={`Booking ${booking.bookingReference}`}
+          title={td("bookingTitle", { reference: booking.bookingReference })}
           breadcrumb={[
-            { title: "Bookings", link: "/bookings" },
+            { title: say("Bookings"), link: "/bookings" },
             { title: group.groupName, link: `/departure-groups/${group.id}?tab=pilgrims` },
             { title: booking.bookingReference, link: `/bookings/${booking.id}` },
           ]}
@@ -201,13 +207,13 @@ export default function BookingDetailView({
             <div className="flex items-center gap-3">
               {can.recordPayments && booking.outstandingBalance > 0 && (
                 <Button onClick={() => setPaymentOpen(true)}>
-                  <Wallet /> Record Payment
+                  <Wallet />{" "}{say("Record Payment")}
                 </Button>
               )}
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
-                    <Button variant="outline_without_border" aria-label="More booking actions">
+                    <Button variant="outline_without_border" aria-label={say("More booking actions")}>
                       <MoreVertical />
                     </Button>
                   }
@@ -215,22 +221,22 @@ export default function BookingDetailView({
                 <DropdownMenuContent align="end">
                 {can.addBookings && (
                   <DropdownMenuItem onClick={() => setEditOpen(true)}>
-                    <Pencil /> Edit Booking
+                    <Pencil />{" "}{say("Edit Booking")}
                   </DropdownMenuItem>
                 )}
                 {can.sendGroupCommunications && (
                   <DropdownMenuItem onClick={() => setReminder("PAYMENT")}>
-                    <MegaphoneIcon /> Draft reminder
+                    <MegaphoneIcon />{" "}{say("Draft reminder")}
                   </DropdownMenuItem>
                 )}
                 {canInvoice && (
                   <DropdownMenuItem onClick={() => setInvoiceOpen(true)}>
-                    <FileText /> Generate Invoice
+                    <FileText />{" "}{say("Generate Invoice")}
                   </DropdownMenuItem>
                 )}
                 {can.editGroupDetails && (
                   <DropdownMenuItem onClick={() => setMoveOpen(true)}>
-                    <ArrowRightLeft /> Move to Another Group
+                    <ArrowRightLeft />{" "}{say("Move to Another Group")}
                   </DropdownMenuItem>
                 )}
                 {can.cancelBookings && (
@@ -238,7 +244,7 @@ export default function BookingDetailView({
                     variant="destructive"
                     onClick={() => setCancelOpen(true)}
                   >
-                    <Ban /> Cancel Booking
+                    <Ban />{" "}{say("Cancel Booking")}
                   </DropdownMenuItem>
                 )}
                 </DropdownMenuContent>
@@ -252,19 +258,19 @@ export default function BookingDetailView({
             <BookingStatusBadge value={booking.bookingStatus} />
             {isOverdue && (
               <Badge variant="destructive" className="gap-1">
-                <TriangleAlert className={UI_ICON.xs} /> Overdue
+                <TriangleAlert className={UI_ICON.xs} />{" "}{say("Overdue")}
               </Badge>
             )}
           </div>
           <div className={`${UI_TEXT.bodyMuted} flex flex-wrap items-center gap-x-5 gap-y-1`}>
             <span className={UI_ROW.icon}>
               <CalendarDays className={UI_ICON.sm} />
-              {group.groupName} · departs {formatDate(group.departureDate)}
+              {group.groupName} · {td("departs", { date: formatDate(group.departureDate, locale) })}
             </span>
             <span className={UI_ROW.icon}>
               <Users className={UI_ICON.sm} />
-              {booking.travellerCount} traveller{booking.travellerCount === 1 ? "" : "s"} ·{" "}
-              {ROOM_TYPE_LABELS[booking.roomOccupancyPreference]} occupancy
+              {td("travellerCount", { count: booking.travellerCount })} ·{" "}
+              {td("occupancy", { room: say(ROOM_TYPE_LABELS[booking.roomOccupancyPreference]) })}
             </span>
           </div>
         </div>
@@ -274,7 +280,7 @@ export default function BookingDetailView({
         <TabsList mdShadow className="w-full">
           {tabs.map((id) => (
             <TabsTrigger key={id} value={id}>
-              {TAB_LABELS[id]}
+              {say(TAB_LABELS[id])}
             </TabsTrigger>
           ))}
         </TabsList>

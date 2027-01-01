@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useMemo, useState } from "react";
 import { Plus, TriangleAlert, CalendarCheck, CircleCheck, Wallet } from "lucide-react";
 
@@ -52,13 +54,15 @@ export default function BookingsListView({
   groupOptions,
   can,
 }: BookingsListViewProps) {
+  const td = useTranslations("bookings");
+  const say = useDataLabel();
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");
   const [pickerOpen, setPickerOpen] = useState(false);
   const columns = useMemo(
-    () => buildBookingColumns({ showFinance: can.viewFinance }),
-    [can.viewFinance],
+    () => buildBookingColumns({ showFinance: can.viewFinance, say, td }),
+    [can.viewFinance, say, td],
   );
 
   const [now] = useState(() => Date.now());
@@ -105,16 +109,16 @@ export default function BookingsListView({
   return (
     <div className="mx-auto flex w-full flex-col gap-8 pb-10">
       <PageHeader
-        title="Bookings"
+        title={say("Bookings")}
         breadcrumb={[
           { title: "Home", link: "/dashboard" },
           { title: "Bookings", link: "/bookings" },
         ]}
-        subTitle="Every booking across every departure group in one ledger."
+        subTitle={say("Every booking across every departure group in one ledger.")}
         action={
           can.addBookings && (
             <Button onClick={() => setPickerOpen(true)}>
-              <Plus /> New Booking
+              <Plus />{" "}{say("New Booking")}
             </Button>
           )
         }
@@ -122,16 +126,16 @@ export default function BookingsListView({
 
       {/* Four across only from xl: a money figure overflows a narrower tile. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={<CalendarCheck className={UI_ICON.mdMuted} />} title="Total bookings" value={String(bookings.length)} />
-        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Confirmed" value={String(confirmedCount)} />
+        <KpiCard icon={<CalendarCheck className={UI_ICON.mdMuted} />} title={say("Total bookings")} value={String(bookings.length)} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title={say("Confirmed")} value={String(confirmedCount)} />
         <KpiCard
           icon={<TriangleAlert className={UI_ICON.mdMuted} />}
-          title="Payment at risk"
+          title={say("Payment at risk")}
           value={String(atRiskCount)}
           desc={
             atRiskCount > 0 ? (
               <span className={cn(UI_ROW.tight, TONE_TEXT.warning)}>
-                <TriangleAlert className={UI_ICON.xs} /> Overdue next-payment date
+                <TriangleAlert className={UI_ICON.xs} />{" "}{say("Overdue next-payment date")}
               </span>
             ) : undefined
           }
@@ -139,7 +143,7 @@ export default function BookingsListView({
         {can.viewFinance && (
           <KpiCard
             icon={<Wallet className={UI_ICON.mdMuted} />}
-            title="Outstanding balance"
+            title={say("Outstanding balance")}
             value={formatTotals(outstandingTotal, formatExactCurrency)}
           />
         )}
@@ -149,7 +153,7 @@ export default function BookingsListView({
         <TabsList mdShadow className="w-full">
           {(Object.keys(STATUS_LABELS) as StatusFilter[]).map((key) => (
             <TabsTrigger key={key} value={key}>
-              {STATUS_LABELS[key]}
+              {say(STATUS_LABELS[key])}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -158,9 +162,9 @@ export default function BookingsListView({
       <DataTable<CrossGroupBookingRow>
         heading={
           <div className="flex items-end justify-between">
-            <SectionHeading title={status === "ALL" ? "All bookings" : STATUS_LABELS[status]} />
+            <SectionHeading title={status === "ALL" ? say("All bookings") : say(STATUS_LABELS[status])} />
             <span className={`${UI_TEXT.meta} min-w-fit`}>
-              {filtered.length} booking{filtered.length === 1 ? "" : "s"}
+              {td("count", { count: filtered.length })}
             </span>
           </div>
         }
@@ -168,15 +172,15 @@ export default function BookingsListView({
         data={filtered}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search reference, contact, or group..."
+        searchPlaceholder={say("Search reference, contact, or group...")}
         emptyMessage={
-          bookings.length ? "No bookings match this search or filter." : "No bookings yet."
+          say(bookings.length ? "No bookings match this search or filter." : "No bookings yet.")
         }
         onRowClick={(booking) => router.push(`/bookings/${booking.id}`)}
         getRowId={(booking) => booking.id}
         resetPageToken={`${status}|${search}`}
         rowsAreButtons
-        rowAriaLabel={(booking) => `Open booking ${booking.bookingReference}`}
+        rowAriaLabel={(booking) => td("openBooking", { reference: booking.bookingReference })}
       />
 
       {can.addBookings && (

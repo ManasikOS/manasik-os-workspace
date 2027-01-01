@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -79,6 +80,7 @@ function GroupSearchResults({
   lead: LeadListItem;
   onSelect: (group: AvailableGroupOption) => void;
 }) {
+  const say = useDataLabel();
   // Starts `true` and only ever moves to `false` once the fetch below settles —
   // keying this component on `lead.id` (see above) remounts it, and therefore
   // resets this state, whenever a different lead's sheet opens.
@@ -100,12 +102,12 @@ function GroupSearchResults({
       <SheetHeader className="gap-1">
         <div className={`${UI_ROW.default} text-base font-bold`}>
           <Search className={`${UI_ICON.md} text-primary`} />
-          <SheetTitle>Available departure groups</SheetTitle>
+          <SheetTitle>{say("Available departure groups")}</SheetTitle>
         </div>
         <p className={UI_TEXT.bodyMuted}>
           {lead.name} needs {lead.partySize} seat
           {lead.partySize === 1 ? "" : "s"} ·{" "}
-          {ROOM_PREFERENCE_LABELS[lead.roomPreference]}
+          {say(ROOM_PREFERENCE_LABELS[lead.roomPreference])}
         </p>
       </SheetHeader>
 
@@ -146,8 +148,8 @@ function GroupSearchResults({
                     )}
                   >
                     {group.salesStatus === "SELLING"
-                      ? "Selling"
-                      : "Limited Availability"}
+                      ? say("Selling")
+                      : say("Limited Availability")}
                   </Badge>
                 </div>
 
@@ -159,7 +161,7 @@ function GroupSearchResults({
                   </span>
                   <span className={UI_ROW.tight}>
                     <Users className={UI_ICON.sm} />
-                    {group.availableSeats} seats left
+                    {group.availableSeats}{" "}{say("seats left")}
                   </span>
                 </div>
 
@@ -172,10 +174,10 @@ function GroupSearchResults({
                   >
                     {price !== null
                       ? `${group.currency} ${price.toLocaleString()}`
-                      : "Price not set"}
+                      : say("Price not set")}
                   </span>
                   <Button size="sm" onClick={() => onSelect(group)}>
-                    Select
+                    {say("Select")}
                   </Button>
                 </div>
               </Card>

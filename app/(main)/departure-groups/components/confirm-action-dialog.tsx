@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -166,6 +168,8 @@ const ConfirmActionDialogBody = ({
   onClose,
   onConfirmed,
 }: ConfirmActionDialogProps & { pending: PendingGroupAction }) => {
+  const say = useDataLabel();
+  const t = useTranslations("groups");
   const [typedCode, setTypedCode] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -191,7 +195,7 @@ const ConfirmActionDialogBody = ({
         else setError(result.error);
       } catch {
         setError(
-          "The server did not answer, so the change may not have been made. Check the activity trail before trying again.",
+          say("The server did not answer, so the change may not have been made. Check the activity trail before trying again."),
         );
       }
     });
@@ -201,8 +205,8 @@ const ConfirmActionDialogBody = ({
     <Dialog guardTyping={false} open onOpenChange={(open) => !open && !isPending && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
+          <DialogTitle>{say(copy.title)}</DialogTitle>
+          <DialogDescription>{say(copy.description)}</DialogDescription>
         </DialogHeader>
 
         <div className="rounded-sm bg-muted/40 px-3 py-2 text-xs">
@@ -210,17 +214,15 @@ const ConfirmActionDialogBody = ({
             {pending.group.groupName}
           </p>
           <p className="text-muted-foreground tabular-nums mt-0.5">
-            {pending.group.groupCode} · {pending.group.bookedSeats} booked ·{" "}
-            {pending.group.availableSeats}{" "}
-            {pending.group.availableSeats === 1 ? "seat" : "seats"} available
+            {t("seatsSummary", { code: pending.group.groupCode, booked: pending.group.bookedSeats, available: pending.group.availableSeats })}
           </p>
         </div>
 
         {pending.type === "CANCEL" && pending.affectedBookings !== undefined && (
           <p className={UI_TEXT.emphasis}>
             {pending.affectedBookings === 0
-              ? "There are no live bookings to withdraw."
-              : `${pending.affectedBookings} booking${pending.affectedBookings === 1 ? "" : "s"} will be withdrawn.`}
+              ? say("There are no live bookings to withdraw.")
+              : t("withdrawn", { count: pending.affectedBookings })}
           </p>
         )}
 
@@ -228,7 +230,7 @@ const ConfirmActionDialogBody = ({
           <InputGroup className="overflow-hidden">
             <InputGroupAddon align="block-start">
               <InputGroupText>
-                Reason <span className="text-destructive">*</span>
+                {say("Reason")}{" "}<span className="text-destructive">*</span>
               </InputGroupText>
             </InputGroupAddon>
             <InputGroupTextarea
@@ -236,8 +238,8 @@ const ConfirmActionDialogBody = ({
               onChange={(event) => setReason(event.target.value)}
               placeholder={
                 pending.type === "CANCEL"
-                  ? "Why is this group being cancelled? This is recorded against every withdrawn booking."
-                  : "Why did the group travel without being marked ready?"
+                  ? say("Why is this group being cancelled? This is recorded against every withdrawn booking.")
+                  : say("Why did the group travel without being marked ready?")
               }
               rows={3}
               className="max-h-28 overflow-y-auto"
@@ -251,9 +253,7 @@ const ConfirmActionDialogBody = ({
               htmlFor="confirm-group-code"
               className={UI_TEXT.label}
             >
-              Type{" "}
-              <span className="tabular-nums">{pending.group.groupCode}</span> to
-              confirm
+              {t.rich("typeToConfirm", { code: () => <span className="tabular-nums">{pending.group.groupCode}</span> })}
             </label>
             <Input
               id="confirm-group-code"
@@ -274,7 +274,7 @@ const ConfirmActionDialogBody = ({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            {copy.destructive ? "Keep Group" : "Cancel"}
+            {copy.destructive ? say("Keep Group") : say("Cancel")}
           </Button>
           <Button
             variant={copy.destructive ? "destructive" : "default"}
@@ -282,7 +282,7 @@ const ConfirmActionDialogBody = ({
             onClick={confirm}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            {copy.confirmLabel}
+            {say(copy.confirmLabel)}
           </Button>
         </DialogFooter>
       </DialogContent>

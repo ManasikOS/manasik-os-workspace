@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import type { AgencySettingsRow, PortalFlags } from "@/lib/types/settings";
@@ -175,7 +176,7 @@ export function BrandingForm({
 
         <div className="grid grid-cols-1 @xl/settings:grid-cols-2 gap-3">
           <Field label="Portal Support WhatsApp">
-            <InputGroupInput
+            <PhoneInput
               value={supportWhatsapp}
               onChange={(e) => setSupportWhatsapp(e.target.value)}
               disabled={!canEdit}

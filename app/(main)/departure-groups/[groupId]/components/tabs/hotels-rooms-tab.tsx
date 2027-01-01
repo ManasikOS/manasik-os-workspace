@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
@@ -171,6 +174,9 @@ function HotelRow({
   onReference: () => void;
   onGenerateRooms: () => void;
 }) {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const city = CITY_LABELS[accommodation.city] ?? accommodation.city;
   const confirmable =
     accommodation.status !== "CONFIRMED" &&
@@ -194,7 +200,7 @@ function HotelRow({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className={UI_TEXT.bodyStrong}>
-            {city} · {accommodation.hotelName || "No hotel yet"}
+            {city} · {accommodation.hotelName || say("No hotel yet")}
           </h3>
           <SupplierStatusBadge value={accommodation.status} />
         </div>
@@ -202,7 +208,7 @@ function HotelRow({
           <div className={UI_ROW.tight}>
             {needsHotel ? (
               <Button variant="secondary" size="sm" onClick={onEdit}>
-                Configure
+                {say("Configure")}
               </Button>
             ) : (
               confirmable && (
@@ -217,7 +223,7 @@ function HotelRow({
                   ) : (
                     <CheckCircle2 />
                   )}
-                  Confirm
+                  {say("Confirm")}
                 </Button>
               )
             )}
@@ -227,7 +233,7 @@ function HotelRow({
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label={`More actions for ${city} hotel`}
+                    aria-label={td("hotelActions", { city: say(city) })}
                   >
                     <MoreHorizontal />
                   </Button>
@@ -236,22 +242,22 @@ function HotelRow({
               <DropdownMenuContent align="end" className="min-w-48">
                 {!needsHotel && (
                   <DropdownMenuItem onClick={onEdit}>
-                    <Pencil /> Edit
+                    <Pencil />{" "}{say("Edit")}
                   </DropdownMenuItem>
                 )}
                 {needsHotel && confirmable && (
                   <DropdownMenuItem disabled={confirming} onClick={onConfirm}>
-                    <CheckCircle2 /> Mark confirmed
+                    <CheckCircle2 />{" "}{say("Mark confirmed")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={onVoucher}>
-                  <Upload /> Upload voucher
+                  <Upload />{" "}{say("Upload voucher")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onReference}>
-                  <Hash /> Booking reference
+                  <Hash />{" "}{say("Booking reference")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onGenerateRooms}>
-                  <Plus /> Generate rooms
+                  <Plus />{" "}{say("Generate rooms")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -262,7 +268,7 @@ function HotelRow({
       <details className="group/stay mt-1">
         <summary className={`${UI_TEXT.meta} cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden`}>
           <span className="flex items-center gap-1 tabular-nums">
-            {stayLabel(accommodation)} · Rooms{" "}
+            {stayLabel(accommodation)}{" "}{say("· Rooms")}{" "}
             {accommodation.roomsAllocated}/{accommodation.roomsReserved}
             <ChevronDown
               aria-hidden="true"
@@ -276,35 +282,35 @@ function HotelRow({
           className="mt-3 grid cursor-auto grid-cols-2 gap-3 md:grid-cols-4"
         >
           <Detail
-            label="Supplier / broker"
+            label={say("Supplier / broker")}
             value={accommodation.supplierName ?? "Not assigned"}
           />
           <Detail
-            label="Booking reference"
+            label={say("Booking reference")}
             value={accommodation.bookingReference ?? "—"}
             mono
           />
           <Detail
-            label="Check-in / out"
-            value={`${formatDate(accommodation.checkInDate)} – ${formatDate(
-              accommodation.checkOutDate,
+            label={say("Check-in / out")}
+            value={`${formatDate(accommodation.checkInDate, locale)} – ${formatDate(
+              accommodation.checkOutDate, locale,
             )}`}
           />
           <Detail
-            label="Distance"
+            label={say("Distance")}
             value={accommodation.distanceDescription ?? "—"}
           />
           {/* Supplier cost is nulled server-side for roles without access,
               so this simply has nothing to render for them. */}
           {accommodation.internalCost !== null && (
             <Detail
-              label="Internal cost"
+              label={say("Internal cost")}
               value={formatExactCurrency(accommodation.internalCost)}
               mono
             />
           )}
           <Detail
-            label="Voucher"
+            label={say("Voucher")}
             value={
               accommodation.voucherUrl ? (
                 <a
@@ -313,7 +319,7 @@ function HotelRow({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-primary hover:underline"
                 >
-                  <FileText className={UI_ICON.sm} /> View voucher
+                  <FileText className={UI_ICON.sm} /> {say("View voucher")}
                 </a>
               ) : (
                 "Not uploaded"
@@ -323,7 +329,7 @@ function HotelRow({
           {/* The collapsed line cuts long notes off. */}
           {notes && (
             <div className="col-span-full">
-              <Detail label="Notes" value={notes} />
+              <Detail label={say("Notes")} value={notes} />
             </div>
           )}
         </div>
@@ -417,6 +423,8 @@ const HotelsRoomsTab = ({
   manifest,
   role,
 }: HotelsRoomsTabProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isConfirming, startConfirming] = useTransition();
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -477,26 +485,26 @@ const HotelsRoomsTab = ({
 
       if (!result.ok) {
         toast.add({
-          title: "Could not confirm accommodation",
+          title: say("Could not confirm accommodation"),
           description: result.error,
         });
         return;
       }
 
       toast.add({
-        title: "Accommodation confirmed",
+        title: say("Accommodation confirmed"),
         description: result.hotelName,
       });
     });
   };
 
   const roomingHeader = {
-    title: "Rooming allocation",
+    title: say("Rooming allocation"),
     actions: [
       can.manageRooming && {
-        label: `Auto Assign Rooms${
+        label: `${say("Auto Assign Rooms")}${
           activeAccommodation
-            ? ` — ${CITY_LABELS[activeAccommodation.city] ?? activeAccommodation.city}`
+            ? ` — ${say(CITY_LABELS[activeAccommodation.city] ?? activeAccommodation.city)}`
             : ""
         }`,
         icon: <Sparkles />,
@@ -504,13 +512,13 @@ const HotelsRoomsTab = ({
         onSelect: () => setAutoAssignOpen(true),
       },
       can.manageRooming && {
-        label: "Assign Manually",
+        label: say("Assign Manually"),
         icon: <UserPlus />,
         variant: "outline" as const,
         onSelect: () => setAssignOpen(true),
       },
       can.exportReports && {
-        label: "Export Rooming List",
+        label: say("Export Rooming List"),
         icon: <Download />,
         variant: "ghost" as const,
         disabled: rooms.length === 0,
@@ -529,11 +537,11 @@ const HotelsRoomsTab = ({
               <strong className="tabular-nums text-foreground">
                 {assignedHere}
               </strong>{" "}
-              of {manifest.length} pilgrims assigned in{" "}
+              {say("of")}{" "}{manifest.length}{" "}{say("pilgrims assigned in")}{" "}
               {activeAccommodation
                 ? (CITY_LABELS[activeAccommodation.city] ??
                   activeAccommodation.city)
-                : "this hotel"}
+                : say("this hotel")}
             </span>
             <ProgressBar
               percent={
@@ -547,7 +555,7 @@ const HotelsRoomsTab = ({
             <strong className="tabular-nums text-foreground">
               {rooms.length}
             </strong>{" "}
-            rooms across {accommodations.length} hotel
+            {say("rooms across")}{" "}{accommodations.length}{" "}{say("hotel")}
             {accommodations.length === 1 ? "" : "s"}
           </span>
         </div>
@@ -559,7 +567,7 @@ const HotelsRoomsTab = ({
             <TabsList className="bg-muted/60 shadow-none dark:bg-muted/20 dark:shadow-none">
               {accommodations.map((accommodation) => (
                 <TabsTrigger key={accommodation.id} value={accommodation.id}>
-                  {CITY_LABELS[accommodation.city] ?? accommodation.city}
+                  {say(CITY_LABELS[accommodation.city] ?? accommodation.city)}
                   <span className="ml-1.5 text-muted-foreground tabular-nums">
                     ({accommodation.rooms.length})
                   </span>
@@ -583,28 +591,28 @@ const HotelsRoomsTab = ({
   const roomColumns: ColumnDef<DepartureGroupRoom>[] = [
     {
       id: "roomNumber",
-      header: header("Room number"),
+      header: header(say("Room number")),
       cell: ({ row: { original: room } }) => (
         <span className={UI_TEXT.figure}>{room.roomNumber ?? "—"}</span>
       ),
     },
     {
       id: "roomType",
-      header: header("Room type"),
+      header: header(say("Room type")),
       cell: ({ row: { original: room } }) => (
-        <span className="text-xs text-foreground">{ROOM_TYPE_LABELS[room.roomType]}</span>
+        <span className="text-xs text-foreground">{say(ROOM_TYPE_LABELS[room.roomType])}</span>
       ),
     },
     {
       id: "capacity",
-      header: header("Capacity"),
+      header: header(say("Capacity")),
       cell: ({ row: { original: room } }) => (
         <span className={UI_TEXT.number}>{room.occupancyCapacity}</span>
       ),
     },
     {
       id: "assigned",
-      header: header("Pilgrims assigned"),
+      header: header(say("Pilgrims assigned")),
       cell: ({ row: { original: room } }) => {
         const free = room.occupancyCapacity - room.assignedPilgrimCount;
         return (
@@ -612,7 +620,7 @@ const HotelsRoomsTab = ({
             {room.assignedPilgrimCount} / {room.occupancyCapacity}
             {room.status === "PARTIAL" && (
               <span className="ml-2 text-muted-foreground font-sans">
-                {free} bed{free === 1 ? "" : "s"} available
+                {free}{" "}{say("bed")}{free === 1 ? "" : "s"}{" "}{say("available")}
               </span>
             )}
           </span>
@@ -621,7 +629,7 @@ const HotelsRoomsTab = ({
     },
     {
       id: "status",
-      header: header("Status"),
+      header: header(say("Status")),
       cell: ({ row: { original: room } }) => <RoomStatusBadge value={room.status} />,
     },
     {
@@ -633,7 +641,7 @@ const HotelsRoomsTab = ({
           <Button
             variant="ghost"
             size="xs"
-            aria-label={`Edit room ${room.roomNumber ?? ""}`}
+            aria-label={td("editRoom", { room: room.roomNumber ?? "" })}
             onClick={() => setEditRoom(room)}
           >
             <Pencil className={UI_ICON.sm} />
@@ -722,7 +730,7 @@ const HotelsRoomsTab = ({
 
       {roomingPilgrimIds && (
         <Card className="gap-4">
-          <SectionHeading title="Travellers missing a room" />
+          <SectionHeading title={say("Travellers missing a room")} />
           <ul className="divide-y divide-border">
             {manifest
               .filter((pilgrim) => affectedPilgrims.has(pilgrim.id))
@@ -746,10 +754,10 @@ const HotelsRoomsTab = ({
                           ? missingStays
                               .map(
                                 (stay) =>
-                                  stay.hotelName || CITY_LABELS[stay.city],
+                                  stay.hotelName || say(CITY_LABELS[stay.city]),
                               )
                               .join(" · ")
-                          : "No room recorded"}
+                          : say("No room recorded")}
                       </p>
                     </div>
                     {can.manageRooming &&
@@ -763,7 +771,7 @@ const HotelsRoomsTab = ({
                             setAssignOpen(true);
                           }}
                         >
-                          Assign room
+                          {say("Assign room")}
                         </Button>
                       )}
                   </li>
@@ -777,15 +785,15 @@ const HotelsRoomsTab = ({
         <Card>
           <EmptyState
             icon={<Building2 className="size-6" />}
-            title="No accommodation blocks yet"
-            description="Copied from the Package Template if requested at creation, or add one manually here."
+            title={say("No accommodation blocks yet")}
+            description={say("Copied from the Package Template if requested at creation, or add one manually here.")}
             action={
               can.manageAccommodation && (
                 <Button
                   variant="secondary"
                   onClick={() => setAddAccommodationOpen(true)}
                 >
-                  <Plus /> Add Hotel
+                  <Plus />{" "}{say("Add Hotel")}
                 </Button>
               )
             }
@@ -794,7 +802,7 @@ const HotelsRoomsTab = ({
       ) : (
         <Card className="gap-2">
           <SectionHeading
-            title="Hotels"
+            title={say("Hotels")}
             act={
               can.manageAccommodation && (
                 <Button
@@ -803,7 +811,7 @@ const HotelsRoomsTab = ({
                   className="border border-dashed border-border shadow-none"
                   onClick={() => setAddAccommodationOpen(true)}
                 >
-                  <Plus /> Add Hotel
+                  <Plus />{" "}{say("Add Hotel")}
                 </Button>
               )
             }
@@ -838,7 +846,7 @@ const HotelsRoomsTab = ({
           data={searchedRooms}
           search={roomSearch}
           onSearchChange={setRoomSearch}
-          searchPlaceholder="Search room number, type, or status..."
+          searchPlaceholder={say("Search room number, type, or status...")}
           getRowId={(room) => room.id}
           resetPageToken={activeAccommodation?.id}
         />
@@ -848,13 +856,13 @@ const HotelsRoomsTab = ({
           {accommodations.length === 0 ? (
             <EmptyState
               icon={<BedDouble className="size-6" />}
-              title="No rooms created yet"
-              description="Copy an accommodation block above, then use Generate Rooms to create its room inventory."
+              title={say("No rooms created yet")}
+              description={say("Copy an accommodation block above, then use Generate Rooms to create its room inventory.")}
             />
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-dashed border-border px-3 py-2">
               <p className={UI_TEXT.meta}>
-                0 rooms generated for {activeCity}
+                {say("0 rooms generated for")}{" "}{activeCity}
               </p>
               {can.manageAccommodation && activeAccommodation && (
                 <Button
@@ -864,7 +872,7 @@ const HotelsRoomsTab = ({
                     setGenerateRoomsAccommodation(activeAccommodation)
                   }
                 >
-                  Generate {activeCity} rooms <ArrowRight />
+                  {say("Generate")}{" "}{activeCity}{" "}{say("rooms")}{" "}<ArrowRight />
                 </Button>
               )}
             </div>
@@ -903,10 +911,10 @@ const HotelsRoomsTab = ({
         return (
           <Card className="gap-4">
             <SectionHeading
-              title="Accommodation deviations"
+              title={say("Accommodation deviations")}
               act={
                 <span className={UI_TEXT.meta}>
-                  {accomDevs.length} deviation
+                  {accomDevs.length}{" "}{say("deviation")}
                   {accomDevs.length === 1 ? "" : "s"}
                 </span>
               }

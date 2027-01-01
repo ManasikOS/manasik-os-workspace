@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useCallback, useState } from "react";
 
 import { runWithLoadingToast, toast } from "@/components/ui/toast";
@@ -35,6 +36,7 @@ export function useLeadEditorSubmit({
   markSubmitAttempted,
   onCreated,
 }: UseLeadEditorSubmitParams) {
+  const say = useDataLabel();
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -50,9 +52,9 @@ export function useLeadEditorSubmit({
 
       if (Object.keys(errors).length > 0 || !followUpStillValid) {
         toast.add({
-          title: "Check the form",
+          title: say("Check the form"),
           description:
-            Object.values(errors)[0] ?? "Follow-up time cannot be in the past",
+            Object.values(errors)[0] ?? say("Follow-up time cannot be in the past"),
         });
         return;
       }
@@ -74,7 +76,7 @@ export function useLeadEditorSubmit({
       setSubmitting(false);
 
       if (!result || !result.ok) {
-        setServerError(result?.error ?? "Could not create lead.");
+        setServerError(result?.error ?? say("Could not create lead."));
         return;
       }
 

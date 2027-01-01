@@ -1,3 +1,6 @@
+import { useLeadText } from "@/app/(main)/leads/use-lead-text";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import {
   DetailSection,
@@ -19,35 +22,38 @@ import {
 import { DollarSign, PiggyBank, Tag } from "lucide-react";
 
 export function QuoteOverviewTab({ quote }: { quote: LeadQuoteRow }) {
+  const td = useTranslations("quotes");
+  const words = useLeadText();
+  const say = useDataLabel();
   const { adults, children } = quote;
   const travellers = [
-    `${adults} adult${adults === 1 ? "" : "s"}`,
-    children > 0 ? `${children} child${children === 1 ? "" : "ren"}` : null,
+    td("adults", { count: adults }),
+    children > 0 ? td("children", { count: children }) : null,
   ]
     .filter(Boolean)
     .join(", ");
 
   return (
-    <DetailSection title="Quote Information">
+    <DetailSection title={say("Quote Information")}>
       <FieldGrid>
-        <Field label="Package" value={quote.pricing_snapshot.packageName} />
-        <Field label="Group" value={quote.pricing_snapshot.groupLabel} />
-        <Field label="Dates" value={quote.pricing_snapshot.groupDates} />
+        <Field label={say("Package")} value={quote.pricing_snapshot.packageName} />
+        <Field label={say("Group")} value={quote.pricing_snapshot.groupLabel} />
+        <Field label={say("Dates")} value={quote.pricing_snapshot.groupDates} />
         <Field
-          label="Room preference"
-          value={ROOM_PREFERENCE_LABELS[quote.room_preference]}
+          label={say("Room preference")}
+          value={say(ROOM_PREFERENCE_LABELS[quote.room_preference])}
         />
-        <Field label="Travellers" value={travellers} />
+        <Field label={say("Travellers")} value={travellers} />
         <Field
-          label="Sent"
-          value={quote.sent_at ? formatDate(quote.sent_at) : "Not yet sent"}
+          label={say("Sent")}
+          value={quote.sent_at ? formatDate(quote.sent_at, words) : say("Not yet sent")}
         />
-        <Field label="Valid until" value={formatDate(quote.valid_until)} />
-        <Field label="Created by" value={quote.created_by_name} />
+        <Field label={say("Valid until")} value={formatDate(quote.valid_until, words)} />
+        <Field label={say("Created by")} value={quote.created_by_name} />
         {quote.cancelled_at && (
           <Field
-            label="Cancelled"
-            value={[formatDate(quote.cancelled_at), quote.rejection_reason]
+            label={say("Cancelled")}
+            value={[formatDate(quote.cancelled_at, words), quote.rejection_reason]
               .filter(Boolean)
               .join(" — ")}
           />
@@ -82,6 +88,9 @@ export function QuoteCommercialsTab({
   pending: boolean;
   onExtend: (days: number) => void;
 }) {
+  const td = useTranslations("quotes");
+  const words = useLeadText();
+  const say = useDataLabel();
   const hasDiscount = quote.discount_amount > 0;
 
   return (
@@ -89,18 +98,18 @@ export function QuoteCommercialsTab({
       <KpiRow columns={3}>
         <KpiCard
           icon={<DollarSign className={UI_ICON.mdMuted} />}
-          title="Total"
+          title={say("Total")}
           value={formatExactLKR(quote.total_lkr)}
           desc={
             hasDiscount
-              ? `After ${formatExactLKR(quote.discount_amount)} discount`
-              : "No discount applied"
+              ? td("afterDiscount", { amount: formatExactLKR(quote.discount_amount) })
+              : say("No discount applied")
           }
         />
-        <KpiCard icon={<PiggyBank className={UI_ICON.mdMuted} />} title="Deposit" value={formatExactLKR(quote.deposit_lkr)} />
+        <KpiCard icon={<PiggyBank className={UI_ICON.mdMuted} />} title={say("Deposit")} value={formatExactLKR(quote.deposit_lkr)} />
         <KpiCard
           icon={<Tag className={UI_ICON.mdMuted} />}
-          title="Price per person"
+          title={say("Price per person")}
           value={
             quote.price_per_person !== null
               ? formatExactLKR(quote.price_per_person)
@@ -110,30 +119,30 @@ export function QuoteCommercialsTab({
       </KpiRow>
 
       {hasDiscount && (
-        <DetailSection title="Discount">
+        <DetailSection title={say("Discount")}>
           <FieldGrid>
             <Field
-              label="Amount"
+              label={say("Amount")}
               value={formatExactLKR(quote.discount_amount)}
             />
-            <Field label="Reason" value={quote.discount_reason} />
-            <Field label="Approved by" value={quote.discount_approved_by} />
+            <Field label={say("Reason")} value={quote.discount_reason} />
+            <Field label={say("Approved by")} value={quote.discount_approved_by} />
           </FieldGrid>
         </DetailSection>
       )}
 
       {(quote.inclusions.length > 0 || quote.exclusions.length > 0) && (
-        <DetailSection title="What's Covered">
+        <DetailSection title={say("What's Covered")}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <LineList title="Inclusions" lines={quote.inclusions} />
-            <LineList title="Exclusions" lines={quote.exclusions} />
+            <LineList title={say("Inclusions")} lines={quote.inclusions} />
+            <LineList title={say("Exclusions")} lines={quote.exclusions} />
           </div>
         </DetailSection>
       )}
 
       {canExtend && (
         <DetailSection
-          title="Validity"
+          title={say("Validity")}
           act={
             <div className={UI_ROW.actions}>
               {[3, 7].map((days) => (
@@ -144,14 +153,14 @@ export function QuoteCommercialsTab({
                   onClick={() => onExtend(days)}
                   disabled={pending}
                 >
-                  Extend +{days} days
+                  {td("extend", { days })}
                 </Button>
               ))}
             </div>
           }
         >
           <p className={UI_TEXT.bodyMuted}>
-            Valid until {formatDate(quote.valid_until)}.
+            {td("validUntil", { date: formatDate(quote.valid_until, words) })}.
           </p>
         </DetailSection>
       )}
@@ -160,12 +169,14 @@ export function QuoteCommercialsTab({
 }
 
 export function QuotePaymentPlanTab({ quote }: { quote: LeadQuoteRow }) {
+  const words = useLeadText();
+  const say = useDataLabel();
   return (
-    <DetailSection title="Payment Plan">
+    <DetailSection title={say("Payment Plan")}>
       {quote.payment_milestones.length === 0 ? (
         <EmptyState
-          title="No instalment schedule on this quote"
-          description="This quote was sent with only a total and deposit — converting it will use the departure group's own payment schedule."
+          title={say("No instalment schedule on this quote")}
+          description={say("This quote was sent with only a total and deposit — converting it will use the departure group's own payment schedule.")}
         />
       ) : (
         <RowList>
@@ -175,7 +186,7 @@ export function QuotePaymentPlanTab({ quote }: { quote: LeadQuoteRow }) {
               title={milestone.label}
               meta={
                 milestone.dueDate
-                  ? formatDate(milestone.dueDate)
+                  ? formatDate(milestone.dueDate, words)
                   : milestone.dueLabel
               }
               aside={
@@ -196,12 +207,14 @@ export function QuoteActivityTab({
 }: {
   activity: LeadActivityRow[];
 }) {
+  const words = useLeadText();
+  const say = useDataLabel();
   return (
-    <DetailSection title="Activity">
+    <DetailSection title={say("Activity")}>
       {activity.length === 0 ? (
         <EmptyState
-          title="No activity yet"
-          description="Changes to this lead and its quotes will be listed here."
+          title={say("No activity yet")}
+          description={say("Changes to this lead and its quotes will be listed here.")}
         />
       ) : (
         <RowList>
@@ -209,7 +222,7 @@ export function QuoteActivityTab({
             <Row
               key={entry.id}
               title={entry.message}
-              meta={`${entry.actor_name} · ${formatDate(entry.created_at)}`}
+              meta={`${entry.actor_name} · ${formatDate(entry.created_at, words)}`}
             />
           ))}
         </RowList>

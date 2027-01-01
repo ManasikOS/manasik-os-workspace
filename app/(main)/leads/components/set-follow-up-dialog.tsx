@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -51,6 +53,8 @@ function SetFollowUpForm({
   onSubmit: SetFollowUpDialogProps["onSubmit"];
 }) {
   const { staffOptions } = useLeads();
+  const t = useTranslations("leads.followUp");
+  const label = useDataLabel();
   const [followUpAt, setFollowUpAt] = useState(() =>
     lead.nextFollowUpAt ? isoToLocalInput(lead.nextFollowUpAt) : defaultFollowUpInput(lead.source),
   );
@@ -61,11 +65,11 @@ function SetFollowUpForm({
   const submit = () => {
     const iso = localInputToIso(followUpAt);
     if (!iso) {
-      setError("Enter a valid date and time.");
+      setError(t("invalidDate"));
       return;
     }
     if (Date.parse(iso) < Date.now()) {
-      setError("The next follow-up cannot be in the past.");
+      setError(t("past"));
       return;
     }
     onSubmit({ nextFollowUpAt: iso, followUpType, followUpOwnerId: ownerId });
@@ -76,7 +80,7 @@ function SetFollowUpForm({
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle className={UI_ROW.default}>
-            <CalendarClock className={`${UI_ICON.md} text-primary`} /> Set follow-up
+            <CalendarClock className={`${UI_ICON.md} text-primary`} /> {t("title")}
           </DialogTitle>
           <DialogDescription>
             {lead.name} · {lead.reference}
@@ -87,10 +91,10 @@ function SetFollowUpForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className={UI_STACK.xs}>
               <label htmlFor="set-followup-when" className={UI_TEXT.label}>
-                When
+                {t("when")}
               </label>
               <InputGroup>
-                <InputGroupAddon align="inline-start" className="pl-2.5">
+                <InputGroupAddon align="inline-start" className="ps-2.5">
                   <CalendarClock className={UI_ICON.smMuted} />
                 </InputGroupAddon>
                 <InputGroupInput
@@ -104,20 +108,20 @@ function SetFollowUpForm({
 
             <div className={UI_STACK.xs}>
               <label htmlFor="set-followup-type" className={UI_TEXT.label}>
-                Type
+                {t("type")}
               </label>
               <Select
                 value={followUpType}
                 onValueChange={(value) => setFollowUpType(value as FollowUpType)}
               >
                 <SelectTrigger id="set-followup-type" className="w-full">
-                  <SelectValue>{() => FOLLOW_UP_TYPE_LABELS[followUpType]}</SelectValue>
+                  <SelectValue>{() => label(FOLLOW_UP_TYPE_LABELS[followUpType])}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {(Object.entries(FOLLOW_UP_TYPE_LABELS) as [FollowUpType, string][]).map(
-                    ([value, label]) => (
+                    ([value, name]) => (
                       <SelectItem key={value} value={value}>
-                        {label}
+                        {label(name)}
                       </SelectItem>
                     ),
                   )}
@@ -128,11 +132,11 @@ function SetFollowUpForm({
 
           <div className={UI_STACK.xs}>
             <label htmlFor="set-followup-owner" className={UI_TEXT.label}>
-              Follow-up owner
+              {t("owner")}
             </label>
             <Select value={ownerId} onValueChange={(value) => setOwnerId(value ?? "")}>
               <SelectTrigger id="set-followup-owner" className="w-full">
-                <SelectValue>{() => staffOptions.find((staff) => staff.id === ownerId)?.name ?? "Select an owner"}</SelectValue>
+                <SelectValue>{() => staffOptions.find((staff) => staff.id === ownerId)?.name ?? t("selectOwner")}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {staffOptions.map((staff) => (
@@ -154,10 +158,10 @@ function SetFollowUpForm({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button onClick={submit}>
-            Save follow-up
+            {t("save")}
           </Button>
         </DialogFooter>
       </DialogContent>

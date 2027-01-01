@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Field, SelectMenu } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -202,6 +203,7 @@ export default function LeadTravelInterest({
   quotaWaitlistInterest,
   onQuotaWaitlistInterestChange,
 }: LeadTravelInterestProps) {
+  const say = useDataLabel();
   // Only packages for the chosen journey; an Early Registration enquiry sees
   // the pre-registration lines rather than every package in the catalogue.
   const availablePackages = packages.filter(
@@ -213,7 +215,7 @@ export default function LeadTravelInterest({
     <div className="grid gap-4 @lg:grid-cols-2">
       <div className="@lg:col-span-2">
         <SegmentedControl
-          label="Journey type"
+          label={say("Journey type")}
           required
           value={journeyType}
           options={JOURNEY_CHOICES}
@@ -221,18 +223,18 @@ export default function LeadTravelInterest({
         />
       </div>
 
-      <Field label="Interested in" required>
+      <Field label={say("Interested in")} required>
         <SelectMenu
-          label="Interested in"
+          label={say("Interested in")}
           value={interestedIn}
           options={toOptions(INTEREST_OPTIONS[journeyType])}
           onChange={onInterestedInChange}
         />
       </Field>
 
-      <Field label="Preferred period / group">
+      <Field label={say("Preferred period / group")}>
         <SelectMenu
-          label="Preferred period or group"
+          label={say("Preferred period or group")}
           value={preferredPeriod}
           options={toOptions(PERIOD_OPTIONS[journeyType])}
           onChange={onPreferredPeriodChange}
@@ -240,12 +242,12 @@ export default function LeadTravelInterest({
       </Field>
 
       <Field
-        label="Desired package"
-        hint="Drives the estimated value."
+        label={say("Desired package")}
+        hint={say("Drives the estimated value.")}
         className="@lg:col-span-2"
       >
         <SelectMenu
-          label="Desired package"
+          label={say("Desired package")}
           value={selectedPackage?.id ?? NO_PACKAGE}
           options={[
             { value: NO_PACKAGE, label: "Not decided (custom proposal)" },
@@ -258,9 +260,9 @@ export default function LeadTravelInterest({
         />
       </Field>
 
-      <Field label="Room preference">
+      <Field label={say("Room preference")}>
         <SelectMenu
-          label="Room preference"
+          label={say("Room preference")}
           value={roomPreference}
           options={ROOM_PREFERENCE_CHOICES.map((value) => ({
             value,
@@ -270,9 +272,9 @@ export default function LeadTravelInterest({
         />
       </Field>
 
-      <Field label="Departure city">
+      <Field label={say("Departure city")}>
         <SelectMenu
-          label="Departure city"
+          label={say("Departure city")}
           value={departureCity}
           options={toOptions(DEPARTURE_CITIES)}
           onChange={onDepartureCityChange}
@@ -280,23 +282,23 @@ export default function LeadTravelInterest({
       </Field>
 
       <Counter
-        label="Adult travellers"
+        label={say("Adult travellers")}
         value={adults}
         unit={["Adult", "Adults"]}
         min={1}
         onChange={onAdultsChange}
       />
       <Counter
-        label="Children"
+        label={say("Children")}
         value={childrenCount}
         unit={["Child", "Children"]}
         min={0}
         onChange={onChildrenChange}
       />
 
-      <Field label="Budget range" className="@lg:col-span-2">
+      <Field label={say("Budget range")} className="@lg:col-span-2">
         <SelectMenu
-          label="Budget range"
+          label={say("Budget range")}
           value={budgetRange}
           options={toOptions(BUDGET_OPTIONS)}
           onChange={onBudgetRangeChange}
@@ -315,7 +317,7 @@ export default function LeadTravelInterest({
             checked={quotaWaitlistInterest}
             onCheckedChange={(value) => onQuotaWaitlistInterestChange(value === true)}
           />
-          <span>Interested in Hajj official quota / waiting list registration</span>
+          <span>{say("Interested in Hajj official quota / waiting list registration")}</span>
         </label>
       )}
     </div>

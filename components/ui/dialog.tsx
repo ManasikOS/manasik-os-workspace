@@ -132,7 +132,7 @@ function DialogContent({
         data-slot="dialog-content"
         onInput={onInput}
         className={cn(
-          "fixed top-1/2 left-1/2 [--dialog-pad:--spacing(6)] p-(--dialog-pad) z-50 ring ring-muted-foreground/5! rounded-md  bg-card/97 backdrop-blur-3xl grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 text-sm text-popover-foreground duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 start-1/2 [--dialog-pad:--spacing(6)] p-(--dialog-pad) z-50 ring ring-muted-foreground/5! rounded-md  bg-card/97 backdrop-blur-3xl grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-4 text-sm text-popover-foreground duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
         )}
         {...props}
@@ -144,7 +144,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-3 right-3"
+                className="absolute top-3 end-3"
                 size="icon-sm"
               />
             }
@@ -165,7 +165,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
       className={cn(
         // A full-bleed bar: it cancels the content padding (--dialog-pad). A dialog that drops that
         // padding sets the variable to 0 instead of using p-0, and the bar keeps its own inset.
-        "-mx-(--dialog-pad) -mt-(--dialog-pad) flex flex-col gap-2 rounded-t-md border-b border-border/30 bg-card px-[max(var(--dialog-pad),1rem)] py-4 pr-12",
+        "-mx-(--dialog-pad) -mt-(--dialog-pad) flex flex-col gap-2 rounded-t-md border-b border-border/30 bg-card px-[max(var(--dialog-pad),1rem)] py-4 pe-12",
         className,
       )}
       {...props}

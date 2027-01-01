@@ -93,7 +93,7 @@ export default function InboxViewRail({
       <Sidebar
         collapsible="icon"
         aria-label="Inbox views"
-        className="h-full border-r border-muted/60"
+        className="h-full border-e border-muted/60"
       >
         <SidebarHeader className="gap-3 p-2">
           <Image

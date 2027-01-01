@@ -7,6 +7,7 @@
 import { departureNotRecorded } from "@/app/(main)/departure-groups/booking-intake";
 import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { COLOMBO_TZ } from "@/lib/date";
+import { dateLocale, ENGLISH_DASHBOARD_TEXT, type DashboardText } from "@/lib/data/dashboard/dashboard-text";
 import type { AttentionItem, LeadAttentionMetric } from "@/lib/types/dashboard";
 import type { OperationsBlocker, OperationsGroupSummary } from "@/lib/types/operations";
 
@@ -47,21 +48,19 @@ function compareBlockers(a: OperationsBlocker, b: OperationsBlocker): number {
   );
 }
 
-const dayFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: COLOMBO_TZ });
-
-export function departsIn(days: number): string {
-  return days === 0 ? "Departs today" : `Departs in ${days} day${days === 1 ? "" : "s"}`;
+export function departsIn(days: number, text: DashboardText = ENGLISH_DASHBOARD_TEXT): string {
+  return days === 0 ? text.t("departsToday") : text.t("departsIn", { count: days });
 }
 
-export function deadlineLabel(blocker: Pick<OperationsBlocker, "dueAt" | "overdue" | "daysUntilDeparture">): string {
-  if (!blocker.dueAt) return departsIn(blocker.daysUntilDeparture);
-  const day = dayFormatter.format(new Date(blocker.dueAt));
-  return blocker.overdue ? `Overdue since ${day}` : `Due ${day}`;
+export function deadlineLabel(blocker: Pick<OperationsBlocker, "dueAt" | "overdue" | "daysUntilDeparture">, text: DashboardText = ENGLISH_DASHBOARD_TEXT): string {
+  if (!blocker.dueAt) return departsIn(blocker.daysUntilDeparture, text);
+  const day = new Intl.DateTimeFormat(dateLocale(text.locale, "en-GB"), { day: "2-digit", month: "short", timeZone: COLOMBO_TZ }).format(new Date(blocker.dueAt));
+  return text.t(blocker.overdue ? "overdueSince" : "due", { day });
 }
 
 const LEAD_LINKS: Record<string, { problem: string; action: string; href: string }> = {
-  "lat-unassigned": { problem: "have no owner", action: "Assign", href: "/leads?view=Unassigned%20Leads" },
-  "lat-not-contacted": { problem: "not contacted in 24 hours", action: "Contact", href: "/leads" },
+  "lat-unassigned": { problem: "noOwner", action: "assign", href: "/leads?view=Unassigned%20Leads" },
+  "lat-not-contacted": { problem: "notContacted", action: "contact", href: "/leads" },
 };
 
 /**
@@ -73,7 +72,7 @@ export function buildAttentionItems(input: {
   role: StaffRole;
   leadItems: LeadAttentionMetric[];
   refundsPending: number | null;
-}): AttentionItem[] {
+}, text: DashboardText = ENGLISH_DASHBOARD_TEXT): AttentionItem[] {
   const groupRows = input.groups
     .filter(isAwaitingDeparture)
     .map((group) => blockersForRole(group, input.role))
@@ -83,7 +82,7 @@ export function buildAttentionItems(input: {
       id: top.id,
       record: top.groupName,
       problem: top.title,
-      deadline: deadlineLabel(top),
+      deadline: deadlineLabel(top, text),
       owner: top.owner,
       action: top.actionLabel,
       href: top.href,
@@ -97,11 +96,11 @@ export function buildAttentionItems(input: {
     .filter((item) => item.count > 0 && LEAD_LINKS[item.id])
     .map((item) => ({
       id: item.id,
-      record: `${item.count} inquir${item.count === 1 ? "y" : "ies"}`,
-      problem: LEAD_LINKS[item.id].problem,
+      record: text.t("inquiries", { count: item.count }),
+      problem: text.t(LEAD_LINKS[item.id].problem),
       deadline: null,
       owner: null,
-      action: LEAD_LINKS[item.id].action,
+      action: text.t(LEAD_LINKS[item.id].action),
       href: LEAD_LINKS[item.id].href,
       tone: "warning",
       more: 0,
@@ -110,11 +109,11 @@ export function buildAttentionItems(input: {
   if (input.refundsPending && (input.role === "ADMIN" || input.role === "FINANCE")) {
     queueRows.push({
       id: "refunds-pending",
-      record: `${input.refundsPending} refund${input.refundsPending === 1 ? "" : "s"}`,
-      problem: "awaiting approval",
+      record: text.t("refunds", { count: input.refundsPending }),
+      problem: text.t("awaitingApprovalLower"),
       deadline: null,
       owner: null,
-      action: "Review",
+      action: text.t("review"),
       href: "/finance?view=receivables&subview=adjustments",
       tone: "warning",
       more: 0,

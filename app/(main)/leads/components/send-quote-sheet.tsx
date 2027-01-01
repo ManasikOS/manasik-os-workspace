@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -61,6 +63,10 @@ function SendQuoteForm({
   onClose: () => void;
   onSent: () => void;
 }) {
+  const say = useDataLabel();
+  const locale = useLocale();
+  const tParty = useTranslations("leads.party");
+  const tMore = useTranslations("leads.more");
   const [sending, setSending] = useState<"WHATSAPP" | "EMAIL" | "PDF" | null>(
     null,
   );
@@ -93,7 +99,7 @@ function SendQuoteForm({
     setSending(null);
 
     if (!result.ok) {
-      toast.add({ title: "Could not send quote", description: result.error });
+      toast.add({ title: say("Could not send quote"), description: result.error });
       return;
     }
 
@@ -122,14 +128,14 @@ Quote ${result.reference}`;
           onSent: async () => {
             const recorded = await markQuoteSentAction({ leadId: lead.id, reference, sentVia: "WHATSAPP" });
             if (!recorded.ok) {
-              toast.add({ title: `Quote ${reference} sent, but not recorded`, description: recorded.error });
+              toast.add({ title: tMore("sentNotRecorded", { reference }), description: recorded.error });
               return;
             }
-            toast.add({ title: `Quote ${reference} sent`, description: `${lead.name} · ${formatExactLKR(total)}` });
+            toast.add({ title: tMore("quoteSent", { reference }), description: `${lead.name} · ${formatExactLKR(total)}` });
           },
         });
         if (opened) {
-          toast.add({ title: `Quote ${reference} is ready`, description: "Review the message in the chat and press send." });
+          toast.add({ title: `Quote ${reference} is ready`, description: say("Review the message in the chat and press send.") });
           onSent();
           return;
         }
@@ -144,10 +150,10 @@ Quote ${result.reference}`;
     }
 
     toast.add({
-      title: via === "WHATSAPP" ? `Quote ${result.reference} sent` : `Quote ${result.reference} recorded as sent`,
+      title: tMore(via === "WHATSAPP" ? "quoteSent" : "quoteRecorded", { reference: result.reference ?? "" }),
       description:
         via === "EMAIL"
-          ? `No email was sent. Send it to ${lead.name} from your own mail app.`
+          ? tMore("noEmail", { name: lead.name })
           : `${lead.name} · ${formatExactLKR(total)}`,
     });
     onSent();
@@ -158,7 +164,7 @@ Quote ${result.reference}`;
       <SheetContent className="data-[side=right]:sm:max-w-md w-full">
         <SheetHeader className="gap-1">
           <SheetTitle className={UI_ROW.default}>
-            <FileText className={`${UI_ICON.md} text-primary`} /> Send quote
+            <FileText className={`${UI_ICON.md} text-primary`} />{" "}{say("Send quote")}
           </SheetTitle>
           <p className={UI_TEXT.bodyMuted}>
             {lead.name} · {lead.reference}
@@ -174,11 +180,11 @@ Quote ${result.reference}`;
               <p className={UI_TEXT.meta}>{groupLabel}</p>
             )}
             <p className={UI_TEXT.meta}>
-              {lead.adults} adult{lead.adults === 1 ? "" : "s"}
+              {lead.adults}{" "}{say("adult")}{lead.adults === 1 ? "" : "s"}
               {lead.children > 0
-                ? `, ${lead.children} child${lead.children === 1 ? "" : "ren"}`
+                ? `، ${tParty("children", { count: lead.children })}`.replace("،", locale === "ar" ? "،" : ",")
                 : ""}{" "}
-              · {ROOM_PREFERENCE_LABELS[lead.roomPreference]}
+              · {say(ROOM_PREFERENCE_LABELS[lead.roomPreference])}
             </p>
             <div className="flex items-baseline justify-between mt-2 pt-2 border-t border-border/40">
               <span className={UI_TEXT.meta}>
@@ -194,13 +200,13 @@ Quote ${result.reference}`;
                 TONE_TEXT.success,
               )}
             >
-              <span>Booking deposit</span>
+              <span>{say("Booking deposit")}</span>
               <span className="text-sm font-semibold tabular-nums">
                 {formatExactLKR(deposit)}
               </span>
             </div>
             <p className={`${UI_TEXT.caption} mt-1`}>
-              Valid for 7 days from today.
+              {say("Valid for 7 days from today.")}
             </p>
           </Card>
 
@@ -215,7 +221,7 @@ Quote ${result.reference}`;
               ) : (
                 <MessageSquare />
               )}
-              Send by WhatsApp
+              {say("Send by WhatsApp")}
             </Button>
             <Button
               variant="outline"
@@ -228,7 +234,7 @@ Quote ${result.reference}`;
               ) : (
                 <Mail />
               )}
-              Record as emailed (send it yourself){!lead.email ? " (no email on file)" : ""}
+              {say("Record as emailed (send it yourself)")}{!lead.email ? say("(no email on file)") : ""}
             </Button>
             <Button
               variant="outline"
@@ -241,7 +247,7 @@ Quote ${result.reference}`;
               ) : (
                 <FileText />
               )}
-              Record as sent (download/print separately)
+              {say("Record as sent (download/print separately)")}
             </Button>
           </div>
         </div>

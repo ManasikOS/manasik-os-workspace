@@ -9,6 +9,8 @@
  * Saving creates a quote draft only: no booking, no seat hold, no stage change.
  */
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Copy, Loader2 } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -71,6 +73,7 @@ export default function QuoteBuilderSheet({
   onClose,
   onSaved,
 }: QuoteBuilderSheetProps) {
+  const say = useDataLabel();
   const [seed, setSeed] = useState<QuoteBuilderSeed | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,7 +93,7 @@ export default function QuoteBuilderSheet({
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="data-[side=right]:sm:max-w-lg w-full">
         <SheetHeader className="gap-1">
-          <SheetTitle>Quote Builder</SheetTitle>
+          <SheetTitle>{say("Quote Builder")}</SheetTitle>
           <p className={UI_TEXT.bodyMuted}>
             {lead.name} · {lead.reference}
           </p>
@@ -98,8 +101,7 @@ export default function QuoteBuilderSheet({
         <div className={`${UI_STACK.card} px-4 pb-6 overflow-y-auto custom-scroll`}>
           {!seed && !error && (
             <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
-              <Loader2 className={`${UI_ICON.md} animate-spin`} /> Loading live group
-              pricing…
+              <Loader2 className={`${UI_ICON.md} animate-spin`} />{" "}{say("Loading live group pricing…")}
             </p>
           )}
           {error && <p className={cn("text-sm", TONE_TEXT.danger)}>{error}</p>}
@@ -129,6 +131,8 @@ function QuoteForm({
   seed: QuoteBuilderSeed;
   onSaved: () => void;
 }) {
+  const say = useDataLabel();
+  const tMore = useTranslations("leads.more");
   const { can, nowIso } = useLeads();
   const readOnly = !can.createQuoteDraft;
   const rooms = (Object.keys(seed.occupancyPrices) as OccupancyType[]).filter(
@@ -209,16 +213,16 @@ function QuoteForm({
     });
     setSaving(false);
     if (!result.ok) {
-      toast.add({ title: "Could not save quote", description: result.error });
+      toast.add({ title: say("Could not save quote"), description: result.error });
       return;
     }
     setSaved({ reference: result.reference, status: result.quote.status });
     toast.add({
-      title: `Quote draft ${result.reference} saved`,
+      title: tMore("draftSaved", { reference: result.reference }),
       description:
         result.quote.status === "PENDING_APPROVAL"
-          ? "Discount awaits Admin approval."
-          : "No booking or seat hold was created.",
+          ? say("Discount awaits Admin approval.")
+          : say("No booking or seat hold was created."),
     });
     onSaved();
   };
@@ -226,11 +230,11 @@ function QuoteForm({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(summary);
-      toast.add({ title: "Quote summary copied" });
+      toast.add({ title: say("Quote summary copied") });
     } catch {
       toast.add({
-        title: "Could not copy",
-        description: "Your browser blocked clipboard access.",
+        title: say("Could not copy"),
+        description: say("Your browser blocked clipboard access."),
       });
     }
   };
@@ -245,19 +249,19 @@ function QuoteForm({
   return (
     <div className={UI_STACK.card}>
       <div className={UI_STACK.field}>
-        <DetailLine label="Departure group">
+        <DetailLine label={say("Departure group")}>
           {seed.groupName}
           <span className={`${UI_TEXT.meta} block`}>
             {formatDateRange(seed.departureDate, seed.returnDate)}
           </span>
         </DetailLine>
-        <DetailLine label="Package">{seed.packageName}</DetailLine>
-        <DetailLine label="Seats available">{seed.availableSeats}</DetailLine>
+        <DetailLine label={say("Package")}>{seed.packageName}</DetailLine>
+        <DetailLine label={say("Seats available")}>{seed.availableSeats}</DetailLine>
       </div>
 
       <div className={UI_GRID.form}>
         <div className={`${UI_STACK.xs} col-span-2`}>
-          <FieldLabel htmlFor="quote-room">Room type</FieldLabel>
+          <FieldLabel htmlFor="quote-room">{say("Room type")}</FieldLabel>
           <ChoiceSelect
             id="quote-room"
             value={occupancy}
@@ -289,7 +293,7 @@ function QuoteForm({
           </div>
         ))}
         <div className={UI_STACK.xs}>
-          <FieldLabel htmlFor="quote-expiry">Quote expiry</FieldLabel>
+          <FieldLabel htmlFor="quote-expiry">{say("Quote expiry")}</FieldLabel>
           <ChoiceSelect
             id="quote-expiry"
             value={expiry}
@@ -300,7 +304,7 @@ function QuoteForm({
         </div>
         <div className={UI_STACK.xs}>
           <FieldLabel htmlFor="quote-discount">
-            Discount ({seed.currency})
+            {say("Discount (")}{seed.currency})
           </FieldLabel>
           <Input
             id="quote-discount"
@@ -317,7 +321,7 @@ function QuoteForm({
         {discount > 0 && (
           <div className={UI_STACK.xs}>
             <FieldLabel htmlFor="quote-discount-reason">
-              Discount reason
+              {say("Discount reason")}
             </FieldLabel>
             <Input
               id="quote-discount-reason"
@@ -331,19 +335,17 @@ function QuoteForm({
       </div>
       {needsApproval && (
         <p className={cn("text-xs", TONE_TEXT.warning)}>
-          Your role cannot apply discounts directly — this quote will be saved
-          as Pending approval for an Admin.
+          {say("Your role cannot apply discounts directly — this quote will be saved as Pending approval for an Admin.")}
         </p>
       )}
       {overCapacity && (
         <p className={UI_TEXT.error}>
-          {travellers} travellers exceed the {seed.availableSeats} seats
-          available on this group.
+          {travellers}{" "}{say("travellers exceed the")}{" "}{seed.availableSeats}{" "}{say("seats available on this group.")}
         </p>
       )}
 
       <div className={`${UI_STACK.field} ${UI_PANEL.summary}`}>
-        <SectionLabel>Price</SectionLabel>
+        <SectionLabel>{say("Price")}</SectionLabel>
         {calculation.lines.map((line) => (
           <DetailLine
             key={line.label}
@@ -353,27 +355,27 @@ function QuoteForm({
           </DetailLine>
         ))}
         {calculation.discount > 0 && (
-          <DetailLine label="Discount">
+          <DetailLine label={say("Discount")}>
             <span className="tabular-nums">
               − {money(calculation.discount)}
             </span>
           </DetailLine>
         )}
-        <DetailLine label="Total">
+        <DetailLine label={say("Total")}>
           <span className="font-semibold tabular-nums">
             {money(calculation.total)}
           </span>
         </DetailLine>
-        <DetailLine label="Deposit">
+        <DetailLine label={say("Deposit")}>
           <span className="tabular-nums">{money(calculation.deposit)}</span>
         </DetailLine>
-        <DetailLine label="Remaining balance">
+        <DetailLine label={say("Remaining balance")}>
           <span className="tabular-nums">
             {money(calculation.remainingBalance)}
           </span>
         </DetailLine>
         <BulletList
-          title="Payment plan"
+          title={say("Payment plan")}
           className="pt-1"
           items={calculation.milestones.map(
             (milestone) =>
@@ -383,14 +385,14 @@ function QuoteForm({
       </div>
 
       <LineChecklist
-        title="Customer-facing inclusions"
+        title={say("Customer-facing inclusions")}
         all={seed.inclusions}
         chosen={inclusions}
         disabled={readOnly || saved !== null}
         onToggle={(line, on) => toggleLine(inclusions, setInclusions, line, on)}
       />
       <LineChecklist
-        title="Customer-facing exclusions"
+        title={say("Customer-facing exclusions")}
         all={seed.exclusions}
         chosen={exclusions}
         disabled={readOnly || saved !== null}
@@ -402,7 +404,7 @@ function QuoteForm({
           <span className="font-medium text-foreground">{saved.reference}</span>
           <ToneBadge
             tone={QUOTE_STATUS_TONE[saved.status]}
-            label={QUOTE_STATUS_LABEL[saved.status]}
+            label={say(QUOTE_STATUS_LABEL[saved.status])}
           />
         </div>
       )}
@@ -416,24 +418,24 @@ function QuoteForm({
             }
           >
             {saving && <Loader2 className="animate-spin" />}
-            Save Quote Draft
+            {say("Save Quote Draft")}
           </Button>
         )}
         <Button
           variant="outline"
           onClick={() => setShowPreview((value) => !value)}
         >
-          {showPreview ? "Hide Preview" : "Preview"}
+          {showPreview ? say("Hide Preview") : say("Preview")}
         </Button>
         <Button variant="outline" onClick={copy}>
-          <Copy /> Copy Summary
+          <Copy />{" "}{say("Copy Summary")}
         </Button>
         {seed.strategy && (
           <Button
             variant="ghost"
             onClick={() => setShowStrategy((value) => !value)}
           >
-            {showStrategy ? "Hide Sales Strategy" : "View Sales Strategy"}
+            {showStrategy ? say("Hide Sales Strategy") : say("View Sales Strategy")}
           </Button>
         )}
       </div>
@@ -448,9 +450,7 @@ function QuoteForm({
       )}
 
       <p className={UI_TEXT.caption}>
-        A quote draft does not create a booking, reserve seats, or change the
-        lead stage. Move the lead to Proposal Sent and create the booking
-        explicitly when the customer agrees.
+        {say("A quote draft does not create a booking, reserve seats, or change the lead stage. Move the lead to Proposal Sent and create the booking explicitly when the customer agrees.")}
       </p>
     </div>
   );

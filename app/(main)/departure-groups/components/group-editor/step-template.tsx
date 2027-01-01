@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Check, TriangleAlert } from "lucide-react";
 import { useMemo } from "react";
 
@@ -34,6 +35,7 @@ export default function StepTemplate({
   role,
   problem,
 }: StepTemplateProps) {
+  const say = useDataLabel();
   const router = useProgressRouter();
   const { selected, selectedId, includeDrafts, templateSearch } = form;
 
@@ -68,23 +70,22 @@ export default function StepTemplate({
           <SearchInput
             value={form.templateSearch}
             onChange={form.setTemplateSearch}
-            placeholder="Search package templates by name, code, type, or season..."
+            placeholder={say("Search package templates by name, code, type, or season...")}
           />
         ) : null}
 
         {role === "ADMIN" && hasDrafts ? (
           <div className="flex items-center justify-between gap-4 rounded-md border border-border/50 bg-muted/30 px-4 py-2">
             <div>
-              <p className="text-sm font-medium">Include drafts</p>
+              <p className="text-sm font-medium">{say("Include drafts")}</p>
               <p className={UI_TEXT.meta}>
-                Admin-only. A group started from a Draft template can never
-                itself be put on sale.
+                {say("Admin-only. A group started from a Draft template can never itself be put on sale.")}
               </p>
             </div>
             <Switch
               checked={includeDrafts}
               onCheckedChange={form.setIncludeDrafts}
-              aria-label="Include draft packages"
+              aria-label={say("Include draft packages")}
             />
           </div>
         ) : null}
@@ -92,16 +93,15 @@ export default function StepTemplate({
         {templates.length === 0 ? (
           <div className={`${UI_STACK.md} items-center py-10 text-center`}>
             <p className={UI_TEXT.bodyMuted}>
-              No packages yet. Create a package first, then start a departure
-              group from it.
+              {say("No packages yet. Create a package first, then start a departure group from it.")}
             </p>
             <Button type="button" onClick={() => router.push("/packages/new")}>
-              Create package
+              {say("Create package")}
             </Button>
           </div>
         ) : filtered.length === 0 ? (
           <p className={`${UI_TEXT.bodyMuted} py-8 text-center`}>
-            No package templates match that search.
+            {say("No package templates match that search.")}
           </p>
         ) : (
           <ul role="list" className={UI_STACK.md}>
@@ -133,11 +133,11 @@ export default function StepTemplate({
                           {template.code}
                         </Badge>
                         <span className={UI_TEXT.meta}>
-                          {template.category} · {template.durationLabel}
+                          {say(template.category)} · {template.durationLabel}
                         </span>
                       </span>
                       <span className={`${UI_TEXT.meta} mt-4 block`}>
-                        Default capacity: {template.defaultCapacity}
+                        {say("Default capacity:")}{" "}{template.defaultCapacity}
                       </span>
                     </span>
                     <span className={`${UI_STACK.sm} shrink-0 items-end`}>
@@ -149,17 +149,17 @@ export default function StepTemplate({
                             : TONE_CLASS.neutral,
                         )}
                       >
-                        {template.status}
-                      </Badge>
+                        {say(template.status)}
+ </Badge>
                       {!template.isOpenForSale ? (
                         <span className={`${UI_TEXT.micro} tabular-nums`}>
-                          {template.completeness}% complete
+                          {template.completeness}{say("% complete")}
                         </span>
                       ) : null}
                       {isSelected ? (
                         <Check
                           className="size-4 text-primary"
-                          aria-label="Selected"
+                          aria-label={say("Selected")}
                         />
                       ) : null}
                     </span>

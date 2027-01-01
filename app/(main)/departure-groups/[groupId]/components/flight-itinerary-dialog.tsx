@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +62,9 @@ const FlightItineraryDialog = ({
   open,
   onClose,
 }: FlightItineraryDialogProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const legs = flight
     ? [...flight.legs].sort((a, b) => a.legOrder - b.legOrder)
     : [];
@@ -102,33 +108,33 @@ const FlightItineraryDialog = ({
         <DialogHeader>
           <DialogTitle className={UI_ROW.default}>
             <DirectionIcon className="size-4 text-primary" />
-            {flight?.direction === "OUTBOUND" ? "Outbound" : "Return"} Itinerary
+            {flight?.direction === "OUTBOUND" ? say("Outbound") : say("Return")}{" "}{say("Itinerary")}
           </DialogTitle>
           <DialogDescription>
             {flight?.originAirportCode} → {flight?.destinationAirportCode} ·{" "}
-            {segments[0] && formatDate(segments[0].departureAt)}
+            {segments[0] && formatDate(segments[0].departureAt, locale)}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-wrap items-center gap-4 rounded-sm bg-muted/40 px-3 py-2.5">
           <div className="flex flex-col">
             <span className={UI_TEXT.caption}>
-              Total duration
+              {say("Total duration")}
             </span>
             <span className={`${UI_TEXT.emphasis} tabular-nums`}>
               {formatDuration(totalMinutes)}
             </span>
           </div>
           <div className="flex flex-col">
-            <span className={UI_TEXT.caption}>Stops</span>
+            <span className={UI_TEXT.caption}>{say("Stops")}</span>
             <span className={UI_TEXT.emphasis}>
               {stops === 0
-                ? "Direct"
-                : `${stops} stop${stops === 1 ? "" : "s"}`}
+                ? say("Direct")
+                : td("stops", { count: stops })}
             </span>
           </div>
           <div className="flex flex-col">
-            <span className={UI_TEXT.caption}>Status</span>
+            <span className={UI_TEXT.caption}>{say("Status")}</span>
             {flight && <FlightStatusBadge value={flight.status} />}
           </div>
         </div>
@@ -170,12 +176,12 @@ const FlightItineraryDialog = ({
                     </p>
                     <div className="flex items-center gap-3 mt-1 text-xs text-foreground tabular-nums">
                       <span>
-                        Dep {formatTime(segment.departureAt)} ·{" "}
-                        {formatDate(segment.departureAt)}
+                        {say("Dep")}{" "}{formatTime(segment.departureAt)} ·{" "}
+                        {formatDate(segment.departureAt, locale)}
                       </span>
                       <span>
-                        Arr {formatTime(segment.arrivalAt)} ·{" "}
-                        {formatDate(segment.arrivalAt)}
+                        {say("Arr")}{" "}{formatTime(segment.arrivalAt)} ·{" "}
+                        {formatDate(segment.arrivalAt, locale)}
                       </span>
                     </div>
                   </div>
@@ -190,7 +196,7 @@ const FlightItineraryDialog = ({
                       <span
                         className={`text-xs rounded-sm px-2 py-1 inline-block ${TONE_CLASS.warning}`}
                       >
-                        Layover at {segment.destinationCode} ·{" "}
+                        {say("Layover at")}{" "}{segment.destinationCode} ·{" "}
                         {formatDuration(
                           minutesBetween(
                             segment.arrivalAt,

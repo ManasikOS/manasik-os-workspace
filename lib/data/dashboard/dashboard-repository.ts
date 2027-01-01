@@ -64,6 +64,7 @@ import {
   isAwaitingDeparture,
   needsDepartureRecord,
 } from "@/lib/data/dashboard/dashboard-work";
+import { dateLocale, ENGLISH_DASHBOARD_TEXT, type DashboardText } from "@/lib/data/dashboard/dashboard-text";
 import { planDashboardFetch } from "@/lib/data/dashboard/dashboard-fetch-plan";
 import {
   DASHBOARD_KPI_CAP,
@@ -109,9 +110,13 @@ function formatExact(currency: string, value: number): string {
   return `${currency} ${numberFormatter.format(Math.round(value))}`;
 }
 
-const dateFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: COLOMBO_TZ });
-const dateYearFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: COLOMBO_TZ });
-const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: COLOMBO_TZ });
+function formatters(locale: string) {
+  return {
+    date: new Intl.DateTimeFormat(dateLocale(locale, "en-GB"), { day: "2-digit", month: "short", timeZone: COLOMBO_TZ }),
+    dateYear: new Intl.DateTimeFormat(dateLocale(locale, "en-GB"), { day: "2-digit", month: "short", year: "numeric", timeZone: COLOMBO_TZ }),
+    time: new Intl.DateTimeFormat(dateLocale(locale, "en-US"), { hour: "numeric", minute: "2-digit", timeZone: COLOMBO_TZ }),
+  };
+}
 
 function isWithinIso(iso: string, fromIso: string, toIso: string): boolean {
   const t = new Date(iso).getTime();
@@ -137,17 +142,16 @@ function buildMyDay(input: {
   groupDaysById: Map<string, number>;
   nowMs: number;
   unassignedCount: number | null;
-}): MyDayData {
+}, text: DashboardText): MyDayData {
+  const format = formatters(text.locale);
   const endOfToday = colomboDayBounds(colomboDayKey(new Date(input.nowMs))).end;
 
   const rows: MyDayTask[] = input.tasks.map((t) => {
     const dueMs = new Date(t.due_at).getTime();
     const overdue = dueMs < input.nowMs;
     const dueLabel = overdue
-      ? `Overdue since ${dateFormatter.format(new Date(t.due_at))}`
-      : dueMs <= endOfToday.getTime()
-        ? `Due ${timeFormatter.format(new Date(t.due_at))}`
-        : `Due ${dateFormatter.format(new Date(t.due_at))}`;
+      ? text.t("overdueSince", { day: format.date.format(new Date(t.due_at)) })
+      : text.t("due", { day: (dueMs <= endOfToday.getTime() ? format.time : format.date).format(new Date(t.due_at)) });
 
     return {
       id: t.id,
@@ -179,7 +183,8 @@ function buildMyDay(input: {
 /* ── Departures ───────────────────────────────────────────────────────────── */
 
 /** The next three to leave, then up to three whose date passed with no departure recorded. */
-function buildDepartureGroups(groups: OperationsGroupSummary[], role: StaffRole): UpcomingDepartureGroup[] {
+function buildDepartureGroups(groups: OperationsGroupSummary[], role: StaffRole, text: DashboardText): UpcomingDepartureGroup[] {
+  const format = formatters(text.locale);
   const upcoming = groups.filter(isAwaitingDeparture).sort((a, b) => a.daysUntilDeparture - b.daysUntilDeparture);
   const passed = groups.filter(needsDepartureRecord).sort((a, b) => b.daysUntilDeparture - a.daysUntilDeparture);
 
@@ -189,9 +194,9 @@ function buildDepartureGroups(groups: OperationsGroupSummary[], role: StaffRole)
     return {
       id: g.id,
       name: g.groupName,
-      departureLabel: g.departureDate ? dateYearFormatter.format(new Date(g.departureDate)) : "No date",
+      departureLabel: g.departureDate ? format.dateYear.format(new Date(g.departureDate)) : text.t("noDate"),
       countdownDays: g.daysUntilDeparture,
-      countdownLabel: datePassed ? "Scheduled date passed" : departsIn(g.daysUntilDeparture),
+      countdownLabel: datePassed ? text.t("datePassed") : departsIn(g.daysUntilDeparture, text),
       datePassed,
       bookedSeats: g.bookedSeats,
       totalCapacity: g.capacity,
@@ -202,7 +207,7 @@ function buildDepartureGroups(groups: OperationsGroupSummary[], role: StaffRole)
         overdueBookings: g.paymentsOverdueCount,
       },
       blocker: top
-        ? { problem: top.title, action: top.actionLabel, href: top.href, owner: top.owner, deadline: top.dueAt ? deadlineLabel(top) : null }
+        ? { problem: top.title, action: top.actionLabel, href: top.href, owner: top.owner, deadline: top.dueAt ? deadlineLabel(top, text) : null }
         : null,
       // A guide wants the run sheet; everyone else the group's overview.
       destination: role === "GUIDE" ? `/departure-groups/${g.id}?tab=guide` : `/departure-groups/${g.id}`,
@@ -310,6 +315,7 @@ export async function loadDashboardData(
    * block consumes is not made — see `planDashboardFetch`.
    */
   blocks: readonly DashboardPanelId[],
+  text: DashboardText = ENGLISH_DASHBOARD_TEXT,
 ): Promise<DashboardData> {
   const supabase = await db();
   const nowMs = Date.now();
@@ -318,7 +324,7 @@ export async function loadDashboardData(
   // Drives L1 KPI deltas and L3 trend charts (§6) — L2 panels stay pinned
   // to "this calendar month" / "live", never the selector.
   const { current: kpiWindow, previous: comparisonWindow } = dashboardWindows(period, new Date(nowMs));
-  const periodLabel = dashboardPeriodLabel(period);
+  const periodLabel = dashboardPeriodLabel(period, text);
   // Business Health / Pipeline / Team Performance read the same six-filter
   // shape Reports itself resolves from `searchParams` — the dashboard just
   // has no branch/journey/package/group filters of its own to set.
@@ -384,10 +390,10 @@ export async function loadDashboardData(
       // Revenue / Gross Margin tiles - Reports' own executive summary, never a re-derivation.
       read("overview", plan.overview, () => loadReportsOverviewSnapshot(supabase, reportFilters, nowIso, reportsCan)),
       // Visa queue - the visa module's own rows and derivations, trimmed to group-level counts.
-      read("visaQueue", plan.visaQueue, async () => buildVisaQueue(toVisaListItems(await loadVisaQueue(supabase), nowIso))),
+      read("visaQueue", plan.visaQueue, async () => buildVisaQueue(toVisaListItems(await loadVisaQueue(supabase), nowIso), text)),
       // Document review - the Documents module's own rows and derivations, trimmed to group-level counts.
       read("documentQueue", plan.documents, async () =>
-        buildDocumentReview(toDocumentListItems(await loadDocumentQueue(supabase), nowIso)),
+        buildDocumentReview(toDocumentListItems(await loadDocumentQueue(supabase), nowIso), text),
       ),
       // Supplier payables - the directory view, with the person's own capabilities
       // so the loader itself strips amounts they may not see.
@@ -460,8 +466,8 @@ export async function loadDashboardData(
               groupName: r.group_name,
               amount: formatExact(r.currency, due),
               remaining: due < r.outstanding_balance ? formatExact(r.currency, r.outstanding_balance) : null,
-              statusLabel: overdue ? "Overdue" : "Upcoming",
-              dueDate: r.next_due_at ? dateFormatter.format(new Date(r.next_due_at)) : "No due date",
+              statusLabel: text.t(overdue ? "overdue" : "upcoming"),
+              dueDate: r.next_due_at ? formatters(text.locale).date.format(new Date(r.next_due_at)) : text.t("noDueDate"),
               severity: (overdue ? "critical" : "warning") as "critical" | "warning",
               phone: r.primary_contact_phone,
             };
@@ -489,7 +495,7 @@ export async function loadDashboardData(
     figuresUnavailable: (
       ["leads", "receivables", "payments", "refunds", "myTasks", "overview", "visaQueue", "documentQueue", "supplierDirectory", "quotes", "payroll"] as const
     ).some((name) => failed.has(name)),
-  });
+  }, text);
 
   const leadAttention = leadFacts ? buildLeadAttention(leads, nowMs) : { items: [] as LeadAttentionMetric[] };
 
@@ -499,14 +505,14 @@ export async function loadDashboardData(
     groupDaysById,
     nowMs,
     unassignedCount: role === "ADMIN" || role === "CEO" ? opsKpis.unassignedWork : null,
-  });
+  }, text);
 
   const attention = buildAttentionItems({
     groups: snapshot.groups,
     role,
     leadItems: leadAttention.items,
     refundsPending: refundsPending ? refundsPending.count : null,
-  });
+  }, text);
 
   const today: TodayItem[] = [];
   const groupsNeedingAttention = caps.departureGroups.viewModule
@@ -516,7 +522,7 @@ export async function loadDashboardData(
     today.push({
       id: "groups",
       value: String(groupsNeedingAttention),
-      label: `group${groupsNeedingAttention === 1 ? " needs" : "s need"} attention`,
+      label: text.t("todayGroups", { count: groupsNeedingAttention }),
       href: "/departure-groups?view=needs-attention",
       tone: "warning",
     });
@@ -528,7 +534,7 @@ export async function loadDashboardData(
     today.push({
       id: "tasks",
       value: String(taskCount),
-      label: teamTasks ? `team task${taskCount === 1 ? "" : "s"} overdue` : "of your tasks overdue",
+      label: teamTasks ? text.t("todayTeamTasks", { count: taskCount }) : text.t("todayMyTasks"),
       href: teamTasks ? "/operations?tab=tasks&saved=Overdue" : "#my-tasks",
       tone: "warning",
     });
@@ -537,7 +543,7 @@ export async function loadDashboardData(
     today.push({
       id: "overdue",
       value: formatByCurrency(overdueBalance),
-      label: "overdue",
+      label: text.t("todayOverdue"),
       href: "/finance?view=receivables&subview=balances",
       tone: "danger",
     });
@@ -637,7 +643,7 @@ export async function loadDashboardData(
       DASHBOARD_KPI_CAP,
     ),
     myDay,
-    departureGroups: buildDepartureGroups(snapshot.groups, role),
+    departureGroups: buildDepartureGroups(snapshot.groups, role, text),
     today,
     attention,
     quotePipeline,

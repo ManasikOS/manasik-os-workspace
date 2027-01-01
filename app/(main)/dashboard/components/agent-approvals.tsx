@@ -1,5 +1,7 @@
 "use client";
 
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { UI_STACK, UI_TEXT } from "@/design-tokens";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
@@ -28,28 +30,33 @@ export default function AgentApprovals({
   role: StaffRole;
   daily?: CopilotDailySummary | null;
 }) {
+  const t = useTranslations("dashboard.approvals");
+  const dataLabel = useDataLabel();
+  const locale = useLocale();
+  const format = useFormatter();
+  const when = (iso: string) => (locale === "ar" ? format.relativeTime(new Date(iso)) : relativeTimestamp(iso));
   const [reviewing, setReviewing] = useState<AgencyOpenProposal | null>(null);
 
   return (
     <DashboardCard
-      title="Copilot approvals"
+      title={t("title")}
       description={
         daily && daily.completedToday > 0
-          ? `${totalCount} waiting · ${daily.completedToday} completed today`
-          : `${totalCount} waiting on you`
+          ? t("waitingDone", { waiting: totalCount, done: daily.completedToday })
+          : t("waiting", { count: totalCount })
       }
       href="/operations/approvals"
     >
       <ProposalDecisionDialog proposal={reviewing} role={role} open={!!reviewing} onClose={() => setReviewing(null)} />
       {top.length === 0 ? (
-        <EmptyState title="Nothing waiting" description="Manasik Copilot has nothing open right now." icon={<Sparkles className="size-5" />} />
+        <EmptyState title={t("none")} description={t("noneDescription")} icon={<Sparkles className="size-5" />} />
       ) : (
         <ul className="flex flex-col divide-y divide-border/40">
           {top.map((proposal) => (
             <li key={proposal.id} className={cn(UI_STACK.field, "py-3 first:pt-0 last:pb-0")}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <ToneBadge tone={riskTone(proposal.risk)} label={`${proposal.risk} risk`} />
-                <span className={UI_TEXT.micro}>Expires {relativeTimestamp(proposal.expiresAt)}</span>
+                <ToneBadge tone={riskTone(proposal.risk)} label={t("risk", { risk: dataLabel(proposal.risk) })} />
+                <span className={UI_TEXT.micro}>{t("expires", { when: when(proposal.expiresAt) })}</span>
               </div>
               <p className={UI_TEXT.label}>{proposal.title}</p>
               <div className="flex items-center justify-between gap-2">
@@ -57,7 +64,7 @@ export default function AgentApprovals({
                   {proposal.groupName} ({proposal.groupCode})
                 </span>
                 <Button variant="outline" size="xs" onClick={() => setReviewing(proposal)}>
-                  Review
+                  {t("review")}
                 </Button>
               </div>
             </li>

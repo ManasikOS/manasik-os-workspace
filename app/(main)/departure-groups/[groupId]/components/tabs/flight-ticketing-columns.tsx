@@ -10,10 +10,12 @@ import type { DepartureGroupManifestRow } from "../../../types";
 import PilgrimTicketCell from "../pilgrim-ticket-cell";
 
 export function buildFlightTicketingColumns({
+  say,
   departureGroupId,
   canManage,
   canViewPassports,
 }: {
+  say: (text: string) => string;
   departureGroupId: string;
   canManage: boolean;
   canViewPassports: boolean;
@@ -21,7 +23,7 @@ export function buildFlightTicketingColumns({
   return [
     {
       id: "pilgrim",
-      header: header("Pilgrim"),
+      header: header(say("Pilgrim")),
       cell: ({ row }) => (
         <span className="font-medium text-foreground">
           {row.original.fullName}
@@ -30,7 +32,7 @@ export function buildFlightTicketingColumns({
     },
     {
       id: "passport",
-      header: header("Passport"),
+      header: header(say("Passport")),
       cell: ({ row }) => (
         <span className="tabular-nums text-muted-foreground">
           {passportText(row.original.passportNumber, canViewPassports)}
@@ -39,7 +41,7 @@ export function buildFlightTicketingColumns({
     },
     {
       id: "seatStatus",
-      header: header("Seat Status"),
+      header: header(say("Seat Status")),
       cell: ({ row }) => (
         <span className="text-muted-foreground">
           {row.original.seatStatus.charAt(0) +
@@ -49,14 +51,14 @@ export function buildFlightTicketingColumns({
     },
     {
       id: "ticketStatus",
-      header: header("Ticket Status"),
+      header: header(say("Ticket Status")),
       cell: ({ row }) => (
         <PilgrimFlightStatusBadge value={row.original.flightStatus} />
       ),
     },
     {
       id: "ticketFile",
-      header: header("Ticket File"),
+      header: header(say("Ticket File")),
       cell: ({ row }) => (
         <PilgrimTicketCell
           departureGroupId={departureGroupId}

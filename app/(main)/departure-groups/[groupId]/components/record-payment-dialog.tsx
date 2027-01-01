@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,6 +67,8 @@ const RecordPaymentDialog = ({
   onClose,
   onSaved,
 }: RecordPaymentDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   // Held as a number so a typed decimal survives round-tripping through the
   // currency input — parsing it back out of a string truncated the cents.
@@ -93,15 +97,12 @@ const RecordPaymentDialog = ({
     if (!booking) return;
 
     if (parsedAmount <= 0) {
-      setError("Enter a payment amount greater than zero.");
+      setError(say("Enter a payment amount greater than zero."));
       return;
     }
     if (overpaying) {
       setError(
-        `Payment exceeds the outstanding balance of ${formatExactCurrency(
-          outstanding,
-          currency,
-        )}.`,
+        td("exceeds", { amount: formatExactCurrency(outstanding, currency) }),
       );
       return;
     }
@@ -116,7 +117,7 @@ const RecordPaymentDialog = ({
 
     const check = recordPaymentSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That payment is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That payment is not valid."));
       return;
     }
 
@@ -128,13 +129,8 @@ const RecordPaymentDialog = ({
       }
 
       toast.add({
-        title: result.paidInFull ? "Booking paid in full" : "Payment recorded",
-        description: `${formatExactCurrency(parsedAmount, currency)} recorded for ${
-          result.bookingReference
-        }. Outstanding: ${formatExactCurrency(
-          result.outstandingBalance,
-          currency,
-        )}.`,
+        title: result.paidInFull ? say("Booking paid in full") : say("Payment recorded"),
+        description: td("recordedFor", { amount: formatExactCurrency(parsedAmount, currency), reference: result.bookingReference, outstanding: formatExactCurrency(result.outstandingBalance, currency) }),
       });
       onClose();
       onSaved?.();
@@ -145,14 +141,14 @@ const RecordPaymentDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.xl}>
         <DialogHeader>
-          <DialogTitle>Record Payment</DialogTitle>
+          <DialogTitle>{say("Record Payment")}</DialogTitle>
           <DialogDescription>
             {booking?.bookingReference} · {booking?.primaryContactName}
           </DialogDescription>
         </DialogHeader>
 
         <div className={`${UI_PANEL.summary} ${UI_ROW.split}`}>
-          <span className={UI_TEXT.bodyMuted}>Outstanding balance</span>
+          <span className={UI_TEXT.bodyMuted}>{say("Outstanding balance")}</span>
           <span
             className={cn(
               "text-sm font-semibold tabular-nums",
@@ -165,7 +161,7 @@ const RecordPaymentDialog = ({
 
         {outstanding <= 0 ? (
           <p className={UI_TEXT.bodyMuted}>
-            This booking is already paid in full — nothing to record.
+            {say("This booking is already paid in full — nothing to record.")}
           </p>
         ) : (
           <div className={UI_STACK.card}>
@@ -175,7 +171,7 @@ const RecordPaymentDialog = ({
                   <InputGroupAddon align={"block-start"}>
                     <InputGroupText>
                       {" "}
-                      Amount <span className="text-destructive">*</span>
+                      {say("Amount")}{" "}<span className="text-destructive">*</span>
                     </InputGroupText>
                   </InputGroupAddon>
                   <ButtonGroup className="w-full items-center gap-0">
@@ -198,14 +194,14 @@ const RecordPaymentDialog = ({
                 </InputGroup>
                 <InputGroup>
                   <InputGroupAddon align={"block-start"}>
-                    <InputGroupText>Method</InputGroupText>
+                    <InputGroupText>{say("Method")}</InputGroupText>
                   </InputGroupAddon>
                   <SelectMenu
-                    label="Payment method"
+                    label={say("Payment method")}
                     value={method}
                     options={METHODS.map((option) => ({
                       value: option,
-                      label: METHOD_LABELS[option],
+                      label: say(METHOD_LABELS[option]),
                     }))}
                     onChange={(next) => setMethod(next as PaymentMethod)}
                   />
@@ -213,8 +209,8 @@ const RecordPaymentDialog = ({
               </div>
               <div className={UI_ROW.split}>
                 <span className={UI_TEXT.meta}>
-                  Paid so far: {formatExactCurrency(booking?.amountPaid ?? 0, currency)}
-                  {" of "}
+                  {say("Paid so far:")}{" "}{formatExactCurrency(booking?.amountPaid ?? 0, currency)}
+                  {say("of")}
                   {formatExactCurrency(booking?.totalBookingValue ?? 0, currency)}
                 </span>
                 <Button
@@ -225,19 +221,19 @@ const RecordPaymentDialog = ({
                     setError(null);
                   }}
                 >
-                  Full balance
+                  {say("Full balance")}
                 </Button>
               </div>
             </div>
 
             <InputGroup className="overflow-hidden">
               <InputGroupAddon align={"block-start"}>
-                <InputGroupText> Note (optional)</InputGroupText>
+                <InputGroupText>{" "}{say("Note (optional)")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupTextarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Receipt number, reference, or context…"
+                placeholder={say("Receipt number, reference, or context…")}
                 rows={2}
                 className="max-h-24 overflow-y-auto break-all"
               />
@@ -245,7 +241,7 @@ const RecordPaymentDialog = ({
 
             <div className={`${UI_PANEL.summary} ${UI_ROW.split}`}>
               <span className={UI_TEXT.bodyMuted}>
-                Balance after this payment
+                {say("Balance after this payment")}
               </span>
               <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                 {formatExactCurrency(balanceAfter, currency)}
@@ -263,7 +259,7 @@ const RecordPaymentDialog = ({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={isPending}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button
             disabled={
@@ -276,7 +272,7 @@ const RecordPaymentDialog = ({
             onClick={submit}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            Record Payment
+            {say("Record Payment")}
           </Button>
         </DialogFooter>
       </DialogContent>

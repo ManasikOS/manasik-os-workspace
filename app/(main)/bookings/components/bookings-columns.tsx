@@ -12,14 +12,18 @@ import { ROOM_TYPE_LABELS, formatExactCurrency } from "@/app/(main)/departure-gr
 
 export function buildBookingColumns({
   showFinance,
+  say,
+  td,
 }: {
   showFinance: boolean;
+  say: (text: string) => string;
+  td: (key: string, values?: Record<string, string>) => string;
 }): ColumnDef<CrossGroupBookingRow>[] {
   const financeColumns: ColumnDef<CrossGroupBookingRow>[] = showFinance
     ? [
         {
           id: "value",
-          header: header("Total"),
+          header: header(say("Total")),
           cell: ({ row }) => (
             <span className="tabular-nums">
               {formatExactCurrency(row.original.totalBookingValue ?? 0, row.original.currency)}
@@ -28,7 +32,7 @@ export function buildBookingColumns({
         },
         {
           id: "paid",
-          header: header("Paid"),
+          header: header(say("Paid")),
           cell: ({ row }) => (
             <span className={`tabular-nums ${TONE_TEXT.success}`}>
               {formatExactCurrency(row.original.amountPaid ?? 0, row.original.currency)}
@@ -37,7 +41,7 @@ export function buildBookingColumns({
         },
         {
           id: "balance",
-          header: header("Outstanding"),
+          header: header(say("Outstanding")),
           cell: ({ row }) => (
             <span
               className={`tabular-nums ${(row.original.outstandingBalance ?? 0) > 0 ? "text-destructive" : "text-muted-foreground"}`}
@@ -52,22 +56,22 @@ export function buildBookingColumns({
   return [
     {
       id: "reference",
-      header: header("Reference"),
+      header: header(say("Reference")),
       cell: ({ row }) => (
         <div className="min-w-0">
           <div className={UI_ROW.icon}>
             <span className="font-medium">{row.original.bookingReference}</span>
-            {row.original.bookingType === "CUSTOM" && <Badge variant="secondary">Custom</Badge>}
+            {row.original.bookingType === "CUSTOM" && <Badge variant="secondary">{say("Custom")}</Badge>}
           </div>
           {row.original.payerName && (
-            <p className={`${UI_TEXT.caption} truncate`}>Payer: {row.original.payerName}</p>
+            <p className={`${UI_TEXT.caption} truncate`}>{td("payerNamed", { name: row.original.payerName })}</p>
           )}
         </div>
       ),
     },
     {
       id: "primaryContact",
-      header: header("Primary Contact"),
+      header: header(say("Primary Contact")),
       cell: ({ row }) => (
         <div className="min-w-0">
           <p className="truncate">{row.original.primaryContactName}</p>
@@ -79,7 +83,7 @@ export function buildBookingColumns({
     },
     {
       id: "group",
-      header: header("Group"),
+      header: header(say("Group")),
       cell: ({ row }) => (
         <div className="min-w-0">
           <p className="truncate">{row.original.groupName}</p>
@@ -89,20 +93,22 @@ export function buildBookingColumns({
     },
     {
       id: "travellers",
-      header: header("Travellers"),
+      header: header(say("Travellers")),
       cell: ({ row }) => <span className="tabular-nums">{row.original.travellerCount}</span>,
     },
     {
       id: "occupancy",
-      header: header("Occupancy"),
+      header: header(say("Occupancy")),
       cell: ({ row }) =>
+        say(
         ROOM_TYPE_LABELS[row.original.roomOccupancyPreference as RoomType] ??
-        row.original.roomOccupancyPreference,
+          row.original.roomOccupancyPreference,
+      ),
     },
     ...financeColumns,
     {
       id: "status",
-      header: header("Status"),
+      header: header(say("Status")),
       cell: ({ row }) => <BookingStatusBadge value={row.original.bookingStatus} />,
     },
   ];

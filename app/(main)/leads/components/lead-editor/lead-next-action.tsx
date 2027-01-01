@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { Field, SelectMenu } from "@/components/shared/form-field";
 import { InputGroupTextarea } from "@/components/ui/input-group";
@@ -35,12 +36,13 @@ export default function LeadNextAction({
   onNotesChange,
   errors,
 }: LeadNextActionProps) {
+  const say = useDataLabel();
   return (
     // Every new lead needs a next follow-up: the server rejects a lead without one.
     <div className="grid gap-4 @lg:grid-cols-2">
       <div className={UI_STACK.field}>
         <DateTimePicker
-          label="Next follow-up"
+          label={say("Next follow-up")}
           required
           invalid={Boolean(errors.nextFollowUpAt)}
           value={nextFollowUpAt}
@@ -48,14 +50,14 @@ export default function LeadNextAction({
         />
         {errors.nextFollowUpAt && (
           <span role="alert" className={UI_TEXT.errorCaption}>
-            {errors.nextFollowUpAt}
+            {say(errors.nextFollowUpAt)}
           </span>
         )}
       </div>
 
-      <Field label="Follow-up type">
+      <Field label={say("Follow-up type")}>
         <SelectMenu
-          label="Follow-up type"
+          label={say("Follow-up type")}
           value={followUpType}
           options={Object.entries(FOLLOW_UP_TYPE_LABELS).map(([value, label]) => ({
             value,
@@ -65,21 +67,21 @@ export default function LeadNextAction({
         />
       </Field>
 
-      <Field label="Follow-up task owner" className="@lg:col-span-2">
+      <Field label={say("Follow-up task owner")} className="@lg:col-span-2">
         <SelectMenu
-          label="Follow-up task owner"
+          label={say("Follow-up task owner")}
           value={followUpOwnerId}
           options={staffOptions.map((staff) => ({ value: staff.id, label: staff.name }))}
           onChange={onFollowUpOwnerChange}
         />
       </Field>
 
-      <Field label="Initial enquiry / internal notes" className="@lg:col-span-2">
+      <Field label={say("Initial enquiry / internal notes")} className="@lg:col-span-2">
         <InputGroupTextarea
           id="lead-notes"
-          aria-label="Initial enquiry or internal notes"
+          aria-label={say("Initial enquiry or internal notes")}
           rows={4}
-          placeholder="e.g. Travelling with spouse; asks about instalment plans; prefers a 14-day package."
+          placeholder={say("e.g. Travelling with spouse; asks about instalment plans; prefers a 14-day package.")}
           value={notes}
           onChange={(event) => onNotesChange(event.target.value)}
           className="min-h-24 p-2.5"

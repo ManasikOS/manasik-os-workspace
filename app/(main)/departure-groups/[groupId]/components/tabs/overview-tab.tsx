@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { plural } from "@/lib/copilot/sales/format";
 import SectionHeading from "@/components/shared/section-heading";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
@@ -88,6 +91,7 @@ function CategoryCircleProgress({
   tone: Tone;
   onClick: () => void;
 }) {
+  const say = useDataLabel();
   const r = 14;
   const circumference = 2 * Math.PI * r;
   const dash = (percent / 100) * circumference;
@@ -126,7 +130,7 @@ function CategoryCircleProgress({
       </svg>
       <div className="min-w-0">
         <p className={`${UI_TEXT.label} group-hover/circ:text-primary transition-colors truncate`}>
-          {label}
+          {say(label)}
         </p>
         <p
           className={cn("text-xs font-semibold tabular-nums", TONE_TEXT[tone])}
@@ -157,6 +161,9 @@ function ActionQueueRow({
   href: string;
   travellerNames: Map<string, string>;
 }) {
+  const locale = useLocale();
+  const say = useDataLabel();
+  const td = useTranslations("detail");
   const danger =
     blocker.urgency === "OVERDUE" ||
     (blocker.severity === "CRITICAL" && blocker.urgency !== "EARLY_WARNING");
@@ -172,12 +179,12 @@ function ActionQueueRow({
   const owner =
     blocker.owner && blocker.owner !== blocker.domain
       ? blocker.owner
-      : "Unassigned";
+      : say("Unassigned");
   const meta = [
-    blockerUrgencyLabel(blocker),
-    blocker.dueAt && formatShortDate(blocker.dueAt),
+    say(blockerUrgencyLabel(blocker)),
+    blocker.dueAt && formatShortDate(blocker.dueAt, locale),
     travellers > 0 &&
-      travellers + (travellers === 1 ? " traveller" : " travellers"),
+      td("travellers", { count: travellers }),
     owner,
   ]
     .filter(Boolean)
@@ -225,7 +232,7 @@ function ActionQueueRow({
               <p>
                 {deadline.source} ·{" "}
                 <time dateTime={blocker.dueAt}>
-                  {formatDateTime(blocker.dueAt)}
+                  {formatDateTime(blocker.dueAt, locale)}
                 </time>
               </p>
             )}
@@ -275,6 +282,9 @@ const OverviewTab = ({
   onEditDecision,
   agentState,
 }: OverviewTabProps) => {
+  const locale = useLocale();
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const { group, readiness, payments, blockers, suppliers, recentActivity } =
     overview;
@@ -301,22 +311,22 @@ const OverviewTab = ({
   const watchedLine =
     blockers.length === 0
       ? onTrackCategories.length > 0
-        ? `${onTrackCategories.map((c) => c.label).join(", ")} ${onTrackCategories.length === 1 ? "is" : "are"} all tracking on schedule.`
-        : "No outstanding blockers for this group."
+        ? td("onTrack", { count: onTrackCategories.length, names: onTrackCategories.map((c) => say(c.label)).join("، ") })
+        : say("No outstanding blockers for this group.")
       : null;
 
   return (
     <div className="flex flex-col gap-6">
       <Card className="gap-4" id="action-queue">
         <SectionHeading
-          title="Action queue"
+          title={say("Action queue")}
           act={
             <span className={UI_TEXT.meta}>
               {blockers.length > 0
                 ? blockers.length +
                   (blockers.length === 1 ? " open issue" : " open issues") +
                   " · Most urgent first"
-                : "No open issues"}
+                : say("No open issues")}
             </span>
           }
         />
@@ -375,7 +385,7 @@ const OverviewTab = ({
                 onClick={() => setShowAllActions((open) => !open)}
               >
                 {showAllActions
-                  ? "Show top 5"
+                  ? say("Show top 5")
                   : "Show all " + blockers.length + " issues"}
                 <ChevronDown
                   className={cn("size-3.5", showAllActions && "rotate-180")}
@@ -384,7 +394,7 @@ const OverviewTab = ({
             )}
             {hasAgentProposals && (
               <Link href="?tab=agent" className="hover:underline">
-                All Copilot proposals
+                {say("All Copilot proposals")}
               </Link>
             )}
           </div>
@@ -392,7 +402,7 @@ const OverviewTab = ({
             <p>
               {agentState.lastRunAt
                 ? "Copilot reviewed " + relativeTimestamp(agentState.lastRunAt)
-                : "Copilot review pending"}
+                : say("Copilot review pending")}
               {agentState.nextRunAt &&
                 " · " + nextCheckLabel(agentState.nextRunAt)}
             </p>
@@ -404,7 +414,7 @@ const OverviewTab = ({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard
           icon={<ClipboardCheck className={UI_ICON.mdMuted} />}
-          title="Departure readiness"
+          title={say("Departure readiness")}
           value={`${readiness.score}%`}
           desc={
             <div className={UI_STACK.sm}>
@@ -425,22 +435,22 @@ const OverviewTab = ({
                     ?.scrollIntoView({ block: "start" })
                 }
               >
-                {criticalCount} critical{" "}
-                {criticalCount === 1 ? "issue" : "issues"} ·{" "}
-                {readiness.dueTodayCount} due today
+                {criticalCount}{" "}{say("critical")}{" "}
+                {criticalCount === 1 ? say("issue") : "issues"} ·{" "}
+                {readiness.dueTodayCount}{" "}{say("due today")}
               </button>
             </div>
           }
         />
         <KpiCard
           icon={<CalendarClock className={UI_ICON.mdMuted} />}
-          title="Departure countdown"
+          title={say("Departure countdown")}
           value={
             group.daysUntilDeparture >= 0
-              ? plural(group.daysUntilDeparture, "day")
-              : `${plural(-group.daysUntilDeparture, "day")} ago`
+              ? td("days", { count: group.daysUntilDeparture })
+              : td("daysAgo", { count: -group.daysUntilDeparture })
           }
-          desc={formatDate(group.departureDate)}
+          desc={formatDate(group.departureDate, locale)}
           valueClassName={
             group.daysUntilDeparture >= 0 && group.daysUntilDeparture <= 14
               ? TONE_TEXT.warning
@@ -449,7 +459,7 @@ const OverviewTab = ({
         />
         <KpiCard
           icon={<Users className={UI_ICON.mdMuted} />}
-          title="Seats booked"
+          title={say("Seats booked")}
           value={`${group.bookedSeats} / ${group.capacity}`}
           desc={
             <button
@@ -457,11 +467,11 @@ const OverviewTab = ({
               className="text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               onClick={() => onNavigate("pilgrims")}
             >
-              {bookingCount} booking{bookingCount === 1 ? "" : "s"}
+              {td("bookings", { count: bookingCount })}
               {group.heldSeats > 0
-                ? ` · ${group.heldSeats} seat${group.heldSeats === 1 ? "" : "s"} on hold`
+                ? ` · ${td("seatsOnHold", { count: group.heldSeats })}`
                 : ""}{" "}
-              {hasDeparted(group) ? "" : ` · ${group.availableSeats} available`}
+              {hasDeparted(group) ? "" : ` · ${td("available", { count: group.availableSeats })}`}
             </button>
           }
         />
@@ -471,34 +481,34 @@ const OverviewTab = ({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
             icon={<DollarSign className={UI_ICON.mdMuted} />}
-            title="Est. cost / pilgrim"
+            title={say("Est. cost / pilgrim")}
             value={formatCurrency(
               costing.estimatedVariableCostPerPax,
               pricing.currency,
             )}
             desc={
               costing.fixedCostPerDeparture > 0
-                ? `+ ${formatCurrency(costing.fixedCostPerDeparture, pricing.currency)} fixed per departure`
-                : "No fixed cost recorded for this departure"
+                ? td("fixedPerDeparture", { amount: formatCurrency(costing.fixedCostPerDeparture, pricing.currency) })
+                : say("No fixed cost recorded for this departure")
             }
           />
           <KpiCard
             icon={<Scale className={UI_ICON.mdMuted} />}
-            title="Break-even headcount"
+            title={say("Break-even headcount")}
             value={
               costing.breakEvenHeadcount === null
                 ? "—"
-                : plural(costing.breakEvenHeadcount, "seat")
+                : td("seats", { count: costing.breakEvenHeadcount })
             }
             desc={
               costing.breakEvenHeadcount === null
-                ? "Margin per seat is not positive at the current price"
-                : `${costing.confirmedPax} confirmed so far`
+                ? say("Margin per seat is not positive at the current price")
+                : td("confirmedSoFar", { count: costing.confirmedPax })
             }
           />
           <KpiCard
             icon={<TrendingUp className={UI_ICON.mdMuted} />}
-            title="Estimated margin"
+            title={say("Estimated margin")}
             value={formatCurrency(
               costing.estimatedGrossMargin,
               pricing.currency,
@@ -508,12 +518,12 @@ const OverviewTab = ({
                 ? TONE_TEXT.danger
                 : TONE_TEXT.success
             }
-            desc={`At ${costing.confirmedPax} confirmed seat${costing.confirmedPax === 1 ? "" : "s"}, before actual supplier reconciliation`}
+            desc={td("atConfirmed", { count: costing.confirmedPax })}
           />
           {payments ? (
             <KpiCard
               icon={<Wallet className={UI_ICON.mdMuted} />}
-              title="Collection status"
+              title={say("Collection status")}
               valueClassName={TONE_TEXT.success}
               value={formatCurrency(
                 payments.collectedAmount,
@@ -529,16 +539,16 @@ const OverviewTab = ({
                     payments.outstandingAmount,
                     payments.currency,
                   )}{" "}
-                  outstanding
+                  {say("outstanding")}
                 </button>
               }
             />
           ) : (
             <KpiCard
               icon={<Wallet className={UI_ICON.mdMuted} />}
-              title="Collection status"
+              title={say("Collection status")}
               value="—"
-              desc="Restricted to finance roles"
+              desc={say("Restricted to finance roles")}
             />
           )}
         </div>
@@ -557,27 +567,27 @@ const OverviewTab = ({
         {/* Readiness by category */}
         <Card className="gap-4">
           <SectionHeading
-            title="Readiness by category"
+            title={say("Readiness by category")}
             act={
               <Button
                 variant="link"
                 size="sm"
                 onClick={() => onNavigate("readiness")}
               >
-                Open checklist <ArrowRight className={UI_ICON.sm} />
+                {say("Open checklist")}{" "}<ArrowRight className={UI_ICON.sm} />
               </Button>
             }
           />
           {readiness.categories.length === 0 ? (
             <p className={UI_TEXT.bodyMuted}>
-              No readiness checklist has been copied to this group yet.
+              {say("No readiness checklist has been copied to this group yet.")}
             </p>
           ) : (
             <div className={UI_GRID.form}>
               {readiness.categories.map((category) => (
                 <CategoryCircleProgress
                   key={category.category}
-                  label={category.label}
+                  label={say(category.label)}
                   percent={category.percent}
                   complete={category.complete}
                   total={category.total}
@@ -592,29 +602,29 @@ const OverviewTab = ({
         {/* Supplier summary */}
         <Card className="gap-4">
           <SectionHeading
-            title="Supplier summary"
+            title={say("Supplier summary")}
             act={
               <span className={UI_TEXT.meta}>
-                Flights, hotels and transport
+                {say("Flights, hotels and transport")}
               </span>
             }
           />
           <div className="flex flex-col divide-y divide-border/30">
             {suppliers.map((supplier, index) => (
               <button
-                key={`${supplier.label}-${index}`}
+                key={`${say(supplier.label)}-${index}`}
                 type="button"
                 onClick={() => onNavigate(supplier.tab)}
                 className="flex items-center justify-between gap-3 py-2.5 text-left group/row"
               >
                 <span className={`${UI_TEXT.body} group-hover/row:text-primary transition-colors truncate`}>
-                  {supplier.label}
+                  {say(supplier.label)}
                 </span>
                 {isSupplierStatus(supplier.status) ? (
                   <SupplierStatusBadge value={supplier.status} />
                 ) : (
                   <span className={UI_TEXT.meta}>
-                    {FLIGHT_STATUS_LABELS[supplier.status]}
+                    {say(FLIGHT_STATUS_LABELS[supplier.status])}
                   </span>
                 )}
               </button>
@@ -627,20 +637,20 @@ const OverviewTab = ({
         {/* Recent high-impact activity */}
         <Card className="gap-4 lg:col-span-2">
           <SectionHeading
-            title="Recent high-impact activity"
+            title={say("Recent high-impact activity")}
             act={
               <Button
                 variant="link"
                 size="sm"
                 onClick={() => onNavigate("activity")}
               >
-                View all <ArrowRight className={UI_ICON.sm} />
+                {say("View all")}{" "}<ArrowRight className={UI_ICON.sm} />
               </Button>
             }
           />
           {recentActivity.length === 0 ? (
             <p className={UI_TEXT.bodyMuted}>
-              No significant activity recorded yet.
+              {say("No significant activity recorded yet.")}
             </p>
           ) : (
             <div className="flex flex-col gap-7">
@@ -666,7 +676,7 @@ const OverviewTab = ({
         {/* Snapshot provenance */}
         <Card className="gap-3">
           <SectionHeading
-            title="Package as booked"
+            title={say("Package as booked")}
             act={<CalendarClock className={UI_ICON.mdMuted} />}
           />
           <p className={UI_TEXT.bodyStrong}>
@@ -676,25 +686,24 @@ const OverviewTab = ({
             {snapshot.packageCode}
           </p>
           <p className={UI_TEXT.meta}>
-            Copied {formatDate(snapshot.copiedAt)}. Later edits to the Package
-            Template do not change this group.
+            {say("Copied")}{" "}{formatDate(snapshot.copiedAt, locale)}{say(". Later edits to the Package Template do not change this group.")}
           </p>
           {can.viewFinance && pricing.quadPrice !== null && (
             <p className={UI_TEXT.meta}>
-              Quad from{" "}
+              {say("Quad from")}{" "}
               <span className="tabular-nums text-foreground">
                 {formatCurrency(pricing.quadPrice, pricing.currency)}
               </span>
               {pricing.priceSource === "OVERRIDDEN" && (
                 <span className={cn("ml-1", TONE_TEXT.warning)}>
-                  (repriced)
+                  {say("(repriced)")}
                 </span>
               )}
             </p>
           )}
           <p className={UI_TEXT.meta}>
-            {snapshot.inclusions.length} inclusions ·{" "}
-            {snapshot.itinerary.length} itinerary days
+            {snapshot.inclusions.length}{" "}{say("inclusions ·")}{" "}
+            {snapshot.itinerary.length}{" "}{say("itinerary days")}
           </p>
           <p className={UI_TEXT.meta}>
             {departureCountdown(group.daysUntilDeparture)}

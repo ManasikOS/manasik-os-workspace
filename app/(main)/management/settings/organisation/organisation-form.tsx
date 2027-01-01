@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import {
@@ -193,7 +194,7 @@ export function OrganisationForm({
             />
           </Field>
           <Field label="Primary WhatsApp Number">
-            <InputGroupInput
+            <PhoneInput
               value={primaryWhatsapp}
               onChange={(e) => setPrimaryWhatsapp(e.target.value)}
               placeholder="+94 77 123 4567"

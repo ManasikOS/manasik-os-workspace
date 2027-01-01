@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useMemo, useState, useTransition, useEffect, useRef } from "react";
 import {
   ArrowRightLeft,
@@ -125,8 +127,8 @@ const NO_PILGRIM_FILTERS = {
   seat: ALL_FILTER_VALUE,
 };
 
-const toOptions = (labels: Record<string, string>) =>
-  Object.entries(labels).map(([value, label]) => ({ value, label }));
+const toOptions = (labels: Record<string, string>, say: (text: string) => string = (text) => text) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label: say(label) }));
 
 const PILGRIM_FILTER_GROUPS = [
   {
@@ -181,6 +183,8 @@ const PilgrimsBookingsTab = ({
   serviceAddons,
   seatHoldSweep,
 }: PilgrimsBookingsTabProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const canInvoice = capabilitiesForFinance(role).createInvoices;
   const router = useRouter();
@@ -350,21 +354,21 @@ const PilgrimsBookingsTab = ({
       });
       if (!result.ok)
         return void toast.add({
-          title: "Could not release holds",
+          title: say("Could not release holds"),
           description: result.error,
         });
       toast.add({
-        title: "Expired holds released",
-        description: `${result.releasedSeats} seat${result.releasedSeats === 1 ? "" : "s"} returned to the group.`,
+        title: say("Expired holds released"),
+        description: td("seatsReturned", { count: result.releasedSeats }),
       });
     });
   const exportManifest = (format: "csv" | "xlsx") => {
     if (!rows.length)
       return void toast.add({
-        title: "Nothing to export",
+        title: say("Nothing to export"),
         description: search.trim()
-          ? "No pilgrims match the current search."
-          : "This group has no pilgrims yet.",
+          ? say("No pilgrims match the current search.")
+          : say("This group has no pilgrims yet."),
       });
     const prefix = `${group.groupCode}-manifest`;
     if (format === "xlsx")
@@ -379,8 +383,8 @@ const PilgrimsBookingsTab = ({
         manifestToCsv(rows, bookings, can),
       );
     toast.add({
-      title: "Export ready",
-      description: `${rows.length}${rows.length === manifest.length ? "" : ` of ${manifest.length}`} pilgrim${rows.length === 1 ? "" : "s"} exported to ${format === "xlsx" ? "Excel" : "CSV"}.`,
+      title: say("Export ready"),
+      description: td("pilgrimsExported", { count: rows.length, format: format === "xlsx" ? say("Excel") : "CSV" }),
     });
   };
 
@@ -392,37 +396,37 @@ const PilgrimsBookingsTab = ({
   ) => (
     <>
       <MenuItem onClick={() => openBooking(pilgrim.bookingId)}>
-        <FileText /> Open Booking
+        <FileText />{" "}{say("Open Booking")}
       </MenuItem>
       {can.viewSensitiveTravellerData && (
         <MenuItem onClick={() => openIdCardStudio(pilgrim.id)}>
-          <Printer /> ID Card
+          <Printer />{" "}{say("ID Card")}
         </MenuItem>
       )}
       {pilgrim.hasCustomisations &&
         (can.manageTravellerCustomisations || can.approveDiscounts) && (
           <MenuItem onClick={() => setReviewCustomisationsId(pilgrim.id)}>
-            <Wrench /> Review Customisations
+            <Wrench />{" "}{say("Review Customisations")}
           </MenuItem>
         )}
       {can.manageTravellerCustomisations && (
         <MenuItem onClick={() => setCustomiseTravellerId(pilgrim.id)}>
-          <Wrench /> Customise Traveller
+          <Wrench />{" "}{say("Customise Traveller")}
         </MenuItem>
       )}
       {can.recordPayments && (
         <MenuItem onClick={() => setPaymentBookingId(pilgrim.bookingId)}>
-          <Wallet /> Record Deposit
+          <Wallet />{" "}{say("Record Deposit")}
         </MenuItem>
       )}
       {can.addBookings && (
         <MenuItem onClick={() => setEditBookingId(pilgrim.bookingId)}>
-          <Pencil /> Edit Booking
+          <Pencil />{" "}{say("Edit Booking")}
         </MenuItem>
       )}
       {can.editGroupDetails && (
         <MenuItem onClick={() => setMoveBookingId(pilgrim.bookingId)}>
-          <ArrowRightLeft /> Move to Another Group
+          <ArrowRightLeft />{" "}{say("Move to Another Group")}
         </MenuItem>
       )}
       {can.eraseTravellerData && (
@@ -432,7 +436,7 @@ const PilgrimsBookingsTab = ({
             setEraseTraveller({ id: pilgrim.id, fullName: pilgrim.fullName })
           }
         >
-          <Eraser /> Erase Sensitive Details
+          <Eraser />{" "}{say("Erase Sensitive Details")}
         </MenuItem>
       )}
       <MenuSeparator />
@@ -442,7 +446,7 @@ const PilgrimsBookingsTab = ({
             setReminder({ bookingId: pilgrim.bookingId, kind: "PAYMENT" })
           }
         >
-          <MegaphoneIcon /> Draft payment reminder
+          <MegaphoneIcon />{" "}{say("Draft payment reminder")}
         </MenuItem>
       )}
       {can.sendGroupCommunications && (
@@ -451,7 +455,7 @@ const PilgrimsBookingsTab = ({
             setReminder({ bookingId: pilgrim.bookingId, kind: "DOCUMENT" })
           }
         >
-          <MegaphoneIcon /> Draft document reminder
+          <MegaphoneIcon />{" "}{say("Draft document reminder")}
         </MenuItem>
       )}
       {can.cancelBookings && (
@@ -459,7 +463,7 @@ const PilgrimsBookingsTab = ({
           variant="destructive"
           onClick={() => setCancelBookingId(pilgrim.bookingId)}
         >
-          <Ban /> Cancel Booking
+          <Ban />{" "}{say("Cancel Booking")}
         </MenuItem>
       )}
     </>
@@ -470,21 +474,21 @@ const PilgrimsBookingsTab = ({
   ) => (
     <>
       <MenuItem onClick={() => openBooking(booking.id)}>
-        <FileText /> Open Booking
+        <FileText />{" "}{say("Open Booking")}
       </MenuItem>
       {can.addBookings && booking.bookingStatus !== "CANCELLED" && (
         <MenuItem onClick={() => setEditBookingId(booking.id)}>
-          <Pencil /> Edit Booking
+          <Pencil />{" "}{say("Edit Booking")}
         </MenuItem>
       )}
       {can.recordPayments && booking.bookingStatus !== "CANCELLED" && (
         <MenuItem onClick={() => setPaymentBookingId(booking.id)}>
-          <Wallet /> Record Payment
+          <Wallet />{" "}{say("Record Payment")}
         </MenuItem>
       )}
       {canInvoice && booking.bookingStatus !== "CANCELLED" && (
         <MenuItem onClick={() => setInvoiceBookingId(booking.id)}>
-          <FileText /> Generate Invoice
+          <FileText />{" "}{say("Generate Invoice")}
         </MenuItem>
       )}
       {can.cancelBookings && booking.bookingStatus !== "CANCELLED" && (
@@ -492,7 +496,7 @@ const PilgrimsBookingsTab = ({
           variant="destructive"
           onClick={() => setCancelBookingId(booking.id)}
         >
-          <Ban /> Cancel Booking
+          <Ban />{" "}{say("Cancel Booking")}
         </MenuItem>
       )}
     </>
@@ -506,7 +510,7 @@ const PilgrimsBookingsTab = ({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Actions for ${pilgrim.fullName}`}
+            aria-label={td("actionsFor", { name: pilgrim.fullName })}
           >
             <MoreHorizontal />
           </Button>
@@ -538,7 +542,7 @@ const PilgrimsBookingsTab = ({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Actions for booking ${booking.bookingReference}`}
+              aria-label={td("actionsForBooking", { reference: booking.bookingReference })}
             >
               <MoreHorizontal />
             </Button>
@@ -554,7 +558,7 @@ const PilgrimsBookingsTab = ({
     </div>
   );
 
-  const pilgrimColumns = buildDeparturePilgrimColumns({
+  const pilgrimColumns = buildDeparturePilgrimColumns({ say,
     showPricing: can.viewPilgrimPricing,
     renderActions: pilgrimActions,
     renderCustomisations: (pilgrim) => {
@@ -576,7 +580,7 @@ const PilgrimsBookingsTab = ({
             event.stopPropagation();
             setReviewCustomisationsId(pilgrim.id);
           }}
-          aria-label={`Review customisations for ${pilgrim.fullName}`}
+          aria-label={td("reviewFor", { name: pilgrim.fullName })}
         >
           {label}
         </button>
@@ -624,7 +628,7 @@ const PilgrimsBookingsTab = ({
     };
   };
 
-  const bookingColumns = buildDepartureBookingColumns({
+  const bookingColumns = buildDepartureBookingColumns({ say,
     showFinance: can.viewFinance,
     renderActions: bookingActions,
     renderOccupancy: can.manageRooming
@@ -646,18 +650,18 @@ const PilgrimsBookingsTab = ({
     <div className={UI_STACK.page}>
       <DataTable
         header={{
-          title: "Pilgrims",
+          title: say("Pilgrims"),
           actions: [
             can.exportReports && {
-              label: "Export Manifest",
+              label: say("Export Manifest"),
               icon: <Download />,
               variant: "outline_without_border",
               items: [
                 {
-                  label: "Excel (.xlsx)",
+                  label: say("Excel (.xlsx)"),
                   onSelect: () => exportManifest("xlsx"),
                 },
-                { label: "CSV (.csv)", onSelect: () => exportManifest("csv") },
+                { label: say("CSV (.csv)"), onSelect: () => exportManifest("csv") },
               ],
             },
           ],
@@ -666,11 +670,13 @@ const PilgrimsBookingsTab = ({
         data={rows}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search pilgrim, booking reference, family..."
+        searchPlaceholder={say("Search pilgrim, booking reference, family...")}
         toolbar={
           <FilterMenu
             groups={PILGRIM_FILTER_GROUPS.map((entry) => ({
               ...entry,
+              label: say(entry.label),
+              options: entry.options.map((option) => ({ ...option, label: say(option.label) })),
               value: filters[entry.key],
             }))}
             onChange={(key, value) => setFilters({ ...filters, [key]: value })}
@@ -680,15 +686,15 @@ const PilgrimsBookingsTab = ({
         resetPageToken={Object.values(filters).join("|")}
         emptyMessage={
           manifest.length
-            ? "No pilgrims match this search or filter."
-            : "No pilgrims yet. Bookings added to this group will appear here."
+            ? say("No pilgrims match this search or filter.")
+            : say("No pilgrims yet. Bookings added to this group will appear here.")
         }
         onRowClick={(pilgrim) => openBooking(pilgrim.bookingId)}
         getRowId={(pilgrim) => pilgrim.id}
         memoryKey={`${group.id}:pilgrims`}
         rowsAreButtons
         rowAriaLabel={(pilgrim) =>
-          `Open booking ${pilgrim.bookingReference} for ${pilgrim.fullName}`
+          td("openBookingFor", { reference: pilgrim.bookingReference, name: pilgrim.fullName })
         }
         contextMenuContents={(pilgrim) =>
           renderPilgrimMenuItems(pilgrim, CONTEXT_MENU_SLOTS)
@@ -716,12 +722,12 @@ const PilgrimsBookingsTab = ({
       )}
       <DataTable
         header={{
-          title: "Bookings",
-          meta: `${bookings.length} booking${bookings.length === 1 ? "" : "s"}`,
+          title: say("Bookings"),
+          meta: td("bookings", { count: bookings.length }),
           actions: [
             can.addBookings &&
               expiredHolds > 0 && {
-                label: `Release ${expiredHolds} expired hold${expiredHolds === 1 ? "" : "s"}`,
+                label: td("releaseHolds", { count: expiredHolds }),
                 icon: isSeatPending ? (
                   <Loader2 className="animate-spin" />
                 ) : (
@@ -734,7 +740,7 @@ const PilgrimsBookingsTab = ({
               },
             can.addBookings &&
               waitlisted.length > 0 && {
-                label: `Promote from waitlist (${waitlisted.length})`,
+                label: td("promoteWaitlist", { count: waitlisted.length }),
                 icon: <ArrowUpFromLine />,
                 variant: "secondary",
                 size: "sm",
@@ -747,25 +753,25 @@ const PilgrimsBookingsTab = ({
             groups={[
               {
                 key: "status",
-                label: "Status",
+                label: say("Status"),
                 value: bookingFilters.status,
-                options: toOptions(BOOKING_STATUS_LABELS),
+                options: toOptions(BOOKING_STATUS_LABELS, say),
               },
               {
                 key: "room",
-                label: "Room preference",
+                label: say("Room preference"),
                 value: bookingFilters.room,
-                options: toOptions(ROOM_TYPE_LABELS),
+                options: toOptions(ROOM_TYPE_LABELS, say),
               },
               ...(can.viewFinance
                 ? [
                     {
                       key: "balance" as const,
-                      label: "Balance",
+                      label: say("Balance"),
                       value: bookingFilters.balance,
                       options: toOptions({
-                        OUTSTANDING: "Outstanding",
-                        SETTLED: "Settled",
+                        OUTSTANDING: say("Outstanding"),
+                        SETTLED: say("Settled"),
                       }),
                     },
                   ]
@@ -782,17 +788,17 @@ const PilgrimsBookingsTab = ({
         data={bookingRows}
         search={bookingSearch}
         onSearchChange={setBookingSearch}
-        searchPlaceholder="Search booking reference or primary contact..."
+        searchPlaceholder={say("Search booking reference or primary contact...")}
         emptyMessage={
           bookings.length
-            ? "No bookings match this search or filter."
-            : "No bookings yet."
+            ? say("No bookings match this search or filter.")
+            : say("No bookings yet.")
         }
         onRowClick={(booking) => openBooking(booking.id)}
         getRowId={(booking) => booking.id}
         memoryKey={`${group.id}:bookings`}
         rowsAreButtons
-        rowAriaLabel={(booking) => `Open booking ${booking.bookingReference}`}
+        rowAriaLabel={(booking) => td("openBooking", { reference: booking.bookingReference })}
         contextMenuContents={(booking) =>
           renderBookingMenuItems(booking, CONTEXT_MENU_SLOTS)
         }

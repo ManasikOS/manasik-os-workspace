@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,6 +97,8 @@ const ImportPilgrimsDialog = ({
   pricing,
   existingBookingCount,
 }: ImportPilgrimsDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, startImport] = useTransition();
   const [progress, setProgress] = useState<{
@@ -134,9 +138,9 @@ const ImportPilgrimsDialog = ({
       );
     }
     toast.add({
-      title: "Template downloaded",
+      title: say("Template downloaded"),
       description:
-        "One row per pilgrim. Give a family the same booking_reference to keep them on one booking.",
+        say("One row per pilgrim. Give a family the same booking_reference to keep them on one booking."),
     });
   };
 
@@ -156,13 +160,13 @@ const ImportPilgrimsDialog = ({
       setHeaderError(error);
       setCandidates(mapped);
       if (!error && mapped.length === 0) {
-        setHeaderError("The file has a header row but no pilgrim rows.");
+        setHeaderError(say("The file has a header row but no pilgrim rows."));
       }
     } catch (error) {
       setHeaderError(
         error instanceof Error
           ? error.message
-          : "That file could not be read as a spreadsheet.",
+          : say("That file could not be read as a spreadsheet."),
       );
       setCandidates([]);
     }
@@ -207,9 +211,7 @@ const ImportPilgrimsDialog = ({
         if (errors.length === 0 && consumesSeats) {
           if (candidate.payload.travellerCount > seatsLeft) {
             errors.push(
-              `Only ${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left in ${
-                group.groupCode
-              } — this booking needs ${candidate.payload.travellerCount}.`,
+              td("seatsShort", { count: seatsLeft, group: group.groupCode, needed: candidate.payload.travellerCount }),
             );
           } else {
             seatsLeft -= candidate.payload.travellerCount;
@@ -259,20 +261,16 @@ const ImportPilgrimsDialog = ({
         (sum, row) => sum + row.travellerCount,
         0,
       );
-      const summary = `${createdTravellers} pilgrim${
-        createdTravellers === 1 ? "" : "s"
-      } added across ${createdBookings.length} of ${outcome.total} booking${
-        outcome.total === 1 ? "" : "s"
-      }.`;
+      const summary = td("importedAcross", { count: createdTravellers, created: createdBookings.length, total: outcome.total });
 
       if (outcome.stoppedWith) {
         toast.add({
-          title: "Import stopped",
+          title: say("Import stopped"),
           description: `${summary} ${outcome.stoppedWith}`,
         });
         return;
       }
-      toast.add({ title: "Import complete", description: summary });
+      toast.add({ title: say("Import complete"), description: summary });
     });
   };
 
@@ -286,13 +284,11 @@ const ImportPilgrimsDialog = ({
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : close())}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Import Pilgrims</DialogTitle>
+          <DialogTitle>{say("Import Pilgrims")}</DialogTitle>
           <DialogDescription>
-            Upload an Excel (.xlsx) or CSV file of pilgrims for{" "}
-            {group.groupName}. Rows sharing a{" "}
-            <span className="tabular-nums">booking_reference</span> become one
-            booking; a blank reference becomes a booking of its own. Each
-            booking is created exactly as the Add Booking form would create it.
+            {say("Upload an Excel (.xlsx) or CSV file of pilgrims for")}{" "}
+            {group.groupName}{say(". Rows sharing a")}{" "}
+            <span className="tabular-nums">booking_reference</span>{" "}{say("become one booking; a blank reference becomes a booking of its own. Each booking is created exactly as the Add Booking form would create it.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -303,8 +299,8 @@ const ImportPilgrimsDialog = ({
               className={`flex items-center gap-2 rounded-sm px-3 py-2.5 text-sm ${TONE_CLASS.success}`}
             >
               <CheckCircle2 className={UI_ICON.md} />
-              {createdTravellers} pilgrim{createdTravellers === 1 ? "" : "s"}{" "}
-              added across {createdCount} booking
+              {createdTravellers}{" "}{say("pilgrim")}{createdTravellers === 1 ? "" : "s"}{" "}
+              {say("added across")}{" "}{createdCount}{" "}{say("booking")}
               {createdCount === 1 ? "" : "s"}.
             </div>
             {results.some((row) => !row.ok) && (
@@ -359,22 +355,22 @@ const ImportPilgrimsDialog = ({
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload />{" "}
-                {fileName ? "Choose Another File" : "Choose Excel or CSV File"}
+                {fileName ? say("Choose Another File") : say("Choose Excel or CSV File")}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
                     <Button variant="outline_without_border">
-                      <Download /> Download Template
+                      <Download />{" "}{say("Download Template")}
                     </Button>
                   }
                 />
                 <DropdownMenuContent align="start">
                   <DropdownMenuItem onClick={() => downloadTemplate("xlsx")}>
-                    Excel template (.xlsx)
+                    {say("Excel template (.xlsx)")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => downloadTemplate("csv")}>
-                    CSV template (.csv)
+                    {say("CSV template (.csv)")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -390,19 +386,17 @@ const ImportPilgrimsDialog = ({
               <div className="rounded-md border border-dashed border-border/60 px-4 py-6 mt-5 text-center">
                 <FileUp className="size-6 text-muted-foreground/60 mx-auto" />
                 <p className={`${UI_TEXT.bodyStrong} mt-2`}>
-                  Upload an Excel or CSV file to preview it here
+                  {say("Upload an Excel or CSV file to preview it here")}
                 </p>
                 <p className={`${UI_TEXT.meta} mt-1 max-w-md mx-auto`}>
-                  Required column:{" "}
-                  <span className="tabular-nums">full_name</span>. Room type,
-                  status and price fall back to this group&apos;s current
-                  pricing, and a contact number comes from{" "}
-                  <span className="tabular-nums">primary_contact_phone</span> or{" "}
+                  {say("Required column:")}{" "}
+                  <span className="tabular-nums">full_name</span>{say(". Room type, status and price fall back to this group's current pricing, and a contact number comes from")}{" "}
+                  <span className="tabular-nums">primary_contact_phone</span>{" "}{say("or")}{" "}
                   <span className="tabular-nums">phone</span>.
                 </p>
                 <p className={`${UI_TEXT.numberMuted} mt-2`}>
-                  {group.availableSeats} seat
-                  {group.availableSeats === 1 ? "" : "s"} available
+                  {group.availableSeats}{" "}{say("seat")}
+                  {group.availableSeats === 1 ? "" : "s"}{" "}{say("available")}
                 </p>
               </div>
             )}
@@ -422,19 +416,19 @@ const ImportPilgrimsDialog = ({
                     className={`inline-flex items-center gap-1.5 ${TONE_TEXT.success}`}
                   >
                     <CheckCircle2 className={UI_ICON.sm} />
-                    {validRows.length} booking
-                    {validRows.length === 1 ? "" : "s"} ready ({validTravellers}{" "}
-                    pilgrim{validTravellers === 1 ? "" : "s"})
+                    {validRows.length}{" "}{say("booking")}
+                    {validRows.length === 1 ? "" : "s"}{" "}{say("ready (")}{validTravellers}{" "}
+                    {say("pilgrim")}{validTravellers === 1 ? "" : "s"})
                   </span>
                   {invalidCount > 0 && (
                     <span className="inline-flex items-center gap-1.5 text-destructive">
                       <CircleAlert className={UI_ICON.sm} />
-                      {invalidCount} with errors
+                      {invalidCount}{" "}{say("with errors")}
                     </span>
                   )}
                   <span className="text-muted-foreground tabular-nums">
-                    {group.availableSeats} seat
-                    {group.availableSeats === 1 ? "" : "s"} available
+                    {group.availableSeats}{" "}{say("seat")}
+                    {group.availableSeats === 1 ? "" : "s"}{" "}{say("available")}
                   </span>
                 </div>
 
@@ -472,13 +466,13 @@ const ImportPilgrimsDialog = ({
                               {row.candidate.payload.bookingReference}
                               {row.candidate.referenceGenerated && (
                                 <span className={`${UI_TEXT.micro} ml-1.5 font-sans`}>
-                                  auto
+                                  {say("auto")}
                                 </span>
                               )}
                             </p>
                             <p className={UI_TEXT.caption}>
                               {row.candidate.payload.primaryContactName ||
-                                "(no contact)"}
+                                say("(no contact)")}
                             </p>
                           </TableCell>
                           <TableCell className="px-3 py-2 align-top">
@@ -493,9 +487,9 @@ const ImportPilgrimsDialog = ({
                           </TableCell>
                           <TableCell className={`${UI_TEXT.meta} px-3 py-2 align-top`}>
                             {
-                              ROOM_TYPE_LABELS[
+                              say(ROOM_TYPE_LABELS[
                                 row.candidate.payload.roomOccupancyPreference
-                              ]
+                              ])
                             }
                           </TableCell>
                           <TableCell className="px-3 py-2 align-top">
@@ -503,7 +497,7 @@ const ImportPilgrimsDialog = ({
                               <Badge
                                 className={`${TONE_CLASS.success} border-none rounded-sm text-xs`}
                               >
-                                Ready
+                                {say("Ready")}
                               </Badge>
                             ) : (
                               <div className={UI_STACK.xxs}>
@@ -532,14 +526,14 @@ const ImportPilgrimsDialog = ({
           {results ? (
             <>
               <Button variant="outline" onClick={reset}>
-                <RotateCcw /> Import Another File
+                <RotateCcw />{" "}{say("Import Another File")}
               </Button>
-              <Button onClick={close}>Done</Button>
+              <Button onClick={close}>{say("Done")}</Button>
             </>
           ) : (
             <>
               <Button variant="ghost" onClick={close}>
-                Cancel
+                {say("Cancel")}
               </Button>
               <Button
                 disabled={validRows.length === 0 || isImporting}
@@ -547,10 +541,8 @@ const ImportPilgrimsDialog = ({
               >
                 {isImporting && <Loader2 className="animate-spin" />}
                 {isImporting && progress
-                  ? `Importing ${progress.done} of ${progress.total}…`
-                  : `Import ${validTravellers > 0 ? validTravellers : ""} Pilgrim${
-                      validTravellers === 1 ? "" : "s"
-                    }`}
+                  ? td("importingProgress", { done: progress.done, total: progress.total })
+                  : td("importPilgrims", { count: validTravellers })}
               </Button>
             </>
           )}

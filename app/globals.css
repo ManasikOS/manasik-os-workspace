@@ -1,5 +1,5 @@
 /* All type in the app is self-hosted via next/font in app/layout.tsx —
-   Geist, Inter, Roboto Mono, Noto Kufi Arabic, Playfair Display and Plus
+   Geist, Inter, Roboto Mono, Readex Pro, Noto Kufi Arabic, Playfair Display and Plus
    Jakarta Sans. A CSS @import of eight Google Fonts families used to sit
    here too: five of them (DM Sans, Lato, Montserrat, Poppins, Raleway)
    were never referenced by any token below, and the other three duplicated
@@ -21,7 +21,7 @@
   --font-heading: var(--font-plusJakartaSans), sans-serif;
   --font-number: "Roboto Mono", monospace;
   --font-playfair: "Playfair Display", serif;
-  --font-arabic: var(--font-arabic), "Noto Kufi Arabic", serif;
+  --font-arabic: var(--font-arabic), "Readex Pro", sans-serif;
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -358,5 +358,41 @@
   [data-slot^="toast"] {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Arabic: the theme's font utilities read --font-plusJakartaSans, so point it at the Arabic face. Letter spacing
+   is reset because any tracking breaks the joins between Arabic letters. Unlayered, so it beats the utilities. */
+html[lang="ar"] {
+  --font-plusJakartaSans: var(--font-arabic);
+}
+html[lang="ar"] * {
+  letter-spacing: normal;
+}
+html[lang="ar"] .font-playfair {
+  font-family: var(--font-arabic), sans-serif;
+}
+
+/* An invalid field in an InputGroup shakes its head once, as on a phone. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="input-group"] [aria-invalid="true"] {
+    animation: input-shake 0.45s ease-in-out;
+  }
+}
+
+@keyframes input-shake {
+  15%,
+  45% {
+    translate: -8px 0;
+  }
+  30%,
+  60% {
+    translate: 8px 0;
+  }
+  75% {
+    translate: -4px 0;
+  }
+  90% {
+    translate: 2px 0;
   }
 }

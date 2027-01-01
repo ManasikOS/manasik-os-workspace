@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -60,6 +61,7 @@ const ExtraNightsDialog = ({
   onClose,
   embedded = false,
 }: ExtraNightsDialogProps) => {
+  const say = useDataLabel();
   const [city, setCity] = useState<AccommodationCity>("MAKKAH");
   const [nights, setNights] = useState("1");
   const [side, setSide] = useState<"BEFORE" | "AFTER">("AFTER");
@@ -115,7 +117,7 @@ const ExtraNightsDialog = ({
       <div className={deviationFieldsCls}>
         <div className={deviationGrid3Cls}>
           <SelectMenu
-            label="City"
+            label={say("City")}
             onChange={(e) => setCity(e as AccommodationCity)}
             options={CITIES.map((e) => ({
               label: e.charAt(0) + e.slice(1).toLowerCase(),
@@ -126,19 +128,19 @@ const ExtraNightsDialog = ({
 
           <InputGroup>
             <InputGroupAddon align={"block-start"}>
-              <InputGroupText>Nights</InputGroupText>
+              <InputGroupText>{say("Nights")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               type="number"
               min={1}
-              placeholder="Nights"
+              placeholder={say("Nights")}
               value={nights}
               className="tabular-nums"
               onChange={(e) => setNights(e.target.value)}
             />
           </InputGroup>
           <SelectMenu
-            label="Side"
+            label={say("Side")}
             onChange={(e) => setSide(e.split(" ")[0] as "BEFORE" | "AFTER")}
             options={["BEFORE Group", "AFTER Group"].map((e) => ({
               label: e.charAt(0) + e.slice(1).toLowerCase(),
@@ -149,7 +151,7 @@ const ExtraNightsDialog = ({
         </div>
         {accommodations.length > 0 && (
           <SelectMenu
-            label="Accommodation"
+            label={say("Accommodation")}
             onChange={(e) => setAccommodationId(e)}
             options={accommodations.map((e) => ({
               label: e.hotelName + " - " + e.city,
@@ -163,13 +165,13 @@ const ExtraNightsDialog = ({
             label="Check-in"
             onChange={(e) => setCheckIn(e)}
             value={checkIn}
-            placeholder="Select Check-in date"
+            placeholder={say("Select Check-in date")}
           />
           <DatePicker
             label="Check-out"
             onChange={(e) => setCheckOut(e)}
             value={checkOut}
-            placeholder="Select Check-out date"
+            placeholder={say("Select Check-out date")}
           />
         </div>
 
@@ -200,7 +202,7 @@ const ExtraNightsDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-lg! flex! max-h-[85vh] flex-col! overflow-hidden">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Extra Nights</DialogTitle>
+          <DialogTitle>{say("Extra Nights")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

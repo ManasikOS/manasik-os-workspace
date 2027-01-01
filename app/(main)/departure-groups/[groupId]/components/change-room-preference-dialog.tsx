@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -107,6 +109,8 @@ const ChangeRoomPreferenceDialog = ({
   onBusyChange,
   onSaved,
 }: ChangeRoomPreferenceDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const sheet = useContext(ImpactContext);
   const hasImpactRail = sheet !== null;
@@ -209,18 +213,12 @@ const ChangeRoomPreferenceDialog = ({
     if (!booking) return;
 
     if (!hasChange) {
-      setError("Pick a different occupancy tier, or change the rate.");
+      setError(say("Pick a different occupancy tier, or change the rate."));
       return;
     }
     if (belowCollected) {
       setError(
-        `That rate puts the booking total at ${formatExactCurrency(
-          newTotal,
-          currency,
-        )}, below the ${formatExactCurrency(
-          booking.amountPaid,
-          currency,
-        )} already collected. Raise a refund first.`,
+        td("belowCollected", { total: formatExactCurrency(newTotal, currency), paid: formatExactCurrency(booking.amountPaid, currency) }),
       );
       return;
     }
@@ -236,7 +234,7 @@ const ChangeRoomPreferenceDialog = ({
 
     const check = changeRoomPreferenceSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That change is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That change is not valid."));
       return;
     }
 
@@ -249,7 +247,7 @@ const ChangeRoomPreferenceDialog = ({
         unstable_rethrow(thrown);
         onBusyChange?.(false);
         setError(
-          "The change could not be sent. Check your connection and the booking, then try again.",
+          say("The change could not be sent. Check your connection and the booking, then try again."),
         );
         return;
       }
@@ -258,38 +256,24 @@ const ChangeRoomPreferenceDialog = ({
         setError(result.error);
         return;
       }
-      const savedMessage = `Room preference saved for ${result.travellerCount} traveller${result.travellerCount === 1 ? "" : "s"}`;
+      const savedMessage = td("preferenceSaved", { count: result.travellerCount });
 
       const parts = [
-        `${result.bookingReference}: ${
-          ROOM_TYPE_LABELS[result.previousPreference]
-        } → ${ROOM_TYPE_LABELS[result.roomOccupancyPreference]} for ${
-          result.travellerCount
-        } traveller${result.travellerCount === 1 ? "" : "s"}.`,
+        td("preferenceChange", { reference: result.bookingReference, from: say(ROOM_TYPE_LABELS[result.previousPreference]), to: say(ROOM_TYPE_LABELS[result.roomOccupancyPreference]), count: result.travellerCount }),
       ];
       if (result.repriced && can.viewFinance) {
         parts.push(
-          `Total ${formatExactCurrency(
-            result.totalBookingValue,
-            currency,
-          )}, outstanding ${formatExactCurrency(
-            result.outstandingBalance,
-            currency,
-          )}.`,
+          td("totalOutstanding", { total: formatExactCurrency(result.totalBookingValue, currency), outstanding: formatExactCurrency(result.outstandingBalance, currency) }),
         );
       }
       if (result.releasedRoomAssignments > 0) {
         parts.push(
-          `${result.releasedRoomAssignments} room assignment${
-            result.releasedRoomAssignments === 1 ? "" : "s"
-          } released — rebuild rooming in Hotels & Rooms.`,
+          td("assignmentsReleasedRebuild", { count: result.releasedRoomAssignments }),
         );
       }
       if (result.lockedRoomAssignments > 0) {
         parts.push(
-          `${result.lockedRoomAssignments} locked assignment${
-            result.lockedRoomAssignments === 1 ? "" : "s"
-          } kept.`,
+          td("lockedKept", { count: result.lockedRoomAssignments }),
         );
       }
 
@@ -321,8 +305,7 @@ const ChangeRoomPreferenceDialog = ({
         {/* The row popover states the scope in its own heading. */}
         {(!embedded || hasImpactRail) && (
           <p className={UI_TEXT.meta}>
-            Occupancy is set on the booking, so this applies to everyone on it —
-            not just the pilgrim you opened this from. Currently{" "}
+            {say("Occupancy is set on the booking, so this applies to everyone on it — not just the pilgrim you opened this from. Currently")}{" "}
             <strong className="text-foreground">
               {booking && ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}
             </strong>
@@ -361,19 +344,19 @@ const ChangeRoomPreferenceDialog = ({
                       isSelected && "text-primary",
                     )}
                   >
-                    {ROOM_TYPE_LABELS[tier]}
+                    {say(ROOM_TYPE_LABELS[tier])}
                   </p>
                   {can.viewFinance && (
                     <p className={`${UI_TEXT.caption} tabular-nums`}>
                       {tierPrice !== null && tierPrice !== undefined
-                        ? `${formatExactCurrency(tierPrice, currency)} / person`
-                        : "No price set"}
+                        ? td("perPerson", { amount: formatExactCurrency(tierPrice, currency) })
+                        : say("No price set")}
                     </p>
                   )}
                 </div>
                 {isCurrent && (
                   <span className={`${UI_TEXT.micro} shrink-0`}>
-                    Current
+                    {say("Current")}
                   </span>
                 )}
               </Card>
@@ -395,18 +378,16 @@ const ChangeRoomPreferenceDialog = ({
                 />
                 <span>
                   <span className={UI_TEXT.body}>
-                    Reprice this booking at the new rate
+                    {say("Reprice this booking at the new rate")}
                   </span>
                   <span className={`${UI_TEXT.caption} block`}>
-                    Updates the total, the outstanding balance and every
-                    traveller&apos;s payment status.
+                    {say("Updates the total, the outstanding balance and every traveller's payment status.")}
                   </span>
                 </span>
               </label>
             ) : (
               <p className={UI_TEXT.caption}>
-                Your role cannot change the package price — the booking keeps
-                its current rate and finance can reprice it.
+                {say("Your role cannot change the package price — the booking keeps its current rate and finance can reprice it.")}
               </p>
             )}
 
@@ -415,7 +396,7 @@ const ChangeRoomPreferenceDialog = ({
                 <span className={UI_TEXT.label}></span>
                 <InputGroup>
                   <InputGroupAddon align={"block-start"}>
-                    <InputGroupText> Package price / person</InputGroupText>
+                    <InputGroupText>{" "}{say("Package price / person")}</InputGroupText>
                   </InputGroupAddon>
                   <InputGroupInput
                     type="number"
@@ -476,9 +457,8 @@ const ChangeRoomPreferenceDialog = ({
           <div className={`${UI_PANEL.summary} ${UI_STACK.sm}`}>
             <p className={`${UI_ROW.default} ${UI_TEXT.number}`}>
               <BedDouble className={`${UI_ICON.smMuted} shrink-0`} />
-              {assigned.length} of {booking?.travellerCount} traveller
-              {booking?.travellerCount === 1 ? " is" : "s are"} already in a
-              room.
+              {assigned.length}{" "}{say("of")}{" "}{booking?.travellerCount}{" "}{say("traveller")}
+              {booking?.travellerCount === 1 ? " is" : "s are"}{" "}{say("already in a room.")}
             </p>
             {releasableCount > 0 ? (
               <label className="flex items-start gap-2.5 cursor-pointer">
@@ -491,24 +471,23 @@ const ChangeRoomPreferenceDialog = ({
                 />
                 <span>
                   <span className={UI_TEXT.body}>
-                    Release {releasableCount} room assignment
+                    {say("Release")}{" "}{releasableCount}{" "}{say("room assignment")}
                     {releasableCount === 1 ? "" : "s"}
                   </span>
                   <span className={`${UI_TEXT.caption} block`}>
-                    Rooms booked for the old occupancy no longer fit. Rebuild
-                    rooming in Hotels &amp; Rooms afterwards.
+                    {say("Rooms booked for the old occupancy no longer fit. Rebuild rooming in Hotels & Rooms afterwards.")}
                   </span>
                 </span>
               </label>
             ) : (
               <p className={UI_TEXT.caption}>
-                Every assignment is locked, so rooming is left untouched.
+                {say("Every assignment is locked, so rooming is left untouched.")}
               </p>
             )}
             {lockedCount > 0 && releasableCount > 0 && (
               <p className={UI_TEXT.caption}>
-                {lockedCount} locked assignment
-                {lockedCount === 1 ? " is" : "s are"} kept regardless.
+                {lockedCount}{" "}{say("locked assignment")}
+                {lockedCount === 1 ? " is" : "s are"}{" "}{say("kept regardless.")}
               </p>
             )}
           </div>
@@ -516,12 +495,12 @@ const ChangeRoomPreferenceDialog = ({
 
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText> Reason (optional)</InputGroupText>
+            <InputGroupText>{" "}{say("Reason (optional)")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupTextarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Why the occupancy changed — goes on the activity trail…"
+            placeholder={say("Why the occupancy changed — goes on the activity trail…")}
             rows={2}
           />
         </InputGroup>
@@ -530,14 +509,14 @@ const ChangeRoomPreferenceDialog = ({
       {booking && (
         <CommitConsequence
           className="shrink-0 py-2"
-          who={`${booking.travellerCount === 1 ? "1 traveller" : `All ${booking.travellerCount} travellers`} on ${booking.bookingReference}`}
+          who={td("onBooking", { count: booking.travellerCount, reference: booking.bookingReference })}
           what={[
             tierChanged
-              ? `${ROOM_TYPE_LABELS[booking.roomOccupancyPreference]} → ${ROOM_TYPE_LABELS[preference]}`
-              : `Current: ${ROOM_TYPE_LABELS[booking.roomOccupancyPreference]}`,
+              ? td("fromTo", { from: say(ROOM_TYPE_LABELS[booking.roomOccupancyPreference]), to: say(ROOM_TYPE_LABELS[preference]) })
+              : td("currentValue", { value: say(ROOM_TYPE_LABELS[booking.roomOccupancyPreference]) }),
             hasChange && !tierChanged ? "new rate" : "",
             releaseRooms && releasableCount > 0
-              ? `releases ${releasableCount} room assignment${releasableCount === 1 ? "" : "s"}`
+              ? td("releasesAssignments", { count: releasableCount })
               : "",
           ]
             .filter(Boolean)
@@ -547,10 +526,10 @@ const ChangeRoomPreferenceDialog = ({
               "Booking price stays the same."
             ) : can.viewFinance ? (
               <>
-                Total {formatExactCurrency(currentTotal, currency)} →{" "}
+                {say("Total")}{" "}{formatExactCurrency(currentTotal, currency)} →{" "}
                 {formatExactCurrency(shownTotal, currency)}
                 <span className="block">
-                  Balance {formatExactCurrency(currentOutstanding, currency)} →{" "}
+                  {say("Balance")}{" "}{formatExactCurrency(currentOutstanding, currency)} →{" "}
                   {formatExactCurrency(shownOutstanding, currency)}
                 </span>
               </>
@@ -580,7 +559,7 @@ const ChangeRoomPreferenceDialog = ({
               })
             }
           >
-            Review full impact
+            {say("Review full impact")}
           </Button>
         )}
 
@@ -603,7 +582,7 @@ const ChangeRoomPreferenceDialog = ({
           disabled={isPending}
           className="w-full sm:w-auto"
         >
-          Cancel
+          {say("Cancel")}
         </Button>
         <Button
           disabled={isPending || !booking || !hasChange || belowCollected}
@@ -611,7 +590,7 @@ const ChangeRoomPreferenceDialog = ({
           className="w-full sm:w-auto"
         >
           {isPending && <Loader2 className="animate-spin" />}
-          Save room preference
+          {say("Save room preference")}
         </Button>
       </DialogFooter>
     </>
@@ -623,10 +602,10 @@ const ChangeRoomPreferenceDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-3xl [--dialog-pad:0px]">
         <DialogHeader className="px-5 pt-5">
-          <DialogTitle>Change Room Preference</DialogTitle>
+          <DialogTitle>{say("Change Room Preference")}</DialogTitle>
           <DialogDescription>
             {booking?.bookingReference} · {booking?.primaryContactName} ·{" "}
-            {booking?.travellerCount} traveller
+            {booking?.travellerCount}{" "}{say("traveller")}
             {booking?.travellerCount === 1 ? "" : "s"}
           </DialogDescription>
         </DialogHeader>

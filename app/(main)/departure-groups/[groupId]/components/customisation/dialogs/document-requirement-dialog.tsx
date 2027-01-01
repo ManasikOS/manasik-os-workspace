@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +60,7 @@ const DocumentRequirementDialog = ({
   onClose,
   embedded = false,
 }: DocumentRequirementDialogProps) => {
+  const say = useDataLabel();
   const [documentName, setDocumentName] = useState("");
   const [stage, setStage] = useState<DocumentStage>("BEFORE_DEPARTURE");
 
@@ -96,7 +98,7 @@ const DocumentRequirementDialog = ({
       <div className={deviationFieldsCls}>
         <InputGroup>
           <InputGroupAddon align={"block-start"}>
-            <InputGroupText>Document Name</InputGroupText>
+            <InputGroupText>{say("Document Name")}</InputGroupText>
           </InputGroupAddon>
           <InputGroupInput
             placeholder="e.g Medical"
@@ -109,7 +111,7 @@ const DocumentRequirementDialog = ({
           <DropdownMenuTrigger>
             <InputGroup>
               <InputGroupAddon align={"block-start"}>
-                <InputGroupText>Stage</InputGroupText>
+                <InputGroupText>{say("Stage")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={STAGES.find((s) => s.value === stage)?.label ?? stage}
@@ -126,7 +128,7 @@ const DocumentRequirementDialog = ({
                 onClick={() => setStage(s.value)}
                 className="cursor-pointer"
               >
-                {s.label}
+                {say(s.label)}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
@@ -152,7 +154,7 @@ const DocumentRequirementDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Document Requirement</DialogTitle>
+          <DialogTitle>{say("Document Requirement")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

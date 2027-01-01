@@ -1,5 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
@@ -134,6 +137,8 @@ const AddBookingSheet = ({
   existingBookingCount,
   role,
 }: AddBookingSheetProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const can = useDepartureCapabilities(role);
   const [isPending, startTransition] = useTransition();
   const [errors, setErrors] = useState<DepartureGroupFieldErrors>({});
@@ -378,7 +383,7 @@ const AddBookingSheet = ({
         ? "The party is larger than the seats left."
         : isFormComplete
           ? undefined
-          : `Still needed: ${missing.join(", ")}.`;
+          : td("stillNeeded", { items: missing.map((item) => say(String(item))).join(", ") });
 
   /**
    * Full traveller list: primary contact first, then the additional rows.
@@ -415,7 +420,7 @@ const AddBookingSheet = ({
     const refuse = () => setRefusals((count) => count + 1);
 
     if (hasTravellerErrors) {
-      setFormError("Enter a name for every traveller.");
+      setFormError(say("Enter a name for every traveller."));
       refuse();
       return;
     }
@@ -437,7 +442,7 @@ const AddBookingSheet = ({
     const parsed = groupBookingSchema.safeParse(payload);
     if (!parsed.success) {
       setErrors(toDepartureGroupFieldErrors(parsed.error));
-      setFormError("Check the highlighted fields and try again.");
+      setFormError(say("Check the highlighted fields and try again."));
       refuse();
       return;
     }
@@ -445,12 +450,8 @@ const AddBookingSheet = ({
     if (exceedsCapacity) {
       setFormError(
         group.waitlistEnabled
-          ? `Only ${group.availableSeats} seat${
-              group.availableSeats === 1 ? "" : "s"
-            } left — reduce the party size or set the status to Waitlist.`
-          : `Only ${group.availableSeats} seat${
-              group.availableSeats === 1 ? "" : "s"
-            } left and the waitlist is disabled.`,
+          ? td("reduceOrWaitlist", { count: group.availableSeats })
+          : td("noWaitlist", { count: group.availableSeats }),
       );
       return;
     }
@@ -465,10 +466,8 @@ const AddBookingSheet = ({
       }
 
       toast.add({
-        title: "Booking added",
-        description: `${result.bookingReference} · ${result.travellerCount} traveller${
-          result.travellerCount === 1 ? "" : "s"
-        } added to ${group.groupName}.`,
+        title: say("Booking added"),
+        description: td("travellersAdded", { reference: result.bookingReference, count: result.travellerCount, group: group.groupName }),
       });
       onOpenChange(false);
       reset();
@@ -489,17 +488,16 @@ const AddBookingSheet = ({
         className="data-[side=right]:sm:max-w-lg w-full p-0 gap-0"
       >
         <SheetHeader>
-          <SheetTitle className="pr-8 text-xl">Add Booking</SheetTitle>
+          <SheetTitle className="pr-8 text-xl">{say("Add Booking")}</SheetTitle>
           <SheetDescription className="mt-1">
-            Create a booking on {group.groupName}. Pilgrim records, the document
-            checklist and payment state are generated automatically.
+            {say("Create a booking on")}{" "}{group.groupName}{say(". Pilgrim records, the document checklist and payment state are generated automatically.")}
           </SheetDescription>
           <div className={`${UI_ROW.default} ${UI_TEXT.meta} mt-3`}>
             <Users className={UI_ICON.sm} />
             <span className="tabular-nums text-foreground">
               {group.availableSeats}
             </span>{" "}
-            of {group.capacity} {group.capacity === 1 ? "seat" : "seats"} available
+            {say("of")}{" "}{group.capacity} {group.capacity === 1 ? say("seat") : "seats"}{" "}{say("available")}
           </div>
         </SheetHeader>
 
@@ -521,14 +519,14 @@ const AddBookingSheet = ({
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <SectionHeading
-                title="Lead traveller"
-                description="The booking's primary contact, counted as traveller 1."
+                title={say("Lead traveller")}
+                description={say("The booking's primary contact, counted as traveller 1.")}
               />
             </div>
 
             <div className="col-span-2">
               <Field
-                label="Full Name"
+                label={say("Full Name")}
                 required
                 error={fieldError("primaryContactName")}
               >
@@ -537,36 +535,30 @@ const AddBookingSheet = ({
                   onChange={(e) =>
                     setField("primaryContactName", e.target.value)
                   }
-                  placeholder="Eg. Mohamed Afras"
+                  placeholder={say("Eg. Mohamed Afras")}
                 />
               </Field>
             </div>
             <Field
-              label="Phone"
+              label={say("Phone")}
               required
               error={fieldError("primaryContactPhone")}
             >
-              <ButtonGroup orientation={"horizontal"} className="w-full">
-                <InputGroupInput
-                  value={form.primaryContactPhoneCode}
-                  onChange={(e) =>
-                    setField("primaryContactPhoneCode", e.target.value)
-                  }
-                  placeholder="+94"
-                  className="flex-1"
-                />
-                <InputGroupInput
-                  value={form.primaryContactPhoneNumber}
-                  onChange={(e) =>
-                    setField("primaryContactPhoneNumber", e.target.value)
-                  }
-                  placeholder="77 123 4567"
-                  className="flex-4"
-                />
-              </ButtonGroup>
+              <PhoneInput
+                countryCode={form.primaryContactPhoneCode}
+                onCountryCodeChange={(code) =>
+                  setField("primaryContactPhoneCode", code)
+                }
+                countryCodeLabel={say("Country code")}
+                value={form.primaryContactPhoneNumber}
+                onChange={(e) =>
+                  setField("primaryContactPhoneNumber", e.target.value)
+                }
+                placeholder="77 123 4567"
+              />
             </Field>
 
-            <Field label="Passport Number">
+            <Field label={say("Passport Number")}>
               <InputGroupInput
                 value={form.primaryContactPassportNumber}
                 onChange={(e) =>
@@ -578,15 +570,11 @@ const AddBookingSheet = ({
             </Field>
 
             <SelectMenu
-              label="Traveller Type"
+              label={say("Traveller Type")}
               value={form.primaryContactTravellerType}
               options={TRAVELLER_TYPE_CHOICES.map((type) => ({
                 value: type,
-                label: `${TRAVELLER_TYPE_LABELS[type]}${
-                  type !== "ADULT"
-                    ? ` — ${formatExactCurrency(ratesByType[type], pricing.currency)}`
-                    : ""
-                }`,
+                label: td("typeRate", { type: say(TRAVELLER_TYPE_LABELS[type]), rate: type !== "ADULT" ? ` — ${formatExactCurrency(ratesByType[type], pricing.currency)}` : "" }),
               }))}
               onChange={(value) =>
                 setField("primaryContactTravellerType", value as TravellerType)
@@ -594,7 +582,7 @@ const AddBookingSheet = ({
             />
 
             <Field
-              label="Travellers"
+              label={say("Travellers")}
               required
               error={fieldError("travellerCount")}
             >
@@ -610,17 +598,17 @@ const AddBookingSheet = ({
             </Field>
 
             <SelectMenu
-              label="Room Occupancy"
+              label={say("Room Occupancy")}
               value={form.roomOccupancyPreference}
               options={OCCUPANCIES.map((occupancy) => ({
                 value: occupancy,
-                label: ROOM_TYPE_LABELS[occupancy],
+                label: say(ROOM_TYPE_LABELS[occupancy]),
               }))}
               onChange={(value) => chooseOccupancy(value as RoomType)}
             />
 
             <SelectMenu
-              label="Booking Status"
+              label={say("Booking Status")}
               value={form.bookingStatus}
               options={BOOKING_STATUS_CHOICES.filter(
                 (choice) =>
@@ -640,12 +628,12 @@ const AddBookingSheet = ({
             />
 
             <Field
-              label="Package Price / Person"
+              label={say("Package Price / Person")}
               error={fieldError("packagePricePerPerson")}
               hint={
                 can.overrideCapacityAndPrice
-                  ? "From the group's current price — editable."
-                  : "From the group's current price."
+                  ? say("From the group's current price — editable.")
+                  : say("From the group's current price.")
               }
             >
               <ButtonGroup className="w-full items-center">
@@ -668,17 +656,14 @@ const AddBookingSheet = ({
             </Field>
 
             <Field
-              label="Amount Paid (deposit)"
+              label={say("Amount Paid (deposit)")}
               className="col-span-2"
               error={fieldError("amountPaid")}
               hint={
                 !can.recordPayments
-                  ? "Finance records payments. Create the booking without one."
+                  ? say("Finance records payments. Create the booking without one.")
                   : pricing.advanceDeposit
-                    ? `Advance deposit: ${formatExactCurrency(
-                        pricing.advanceDeposit,
-                        pricing.currency,
-                      )}`
+                    ? td("advanceDepositIs", { amount: formatExactCurrency(pricing.advanceDeposit, pricing.currency) })
                     : undefined
               }
             >
@@ -705,8 +690,8 @@ const AddBookingSheet = ({
             <>
               <div className={`${UI_STACK.card} mt-2`}>
                 <SectionHeading
-                  title="Additional travellers"
-                  description="Enter each traveller's details. Passport can be added now or later."
+                  title={say("Additional travellers")}
+                  description={say("Enter each traveller's details. Passport can be added now or later.")}
                 />
 
                 {additional.map((row, index) => (
@@ -715,10 +700,10 @@ const AddBookingSheet = ({
                     className={`${UI_STACK.md} rounded-sm p-4`}
                   >
                     <p className={UI_TEXT.emphasis}>
-                      Traveller {index + 2}
+                      {say("Traveller")}{" "}{index + 2}
                     </p>
                     <Field
-                      label="Full Name"
+                      label={say("Full Name")}
                       required
                       error={
                         submitted
@@ -731,11 +716,11 @@ const AddBookingSheet = ({
                         onChange={(e) =>
                           updateTraveller(index, "fullName", e.target.value)
                         }
-                        placeholder="Traveller full name"
+                        placeholder={say("Traveller full name")}
                       />
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <Field label="Passport Number">
+                      <Field label={say("Passport Number")}>
                         <InputGroupInput
                           value={row.passportNumber}
                           onChange={(e) =>
@@ -749,8 +734,8 @@ const AddBookingSheet = ({
                           className="tabular-nums"
                         />
                       </Field>
-                      <Field label="Phone">
-                        <InputGroupInput
+                      <Field label={say("Phone")}>
+                        <PhoneInput
                           value={row.phone}
                           onChange={(e) =>
                             updateTraveller(index, "phone", e.target.value)
@@ -759,15 +744,11 @@ const AddBookingSheet = ({
                         />
                       </Field>
                       <SelectMenu
-                        label="Traveller Type"
+                        label={say("Traveller Type")}
                         value={row.travellerType}
                         options={TRAVELLER_TYPE_CHOICES.map((type) => ({
                           value: type,
-                          label: `${TRAVELLER_TYPE_LABELS[type]}${
-                            type !== "ADULT"
-                              ? ` — ${formatExactCurrency(ratesByType[type], pricing.currency)}`
-                              : ""
-                          }`,
+                          label: td("typeRate", { type: say(TRAVELLER_TYPE_LABELS[type]), rate: type !== "ADULT" ? ` — ${formatExactCurrency(ratesByType[type], pricing.currency)}` : "" }),
                         }))}
                         onChange={(value) =>
                           setTravellerType(index, value as TravellerType)
@@ -783,27 +764,27 @@ const AddBookingSheet = ({
           {/* Live summary */}
           <div className={`${UI_PANEL.summary} ${UI_STACK.sm} shrink-0`}>
             <SummaryRow
-              label="Booking reference"
+              label={say("Booking reference")}
               value={generatedReference}
               mono
             />
             <SummaryRow
-              label="Total booking value"
+              label={say("Total booking value")}
               value={formatExactCurrency(totalValue, pricing.currency)}
               mono
             />
             <SummaryRow
-              label="Amount paid"
+              label={say("Amount paid")}
               value={formatExactCurrency(amountPaid, pricing.currency)}
               mono
             />
             <SummaryRow
-              label="Outstanding balance"
+              label={say("Outstanding balance")}
               value={formatExactCurrency(outstanding, pricing.currency)}
               mono
             />
             <SummaryRow
-              label={consumesSeats ? "Seats left after booking" : "Seats left"}
+              label={consumesSeats ? say("Seats left after booking") : say("Seats left")}
               value={
                 consumesSeats
                   ? `${seatsAfter} of ${group.capacity}`
@@ -822,11 +803,11 @@ const AddBookingSheet = ({
             >
               <TriangleAlert className={UI_ICON.lead} />
               <span>
-                This party is larger than the {group.availableSeats} seat
-                {group.availableSeats === 1 ? "" : "s"} left.{" "}
+                {say("This party is larger than the")}{" "}{group.availableSeats}{" "}{say("seat")}
+                {group.availableSeats === 1 ? "" : "s"}{" "}{say("left.")}{" "}
                 {group.waitlistEnabled
-                  ? "Set the status to Waitlist, or reduce the party size."
-                  : "Reduce the party size — the waitlist is disabled."}
+                  ? say("Set the status to Waitlist, or reduce the party size.")
+                  : say("Reduce the party size — the waitlist is disabled.")}
               </span>
             </div>
           )}
@@ -841,7 +822,7 @@ const AddBookingSheet = ({
 
         <SheetFooter>
           <Button variant="ghost" disabled={isPending} onClick={dismiss}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button
             disabled={isPending}
@@ -849,7 +830,7 @@ const AddBookingSheet = ({
             onClick={submit}
           >
             {isPending && <Loader2 className="animate-spin" />}
-            {intake.label}
+            {say(intake.label)}
           </Button>
         </SheetFooter>
       </SheetContent>

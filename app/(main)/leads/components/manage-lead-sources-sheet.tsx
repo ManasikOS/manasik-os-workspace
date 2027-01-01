@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import {
@@ -36,6 +37,7 @@ const ManageLeadSourcesSheet = ({
   sources,
   onChanged,
 }: ManageLeadSourcesSheetProps) => {
+  const say = useDataLabel();
   const [newLabel, setNewLabel] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -50,7 +52,7 @@ const ManageLeadSourcesSheet = ({
     setSaving(null);
     if (!result.ok) {
       toast.add({
-        title: "Could not update source",
+        title: say("Could not update source"),
         description: result.error,
       });
       return;
@@ -68,7 +70,7 @@ const ManageLeadSourcesSheet = ({
     });
     setSaving(null);
     if (!result.ok) {
-      toast.add({ title: "Could not add source", description: result.error });
+      toast.add({ title: say("Could not add source"), description: result.error });
       return;
     }
     setNewLabel("");
@@ -80,11 +82,10 @@ const ManageLeadSourcesSheet = ({
       <SheetContent className="data-[side=right]:sm:max-w-md w-full">
         <SheetHeader className="gap-1">
           <SheetTitle className={UI_ROW.default}>
-            <Radio className={`${UI_ICON.md} text-primary`} /> Manage lead sources
+            <Radio className={`${UI_ICON.md} text-primary`} />{" "}{say("Manage lead sources")}
           </SheetTitle>
           <p className={UI_TEXT.bodyMuted}>
-            Deactivating a source hides it from the &ldquo;New Lead&rdquo;
-            source picker without touching leads already recorded against it.
+            {say("Deactivating a source hides it from the “New Lead” source picker without touching leads already recorded against it.")}
           </p>
         </SheetHeader>
 
@@ -113,7 +114,7 @@ const ManageLeadSourcesSheet = ({
           <div className={`${UI_ROW.default} mt-2`}>
             <InputGroup>
               <InputGroupInput
-                placeholder="New source label, e.g. TikTok"
+                placeholder={say("New source label, e.g. TikTok")}
                 value={newLabel}
                 onChange={(event) => setNewLabel(event.target.value)}
               />
@@ -124,7 +125,7 @@ const ManageLeadSourcesSheet = ({
               disabled={!newLabel.trim() || saving === "new"}
               onClick={addSource}
             >
-              <Plus /> Add
+              <Plus />{" "}{say("Add")}
             </Button>
           </div>
         </div>

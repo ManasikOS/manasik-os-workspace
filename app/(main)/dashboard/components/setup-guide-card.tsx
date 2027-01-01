@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
 import { dismissSetupGuideAction } from "@/app/(setup)/setup/actions";
@@ -20,30 +21,31 @@ export default async function SetupGuideCard() {
   const progress = await loadSetupProgress();
   if (progress.allDone || progress.guideDismissed) return null;
 
+  const t = await getTranslations("dashboard.setup");
   const next = progress.steps.find((step) => step.id === progress.nextOpenStepId);
 
   return (
     <Card className="gap-3 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <p className="text-sm font-medium text-foreground">Finish setting up your workspace</p>
+          <p className="text-sm font-medium text-foreground">{t("title")}</p>
           <p className="text-xs text-muted-foreground">
-            {progress.doneCount} of {progress.total} steps done
-            {next ? `. Next: ${next.title}.` : "."}
+            {t("progress", { done: progress.doneCount, total: progress.total })}
+            {next ? `. ${t("next", { step: next.title })}` : "."}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" render={<Link href={next ? `/setup?step=${next.id}` : "/setup"} />}>
-            Continue setup
+            {t("continue")}
           </Button>
           <form action={dismissSetupGuideAction}>
             <Button type="submit" size="sm" variant="ghost">
-              Dismiss
+              {t("dismiss")}
             </Button>
           </form>
         </div>
       </div>
-      <Progress value={(progress.doneCount / progress.total) * 100} aria-label="Setup progress" />
+      <Progress value={(progress.doneCount / progress.total) * 100} aria-label={t("aria")} />
     </Card>
   );
 }

@@ -21,7 +21,11 @@ export function buildQuoteColumns({
   canManage,
   now,
   onDecide,
+  say,
+  locale,
 }: {
+  say: (text: string) => string;
+  locale: string;
   canManage: boolean;
   now: number;
   onDecide: (quote: QuoteListRow, next: QuoteStatus) => void;
@@ -30,7 +34,7 @@ export function buildQuoteColumns({
     ? [
         {
           id: "decision",
-          header: header("Decision"),
+          header: header(say("Decision")),
           cell: ({ row }) => {
             const quote = row.original;
             if (quote.status !== "SENT" && quote.status !== "VIEWED") {
@@ -47,14 +51,14 @@ export function buildQuoteColumns({
                   variant="outline_without_border"
                   onClick={() => onDecide(quote, "ACCEPTED")}
                 >
-                  Accept
+                  {say("Accept")}
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => onDecide(quote, "DECLINED")}
                 >
-                  Reject
+                  {say("Reject")}
                 </Button>
               </div>
             );
@@ -66,7 +70,7 @@ export function buildQuoteColumns({
   return [
     {
       id: "reference",
-      header: header("Quote"),
+      header: header(say("Quote")),
       cell: ({ row }) => (
         <span
           className={`${UI_TEXT.bodyStrong} tracking-tight tabular-nums transition-colors group-hover:text-primary`}
@@ -77,7 +81,7 @@ export function buildQuoteColumns({
     },
     {
       id: "lead",
-      header: header("Lead"),
+      header: header(say("Lead")),
       cell: ({ row }) => (
         <div className="min-w-0">
           <p className="truncate">{row.original.contactName}</p>
@@ -89,7 +93,7 @@ export function buildQuoteColumns({
     },
     {
       id: "package",
-      header: header("Package / Group"),
+      header: header(say("Package / Group")),
       cell: ({ row }) => (
         <div className="min-w-0 max-w-56">
           <p className="truncate">{row.original.packageName}</p>
@@ -103,7 +107,7 @@ export function buildQuoteColumns({
     },
     {
       id: "pax",
-      header: header("Pax"),
+      header: header(say("Pax")),
       cell: ({ row }) => (
         <span className="tabular-nums">
           {row.original.adults + row.original.children}
@@ -112,7 +116,7 @@ export function buildQuoteColumns({
     },
     {
       id: "total",
-      header: header("Total"),
+      header: header(say("Total")),
       cell: ({ row }) => (
         <span className="tabular-nums">
           {formatExactCurrency(row.original.totalLkr, row.original.currency)}
@@ -121,18 +125,18 @@ export function buildQuoteColumns({
     },
     {
       id: "validUntil",
-      header: header("Valid Until"),
+      header: header(say("Valid Until")),
       cell: ({ row }) => {
         const expiring = isQuoteExpiringSoon(row.original, now);
         return (
           <div className="min-w-0">
             <p className={cn("tabular-nums", expiring && TONE_TEXT.warning)}>
-              {formatDate(row.original.validUntil)}
+              {formatDate(row.original.validUntil, locale)}
             </p>
             {/* Said in words too: colour alone does not carry the warning. */}
             {expiring && (
               <p className={cn("text-[11px] font-medium", TONE_TEXT.warning)}>
-                Expiring soon
+                {say("Expiring soon")}
               </p>
             )}
           </div>
@@ -141,7 +145,7 @@ export function buildQuoteColumns({
     },
     {
       id: "status",
-      header: header("Status"),
+      header: header(say("Status")),
       cell: ({ row }) => (
         <ToneBadge
           tone={QUOTE_STATUS_TONE[row.original.status]}

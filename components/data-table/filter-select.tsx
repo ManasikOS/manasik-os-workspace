@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import React from "react";
 
@@ -33,6 +34,7 @@ export function FilterSelect({
   options: FilterOption[];
   onChange: (value: string) => void;
 }) {
+  const t = useTranslations("table");
   const active = value !== ALL_FILTER_VALUE;
   const selected = options.find((option) => option.value === value);
 
@@ -63,7 +65,7 @@ export function FilterSelect({
       >
         <DropdownMenuLabel>{label}</DropdownMenuLabel>
         <DropdownMenuItem selected={value === ALL_FILTER_VALUE} onClick={() => onChange(ALL_FILTER_VALUE)}>
-          All
+          {t("all")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {options.map((option) => (

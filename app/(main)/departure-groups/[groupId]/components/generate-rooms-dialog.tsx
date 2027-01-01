@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -62,6 +64,8 @@ const GenerateRoomsDialog = ({
   open,
   onClose,
 }: GenerateRoomsDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [roomType, setRoomType] = useState<RoomType>("QUAD");
   const [occupancyCapacity, setOccupancyCapacity] = useState(
@@ -98,7 +102,7 @@ const GenerateRoomsDialog = ({
 
     const check = generateRoomsSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That is not valid."));
       return;
     }
 
@@ -110,8 +114,8 @@ const GenerateRoomsDialog = ({
       }
 
       toast.add({
-        title: "Rooms created",
-        description: `${result.created} room${result.created === 1 ? "" : "s"} added to ${result.hotelName}.`,
+        title: say("Rooms created"),
+        description: td("roomsAdded", { count: result.created, hotel: result.hotelName }),
       });
       onClose();
     });
@@ -121,10 +125,10 @@ const GenerateRoomsDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Generate Rooms</DialogTitle>
+          <DialogTitle>{say("Generate Rooms")}</DialogTitle>
           <DialogDescription>
             {accommodation?.hotelName ||
-              "Adds rooms an operator can assign pilgrims into."}
+              say("Adds rooms an operator can assign pilgrims into.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -132,14 +136,14 @@ const GenerateRoomsDialog = ({
           <div className={UI_GRID.form}>
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Room type
+                {say("Room type")}
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
                     <InputGroupInput
                       readOnly
-                      value={ROOM_TYPE_LABELS[roomType]}
+                      value={say(ROOM_TYPE_LABELS[roomType])}
                     />
                   </InputGroup>
                 </DropdownMenuTrigger>
@@ -152,7 +156,7 @@ const GenerateRoomsDialog = ({
                         setOccupancyCapacity(String(DEFAULT_CAPACITY[option]));
                       }}
                     >
-                      {ROOM_TYPE_LABELS[option]}
+                      {say(ROOM_TYPE_LABELS[option])}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -160,7 +164,7 @@ const GenerateRoomsDialog = ({
             </div>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Capacity per room</InputGroupText>
+                <InputGroupText>{say("Capacity per room")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 type="number"
@@ -177,7 +181,7 @@ const GenerateRoomsDialog = ({
           <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Rooms to create</InputGroupText>
+                <InputGroupText>{say("Rooms to create")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 type="number"
@@ -192,7 +196,7 @@ const GenerateRoomsDialog = ({
             </InputGroup>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Starting number (optional)</InputGroupText>
+                <InputGroupText>{say("Starting number (optional)")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={startingRoomNumber}
@@ -203,9 +207,8 @@ const GenerateRoomsDialog = ({
           </div>
 
           <p className={UI_TEXT.caption}>
-            Room numbers count up from the starting number (
-            {startingRoomNumber.trim() || "e.g. 101 → 102"}). Leave it blank to
-            create unnumbered rooms you can label later.
+            {say("Room numbers count up from the starting number (")}
+            {startingRoomNumber.trim() || "e.g. 101 → 102"}{say("). Leave it blank to create unnumbered rooms you can label later.")}
           </p>
 
           {error && (
@@ -218,11 +221,11 @@ const GenerateRoomsDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           <Button disabled={isPending} onClick={submit}>
             {isPending && <Loader2 className="animate-spin" />}
-            Create Rooms
+            {say("Create Rooms")}
           </Button>
         </DialogFooter>
       </DialogContent>

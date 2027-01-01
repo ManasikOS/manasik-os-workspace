@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle } from "lucide-react";
 import { Component, type ReactNode } from "react";
@@ -14,14 +16,16 @@ import { Card } from "@/components/ui/card";
  * (docs/modules/dashboard-role-blocks-spec.md G6).
  */
 export function BlockErrorCard({ label }: { label: string }) {
+  const t = useTranslations("dashboard");
+  const dataLabel = useDataLabel();
   return (
     <Card role="alert" className="flex h-full flex-col items-start gap-2 border-destructive/20 p-5">
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <AlertTriangle className="size-4 text-destructive" aria-hidden />
-        {label}
+        {dataLabel(label)}
       </div>
       <p className="text-sm text-muted-foreground">
-        This section couldn&apos;t be loaded. The rest of your dashboard is unaffected — refresh the page to try again.
+        {t("blockError")}
       </p>
     </Card>
   );

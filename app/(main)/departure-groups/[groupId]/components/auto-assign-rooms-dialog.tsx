@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -55,6 +57,8 @@ const AutoAssignRoomsDialog = ({
   open,
   onClose,
 }: AutoAssignRoomsDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -83,7 +87,7 @@ const AutoAssignRoomsDialog = ({
   const submit = () => {
     setError(null);
     if (!accommodation) {
-      setError("Pick an accommodation first.");
+      setError(say("Pick an accommodation first."));
       return;
     }
 
@@ -92,7 +96,7 @@ const AutoAssignRoomsDialog = ({
       accommodationId: accommodation.id,
     });
     if (!check.success) {
-      setError("That departure group reference is invalid.");
+      setError(say("That departure group reference is invalid."));
       return;
     }
 
@@ -104,11 +108,8 @@ const AutoAssignRoomsDialog = ({
       }
 
       toast.add({
-        title: "Rooms auto-assigned",
-        description: `${result.assigned} pilgrim${result.assigned === 1 ? "" : "s"} assigned.${describeAutoAssignSkipped(
-          result.skipped,
-          result.typeMismatched,
-        )}`,
+        title: say("Rooms auto-assigned"),
+        description: td("autoAssigned", { count: result.assigned, rest: describeAutoAssignSkipped(result.skipped, result.typeMismatched) }),
       });
       onClose();
     });
@@ -119,19 +120,18 @@ const AutoAssignRoomsDialog = ({
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
           <DialogTitle>
-            Auto Assign Rooms{cityLabel ? ` — ${cityLabel}` : ""}
+            {say("Auto Assign Rooms")}{cityLabel ? ` — ${cityLabel}` : ""}
           </DialogTitle>
           <DialogDescription>
-            Fills every pilgrim who has no room yet in{" "}
-            {accommodation?.hotelName || "this accommodation"} into available
-            rooms. Pilgrims already roomed in another city are unaffected.
+            {say("Fills every pilgrim who has no room yet in")}{" "}
+            {accommodation?.hotelName || say("this accommodation")}{" "}{say("into available rooms. Pilgrims already roomed in another city are unaffected.")}
           </DialogDescription>
         </DialogHeader>
 
         {unassigned.length === 0 ? (
           <p className={UI_TEXT.bodyMuted}>
-            Every pilgrim already has a room in{" "}
-            {cityLabel || "this accommodation"}.
+            {say("Every pilgrim already has a room in")}{" "}
+            {cityLabel || say("this accommodation")}.
           </p>
         ) : (
           <div className={UI_STACK.md}>
@@ -140,19 +140,17 @@ const AutoAssignRoomsDialog = ({
                 <strong className="tabular-nums text-foreground">
                   {unassigned.length}
                 </strong>{" "}
-                pilgrim{unassigned.length === 1 ? "" : "s"} need a room here ·{" "}
+                {say("pilgrim")}{unassigned.length === 1 ? "" : "s"}{" "}{say("need a room here ·")}{" "}
                 <strong className="tabular-nums text-foreground">
                   {freeCapacity}
                 </strong>{" "}
-                bed{freeCapacity === 1 ? "" : "s"} free.
+                {say("bed")}{freeCapacity === 1 ? "" : "s"}{" "}{say("free.")}
               </li>
               <li>
-                Travellers on the same booking are kept in the same room where
-                there&apos;s space for them.
+                {say("Travellers on the same booking are kept in the same room where there's space for them.")}
               </li>
               <li>
-                Anyone left over once every room is full is reported, not
-                dropped — run this again after adding more rooms.
+                {say("Anyone left over once every room is full is reported, not dropped — run this again after adding more rooms.")}
               </li>
             </ul>
 
@@ -167,12 +165,12 @@ const AutoAssignRoomsDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           {unassigned.length > 0 && (
             <Button disabled={isPending} onClick={submit}>
               {isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
-              Auto Assign
+              {say("Auto Assign")}
             </Button>
           )}
         </DialogFooter>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -23,18 +24,19 @@ export default function PaymentReminderDialog({
   onOpenChange,
   record,
 }: PaymentReminderDialogProps) {
+  const t = useTranslations("dashboard.reminder");
   if (!record) return null;
 
-  const defaultMessage = `Assalamu Alaikum ${record.pilgrimName}, this is a gentle reminder regarding your pending payment of ${record.amount} for ${record.groupName} (${record.statusLabel}). Please contact us to complete your payment. Jazakallah Khair.`;
+  const defaultMessage = `Assalamu Alaikum ${record.pilgrimName}, this is a gentle reminder regarding your pending payment of ${record.amount} for ${record.groupName} (${record.severity === "critical" ? "Overdue" : "Upcoming"}). Please contact us to complete your payment. Jazakallah Khair.`;
 
   /** Nothing is sent from here: staff paste the draft into the channel they use. */
   const copyMessage = async () => {
     try {
       await navigator.clipboard.writeText(defaultMessage);
-      toast.add({ title: "Message copied", description: "It has not been sent." });
+      toast.add({ title: t("copied"), description: t("notSent") });
       onOpenChange(false);
     } catch {
-      toast.add({ title: "Could not copy", description: "Select the message and copy it by hand." });
+      toast.add({ title: t("copyFailed"), description: t("copyByHand") });
     }
   };
 
@@ -43,14 +45,12 @@ export default function PaymentReminderDialog({
       <DialogContent showCloseButton className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold">
-            Payment Reminder
+            {t("title")}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Copy this draft and send it yourself to{" "}
-            <span className="font-semibold text-foreground">
-              {record.pilgrimName}
-            </span>
-            .
+            {t.rich("intro", {
+              name: () => <span className="font-semibold text-foreground">{record.pilgrimName}</span>,
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -58,13 +58,13 @@ export default function PaymentReminderDialog({
           <div className="p-3 rounded-lg bg-muted/40 border border-border text-xs flex flex-col gap-1">
             <div className="flex justify-between text-muted-foreground">
               <span>
-                Pilgrim:{" "}
+                {t("pilgrim")}{" "}
                 <strong className="text-foreground">
                   {record.pilgrimName}
                 </strong>
               </span>
               <span>
-                Phone:{" "}
+                {t("phone")}{" "}
                 <strong className="text-foreground tabular-nums">
                   {record.phone}
                 </strong>
@@ -72,7 +72,7 @@ export default function PaymentReminderDialog({
             </div>
             <div className="flex justify-between text-muted-foreground mt-1">
               <span>
-                Amount:{" "}
+                {t("amount")}{" "}
                 <strong className="text-foreground tabular-nums">
                   {record.amount}
                 </strong>
@@ -85,12 +85,13 @@ export default function PaymentReminderDialog({
 
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-foreground">
-              Message Draft
+              {t("draft")}
             </label>
             <textarea
               readOnly
               rows={4}
               value={defaultMessage}
+              dir="ltr"
               className="w-full text-xs p-2.5 rounded-lg border border-border bg-muted/30 focus:outline-none text-foreground font-sans resize-none"
             />
           </div>
@@ -105,7 +106,7 @@ export default function PaymentReminderDialog({
             className="text-xs font-semibold gap-1.5"
           >
             <Copy className="size-3.5" />
-            Copy message
+            {t("copy")}
           </Button>
         </div>
       </DialogContent>

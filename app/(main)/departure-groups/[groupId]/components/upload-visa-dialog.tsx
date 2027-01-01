@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -54,6 +56,8 @@ const UploadVisaDialog = ({
   open,
   onClose,
 }: UploadVisaDialogProps) => {
+  const td = useTranslations("detail");
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -89,12 +93,12 @@ const UploadVisaDialog = ({
     setError(null);
 
     if (!selected) {
-      setError("Pick a pilgrim with a submitted application.");
+      setError(say("Pick a pilgrim with a submitted application."));
       return;
     }
 
     if (!file && !selected.visaFilePath) {
-      setError("Attach a copy of the visa.");
+      setError(say("Attach a copy of the visa."));
       return;
     }
 
@@ -118,7 +122,7 @@ const UploadVisaDialog = ({
           { method: "PUT", headers: { "Content-Type": file.type }, body: file },
         );
         if (!uploadResponse.ok) {
-          setError("The visa file could not be stored. Try again.");
+          setError(say("The visa file could not be stored. Try again."));
           return;
         }
         filePath = signed.path;
@@ -133,7 +137,7 @@ const UploadVisaDialog = ({
         issueNote: issueNote.trim() || null,
       });
       if (!check.success) {
-        setError(check.error.issues[0]?.message ?? "That visa upload is invalid.");
+        setError(check.error.issues[0]?.message ?? say("That visa upload is invalid."));
         return;
       }
 
@@ -144,8 +148,8 @@ const UploadVisaDialog = ({
       }
 
       toast.add({
-        title: "Visa uploaded",
-        description: `Review ${result.fullName}'s visa to approve it.`,
+        title: say("Visa uploaded"),
+        description: td("reviewToApprove", { name: result.fullName }),
       });
       onClose();
     });
@@ -155,21 +159,21 @@ const UploadVisaDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Upload Visa</DialogTitle>
+          <DialogTitle>{say("Upload Visa")}</DialogTitle>
           <DialogDescription>
-            Records the issued visa. It is approved only after the AI check and your review.
+            {say("Records the issued visa. It is approved only after the AI check and your review.")}
           </DialogDescription>
         </DialogHeader>
 
         {eligible.length === 0 ? (
           <p className={UI_TEXT.bodyMuted}>
-            No pilgrim currently has a submitted application awaiting a visa.
+            {say("No pilgrim currently has a submitted application awaiting a visa.")}
           </p>
         ) : (
           <div className={UI_STACK.card}>
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Pilgrim
+                {say("Pilgrim")}
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger>
@@ -196,7 +200,7 @@ const UploadVisaDialog = ({
             <InputGroup>
               <InputGroupAddon align="block-start">
                 <InputGroupText>
-                  Visa ID <span className="text-destructive">*</span>
+                  {say("Visa ID")}{" "}<span className="text-destructive">*</span>
                 </InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
@@ -209,7 +213,7 @@ const UploadVisaDialog = ({
 
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Visa file <span className="text-destructive">*</span>
+                {say("Visa file")}{" "}<span className="text-destructive">*</span>
               </span>
               <input
                 ref={fileInputRef}
@@ -226,11 +230,10 @@ const UploadVisaDialog = ({
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Paperclip className={UI_ICON.sm} />
-                {file ? file.name : "Attach a copy of the visa"}
+                {file ? file.name : say("Attach a copy of the visa")}
               </Button>
               <span className={UI_TEXT.caption}>
-                An AI check compares the name, passport number and expiry with
-                this pilgrim&apos;s record. A person still has to approve it.
+                {say("An AI check compares the name, passport number and expiry with this pilgrim's record. A person still has to approve it.")}
               </span>
             </div>
 
@@ -238,7 +241,7 @@ const UploadVisaDialog = ({
                 mid-journey is refused here rather than at the airport. */}
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Visa expiry (optional)
+                {say("Visa expiry (optional)")}
               </span>
               <Input
                 type="date"
@@ -249,12 +252,12 @@ const UploadVisaDialog = ({
 
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Issue note (optional)
+                {say("Issue note (optional)")}
               </span>
               <Textarea
                 value={issueNote}
                 onChange={(e) => setIssueNote(e.target.value)}
-                placeholder="Any note for the file — e.g. single-entry, valid through date."
+                placeholder={say("Any note for the file — e.g. single-entry, valid through date.")}
                 rows={3}
                 className="text-xs"
               />
@@ -271,12 +274,12 @@ const UploadVisaDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {say("Cancel")}
           </Button>
           {eligible.length > 0 && (
             <Button disabled={isPending} onClick={submit}>
               {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
-              Upload Visa
+              {say("Upload Visa")}
             </Button>
           )}
         </DialogFooter>

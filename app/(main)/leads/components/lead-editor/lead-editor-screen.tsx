@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import PageHeader from "@/components/shared/page-header";
 import { useProgressRouter } from "@/hooks/use-progress-router";
 import type { LeadPackageRow, StaffRow } from "@/lib/types/leads";
@@ -22,13 +23,14 @@ export default function LeadEditorScreen({
   staffOptions,
   packages,
 }: LeadEditorScreenProps) {
+  const say = useDataLabel();
   const router = useProgressRouter();
 
   return (
     <div className={`${UI_STACK.card} mx-auto w-full pb-6`}>
       <PageHeader
-        title="Add lead"
-        subTitle="Capture a new enquiry and schedule the first follow-up"
+        title={say("Add lead")}
+        subTitle={say("Capture a new enquiry and schedule the first follow-up")}
         breadcrumb={[
           { title: "Home", link: "/dashboard" },
           { title: "Leads", link: "/leads" },

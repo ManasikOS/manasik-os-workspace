@@ -1,12 +1,14 @@
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PilgrimsLoading() {
+  const say = useDataLabel();
   return (
     <div
       className="mx-auto flex w-full flex-col gap-8 pb-10"
       role="status"
-      aria-label="Loading pilgrims"
+      aria-label={say("Loading pilgrims")}
     >
       <div className="flex items-end justify-between gap-5">
         <div className="flex flex-col gap-2">

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -68,6 +70,8 @@ function MarkLostForm({
     note: string,
   ) => void;
 }) {
+  const t = useTranslations("leads.lost");
+  const label = useDataLabel();
   const [reason, setReason] = useState<LeadLostReason | "">("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +80,7 @@ function MarkLostForm({
 
   const confirm = () => {
     if (!reason) {
-      setError("Select a reason before marking the lead lost.");
+      setError(t("needReason"));
       return;
     }
     onConfirm(leads, reason, note);
@@ -88,12 +92,12 @@ function MarkLostForm({
         <DialogHeader>
           <DialogTitle className={`${UI_ROW.default} text-destructive`}>
             <Ban className="size-5" />
-            {single ? "Mark lead as lost?" : `Mark ${leads.length} leads as lost?`}
+            {single ? t("one") : t("many", { count: leads.length })}
           </DialogTitle>
           <DialogDescription>
             {single
-              ? `${single.name} (${single.reference}) will drop out of the working pipeline and its follow-up will be cleared.`
-              : "These leads will drop out of the working pipeline and their follow-ups will be cleared."}
+              ? t("oneDesc", { name: single.name, reference: single.reference })
+              : t("manyDesc")}
           </DialogDescription>
         </DialogHeader>
 
@@ -103,7 +107,7 @@ function MarkLostForm({
               htmlFor="mark-lost-reason"
               className={UI_TEXT.label}
             >
-              Reason <span className="text-destructive">*</span>
+              {t("reason")} <span className="text-destructive">*</span>
             </label>
             <Select
               value={reason}
@@ -113,17 +117,17 @@ function MarkLostForm({
               }}
             >
               <SelectTrigger id="mark-lost-reason" className="w-full">
-                <SelectValue>{() => reason ? LOST_REASON_LABELS[reason] : "— Select a reason —"}</SelectValue>
+                <SelectValue>{() => (reason ? label(LOST_REASON_LABELS[reason]) : t("select"))}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="">
-                  — Select a reason —
+                  {t("select")}
                 </SelectItem>
                 {(
                   Object.entries(LOST_REASON_LABELS) as [LeadLostReason, string][]
-                ).map(([value, label]) => (
+                ).map(([value, name]) => (
                   <SelectItem key={value} value={value}>
-                    {label}
+                    {label(name)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -135,7 +139,7 @@ function MarkLostForm({
               htmlFor="mark-lost-note"
               className={UI_TEXT.label}
             >
-              Note (optional)
+              {t("note")}
             </label>
             <InputGroup className="h-20">
               <InputGroupTextarea
@@ -143,7 +147,7 @@ function MarkLostForm({
                 rows={3}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="e.g. Quoted LKR 1.2M; competitor offered 1.05M for the same dates."
+                placeholder={t("placeholder")}
                 className="p-2.5"
               />
             </InputGroup>
@@ -162,13 +166,13 @@ function MarkLostForm({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Keep in pipeline
+            {t("keep")}
           </Button>
           <Button
             variant="destructive"
             onClick={confirm}
           >
-            Mark as lost
+            {t("confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

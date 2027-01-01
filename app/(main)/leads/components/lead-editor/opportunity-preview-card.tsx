@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { packageById, pricePerPerson } from "@/lib/data/leads/leads";
 import { TrendingUp, Users } from "lucide-react";
 import React from "react";
@@ -42,6 +43,7 @@ export default function OpportunityPreviewCard({
   adults,
   childrenCount,
 }: OpportunityPreviewCardProps) {
+  const say = useDataLabel();
   const travellers = adults + childrenCount;
   if (travellers <= 0) return null;
 
@@ -79,7 +81,7 @@ export default function OpportunityPreviewCard({
                 TONE_TEXT.success,
               )}
             >
-              Estimated opportunity
+              {say("Estimated opportunity")}
             </span>
             <span className={`${UI_TEXT.caption} truncate`}>
               (
@@ -91,9 +93,9 @@ export default function OpportunityPreviewCard({
           </div>
           <span className={`${UI_ROW.tight} ${UI_TEXT.meta} mt-0.5`}>
             <Users className={cn("size-3 shrink-0", TONE_TEXT.success)} />
-            {travellers} traveller{travellers === 1 ? "" : "s"} (
+            {travellers}{" "}{say("traveller")}{travellers === 1 ? "" : "s"} (
             {partySizeLabel(adults, childrenCount)}) ×{" "}
-            {formatCurrencyLKR(unitPrice)}/pax
+            {formatCurrencyLKR(unitPrice)}{say("/pax")}
           </span>
         </div>
       </div>
@@ -113,7 +115,7 @@ export default function OpportunityPreviewCard({
             TONE_TEXT.success,
           )}
         >
-          Pipeline value
+          {say("Pipeline value")}
         </span>
       </div>
     </Card>

@@ -5,6 +5,7 @@
  * scoped to one lead's data. No conversation history is kept.
  */
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Loader2 } from "lucide-react";
 import React, { useState } from "react";
 
@@ -45,6 +46,7 @@ export default function AskManasikDialog({
   onCreateQuote,
   onDraftReply,
 }: AskManasikDialogProps) {
+  const say = useDataLabel();
   const { can } = useLeads();
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
@@ -94,9 +96,9 @@ export default function AskManasikDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={UI_DIALOG.scrollingXl}>
         <DialogHeader>
-          <DialogTitle>Ask Manasik about this Lead</DialogTitle>
+          <DialogTitle>{say("Ask Manasik about this Lead")}</DialogTitle>
           <DialogDescription>
-            {lead.name} · {lead.reference} · answers use only this lead’s data and live package/group records
+            {lead.name} · {lead.reference}{" "}{say("· answers use only this lead’s data and live package/group records")}
           </DialogDescription>
         </DialogHeader>
 
@@ -119,13 +121,13 @@ export default function AskManasikDialog({
             <Input
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Ask a question..."
-              aria-label="Question"
+              placeholder={say("Ask a question...")}
+              aria-label={say("Question")}
               maxLength={500}
             />
             <Button type="submit" disabled={pending || !question.trim()}>
               {pending && <Loader2 className="animate-spin" />}
-              Ask
+              {say("Ask")}
             </Button>
           </form>
 
@@ -133,7 +135,7 @@ export default function AskManasikDialog({
 
           {pending && (
             <p className={`${UI_ROW.default} ${UI_TEXT.bodyMuted}`}>
-              <Loader2 className={`${UI_ICON.md} animate-spin`} /> Manasik Copilot is reading this lead…
+              <Loader2 className={`${UI_ICON.md} animate-spin`} />{" "}{say("Manasik Copilot is reading this lead…")}
             </p>
           )}
 
@@ -141,7 +143,7 @@ export default function AskManasikDialog({
             <div className={`${UI_STACK.md} ${UI_PANEL.summary}`}>
               <p className={UI_TEXT.meta}>{answer.question}</p>
               <p className={`${UI_TEXT.body} whitespace-pre-wrap`}>{answer.answer}</p>
-              <BulletList title="Based on" items={answer.sources} />
+              <BulletList title={say("Based on")} items={answer.sources} />
               <SourceNote source={answer.source} />
               {answer.followUps.filter(allowed).length > 0 && (
                 <div className="flex flex-wrap gap-2">

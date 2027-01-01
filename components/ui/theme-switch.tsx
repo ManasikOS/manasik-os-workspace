@@ -1,6 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
+import { useTranslations } from "next-intl";
 import { useRef, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { cn } from "@/lib/utils";
@@ -85,6 +86,7 @@ function subscribeNever() {
 
 function ThemeSwitch({ iconSize = 16, className }: ThemeSwitchProps) {
   const { resolvedTheme, setTheme } = useTheme();
+  const t = useTranslations("shell");
   const mounted = useSyncExternalStore(
     subscribeNever,
     () => true,
@@ -126,7 +128,7 @@ function ThemeSwitch({ iconSize = 16, className }: ThemeSwitchProps) {
       whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.88 }}
       transition={{ type: "spring", duration: 0.2, bounce: 0 }}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={t(isDark ? "toLight" : "toDark")}
     >
       <AnimatePresence mode="wait" initial={false}>
         {isDark ? (

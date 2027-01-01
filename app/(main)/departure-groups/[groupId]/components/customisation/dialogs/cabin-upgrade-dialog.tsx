@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -48,6 +49,7 @@ const CabinUpgradeDialog = ({
   onClose,
   embedded = false,
 }: CabinUpgradeDialogProps) => {
+  const say = useDataLabel();
   const [flightId, setFlightId] = useState("");
   const [pnr, setPnr] = useState("");
   const [fromCabin, setFromCabin] = useState("");
@@ -96,7 +98,7 @@ const CabinUpgradeDialog = ({
       <div className={deviationFieldsCls}>
         {flights.length > 0 && (
           <SelectMenu
-            label="Flight"
+            label={say("Flight")}
             onChange={(e) => setFlightId(e)}
             options={flights.map((f) => ({
               label: flightLabel(f),
@@ -115,7 +117,7 @@ const CabinUpgradeDialog = ({
               { label: "Business", value: "BUSINESS" },
               { label: "First", value: "FIRST" },
             ]}
-            label="From cabin class"
+            label={say("From cabin class")}
           />
           <SelectMenu
             value={toCabin}
@@ -125,11 +127,11 @@ const CabinUpgradeDialog = ({
               { label: "Business", value: "BUSINESS" },
               { label: "First", value: "FIRST" },
             ]}
-            label="To cabin class"
+            label={say("To cabin class")}
           />
         </div>
         <InputGroupInput
-          placeholder="PNR (optional)"
+          placeholder={say("PNR (optional)")}
           value={pnr}
           onChange={(e) => setPnr(e.target.value)}
         />
@@ -154,7 +156,7 @@ const CabinUpgradeDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Cabin Upgrade</DialogTitle>
+          <DialogTitle>{say("Cabin Upgrade")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

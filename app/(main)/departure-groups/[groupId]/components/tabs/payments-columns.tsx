@@ -43,18 +43,20 @@ function amountColumn(
 }
 
 export function buildPaymentLedgerColumns({
+  say,
   currency,
   overdueBookingIds,
   renderActions,
 }: {
   currency: string;
+  say: (text: string) => string;
   overdueBookingIds: Set<string>;
   renderActions: (booking: DepartureGroupBooking) => ReactNode;
 }): ColumnDef<DepartureGroupBooking>[] {
   return [
     {
       id: "booking",
-      header: header("Booking"),
+      header: header(say("Booking")),
       cell: ({ row }) => (
         <div className={UI_TEXT.body}>
           {row.original.primaryContactName}
@@ -66,22 +68,22 @@ export function buildPaymentLedgerColumns({
     },
     {
       id: "travellers",
-      header: header("Travellers"),
+      header: header(say("Travellers")),
       cell: ({ row }) => (
         <span className={UI_TEXT.number}>
           {row.original.travellerCount}
         </span>
       ),
     },
-    amountColumn("average", "Avg / traveller", (b) => b.packagePricePerPerson, currency),
-    amountColumn("total", "Total value", (b) => b.totalBookingValue, currency),
-    amountColumn("paid", "Paid", (b) => b.amountPaid, currency, () => TONE_TEXT.success),
-    amountColumn("balance", "Balance", (b) => b.outstandingBalance, currency, (amount) =>
+    amountColumn("average", say("Avg / traveller"), (b) => b.packagePricePerPerson, currency),
+    amountColumn("total", say("Total value"), (b) => b.totalBookingValue, currency),
+    amountColumn("paid", say("Paid"), (b) => b.amountPaid, currency, () => TONE_TEXT.success),
+    amountColumn("balance", say("Balance"), (b) => b.outstandingBalance, currency, (amount) =>
       amount > 0 ? "font-medium text-foreground" : "text-muted-foreground",
     ),
     {
       id: "nextDue",
-      header: header("Next due"),
+      header: header(say("Next due")),
       cell: ({ row }) => {
         const overdue =
           row.original.bookingStatus !== "CANCELLED" &&
@@ -96,7 +98,8 @@ export function buildPaymentLedgerColumns({
             {formatDate(row.original.nextDueAt)}
             {overdue && (
               <span className="block text-xs font-medium text-destructive">
-                Overdue
+                {say("Overdue")}
+
               </span>
             )}
           </div>
@@ -105,12 +108,12 @@ export function buildPaymentLedgerColumns({
     },
     {
       id: "status",
-      header: header("Status"),
+      header: header(say("Status")),
       cell: ({ row }) => <BookingStatusBadge value={row.original.bookingStatus} />,
     },
     {
       id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
+      header: () => <span className="sr-only">{say("Actions")}</span>,
       cell: ({ row }) => renderActions(row.original),
     },
   ];

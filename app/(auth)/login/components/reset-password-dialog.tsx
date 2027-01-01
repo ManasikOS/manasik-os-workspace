@@ -14,6 +14,8 @@ import {
 } from "@/lib/validations/auth";
 import { Eye, EyeOff, Loader2Icon } from "lucide-react";
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
+import { useTranslations } from "next-intl";
+import { useAuthMessage } from "@/lib/i18n/use-auth-message";
 import React, { useState, useTransition } from "react";
 import { z } from "zod";
 import { updatePasswordAction } from "../../actions";
@@ -36,6 +38,9 @@ interface ResetPasswordDialogProps {
  */
 const ResetPasswordDialog = ({ open, setOpen, mode = "reset" }: ResetPasswordDialogProps) => {
   const router = useRouter();
+  const t = useTranslations("newPassword");
+  const tLogin = useTranslations("login");
+  const authMessage = useAuthMessage();
   const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -72,17 +77,15 @@ const ResetPasswordDialog = ({ open, setOpen, mode = "reset" }: ResetPasswordDia
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent showCloseButton={false} className={"text-center gap-0"}>
         <h2 className="text-3xl tracking-tighter font-medium">
-          {mode === "setup" ? "Set your password" : "Set a new password"}
+          {t(mode === "setup" ? "setTitle" : "resetTitle")}
         </h2>
         <p className="mt-2 text-muted-foreground">
-          {mode === "setup"
-            ? "Choose a password to finish setting up your account."
-            : "Choose a password you don't use anywhere else."}
+          {t(mode === "setup" ? "setIntro" : "resetIntro")}
         </p>
 
         <form
           onSubmit={handleSubmit}
-          className="flex flex-col gap-3 mt-5 text-left"
+          className="flex flex-col gap-3 mt-5 text-start"
         >
           <InputGroup>
             <InputGroupInput
@@ -90,7 +93,7 @@ const ResetPasswordDialog = ({ open, setOpen, mode = "reset" }: ResetPasswordDia
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
-              placeholder="At least 8 characters"
+              placeholder={t("placeholder")}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               aria-invalid={!!errors.password}
@@ -99,7 +102,8 @@ const ResetPasswordDialog = ({ open, setOpen, mode = "reset" }: ResetPasswordDia
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="mt-2 absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-foreground transition-colors rounded-md hover:bg-sidebar-accent/50"
+              aria-label={tLogin(showPassword ? "hidePassword" : "showPassword")}
+              className="mt-2 absolute end-3 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-foreground transition-colors rounded-md hover:bg-sidebar-accent/50"
             >
               {showPassword ? (
                 <EyeOff className="w-5 h-5" />
@@ -108,15 +112,12 @@ const ResetPasswordDialog = ({ open, setOpen, mode = "reset" }: ResetPasswordDia
               )}
             </button>
             <InputGroupAddon align="block-start">
-              <InputGroupText className="text-xs font-normal">
-                New password
-              </InputGroupText>
+              <InputGroupText className="text-xs font-normal">{t("password")}</InputGroupText>
             </InputGroupAddon>
           </InputGroup>
           {errors.password?.map((error) => (
             <p key={error} className="text-xs text-destructive">
-              {error}
-            </p>
+              {authMessage(error)}</p>
           ))}
 
           <InputGroup>
@@ -125,25 +126,23 @@ const ResetPasswordDialog = ({ open, setOpen, mode = "reset" }: ResetPasswordDia
               name="confirmPassword"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
-              placeholder="Re-enter your new password"
+              placeholder={t("confirmPlaceholder")}
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               aria-invalid={!!errors.confirmPassword}
               disabled={isPending}
             />
             <InputGroupAddon align="block-start">
-              <InputGroupText className="text-xs font-normal">
-                Confirm password
-              </InputGroupText>
+              <InputGroupText className="text-xs font-normal">{t("confirm")}</InputGroupText>
             </InputGroupAddon>
           </InputGroup>
           {errors.confirmPassword?.[0] && (
             <p className="text-xs text-destructive">
-              {errors.confirmPassword[0]}
+              {authMessage(errors.confirmPassword[0])}
             </p>
           )}
 
-          {formError && <p className="text-xs text-destructive">{formError}</p>}
+          {formError && <p className="text-xs text-destructive">{authMessage(formError)}</p>}
 
           <Button
             type="submit"
@@ -154,12 +153,12 @@ const ResetPasswordDialog = ({ open, setOpen, mode = "reset" }: ResetPasswordDia
             {isPending ? (
               <>
                 <Loader2Icon className="animate-spin" />
-                {mode === "setup" ? "Creating password" : "Updating password"}
+                {mode === "setup" ? t("creating") : t("updating")}
               </>
             ) : mode === "setup" ? (
-              "Create password"
+              t("create")
             ) : (
-              "Update password"
+              t("update")
             )}
           </Button>
         </form>

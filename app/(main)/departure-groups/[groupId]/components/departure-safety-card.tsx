@@ -1,3 +1,5 @@
+import { useLocale } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import Link from "next/link";
 
 import SectionHeading from "@/components/shared/section-heading";
@@ -24,6 +26,8 @@ const FINANCE_LINKS = [
 ];
 
 export default function DepartureSafetyCard({ safety }: { safety: GroupFinancialSafety }) {
+  const locale = useLocale();
+  const say = useDataLabel();
   const { result, supplierDue } = safety;
   if (!result) return null;
   const { currency, cashGap, payableTiming, collectionCoverage } = result;
@@ -32,8 +36,8 @@ export default function DepartureSafetyCard({ safety }: { safety: GroupFinancial
   return (
     <Card className="gap-4">
       <SectionHeading
-        title="Departure safety"
-        act={<ToneBadge tone={STATUS[result.status].tone} label={STATUS[result.status].label} />}
+        title={say("Departure safety")}
+        act={<ToneBadge tone={STATUS[result.status].tone} label={say(STATUS[result.status].label)} />}
       />
       {result.explanations.length > 0 && (
         <ul className={UI_STACK.xs}>
@@ -45,33 +49,33 @@ export default function DepartureSafetyCard({ safety }: { safety: GroupFinancial
 
       <dl className="grid gap-3 sm:grid-cols-3">
         <div>
-          <dt className={UI_TEXT.caption}>Projected shortfall</dt>
+          <dt className={UI_TEXT.caption}>{say("Projected shortfall")}</dt>
           <dd className={`${UI_TEXT.figure} ${cashGap && cashGap.amount > 0 ? TONE_TEXT.danger : ""}`}>
-            {cashGap ? (cashGap.amount > 0 ? money(cashGap.amount) : "None") : "Not calculated"}
+            {cashGap ? (cashGap.amount > 0 ? money(cashGap.amount) : say("None")) : say("Not calculated")}
           </dd>
-          <dd className={UI_TEXT.caption}>Collections against supplier amounts due by departure</dd>
+          <dd className={UI_TEXT.caption}>{say("Collections against supplier amounts due by departure")}</dd>
         </div>
         <div>
-          <dt className={UI_TEXT.caption}>Supplier due before departure</dt>
-          <dd className={UI_TEXT.figure}>{!payableTiming ? "Not calculated" : Number(payableTiming.dueBeforeDeparture) === 0 ? "None" : money(payableTiming.dueBeforeDeparture)}</dd>
+          <dt className={UI_TEXT.caption}>{say("Supplier due before departure")}</dt>
+          <dd className={UI_TEXT.figure}>{!payableTiming ? say("Not calculated") : Number(payableTiming.dueBeforeDeparture) === 0 ? say("None") : money(payableTiming.dueBeforeDeparture)}</dd>
         </div>
         <div>
-          <dt className={UI_TEXT.caption}>Still to collect</dt>
-          <dd className={UI_TEXT.figure}>{!collectionCoverage ? "Not calculated" : Number(collectionCoverage.outstanding) === 0 ? "None" : money(collectionCoverage.outstanding)}</dd>
+          <dt className={UI_TEXT.caption}>{say("Still to collect")}</dt>
+          <dd className={UI_TEXT.figure}>{!collectionCoverage ? say("Not calculated") : Number(collectionCoverage.outstanding) === 0 ? say("None") : money(collectionCoverage.outstanding)}</dd>
         </div>
       </dl>
 
       <div>
-        <p className={`${UI_TEXT.labelMuted} mb-1`}>Supplier due dates</p>
+        <p className={`${UI_TEXT.labelMuted} mb-1`}>{say("Supplier due dates")}</p>
         {supplierDue.length === 0 ? (
-          <p className={UI_TEXT.meta}>No unpaid supplier commitments are recorded.</p>
+          <p className={UI_TEXT.meta}>{say("No unpaid supplier commitments are recorded.")}</p>
         ) : (
           <ul className="max-h-40 overflow-y-auto">
             {supplierDue.map((row) => (
               <li key={row.id} className={`${UI_ROW.split} border-b py-1.5 text-xs last:border-0`}>
                 <span className="min-w-0 truncate">{row.supplier}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {row.dueAt ? formatDate(row.dueAt) : "No due date"} · {formatExactCurrency(row.amount, row.currency)}
+                  {row.dueAt ? formatDate(row.dueAt, locale) : say("No due date")} · {formatExactCurrency(row.amount, row.currency)}
                 </span>
               </li>
             ))}
@@ -80,10 +84,10 @@ export default function DepartureSafetyCard({ safety }: { safety: GroupFinancial
       </div>
 
       <p className={`${UI_TEXT.meta} flex flex-wrap gap-x-4 gap-y-1`}>
-        <span>Open in Finance:</span>
+        <span>{say("Open in Finance:")}</span>
         {FINANCE_LINKS.map((link) => (
           <Link key={link.href} href={link.href} className="font-medium text-primary hover:underline">
-            {link.label}
+            {say(link.label)}
           </Link>
         ))}
       </p>

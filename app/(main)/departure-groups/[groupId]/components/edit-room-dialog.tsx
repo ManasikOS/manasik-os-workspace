@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -50,6 +51,7 @@ const EditRoomDialog = ({
   open,
   onClose,
 }: EditRoomDialogProps) => {
+  const say = useDataLabel();
   const [isPending, startTransition] = useTransition();
   const [roomNumber, setRoomNumber] = useState(room?.roomNumber ?? "");
   const [roomType, setRoomType] = useState<RoomType>(room?.roomType ?? "QUAD");
@@ -89,7 +91,7 @@ const EditRoomDialog = ({
 
     const check = updateRoomSchema.safeParse(payload);
     if (!check.success) {
-      setError(check.error.issues[0]?.message ?? "That room is not valid.");
+      setError(check.error.issues[0]?.message ?? say("That room is not valid."));
       return;
     }
 
@@ -100,7 +102,7 @@ const EditRoomDialog = ({
         return;
       }
 
-      toast.add({ title: "Room updated", description: result.roomLabel });
+      toast.add({ title: say("Room updated"), description: result.roomLabel });
       onClose();
     });
   };
@@ -121,7 +123,7 @@ const EditRoomDialog = ({
         return;
       }
 
-      toast.add({ title: "Room deleted", description: result.roomLabel });
+      toast.add({ title: say("Room deleted"), description: result.roomLabel });
       onClose();
     });
   };
@@ -130,7 +132,7 @@ const EditRoomDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.md}>
         <DialogHeader>
-          <DialogTitle>Edit Room</DialogTitle>
+          <DialogTitle>{say("Edit Room")}</DialogTitle>
           <DialogDescription>{room?.hotelName}</DialogDescription>
         </DialogHeader>
 
@@ -138,7 +140,7 @@ const EditRoomDialog = ({
           <div className={UI_GRID.form}>
             <InputGroup>
               <InputGroupAddon align="block-start">
-                <InputGroupText>Room number</InputGroupText>
+                <InputGroupText>{say("Room number")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 value={roomNumber}
@@ -149,14 +151,14 @@ const EditRoomDialog = ({
             </InputGroup>
             <div className={UI_STACK.field}>
               <span className={UI_TEXT.label}>
-                Room type
+                {say("Room type")}
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger>
                   <InputGroup>
                     <InputGroupInput
                       readOnly
-                      value={ROOM_TYPE_LABELS[roomType]}
+                      value={say(ROOM_TYPE_LABELS[roomType])}
                     />
                   </InputGroup>
                 </DropdownMenuTrigger>
@@ -166,7 +168,7 @@ const EditRoomDialog = ({
                       key={option}
                       onClick={() => setRoomType(option)}
                     >
-                      {ROOM_TYPE_LABELS[option]}
+                      {say(ROOM_TYPE_LABELS[option])}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -176,7 +178,7 @@ const EditRoomDialog = ({
 
           <InputGroup>
             <InputGroupAddon align="block-start">
-              <InputGroupText>Capacity</InputGroupText>
+              <InputGroupText>{say("Capacity")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               type="number"
@@ -194,13 +196,12 @@ const EditRoomDialog = ({
               checked={blocked}
               onCheckedChange={(v) => setBlocked(v === true)}
             />
-            Blocked (out of service — hidden from Assign Manually and Auto
-            Assign)
+            {say("Blocked (out of service — hidden from Assign Manually and Auto Assign)")}
           </label>
 
           <InputGroup className="overflow-hidden min-h-fit">
             <InputGroupAddon align="block-start">
-              <InputGroupText>Notes (optional)</InputGroupText>
+              <InputGroupText>{say("Notes (optional)")}</InputGroupText>
             </InputGroupAddon>
             <InputGroupTextarea
               value={notes}
@@ -212,9 +213,8 @@ const EditRoomDialog = ({
 
           {room && room.assignedPilgrimCount > 0 && (
             <p className={UI_TEXT.caption}>
-              {room.assignedPilgrimCount} pilgrim
-              {room.assignedPilgrimCount === 1 ? "" : "s"} currently in this
-              room — capacity cannot go below that.
+              {room.assignedPilgrimCount}{" "}{say("pilgrim")}
+              {room.assignedPilgrimCount === 1 ? "" : "s"}{" "}{say("currently in this room — capacity cannot go below that.")}
             </p>
           )}
 
@@ -235,7 +235,7 @@ const EditRoomDialog = ({
             }
             title={
               room && room.assignedPilgrimCount > 0
-                ? "Move everyone out of this room before deleting it."
+                ? say("Move everyone out of this room before deleting it.")
                 : undefined
             }
             onClick={remove}
@@ -245,17 +245,17 @@ const EditRoomDialog = ({
             ) : (
               <Trash2 />
             )}
-            {confirmingDelete ? "Click again to confirm" : "Delete Room"}
+            {confirmingDelete ? say("Click again to confirm") : say("Delete Room")}
           </Button>
           <div className={UI_ROW.default}>
             <Button variant="outline" onClick={onClose}>
-              Cancel
+              {say("Cancel")}
             </Button>
             <Button disabled={isPending} onClick={submit}>
               {isPending && !confirmingDelete && (
                 <Loader2 className="animate-spin" />
               )}
-              Save Changes
+              {say("Save Changes")}
             </Button>
           </div>
         </DialogFooter>

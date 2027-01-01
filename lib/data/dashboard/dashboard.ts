@@ -16,6 +16,7 @@ import type { DashboardKpiId } from "@/lib/data/dashboard/dashboard-layout";
 import type { OperationsGroupSummary } from "@/lib/types/operations";
 import type { Tone } from "@/lib/ui/tone";
 import type { AdminKpi, StatusLine } from "@/lib/types/dashboard";
+import { ENGLISH_DASHBOARD_TEXT, type DashboardText } from "@/lib/data/dashboard/dashboard-text";
 
 export type { StatusLine };
 
@@ -29,15 +30,8 @@ export type { StatusLine };
 export const DASHBOARD_PERIODS = ["THIS_WEEK", "THIS_MONTH", "THIS_QUARTER", "THIS_YEAR"] as const;
 export type DashboardPeriod = (typeof DASHBOARD_PERIODS)[number];
 
-const DASHBOARD_PERIOD_LABELS: Record<DashboardPeriod, string> = {
-  THIS_WEEK: "This Week",
-  THIS_MONTH: "This Month",
-  THIS_QUARTER: "This Quarter",
-  THIS_YEAR: "This Year",
-};
-
-export function dashboardPeriodLabel(period: DashboardPeriod): string {
-  return DASHBOARD_PERIOD_LABELS[period];
+export function dashboardPeriodLabel(period: DashboardPeriod, text: DashboardText = ENGLISH_DASHBOARD_TEXT): string {
+  return text.t(`periods.${period}`);
 }
 
 /**
@@ -125,18 +119,18 @@ export interface KpiTrend {
  * compare against) — the card then shows no badge at all, never a
  * fabricated "0%".
  */
-export function formatKpiDelta(current: number, previous: number, periodLabel: string): KpiTrend | undefined {
-  return kpiTrendFromPercent(percentDelta(current, previous), periodLabel);
+export function formatKpiDelta(current: number, previous: number, periodLabel: string, text: DashboardText = ENGLISH_DASHBOARD_TEXT): KpiTrend | undefined {
+  return kpiTrendFromPercent(percentDelta(current, previous), periodLabel, text);
 }
 
 /** The same wording for a delta that is already a percentage (Reports' `revenueDeltaPercent`). */
-export function kpiTrendFromPercent(delta: number | null, periodLabel: string): KpiTrend | undefined {
+export function kpiTrendFromPercent(delta: number | null, periodLabel: string, text: DashboardText = ENGLISH_DASHBOARD_TEXT): KpiTrend | undefined {
   if (delta === null) return undefined;
   const rounded = Math.round(delta);
-  if (rounded === 0) return { trend: `Flat vs ${periodLabel}`, trendType: "neutral" };
+  if (rounded === 0) return { trend: text.t("flatVs", { period: periodLabel }), trendType: "neutral" };
   const sign = rounded > 0 ? "+" : "";
   return {
-    trend: `${sign}${rounded}% vs ${periodLabel}`,
+    trend: text.t("deltaVs", { delta: `${sign}${rounded}`, period: periodLabel }),
     trendType: rounded > 0 ? "positive" : "negative",
   };
 }
@@ -157,24 +151,24 @@ export function buildStatusLine(input: {
   overdueBalanceAmount: number;
   /** A read behind the briefing, KPI row or rail failed - the line must not claim "All clear" over data it never saw. */
   figuresUnavailable?: boolean;
-}): StatusLine {
+}, text: DashboardText = ENGLISH_DASHBOARD_TEXT): StatusLine {
   const parts: string[] = [];
 
   if (input.groupsAtRiskCount > 0) {
-    parts.push(`${input.groupsAtRiskCount} group${input.groupsAtRiskCount === 1 ? "" : "s"} need attention`);
+    parts.push(text.t("groupsAttention", { count: input.groupsAtRiskCount }));
   }
   if (input.overdueTaskCount > 0) {
-    parts.push(`${input.overdueTaskCount} task${input.overdueTaskCount === 1 ? "" : "s"} overdue`);
+    parts.push(text.t("tasksOverdue", { count: input.overdueTaskCount }));
   }
   if (input.overdueBalanceAmount > 0 && input.overdueBalanceLabel) {
-    parts.push(`${input.overdueBalanceLabel} overdue`);
+    parts.push(text.t("amountOverdue", { amount: input.overdueBalanceLabel }));
   }
   if (input.figuresUnavailable) {
-    parts.push("Some figures couldn't be loaded");
+    parts.push(text.t("figuresUnavailable"));
   }
 
   if (parts.length === 0) {
-    return { tone: "success", message: "All clear — nothing needs attention right now." };
+    return { tone: "success", message: text.t("allClear") };
   }
 
   const tone: Tone = input.groupsBlockedCount > 0 || input.overdueBalanceAmount > 0 ? "danger" : "warning";
@@ -272,16 +266,16 @@ export function buildKpiCandidates(input: {
   supplierPayables: { paymentsDueByCurrency: Record<string, number> } | null;
   /** The Quotes page's own counts; `null` when quotes were not read. */
   quotePipeline: { open: number; expiringSoon: number; accepted: number; total: number; acceptRatePercent: number | null } | null;
-}): Partial<Record<DashboardKpiId, AdminKpi>> {
+}, text: DashboardText = ENGLISH_DASHBOARD_TEXT): Partial<Record<DashboardKpiId, AdminKpi>> {
+  const { t } = text;
   const kpis: Partial<Record<DashboardKpiId, AdminKpi>> = {};
   const activeGroups = input.groups.filter((g) => !INACTIVE_GROUP_STATUSES.has(g.groupStatus));
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
   if (input.newInquiries) {
-    const trend = formatKpiDelta(input.newInquiries.current, input.newInquiries.previous, "previous period");
+    const trend = formatKpiDelta(input.newInquiries.current, input.newInquiries.previous, t("previousPeriod"), text);
     kpis["new-inquiries"] = {
       id: "new-inquiries",
-      title: "New Inquiries",
+      title: t("newInquiries"),
       value: String(input.newInquiries.current),
       supportingText: input.periodLabel,
       trend: trend?.trend,
@@ -292,26 +286,26 @@ export function buildKpiCandidates(input: {
 
   kpis["active-pilgrims"] = {
     id: "active-pilgrims",
-    title: "Active Pilgrims",
+    title: t("activePilgrims"),
     value: String(activeGroups.reduce((sum, g) => sum + g.pilgrimCount, 0)),
-    supportingText: `Across ${plural(activeGroups.length, "active group")}`,
+    supportingText: t("acrossActiveGroups", { count: activeGroups.length }),
     destination: "/pilgrims",
   };
 
   const departingSoon = activeGroups.filter((g) => g.daysUntilDeparture >= 0 && g.daysUntilDeparture <= 30);
   kpis["departing-30"] = {
     id: "departing-30",
-    title: "Departing in 30 Days",
+    title: t("departing30"),
     value: String(departingSoon.reduce((sum, g) => sum + g.pilgrimCount, 0)),
-    supportingText: `Across ${plural(departingSoon.length, "departure group")}`,
+    supportingText: t("acrossDepartureGroups", { count: departingSoon.length }),
     destination: "/departure-groups",
   };
 
   if (input.collections) {
-    const trend = formatKpiDelta(input.collections.current, input.collections.previous, "previous period");
+    const trend = formatKpiDelta(input.collections.current, input.collections.previous, t("previousPeriod"), text);
     kpis["collections-period"] = {
       id: "collections-period",
-      title: `Collections (${input.periodLabel})`,
+      title: t("collectionsPeriod", { period: input.periodLabel }),
       value: formatCurrencyLKR(input.collections.current),
       trend: trend?.trend,
       trendType: trend?.trendType,
@@ -319,9 +313,9 @@ export function buildKpiCandidates(input: {
     };
     kpis["outstanding-balance"] = {
       id: "outstanding-balance",
-      title: "Outstanding Balance",
+      title: t("outstandingBalance"),
       value: formatByCurrency(input.outstandingBalance),
-      supportingText: "As of now",
+      supportingText: t("asOfNow"),
       // Point-in-time balance - no historical snapshot to diff against, so
       // no delta rather than a fabricated one.
       destination: "/finance?view=receivables&subview=balances",
@@ -331,51 +325,51 @@ export function buildKpiCandidates(input: {
   const readyCount = departingSoon.filter((g) => g.readinessStatus === "READY").length;
   kpis["group-readiness"] = {
     id: "group-readiness",
-    title: "Group Readiness",
-    value: `${readyCount} Ready`,
-    supportingText: "Next 30 days departures",
+    title: t("groupReadiness"),
+    value: t("readyCount", { count: readyCount }),
+    supportingText: t("next30Departures"),
     destination: "/departure-groups",
   };
 
   kpis["groups-at-risk"] = {
     id: "groups-at-risk",
-    title: "Groups at Risk",
+    title: t("groupsAtRisk"),
     value: String(input.groupsAtRisk),
-    supportingText: `Of ${plural(activeGroups.length, "active group")}`,
+    supportingText: t("ofActiveGroups", { count: activeGroups.length }),
     destination: "/operations",
   };
 
   kpis["open-tasks"] = {
     id: "open-tasks",
-    title: "Open Tasks",
+    title: t("openTasks"),
     value: String(input.openTaskCount),
-    supportingText: "Across active groups",
+    supportingText: t("acrossActive"),
     destination: "/operations",
   };
 
   kpis["supplier-confirmations-pending"] = {
     id: "supplier-confirmations-pending",
-    title: "Supplier Confirmations",
+    title: t("supplierConfirmations"),
     value: String(input.supplierConfirmationsPending),
-    supportingText: "Awaiting a supplier",
+    supportingText: t("awaitingSupplier"),
     destination: "/operations",
   };
 
   if (input.myOpenTaskCount !== null) {
     kpis["my-open-tasks"] = {
       id: "my-open-tasks",
-      title: "My Open Tasks",
+      title: t("myOpenTasks"),
       value: String(input.myOpenTaskCount),
-      supportingText: "Assigned to you",
+      supportingText: t("assignedToYou"),
       destination: "/operations",
     };
   }
 
   kpis["my-groups"] = {
     id: "my-groups",
-    title: "My Groups",
+    title: t("myGroups"),
     value: String(activeGroups.length),
-    supportingText: "Active departures",
+    supportingText: t("activeDepartures"),
     destination: "/departure-groups",
   };
 
@@ -385,9 +379,9 @@ export function buildKpiCandidates(input: {
     const booked = upcoming.reduce((sum, g) => sum + g.bookedSeats, 0);
     kpis["avg-seat-fill"] = {
       id: "avg-seat-fill",
-      title: "Avg Seat Fill",
+      title: t("avgSeatFill"),
       value: `${Math.round((booked / capacity) * 100)}%`,
-      supportingText: `Across ${plural(upcoming.length, "upcoming group")}`,
+      supportingText: t("acrossUpcomingGroups", { count: upcoming.length }),
       destination: "/departure-groups",
     };
   }
@@ -395,9 +389,9 @@ export function buildKpiCandidates(input: {
   if (input.overdueBalance !== null) {
     kpis["overdue-balance"] = {
       id: "overdue-balance",
-      title: "Overdue Balance",
+      title: t("overdueBalance"),
       value: formatByCurrency(input.overdueBalance),
-      supportingText: "As of now",
+      supportingText: t("asOfNow"),
       destination: "/finance?view=receivables&subview=balances",
     };
   }
@@ -405,9 +399,9 @@ export function buildKpiCandidates(input: {
   if (input.refundsPending !== null) {
     kpis["refunds-pending"] = {
       id: "refunds-pending",
-      title: "Refunds Pending",
+      title: t("refundsPending"),
       value: String(input.refundsPending),
-      supportingText: "Awaiting approval",
+      supportingText: t("awaitingApproval"),
       destination: "/finance?view=receivables&subview=adjustments",
     };
   }
@@ -417,9 +411,9 @@ export function buildKpiCandidates(input: {
     // the visa module's own two counts added, not a new definition of "pending".
     kpis["visa-pending"] = {
       id: "visa-pending",
-      title: "Visa Pending",
+      title: t("visaPending"),
       value: String(input.visaQueue.readyToSubmit + input.visaQueue.submittedPending),
-      supportingText: `${input.visaQueue.visaIssues} need rework`,
+      supportingText: t("needRework", { count: input.visaQueue.visaIssues }),
       destination: "/visa",
     };
   }
@@ -427,9 +421,9 @@ export function buildKpiCandidates(input: {
   if (input.documentReview) {
     kpis["docs-awaiting-review"] = {
       id: "docs-awaiting-review",
-      title: "Docs Awaiting Review",
+      title: t("docsAwaiting"),
       value: String(input.documentReview.awaitingReview),
-      supportingText: `${input.documentReview.missingDocuments} missing`,
+      supportingText: t("missingCount", { count: input.documentReview.missingDocuments }),
       destination: "/documents",
     };
   }
@@ -442,9 +436,9 @@ export function buildKpiCandidates(input: {
     const others = Math.max(0, entries.length - 1);
     kpis["supplier-payments-due"] = {
       id: "supplier-payments-due",
-      title: "Supplier Payments Due",
+      title: t("supplierPaymentsDue"),
       value: formatCurrencyCompact(currency, amount),
-      supportingText: others > 0 ? `+${others} more currenc${others === 1 ? "y" : "ies"}` : "Due within 14 days",
+      supportingText: others > 0 ? t("moreCurrencies", { count: others }) : t("dueIn14"),
       destination: "/suppliers",
     };
   }
@@ -453,9 +447,9 @@ export function buildKpiCandidates(input: {
     const q = input.quotePipeline;
     kpis["open-quotes"] = {
       id: "open-quotes",
-      title: "Open Quotes",
+      title: t("openQuotes"),
       value: String(q.open),
-      supportingText: `${q.expiringSoon} expiring soon`,
+      supportingText: t("expiringSoon", { count: q.expiringSoon }),
       destination: "/quotes",
     };
     // Accepted over every quote - the Quotes page's own "Accept rate". With no
@@ -463,9 +457,9 @@ export function buildKpiCandidates(input: {
     if (q.acceptRatePercent !== null) {
       kpis["quote-booking-rate"] = {
         id: "quote-booking-rate",
-        title: "Quote accept rate",
+        title: t("quoteAcceptRate"),
         value: `${q.acceptRatePercent}%`,
-        supportingText: `${q.accepted} of ${q.total} quotes accepted`,
+        supportingText: t("quotesAccepted", { accepted: q.accepted, total: q.total }),
         destination: "/quotes",
       };
     }
@@ -478,10 +472,10 @@ export function buildKpiCandidates(input: {
     // Several currencies cannot be added into one honest number - Reports
     // itself shows them separately - so the tile is absent, not wrong.
     if (currencies.length <= 1) {
-      const trend = kpiTrendFromPercent(summary.revenueDeltaPercent, "previous period");
+      const trend = kpiTrendFromPercent(summary.revenueDeltaPercent, t("previousPeriod"), text);
       kpis.revenue = {
         id: "revenue",
-        title: `Booked value (${input.periodLabel})`,
+        title: t("bookedValuePeriod", { period: input.periodLabel }),
         value: formatCurrencyCompact(currencies[0] ?? "LKR", summary.revenue),
         trend: trend?.trend,
         trendType: trend?.trendType,
@@ -496,10 +490,10 @@ export function buildKpiCandidates(input: {
       const margin = summary.projectedGrossMarginPercent;
       kpis["gross-margin"] = {
         id: "gross-margin",
-        title: "Projected margin",
+        title: t("projectedMargin"),
         value: margin === null ? "\u2014" : `${Math.round(margin)}%`,
-        supportingText: "As of now, all groups",
-        trend: marginBelowTarget(margin) ? "Below target" : undefined,
+        supportingText: t("allGroups"),
+        trend: marginBelowTarget(margin) ? t("belowTarget") : undefined,
         trendType: marginBelowTarget(margin) ? "negative" : undefined,
         destination: "/reports",
       };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -56,6 +57,7 @@ const SeatPreferenceDialog = ({
   onClose,
   embedded = false,
 }: SeatPreferenceDialogProps) => {
+  const say = useDataLabel();
   const [flightId, setFlightId] = useState("");
   const [preference, setPreference] =
     useState<(typeof PREFERENCES)[number]>("WINDOW");
@@ -99,7 +101,7 @@ const SeatPreferenceDialog = ({
       <div className={deviationFieldsCls}>
         {flights.length > 0 && (
           <SelectMenu
-            label="Flight"
+            label={say("Flight")}
             value={flightId}
             onChange={(e) => setFlightId(e)}
             options={flights.map((f) => {
@@ -113,7 +115,7 @@ const SeatPreferenceDialog = ({
 
         <SelectMenu
           value={preference}
-          label="Seat preference"
+          label={say("Seat preference")}
           onChange={(e) => setPreference(e as (typeof PREFERENCES)[number])}
           options={PREFERENCES.map((p) => {
             return {
@@ -124,7 +126,7 @@ const SeatPreferenceDialog = ({
         />
 
         <InputGroupInput
-          placeholder="Note (optional)"
+          placeholder={say("Note (optional)")}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -149,7 +151,7 @@ const SeatPreferenceDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Seat Preference</DialogTitle>
+          <DialogTitle>{say("Seat Preference")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

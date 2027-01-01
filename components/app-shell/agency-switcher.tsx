@@ -2,6 +2,7 @@
 
 import { Building2, Check, ChevronsUpDown, Loader2 } from "lucide-react";
 import { useTransition } from "react";
+import { useTranslations } from "next-intl";
 
 import {
   DropdownMenu,
@@ -24,6 +25,7 @@ import { switchAgencyAction } from "@/lib/tenancy";
  */
 export function AgencySwitcher({ memberships }: { memberships: AgencyMembership[] }) {
   const [isPending, startTransition] = useTransition();
+  const t = useTranslations("shell");
 
   if (memberships.length < 2) return null;
 
@@ -34,7 +36,7 @@ export function AgencySwitcher({ memberships }: { memberships: AgencyMembership[
     startTransition(async () => {
       const result = await switchAgencyAction(agencyId);
       if (!result.ok) {
-        toast.add({ title: "Could not switch workspace", description: result.error });
+        toast.add({ title: t("switchFailed"), description: result.error });
         return;
       }
     });
@@ -49,18 +51,18 @@ export function AgencySwitcher({ memberships }: { memberships: AgencyMembership[
               <SidebarMenuButton disabled={isPending} className="justify-between">
                 <span className="flex items-center gap-2 truncate">
                   {isPending ? <Loader2 className="size-4 animate-spin" /> : <Building2 className="size-4 shrink-0" />}
-                  <span className="truncate">{active.agencyName || "Workspace"}</span>
+                  <span className="truncate">{active.agencyName || t("workspace")}</span>
                 </span>
                 <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
               </SidebarMenuButton>
             }
           />
           <DropdownMenuContent align="start" className="w-56">
-            <DropdownMenuLabel>Switch workspace</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("switchWorkspace")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {memberships.map((m) => (
               <DropdownMenuItem key={m.agencyId} onClick={() => switchTo(m.agencyId)} className="justify-between">
-                <span className="truncate">{m.agencyName || "Workspace"}</span>
+                <span className="truncate">{m.agencyName || t("workspace")}</span>
                 {m.agencyId === active.agencyId && <Check className="size-3.5 shrink-0" />}
               </DropdownMenuItem>
             ))}

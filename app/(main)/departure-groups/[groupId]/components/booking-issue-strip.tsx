@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
@@ -24,6 +25,7 @@ export default function BookingIssueStrip({
   affected?: string;
   showAllBookings?: boolean;
 }) {
+  const say = useDataLabel();
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function BookingIssueStrip({
             nativeButton={false}
             render={<Link href="?tab=pilgrims" />}
           >
-            Show all bookings
+            {say("Show all bookings")}
           </Button>
         )}
         <Button
@@ -63,7 +65,7 @@ export default function BookingIssueStrip({
           nativeButton={false}
           render={<Link href="/departure-groups?view=needs-attention" />}
         >
-          Back to Needs attention
+          {say("Back to Needs attention")}
         </Button>
       </div>
     </Card>

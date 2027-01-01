@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { UI_TEXT } from "@/design-tokens";
@@ -18,7 +19,8 @@ export default function GroupQueue({
   /** Groups needing action in all — `groups` is only the first few. */
   total: number;
 }) {
-  if (groups.length === 0) return <p className={UI_TEXT.bodyMuted}>Nothing needs action right now.</p>;
+  const t = useTranslations("dashboard.queue");
+  if (groups.length === 0) return <p className={UI_TEXT.bodyMuted}>{t("none")}</p>;
 
   return (
     <>
@@ -29,7 +31,7 @@ export default function GroupQueue({
               <span className="min-w-0">
                 <span className={cn(UI_TEXT.label, "block truncate")}>{group.groupName}</span>
                 <span className={cn(UI_TEXT.micro, "block truncate")}>
-                  In {group.daysToDeparture} day{group.daysToDeparture === 1 ? "" : "s"}
+                  {t("inDays", { count: group.daysToDeparture })}
                   {group.blockers.length > 0 && ` · ${group.blockers.join(" · ")}`}
                 </span>
               </span>
@@ -40,7 +42,7 @@ export default function GroupQueue({
       </ul>
       {total > groups.length && (
         <Link href={href} className={cn(UI_TEXT.labelMuted, "hover:text-foreground")}>
-          View all {total} groups
+          {t("viewAll", { count: total })}
         </Link>
       )}
     </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import {
   Dialog,
   DialogContent,
@@ -50,6 +51,7 @@ const PickupPointDialog = ({
   onClose,
   embedded = false,
 }: PickupPointDialogProps) => {
+  const say = useDataLabel();
   const [transportId, setTransportId] = useState("");
   const [pickupLocation, setPickupLocation] = useState("");
 
@@ -88,7 +90,7 @@ const PickupPointDialog = ({
         {transports.length > 0 && (
           <Select value={transportId} onValueChange={(value) => setTransportId(value as string)}>
             <SelectTrigger className="w-full text-xs">
-              <SelectValue placeholder="Link to group transport (optional)" />
+              <SelectValue placeholder={say("Link to group transport (optional)")} />
             </SelectTrigger>
             <SelectContent>
               {transports.map((t) => (
@@ -100,7 +102,7 @@ const PickupPointDialog = ({
           </Select>
         )}
         <Input
-          placeholder="Pickup location"
+          placeholder={say("Pickup location")}
           value={pickupLocation}
           onChange={(e) => setPickupLocation(e.target.value)}
         />
@@ -125,7 +127,7 @@ const PickupPointDialog = ({
     <Dialog open={open} busy={isPending} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className={UI_DIALOG.scrolling}>
         <DialogHeader className="shrink-0">
-          <DialogTitle>Different Pickup Point</DialogTitle>
+          <DialogTitle>{say("Different Pickup Point")}</DialogTitle>
           <DialogDescription>{row.fullName}</DialogDescription>
         </DialogHeader>
         {body}

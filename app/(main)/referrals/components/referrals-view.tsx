@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import PageHeader from "@/components/shared/page-header";
 import {
   Tabs,
@@ -594,7 +595,7 @@ function AddReferrerDialog({
               <InputGroupAddon align="block-start">
                 <InputGroupText>Phone (optional)</InputGroupText>
               </InputGroupAddon>
-              <InputGroupInput
+              <PhoneInput
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
               />

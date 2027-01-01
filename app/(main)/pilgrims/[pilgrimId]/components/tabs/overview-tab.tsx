@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ProgressBar } from "@/components/ui/tone-badge";
 import { KpiRow, KpiCard } from "@/components/data-table/kpi-card";
@@ -33,13 +34,14 @@ export default function OverviewTab({
   visibleTabs: PilgrimTabId[];
   onNavigate: (tab: PilgrimTabId) => void;
 }) {
+  const say = useDataLabel();
   const { activeJourney, nextActions } = profile;
 
   if (!activeJourney) {
     return (
       <EmptyState
-        title="No active journey"
-        description="This person is not currently enrolled on a departure group."
+        title={say("No active journey")}
+        description={say("This person is not currently enrolled on a departure group.")}
       />
     );
   }
@@ -57,7 +59,7 @@ export default function OverviewTab({
       <KpiRow>
         <KpiCard
           icon={<FileText className={UI_ICON.mdMuted} />}
-          title="Documents"
+          title={say("Documents")}
           value={`${activeJourney.documentsCompleted} / ${activeJourney.documentsRequired}`}
           desc={
             <ProgressBar
@@ -70,51 +72,51 @@ export default function OverviewTab({
         />
         <KpiCard
           icon={<Stamp className={UI_ICON.mdMuted} />}
-          title="Visa"
+          title={say("Visa")}
           value={
-            VISA_STATUS_LABELS[activeJourney.visaStatus] ??
-            activeJourney.visaStatus
+            say(VISA_STATUS_LABELS[activeJourney.visaStatus] ??
+            activeJourney.visaStatus)
           }
-          desc={JOURNEY_TYPE_LABELS[activeJourney.journeyType]}
+          desc={say(JOURNEY_TYPE_LABELS[activeJourney.journeyType])}
           onSelect={open("visa")}
         />
         <KpiCard
           icon={<Wallet className={UI_ICON.mdMuted} />}
-          title="Balance Due"
+          title={say("Balance Due")}
           value={
             activeJourney.outstandingBalance > 0
               ? formatExactLKR(activeJourney.outstandingBalance)
-              : "Paid"
+              : say("Paid")
           }
           desc={
             activeJourney.outstandingBalance > 0
-              ? "Outstanding on this booking"
-              : "Paid in full"
+              ? say("Outstanding on this booking")
+              : say("Paid in full")
           }
           onSelect={open("payments")}
         />
         <KpiCard
           icon={<Luggage className={UI_ICON.mdMuted} />}
-          title="Travel Setup"
+          title={say("Travel Setup")}
           value={
             activeJourney.flightStatus === "TICKETED"
-              ? "Ticketed"
+              ? say("Ticketed")
               : "Flight pending"
           }
           desc={
             activeJourney.roomAssignmentStatus === "UNASSIGNED"
-              ? "Room pending"
-              : "Room assigned"
+              ? say("Room pending")
+              : say("Room assigned")
           }
           onSelect={open("travel")}
         />
       </KpiRow>
 
-      <DetailSection title="Required Next Actions">
+      <DetailSection title={say("Required Next Actions")}>
         {nextActions.length === 0 ? (
           <p className={`${UI_TEXT.bodyMuted} ${UI_ROW.default}`}>
             <CheckCircle2 className={cn(UI_ICON.md, TONE_TEXT.success)} />
-            Nothing is blocking this pilgrim right now.
+            {say("Nothing is blocking this pilgrim right now.")}
           </p>
         ) : (
           <RowList>
@@ -129,7 +131,7 @@ export default function OverviewTab({
                         TONE_BAR[action.tone],
                       )}
                     />
-                    {action.label}
+                    {say(action.label)}
                   </span>
                 }
                 meta={action.dueLabel}
@@ -148,31 +150,31 @@ export default function OverviewTab({
         )}
       </DetailSection>
 
-      <DetailSection title="Journey Information">
+      <DetailSection title={say("Journey Information")}>
         <FieldGrid>
           <Field
-            label="Journey Type"
+            label={say("Journey Type")}
             value={
-              JOURNEY_TYPE_LABELS[activeJourney.journeyType] ??
-              activeJourney.journeyType
+              say(JOURNEY_TYPE_LABELS[activeJourney.journeyType] ??
+              activeJourney.journeyType)
             }
           />
-          <Field label="Departure Group" value={activeJourney.groupName} />
-          <Field label="Travel" value={activeJourney.departureDate} />
+          <Field label={say("Departure Group")} value={activeJourney.groupName} />
+          <Field label={say("Travel")} value={activeJourney.departureDate} />
           <Field
-            label="Assigned Guide"
+            label={say("Assigned Guide")}
             value={activeJourney.guideName ?? "Not yet assigned"}
           />
-          <Field label="Branch" value={activeJourney.branch} />
+          <Field label={say("Branch")} value={activeJourney.branch} />
           <Field
-            label="Booking Reference"
+            label={say("Booking Reference")}
             value={activeJourney.bookingReference}
           />
         </FieldGrid>
       </DetailSection>
 
       {otherJourneys.length > 0 && (
-        <DetailSection title="Other Journeys">
+        <DetailSection title={say("Other Journeys")}>
           <RowList>
             {otherJourneys.map((j) => (
               <Row

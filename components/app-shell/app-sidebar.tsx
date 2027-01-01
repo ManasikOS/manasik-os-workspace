@@ -37,6 +37,7 @@ import {
   UsersRound,
   Wallet,
   ChevronsUpDown,
+  Languages,
   Loader2Icon,
   LogOut,
   Banknote,
@@ -44,6 +45,9 @@ import {
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useTranslations } from "next-intl";
+import { useNavLabel } from "@/lib/i18n/use-nav-label";
+import { LanguageMenuItems } from "@/components/app-shell/language-switcher";
 import { useState, useTransition, type ComponentProps } from "react";
 import { forgetEverything } from "@/lib/session-memory";
 import { signOutAction } from "@/app/(auth)/actions";
@@ -109,6 +113,9 @@ export function AppSidebar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
   const { theme, setTheme } = useTheme();
+  const tLanguage = useTranslations("language");
+  const t = useTranslations("shell");
+  const navLabel = useNavLabel();
   // The phone's slide-over closes once something in it is chosen; desktop's sidebar does not use this.
   const { setOpenMobile } = useSidebar();
   const [signingOut, startSignOut] = useTransition();
@@ -324,9 +331,9 @@ export function AppSidebar({
           <SidebarGroup
             className="flex flex-col gap-0.5"
             key={index}
-            title={section.title}
+            title={navLabel(section.title)}
           >
-            <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
+            <SidebarGroupLabel>{navLabel(section.title)}</SidebarGroupLabel>
             {section.link.map((link, linkIndex) => (
               <NavItem key={linkIndex} item={link} collapsed={false} />
             ))}
@@ -344,7 +351,7 @@ export function AppSidebar({
             </SidebarMenuItem>
           </SidebarMenu>
           <DropdownMenuContent>
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("myAccount")}</DropdownMenuLabel>
             {accountLinks
               .filter((link) => link.visible)
               .map(({ title, url, icon: Icon }) => (
@@ -353,24 +360,33 @@ export function AppSidebar({
                   render={<Link href={url} prefetch={false} />}
                   onClick={() => setOpenMobile(false)}
                 >
-                  <Icon size={10} /> {title}
+                  <Icon size={10} /> {navLabel(title)}
                 </DropdownMenuItem>
               ))}
 
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <Moon3 size={10} /> Theme
+                <Moon3 size={10} /> {t("theme")}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 <DropdownMenuItem selected={theme === "light"} onClick={() => setTheme("light")}>
-                  <Sun size={10} /> Light
+                  <Sun size={10} /> {t("light")}
                 </DropdownMenuItem>
                 <DropdownMenuItem selected={theme === "dark"} onClick={() => setTheme("dark")}>
-                  <Moon size={10} /> Dark
+                  <Moon size={10} /> {t("dark")}
                 </DropdownMenuItem>
                 <DropdownMenuItem selected={theme === "system"} onClick={() => setTheme("system")}>
-                  <Sun size={10} /> System
+                  <Sun size={10} /> {t("system")}
                 </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Languages size={10} /> {tLanguage("label")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <LanguageMenuItems />
               </DropdownMenuSubContent>
             </DropdownMenuSub>
 
@@ -382,7 +398,7 @@ export function AppSidebar({
                   setSettingsOpen(true);
                 }}
               >
-                <Settings2 size={10} /> Settings
+                <Settings2 size={10} /> {t("settings")}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem
@@ -398,7 +414,7 @@ export function AppSidebar({
               ) : (
                 <LogOut size={10} />
               )}{" "}
-              {signingOut ? "Signing out…" : "Sign out"}
+              {t(signingOut ? "signingOut" : "signOut")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -455,7 +471,8 @@ function SettingsProfileLink({
   profileName?: string | null;
   email?: string | null;
 } & Omit<ComponentProps<typeof SidebarMenuButton>, "children" | "name">) {
-  const displayName = profileName?.trim() || "Account";
+  const t = useTranslations("shell");
+  const displayName = profileName?.trim() || t("account");
   const initials =
     displayName
       .split(/\s+/)
@@ -538,6 +555,7 @@ function NavItem({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   const isActive = !item.onClick && (pathname === item.url || pathname.startsWith(`${item.url}/`));
   // useLinkStatus() only works nested under next/link's <Link> — a dialog-trigger item never navigates, so it gets a plain icon.
   const Icon = item.icon;
+  const navLabel = useNavLabel();
   const inner = (
     <div className="flex flex-row gap-2  w-full justify-between items-center">
       <div className="flex flex-row gap-2 items-center">
@@ -548,7 +566,7 @@ function NavItem({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
 
           {!collapsed && (
             <div>
-              <span className="line-clamp-1 text-[16px]">{item.title}</span>
+              <span className="line-clamp-1 text-[16px]">{navLabel(item.title)}</span>
             </div>
           )}
         </div>{" "}
