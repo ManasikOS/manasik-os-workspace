@@ -3,20 +3,20 @@
 import { useTranslations } from "next-intl";
 import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Badge } from "@/components/ui/badge";
-import { ButtonGroup } from "@/components/ui/button-group";
-import { Card } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { InputGroupInput } from "@/components/ui/input-group";
-import { Switch } from "@/components/ui/switch";
 import {
-  TONE_CLASS,
-  TONE_STAT_CARD,
-  TONE_TEXT,
-  type Tone,
-} from "@/lib/ui/tone";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { TONE_CLASS, TONE_TEXT, type Tone } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
 
-import { formatExactCurrency } from "../../utils";
+import { formatExactCurrency, formatLedgerAmount } from "../../utils";
 import { Field, SelectMenu } from "./group-editor-fields";
 import {
   CABIN_CLASSES,
@@ -47,6 +47,8 @@ const COST_FIELDS: [keyof CostEstimateState, string][] = [
   ["guideOperationsCostPerPilgrim", "Guide / Ops"],
   ["contingencyCostPerPilgrim", "Contingency"],
 ];
+
+const AMOUNT_GRID = "grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-4";
 
 /** The margin badge's wording and tone for a margin percentage. */
 export function marginSummary(percent: number | null): {
@@ -110,24 +112,36 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
   return (
     <div className={UI_STACK.page}>
       <p className={UI_TEXT.bodyMuted}>
-        {say("None of this comes from the template; a template is reusable precisely because it carries no price of its own. Everything here is editable again later from the group.")}
+        {say("Departure-specific pricing and routing. Editable anytime after creation.")}
       </p>
 
       <section className={`${UI_STACK.md} border-t border-border/50 pt-5`}>
-        <h3 className="text-base font-medium">{say("Room occupancy pricing")}</h3>
-        <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
-          <Field label={say("Currency")}>
-            <SelectMenu
-              value={pricing.currency}
-              options={CURRENCIES.map((currency) => ({
-                value: currency,
-                label: currency,
-              }))}
-              onChange={(value) =>
-                setPricing((previous) => ({ ...previous, currency: value }))
-              }
-            />
-          </Field>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-medium">{say("Room occupancy pricing")}</h3>
+          {/* One currency for every amount on this step. */}
+          <Select
+            items={CURRENCIES.map((currency) => ({
+              value: currency,
+              label: td("allAmountsIn", { currency }),
+            }))}
+            value={pricing.currency}
+            onValueChange={(value) =>
+              setPricing((previous) => ({ ...previous, currency: value as string }))
+            }
+          >
+            <SelectTrigger size="sm" aria-label={say("Currency")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CURRENCIES.map((currency) => (
+                <SelectItem key={currency} value={currency}>
+                  {currency}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className={AMOUNT_GRID}>
           {PRICE_FIELDS.map(([key, label]) => (
             <Field
               key={key}
@@ -135,22 +149,13 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
               required={key === "quadPrice"}
               error={priceError(key)}
             >
-              <ButtonGroup>
-                <InputGroupInput
-                  value={pricing.currency}
-                  className="flex-1 tabular-nums"
-                  readOnly
-                  tabIndex={-1}
-                  aria-hidden
-                />
-                <CurrencyInput
-                  value={pricing[key] as number | ""}
-                  onValueChange={(value) =>
-                    setPricing((previous) => ({ ...previous, [key]: value }))
-                  }
-                  className="flex-6 tabular-nums"
-                />
-              </ButtonGroup>
+              <CurrencyInput
+                value={pricing[key] as number | ""}
+                onValueChange={(value) =>
+                  setPricing((previous) => ({ ...previous, [key]: value }))
+                }
+                className="tabular-nums"
+              />
             </Field>
           ))}
         </div>
@@ -171,72 +176,57 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             {say("Used for this departure's margin and break-even calculation on the Overview tab. Optional; leave blank if not known yet.")}
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
+        <div className={AMOUNT_GRID}>
           {COST_FIELDS.map(([key, label]) => (
             <Field key={key} label={label}>
-              <ButtonGroup>
-                <InputGroupInput
-                  value={pricing.currency}
-                  readOnly
-                  tabIndex={-1}
-                  aria-hidden
-                  className="tabular-nums"
-                />
-                <CurrencyInput
-                  value={costEstimate[key] as number | ""}
-                  onValueChange={(value) =>
-                    setCostEstimate((previous) => ({
-                      ...previous,
-                      [key]: value,
-                    }))
-                  }
-                  className="flex-6 tabular-nums"
-                />
-              </ButtonGroup>
-            </Field>
-          ))}
-          <Field
-            label={say("Fixed cost / departure")}
-            hint={say("A coach, a guide's fee: costs that don't shrink with headcount.")}
-          >
-            <ButtonGroup>
-              <InputGroupInput
-                value={pricing.currency}
-                readOnly
-                tabIndex={-1}
-                aria-hidden
-                className="flex-1 tabular-nums"
-              />
               <CurrencyInput
-                value={Number.isFinite(fixedCost) ? fixedCost : ""}
+                value={costEstimate[key] as number | ""}
                 onValueChange={(value) =>
                   setCostEstimate((previous) => ({
                     ...previous,
-                    fixedCostPerDeparture: String(value ?? ""),
+                    [key]: value,
                   }))
                 }
-                className="flex-6 tabular-nums"
+                className="tabular-nums"
               />
-            </ButtonGroup>
+            </Field>
+          ))}
+        </div>
+        {/* Per departure, not per pilgrim, so it sits apart from the grid above. */}
+        <div className={cn(AMOUNT_GRID, "border-t border-border/50 pt-3")}>
+          <Field label={say("Fixed cost / departure")}>
+            <CurrencyInput
+              value={costEstimate.fixedCostPerDeparture === "" ? "" : fixedCost}
+              onValueChange={(value) =>
+                setCostEstimate((previous) => ({
+                  ...previous,
+                  fixedCostPerDeparture: String(value ?? ""),
+                }))
+              }
+              className="tabular-nums"
+            />
           </Field>
+          <p className={cn(UI_TEXT.caption, "self-end @lg:pb-3 @3xl:col-span-3")}>
+            {say("A coach, a guide's fee: costs that don't shrink with headcount.")}
+          </p>
         </div>
       </section>
 
-      <Card variant="md-shadow" className={cn("gap-3", TONE_STAT_CARD.neutral)}>
+      <section className={`${UI_STACK.md} border-t border-border/50 pt-5`}>
         <div>
           <h3 className="text-base font-medium">{say("Margin check")}</h3>
           <p className={`${UI_TEXT.meta} mt-0.5`}>
             {say("A preview of this departure's own margin, using the Quad price as the list price: the same basis the Overview tab uses once bookings exist.")}
           </p>
         </div>
-        <dl className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
-          <div className="rounded-md bg-card/40 px-3 py-2.5">
+        <dl className="grid grid-cols-1 divide-y divide-border/50 @lg:grid-cols-3 @lg:divide-x @lg:divide-y-0">
+          <div className="py-2 @lg:pe-4">
             <dt className={UI_TEXT.bodyMuted}>{say("Cost / pilgrim")}</dt>
             <dd className="text-lg font-semibold tabular-nums">
-              {formatExactCurrency(margin.costPerPax, pricing.currency)}
+              {formatLedgerAmount(margin.costPerPax, pricing.currency)}
             </dd>
           </div>
-          <div className="rounded-md bg-card/40 px-3 py-2.5">
+          <div className="py-2 @lg:px-4">
             <dt className={UI_TEXT.bodyMuted}>{say("Margin / pilgrim")}</dt>
             <dd
               className={cn(
@@ -250,10 +240,10 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             >
               {margin.marginPerPax === null
                 ? "—"
-                : `${formatExactCurrency(margin.marginPerPax, pricing.currency)} (${margin.marginPercent?.toFixed(1)}%)`}
+                : `${formatLedgerAmount(margin.marginPerPax, pricing.currency)} (${margin.marginPercent?.toFixed(1)}%)`}
             </dd>
           </div>
-          <div className="rounded-md bg-card/40 px-3 py-2.5">
+          <div className="py-2 @lg:ps-4">
             <dt className={UI_TEXT.bodyMuted}>{say("Break-even seats")}</dt>
             <dd className="text-lg font-semibold tabular-nums">
               {margin.breakEvenHeadcount === null
@@ -262,15 +252,19 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             </dd>
           </div>
         </dl>
-        <Badge
-          variant="outline"
-          className={cn(
-            "w-fit border-none text-xs font-normal",
-            TONE_CLASS[badge.tone],
-          )}
-        >
-          {say(badge.label)}{badge.percent ? ` (${badge.percent}%)` : ""}
-        </Badge>
+        {margin.marginPercent === null ? (
+          <p className={UI_TEXT.caption}>{say(badge.label)}</p>
+        ) : (
+          <Badge
+            variant="outline"
+            className={cn(
+              "w-fit border-none text-xs font-normal",
+              TONE_CLASS[badge.tone],
+            )}
+          >
+            {say(badge.label)}{badge.percent ? ` (${badge.percent}%)` : ""}
+          </Badge>
+        )}
         {margin.breakEvenHeadcount !== null &&
         capacity > 0 &&
         margin.breakEvenHeadcount > capacity ? (
@@ -278,7 +272,7 @@ export default function StepPricing({ form, showErrors }: StepPricingProps) {
             {td("breakEvenTooHigh", { capacity })}
           </p>
         ) : null}
-      </Card>
+      </section>
 
       {form.copyOptions.flights ? (
         <section className={`${UI_STACK.md} pt-5`}>
