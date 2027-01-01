@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import PageHeader from "@/components/shared/page-header";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import { Button } from "@/components/ui/button";
@@ -158,6 +160,9 @@ const DepartureGroupsList = ({
   role,
   assignedGroupIds,
 }: DepartureGroupsListProps) => {
+  const say = useDataLabel();
+  const locale = useLocale();
+  const t = useTranslations("groups");
   const router = useRouter();
   const can = useDepartureCapabilities(role);
 
@@ -243,7 +248,7 @@ const DepartureGroupsList = ({
     (_value, g) => g.packageTemplateName,
   );
   const monthOptions = list.optionsFor(departureMonthKey, (key) =>
-    departureMonthLabel(key),
+    departureMonthLabel(key, locale),
   );
 
   const sorted = list.rows;
@@ -273,8 +278,8 @@ const DepartureGroupsList = ({
   const exportGroups = (format: "csv" | "xlsx") => {
     if (sorted.length === 0) {
       toast.add({
-        title: "Nothing to export",
-        description: "No groups match the current filters.",
+        title: say("Nothing to export"),
+        description: say("No groups match the current filters."),
       });
       return;
     }
@@ -293,10 +298,8 @@ const DepartureGroupsList = ({
     }
 
     toast.add({
-      title: "Export ready",
-      description: `${sorted.length} group${
-        sorted.length === 1 ? "" : "s"
-      } exported to ${format === "xlsx" ? "Excel" : "CSV"}.`,
+      title: say("Export ready"),
+      description: t("exported", { count: sorted.length, format: format === "xlsx" ? say("Excel") : "CSV" }),
     });
   };
 
@@ -312,8 +315,8 @@ const DepartureGroupsList = ({
       const result = await archiveDepartureGroupAction(action.group.id);
       if (!result.ok) return { ok: false, error: result.error };
       toast.add({
-        title: "Group archived",
-        description: `${result.groupName} moved to archived groups.`,
+        title: say("Group archived"),
+        description: t("movedToArchive", { name: result.groupName }),
       });
       return { ok: true };
     }
@@ -329,17 +332,15 @@ const DepartureGroupsList = ({
     if (!result.ok) return { ok: false, error: result.error };
 
     if (action.type === "CLOSE_SALES") {
-      toastSalesClosed(action.group.id, result.groupName);
+      toastSalesClosed(action.group.id, result.groupName, say);
       return { ok: true };
     }
 
     toast.add({
-      title: action.type === "CANCEL" ? "Group cancelled" : "Sales closed",
+      title: action.type === "CANCEL" ? say("Group cancelled") : say("Sales closed"),
       description:
         action.type === "CANCEL"
-          ? `${result.groupName}: ${result.cancelledBookings} booking${
-              result.cancelledBookings === 1 ? "" : "s"
-            } withdrawn. Still to do: cancel each supplier booking and settle pending refunds. Both are noted on the group's Activity tab.`
+          ? t("cancelled", { name: result.groupName, count: result.cancelledBookings ?? 0 })
           : result.groupName,
     });
     return { ok: true };
@@ -380,8 +381,9 @@ const DepartureGroupsList = ({
           remember(sortKey(savedView), s);
           setSort(s as GroupSort);
         },
+        { say, t, locale },
       ),
-    [needsAttention, savedView, can, rowActions, sort, setSort],
+    [needsAttention, savedView, can, rowActions, sort, setSort, say, t, locale],
   );
 
   return (
@@ -413,17 +415,17 @@ const DepartureGroupsList = ({
         onClickCapture={() => remember(scrollKey(savedView), scrollPosition())}
       >
         <PageHeader
-          subTitle="Manage live groups, seats, bookings, and departure readiness."
-          title="Departure Groups"
+          subTitle={say("Manage live groups, seats, bookings, and departure readiness.")}
+          title={say("Departure Groups")}
           breadcrumb={[
-            { title: "Home", link: "/dashboard" },
-            { title: "Departure Groups", link: "/departure-groups" },
+            { title: say("Home"), link: "/dashboard" },
+            { title: say("Departure Groups"), link: "/departure-groups" },
           ]}
           action={
             <div className="flex items-center gap-4">
               {can.createGroup && (
                 <Button onClick={() => router.push("/departure-groups/new")}>
-                  <Plus /> Create Departure Group
+                  <Plus />{" "}{say("Create Departure Group")}
                 </Button>
               )}
               <DropdownMenu>
@@ -431,7 +433,7 @@ const DepartureGroupsList = ({
                   render={
                     <Button
                       variant="outline_without_border"
-                      aria-label="More actions"
+                      aria-label={say("More actions")}
                     >
                       <MoreVertical />
                     </Button>
@@ -445,20 +447,20 @@ const DepartureGroupsList = ({
                         setImportOpen(true);
                       }}
                     >
-                      <Import /> Import Groups
+                      <Import />{" "}{say("Import Groups")}
                     </DropdownMenuItem>
                   )}
                   {can.exportReports && (
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger>
-                        <Download /> Export Groups
+                        <Download />{" "}{say("Export Groups")}
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent>
                         <DropdownMenuItem onClick={() => exportGroups("xlsx")}>
-                          Excel (.xlsx)
+                          {say("Excel (.xlsx)")}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => exportGroups("csv")}>
-                          CSV (.csv)
+                          {say("CSV (.csv)")}
                         </DropdownMenuItem>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
@@ -469,7 +471,7 @@ const DepartureGroupsList = ({
                       setArchivedOpen(true);
                     }}
                   >
-                    <Archive /> View Archived Groups
+                    <Archive />{" "}{say("View Archived Groups")}
                     {archivedGroups.length > 0 && (
                       <span className={`${UI_TEXT.micro} ml-auto tabular-nums px-1.5 py-0.5 rounded-sm bg-muted`}>
                         {archivedGroups.length}
@@ -506,9 +508,9 @@ const DepartureGroupsList = ({
             search={list.search}
             heading={
               <div className="flex justify-between items-end">
-                <SectionHeading title={savedView} />
+                <SectionHeading title={say(savedView)} />
                 <span className={`${UI_TEXT.meta} hidden min-w-fit sm:inline`}>
-                  Sorted by {sortLabel(sort).toLowerCase()}
+                  {t("sortedBy", { sort: sortLabel(sort).split(" · ").map((part) => say(part)).join(" · ").toLowerCase() })}
                 </span>
               </div>
             }
@@ -519,57 +521,57 @@ const DepartureGroupsList = ({
                 groups={[
                   {
                     key: "groupStatus",
-                    label: "Group Status",
+                    label: say("Group Status"),
                     value: filters.groupStatus,
                     options: Object.entries(GROUP_STATUS_LABELS).map(
-                      ([value, label]) => ({ value, label }),
+                      ([value, name]) => ({ value, label: say(name) }),
                     ),
                   },
                   {
                     key: "salesStatus",
-                    label: "Sales Status",
+                    label: say("Sales Status"),
                     value: filters.salesStatus,
                     options: Object.entries(SALES_STATUS_LABELS).map(
-                      ([value, label]) => ({ value, label }),
+                      ([value, name]) => ({ value, label: say(name) }),
                     ),
                   },
                   {
                     key: "journeyType",
-                    label: "Journey",
+                    label: say("Journey"),
                     value: filters.journeyType,
                     options: Object.entries(JOURNEY_TYPE_LABELS).map(
-                      ([value, label]) => ({ value, label }),
+                      ([value, name]) => ({ value, label: say(name) }),
                     ),
                   },
                   {
                     key: "packageTemplateId",
-                    label: "Package Template",
+                    label: say("Package Template"),
                     value: filters.packageTemplateId,
                     options: templateOptions,
                   },
                   {
                     key: "departureMonth",
-                    label: "Departure Month",
+                    label: say("Departure Month"),
                     value: filters.departureMonth,
                     options: monthOptions,
                   },
                   {
                     key: "readinessRisk",
-                    label: "Readiness Risk",
+                    label: say("Readiness Risk"),
                     value: filters.readinessRisk,
                     options: Object.entries(READINESS_STATUS_LABELS).map(
-                      ([value, label]) => ({ value, label }),
+                      ([value, name]) => ({ value, label: say(name) }),
                     ),
                   },
                   {
                     key: "branch",
-                    label: "Branch",
+                    label: say("Branch"),
                     value: filters.branch,
                     options: branchOptions,
                   },
                   {
                     key: "guide",
-                    label: "Assigned Guide",
+                    label: say("Assigned Guide"),
                     value: filters.guide,
                     options: guideOptions,
                   },

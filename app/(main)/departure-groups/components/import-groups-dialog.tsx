@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -80,6 +82,8 @@ const ImportGroupsDialog = ({
   onOpenChange,
   templates,
 }: ImportGroupsDialogProps) => {
+  const say = useDataLabel();
+  const t = useTranslations("groups");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, startImport] = useTransition();
   const [progress, setProgress] = useState<{
@@ -121,8 +125,8 @@ const ImportGroupsDialog = ({
       );
     }
     toast.add({
-      title: "Template downloaded",
-      description: "Fill in one row per group, then upload the file here.",
+      title: say("Template downloaded"),
+      description: say("Fill in one row per group, then upload the file here."),
     });
   };
 
@@ -139,13 +143,13 @@ const ImportGroupsDialog = ({
       setHeaderError(error);
       setCandidates(mapped);
       if (!error && mapped.length === 0) {
-        setHeaderError("The file has a header row but no data rows.");
+        setHeaderError(say("The file has a header row but no data rows."));
       }
     } catch (error) {
       setHeaderError(
         error instanceof Error
           ? error.message
-          : "That file could not be read as a spreadsheet.",
+          : say("That file could not be read as a spreadsheet."),
       );
       setCandidates([]);
     }
@@ -171,7 +175,7 @@ const ImportGroupsDialog = ({
       if (code) {
         const firstAt = seen.get(code);
         if (firstAt !== undefined) {
-          errors.push(`Duplicate group code — also on row ${firstAt}.`);
+          errors.push(t("duplicateCode", { row: firstAt }));
         } else {
           seen.set(code, candidate.rowNumber);
         }
@@ -194,7 +198,7 @@ const ImportGroupsDialog = ({
 
       return { candidate, errors, valid: errors.length === 0 };
     });
-  }, [candidates]);
+  }, [candidates, t]);
 
   const validRows = previewRows.filter((row) => row.valid);
   const invalidCount = previewRows.length - validRows.length;
@@ -223,18 +227,14 @@ const ImportGroupsDialog = ({
 
       if (outcome.stoppedWith) {
         toast.add({
-          title: "Import stopped",
-          description: `${created} of ${outcome.total} group${
-            outcome.total === 1 ? "" : "s"
-          } created. ${outcome.stoppedWith}`,
+          title: say("Import stopped"),
+          description: `${t("createdOf", { created, total: outcome.total })} ${outcome.stoppedWith}`,
         });
         return;
       }
       toast.add({
-        title: "Import complete",
-        description: `${created} of ${outcome.total} group${
-          outcome.total === 1 ? "" : "s"
-        } created.`,
+        title: say("Import complete"),
+        description: t("createdOf", { created, total: outcome.total }),
       });
     });
   };
@@ -245,12 +245,9 @@ const ImportGroupsDialog = ({
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : close())}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Import Departure Groups</DialogTitle>
+          <DialogTitle>{say("Import Departure Groups")}</DialogTitle>
           <DialogDescription>
-            Upload an Excel (.xlsx) or CSV file to create several groups at
-            once. Each row is created from its package template exactly like the
-            Create form — package defaults are copied into an independent
-            copy.
+            {say("Upload an Excel (.xlsx) or CSV file to create several groups at once. Each row is created from its package template exactly like the Create form — package defaults are copied into an independent copy.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -261,7 +258,7 @@ const ImportGroupsDialog = ({
               className={`flex items-center gap-2 rounded-sm px-3 py-2.5 text-sm ${TONE_CLASS.success}`}
             >
               <CheckCircle2 className={UI_ICON.md} />
-              {createdCount} group{createdCount === 1 ? "" : "s"} created.
+              {t("createdCount", { count: createdCount })}
             </div>
             {results.some((r) => !r.ok) && (
               <div className="max-h-60 overflow-y-auto custom-scroll rounded-sm border border-border/40">
@@ -315,22 +312,22 @@ const ImportGroupsDialog = ({
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload />{" "}
-                {fileName ? "Choose Another File" : "Choose Excel or CSV File"}
+                {fileName ? say("Choose Another File") : say("Choose Excel or CSV File")}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
                     <Button variant="outline">
-                      <Download /> Download Template
+                      <Download />{" "}{say("Download Template")}
                     </Button>
                   }
                 />
                 <DropdownMenuContent align="start">
                   <DropdownMenuItem onClick={() => downloadTemplate("xlsx")}>
-                    Excel template (.xlsx)
+                    {say("Excel template (.xlsx)")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => downloadTemplate("csv")}>
-                    CSV template (.csv)
+                    {say("CSV template (.csv)")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -346,15 +343,13 @@ const ImportGroupsDialog = ({
               <div className="rounded-md border border-dashed border-border/60 px-4 py-6 text-center">
                 <FileUp className="size-6 text-muted-foreground/60 mx-auto" />
                 <p className={`${UI_TEXT.bodyStrong} mt-2`}>
-                  Upload an Excel or CSV file to preview it here
+                  {say("Upload an Excel or CSV file to preview it here")}
                 </p>
                 <p className={`${UI_TEXT.meta} mt-1 max-w-md mx-auto`}>
-                  Required columns:{" "}
+                  {say("Required columns:")}{" "}
                   <span className="tabular-nums">group_name</span>,{" "}
                   <span className="tabular-nums">group_code</span>,{" "}
-                  <span className="tabular-nums">package_code</span>. The
-                  template includes every optional column and one worked example
-                  row.
+                  <span className="tabular-nums">package_code</span>{say(". The template includes every optional column and one worked example row.")}
                 </p>
               </div>
             )}
@@ -374,12 +369,12 @@ const ImportGroupsDialog = ({
                     className={`inline-flex items-center gap-1.5 ${TONE_TEXT.success}`}
                   >
                     <CheckCircle2 className={UI_ICON.sm} />
-                    {validRows.length} ready
+                    {validRows.length}{" "}{say("ready")}
                   </span>
                   {invalidCount > 0 && (
                     <span className="inline-flex items-center gap-1.5 text-destructive">
                       <CircleAlert className={UI_ICON.sm} />
-                      {invalidCount} with errors
+                      {invalidCount}{" "}{say("with errors")}
                     </span>
                   )}
                 </div>
@@ -423,7 +418,7 @@ const ImportGroupsDialog = ({
                               <Badge
                                 className={`${TONE_CLASS.success} border-none rounded-sm text-xs`}
                               >
-                                Ready
+                                {say("Ready")}
                               </Badge>
                             ) : (
                               <div className={UI_STACK.xxs}>
@@ -452,14 +447,14 @@ const ImportGroupsDialog = ({
           {results ? (
             <>
               <Button variant="outline" onClick={reset}>
-                <RotateCcw /> Import Another File
+                <RotateCcw />{" "}{say("Import Another File")}
               </Button>
-              <Button onClick={close}>Done</Button>
+              <Button onClick={close}>{say("Done")}</Button>
             </>
           ) : (
             <>
               <Button variant="outline" onClick={close}>
-                Cancel
+                {say("Cancel")}
               </Button>
               <Button
                 disabled={validRows.length === 0 || isImporting}
@@ -467,10 +462,8 @@ const ImportGroupsDialog = ({
               >
                 {isImporting && <Loader2 className="animate-spin" />}
                 {isImporting && progress
-                  ? `Importing ${progress.done} of ${progress.total}…`
-                  : `Import ${validRows.length > 0 ? validRows.length : ""} Group${
-                      validRows.length === 1 ? "" : "s"
-                    }`}
+                  ? t("importing", { done: progress.done, total: progress.total })
+                  : t("importGroups", { count: validRows.length })}
               </Button>
             </>
           )}

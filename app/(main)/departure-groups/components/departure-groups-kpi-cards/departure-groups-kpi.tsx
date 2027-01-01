@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import React from "react";
 
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
@@ -24,6 +25,7 @@ const DepartureGroupsKPI = ({
   activeView,
   onSelectView,
 }: DepartureGroupsKPIProps) => {
+  const say = useDataLabel();
   const cards: {
     view: DepartureGroupSavedView;
     title: string;
@@ -69,10 +71,10 @@ const DepartureGroupsKPI = ({
       {cards.map((card) => (
         <KpiCard
           key={card.view}
-          title={card.title}
+          title={say(card.title)}
           value={String(card.value)}
           icon={card.icon}
-          desc={card.desc}
+          desc={say(card.desc)}
           selected={activeView === card.view}
           onSelect={() =>
             onSelectView(activeView === card.view ? "All Groups" : card.view)

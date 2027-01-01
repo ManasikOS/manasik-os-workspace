@@ -1,5 +1,6 @@
 "use client";
 
+import type { useTranslations } from "next-intl";
 import Link from "next/link";
 import { blockerUrgencyLabel, departureBlockerHref } from "../../attention";
 import {
@@ -96,11 +97,12 @@ export const ATTENTION_COLUMN_SORT_FIELDS: Record<string, GroupSortField> = {
 function actionsColumn(
   can: DepartureGroupCapabilities,
   actions: GroupRowActions,
+  say: GroupWords["say"],
 ): ColumnDef<DepartureGroupListItem> {
   return {
     id: "actions",
     meta: { pin: "right" },
-    header: () => <span className="sr-only">Actions</span>,
+    header: () => <span className="sr-only">{say("Actions")}</span>,
     cell: ({ row }) => {
       const group = row.original;
       return (
@@ -108,7 +110,7 @@ function actionsColumn(
           <DropdownMenuTrigger
             onClick={(event) => event.stopPropagation()}
             render={
-              <Button variant="ghost" size="icon" aria-label="Group actions">
+              <Button variant="ghost" size="icon" aria-label={say("Group actions")}>
                 <MoreHorizontal />
               </Button>
             }
@@ -136,17 +138,25 @@ function actionsColumn(
  * group's Overview and one to the records the blocker is about, so the rows in
  * this view are not clickable as a whole.
  */
+/** The reader's words, passed in because a column builder cannot call hooks. */
+export interface GroupWords {
+  say: (text: string) => string;
+  t: ReturnType<typeof useTranslations<"groups">>;
+  locale: string;
+}
+
 export function buildAttentionColumns(
   can: DepartureGroupCapabilities,
   actions: GroupRowActions,
   sort: GroupSort,
   onSortChange: (sort: DataTableSort) => void,
+  { say, t, locale }: GroupWords,
 ): ColumnDef<DepartureGroupListItem>[] {
   return [
     {
       id: "group",
       meta: { pin: "left" },
-      header: sortableHeader("Group", "groupName", sort, onSortChange),
+      header: sortableHeader(say("Group"), "groupName", sort, onSortChange),
       cell: ({ row }) => {
         const group = row.original;
         return (
@@ -166,8 +176,7 @@ export function buildAttentionColumns(
     },
     {
       id: "departure",
-      header: sortableHeader(
-        "Departure Date",
+      header: sortableHeader(say("Departure Date"),
         "departureDate",
         sort,
         onSortChange,
@@ -177,10 +186,10 @@ export function buildAttentionColumns(
         return (
           <div className={UI_STACK.xs}>
             <span className="text-xs font-medium whitespace-nowrap">
-              {formatShortDate(group.departureDate)}
+              {formatShortDate(group.departureDate, locale)}
             </span>
             <span className={UI_TEXT.meta}>
-              {departureCountdown(group.daysUntilDeparture)}
+              {(group.daysUntilDeparture > 1 ? t("departsIn", { days: group.daysUntilDeparture }) : group.daysUntilDeparture < -1 ? t("departedAgo", { days: -group.daysUntilDeparture }) : say(departureCountdown(group.daysUntilDeparture)))}
             </span>
           </div>
         );
@@ -189,7 +198,7 @@ export function buildAttentionColumns(
     {
       id: "blocker",
       meta: { mobile: "stack" },
-      header: sortableHeader("Next Blocker", "attention", sort, onSortChange),
+      header: sortableHeader(say("Next Blocker"), "attention", sort, onSortChange),
       cell: ({ row }) => {
         const group = row.original;
         const action = group.primaryAction;
@@ -208,10 +217,10 @@ export function buildAttentionColumns(
                   TONE_TEXT[action.severity === "CRITICAL" ? "danger" : "warning"],
                 )}
               />
-              {action.message}
+              {say(action.message)}
             </Link>
             {more > 0 && (
-              <span className={`${UI_TEXT.meta} pl-5`}>+{more} more</span>
+              <span className={`${UI_TEXT.meta} ps-5`}>{t("more", { count: more })}</span>
             )}
           </div>
         );
@@ -219,18 +228,18 @@ export function buildAttentionColumns(
     },
     {
       id: "deadline",
-      header: header("Deadline"),
+      header: header(say("Deadline")),
       cell: ({ row }) => {
         const action = row.original.primaryAction;
         if (!action?.dueAt) {
-          return <span className={UI_TEXT.meta}>No deadline set</span>;
+          return <span className={UI_TEXT.meta}>{say("No deadline set")}</span>;
         }
         const pressing =
           action.urgency === "OVERDUE" || action.urgency === "DUE_SOON";
         return (
           <div className={UI_STACK.xs}>
             <time dateTime={action.dueAt} className="text-xs font-medium">
-              {formatDateTime(action.dueAt)}
+              {formatDateTime(action.dueAt, locale)}
             </time>
             {action.urgency !== "UPCOMING" && (
               <span
@@ -239,7 +248,7 @@ export function buildAttentionColumns(
                   TONE_TEXT[pressing ? "danger" : "warning"],
                 )}
               >
-                {blockerUrgencyLabel(action)}
+                {say(blockerUrgencyLabel(action) ?? "")}
               </span>
             )}
           </div>
@@ -248,17 +257,17 @@ export function buildAttentionColumns(
     },
     {
       id: "owner",
-      header: header("Owner"),
+      header: header(say("Owner")),
       cell: ({ row }) => {
         const owner = row.original.primaryAction?.owner;
         return owner ? (
           <PersonChip name={owner} />
         ) : (
-          <span className={UI_TEXT.meta}>Unassigned</span>
+          <span className={UI_TEXT.meta}>{say("Unassigned")}</span>
         );
       },
     },
-    actionsColumn(can, actions),
+    actionsColumn(can, actions, say),
   ];
 }
 
@@ -267,12 +276,13 @@ export function buildGroupColumns(
   actions: GroupRowActions,
   sort: GroupSort,
   onSortChange: (sort: DataTableSort) => void,
+  { say, t, locale }: GroupWords,
 ): ColumnDef<DepartureGroupListItem>[] {
   return [
     {
       id: "group",
       meta: { pin: "left" },
-      header: sortableHeader("Group Info", "groupName", sort, onSortChange),
+      header: sortableHeader(say("Group Info"), "groupName", sort, onSortChange),
       cell: ({ row }) => {
         const group = row.original;
         return (
@@ -288,7 +298,7 @@ export function buildGroupColumns(
                 {group.groupCode}
               </Badge>
               <span className="truncate" title={group.packageTemplateName}>
-                {JOURNEY_TYPE_LABELS[group.journeyType]} · {group.packageTemplateName}
+                {say(JOURNEY_TYPE_LABELS[group.journeyType])} · {group.packageTemplateName}
               </span>
             </div>
           </div>
@@ -298,8 +308,7 @@ export function buildGroupColumns(
     {
       id: "blocker",
       meta: { mobile: "stack" },
-      header: sortableHeader(
-        "Next Blocker",
+      header: sortableHeader(say("Next Blocker"),
         "attention",
         sort,
         onSortChange,
@@ -317,14 +326,14 @@ export function buildGroupColumns(
                 onKeyDown={(event) => event.stopPropagation()}
               >
                 <CircleAlert className={cn("size-3.5 shrink-0", TONE_TEXT[action.severity === "CRITICAL" ? "danger" : "warning"])} />
-                {action.message}
+                {say(action.message)}
               </Link>
-              <span className={`${UI_TEXT.meta} pl-5`}>
+              <span className={`${UI_TEXT.meta} ps-5`}>
                 {[
-                  blockerUrgencyLabel(action),
-                  action.dueAt && formatDateTime(action.dueAt),
+                  say(blockerUrgencyLabel(action) ?? ""),
+                  action.dueAt && formatDateTime(action.dueAt, locale),
                   action.owner,
-                  (group.actionCount ?? 0) > 1 && "+" + ((group.actionCount ?? 0) - 1) + " more",
+                  (group.actionCount ?? 0) > 1 && t("more", { count: (group.actionCount ?? 0) - 1 }),
                 ].filter(Boolean).join(" · ")}
               </span>
             </div>
@@ -346,15 +355,14 @@ export function buildGroupColumns(
             ) : (
               <CircleAlert className="size-3.5 text-destructive shrink-0" />
             )}
-            {blocker}
+            {say(blocker)}
           </span>
         );
       },
     },
     {
       id: "dates",
-      header: sortableHeader(
-        "Travel Dates",
+      header: sortableHeader(say("Travel Dates"),
         "departureDate",
         sort,
         onSortChange,
@@ -367,8 +375,8 @@ export function buildGroupColumns(
           <div className={UI_STACK.xs}>
             <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
               <Calendar4 className={UI_ICON.smMuted} />
-              {formatShortDate(group.departureDate)} –{" "}
-              {formatShortDate(group.returnDate)}
+              {formatShortDate(group.departureDate, locale)} –{" "}
+              {formatShortDate(group.returnDate, locale)}
             </span>
             <span
               className={
@@ -377,7 +385,7 @@ export function buildGroupColumns(
                   : "text-xs text-muted-foreground"
               }
             >
-              {departureCountdown(group.daysUntilDeparture)}
+              {(group.daysUntilDeparture > 1 ? t("departsIn", { days: group.daysUntilDeparture }) : group.daysUntilDeparture < -1 ? t("departedAgo", { days: -group.daysUntilDeparture }) : say(departureCountdown(group.daysUntilDeparture)))}
             </span>
           </div>
         );
@@ -385,7 +393,7 @@ export function buildGroupColumns(
     },
     {
       id: "capacity",
-      header: sortableHeader("Capacity", "occupancyRate", sort, onSortChange),
+      header: sortableHeader(say("Capacity"), "occupancyRate", sort, onSortChange),
       cell: ({ row }) => {
         const group = row.original;
         const bookedPct =
@@ -424,11 +432,11 @@ export function buildGroupColumns(
             </div>
             <span className={UI_TEXT.caption}>
               {hasDeparted(group)
-                ? "Departed"
+                ? say("Departed")
                 : group.availableSeats === 0
-                  ? "Full"
-                  : `${group.availableSeats} ${group.availableSeats === 1 ? "seat" : "seats"} left`}
-              {group.heldSeats > 0 ? ` · ${group.heldSeats} on hold` : ""}
+                  ? say("Full")
+                  : t("seatsLeft", { count: group.availableSeats })}
+              {group.heldSeats > 0 ? ` · ${t("onHold", { count: group.heldSeats })}` : ""}
             </span>
           </div>
         );
@@ -436,7 +444,7 @@ export function buildGroupColumns(
     },
     {
       id: "status",
-      header: sortableHeader("Status", "groupStatus", sort, onSortChange),
+      header: sortableHeader(say("Status"), "groupStatus", sort, onSortChange),
       cell: ({ row }) => {
         const group = row.original;
         return (
@@ -448,7 +456,7 @@ export function buildGroupColumns(
             )}
             {!hasDeparted(group) && (
               <span className={UI_TEXT.meta}>
-                Sales: {SALES_STATUS_LABELS[group.salesStatus]}
+                {t("sales", { status: say(SALES_STATUS_LABELS[group.salesStatus]) })}
               </span>
             )}
           </div>
@@ -457,7 +465,7 @@ export function buildGroupColumns(
     },
     {
       id: "readiness",
-      header: sortableHeader("Readiness", "readinessScore", sort, onSortChange),
+      header: sortableHeader(say("Readiness"), "readinessScore", sort, onSortChange),
       cell: ({ row }) => {
         const group = row.original;
         return (
@@ -483,10 +491,10 @@ export function buildGroupColumns(
     },
     {
       id: "guide",
-      header: header("Guide"),
+      header: header(say("Guide")),
       cell: ({ row }) => <PersonChip name={row.original.primaryGuideName} />,
     },
-    actionsColumn(can, actions),
+    actionsColumn(can, actions, say),
   ];
 }
 

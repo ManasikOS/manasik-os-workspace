@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +47,8 @@ const ArchivedGroupsSheet = ({
   groups,
   canRestore,
 }: ArchivedGroupsSheetProps) => {
+  const say = useDataLabel();
+  const t = useTranslations("groups");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -57,15 +61,15 @@ const ArchivedGroupsSheet = ({
 
       if (!result.ok) {
         toast.add({
-          title: "Could not restore group",
+          title: say("Could not restore group"),
           description: result.error,
         });
         return;
       }
 
       toast.add({
-        title: "Group restored",
-        description: `${result.groupName} is back on the active list.`,
+        title: say("Group restored"),
+        description: t("restored", { name: result.groupName }),
       });
       // The list underneath re-reads from the store; if that empties the
       // archive, close the sheet.
@@ -80,10 +84,9 @@ const ArchivedGroupsSheet = ({
         className="data-[side=right]:sm:max-w-md w-full p-0 gap-0"
       >
         <SheetHeader>
-          <SheetTitle>Archived Groups</SheetTitle>
+          <SheetTitle>{say("Archived Groups")}</SheetTitle>
           <SheetDescription className="mt-1">
-            Completed or cancelled groups that have been filed away. They stay
-            readable and can be restored to the active list.
+            {say("Completed or cancelled groups that have been filed away. They stay readable and can be restored to the active list.")}
           </SheetDescription>
         </SheetHeader>
 
@@ -92,11 +95,10 @@ const ArchivedGroupsSheet = ({
             <div className={`${UI_STACK.sm} items-center justify-center py-16 text-center`}>
               <PackageOpen className="size-6 text-muted-foreground/60" />
               <p className={UI_TEXT.bodyStrong}>
-                No archived groups
+                {say("No archived groups")}
               </p>
               <p className={`${UI_TEXT.meta} max-w-xs`}>
-                Archiving a group from the list or its control center moves it
-                here.
+                {say("Archiving a group from the list or its control center moves it here.")}
               </p>
             </div>
           ) : (
@@ -124,7 +126,7 @@ const ArchivedGroupsSheet = ({
                       <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5">
                         <CalendarDays className={UI_ICON.xs} />
                         {formatShortDate(group.departureDate)} –{" "}
-                        {formatShortDate(group.returnDate)} · From{" "}
+                        {formatShortDate(group.returnDate)}{" "}{say("· From")}{" "}
                         {group.packageTemplateName}
                       </p>
                     </div>
@@ -138,7 +140,7 @@ const ArchivedGroupsSheet = ({
                         router.push(`/departure-groups/${group.id}`)
                       }
                     >
-                      <Eye /> Open
+                      <Eye />{" "}{say("Open")}
                     </Button>
                     {canRestore && (
                       <Button
@@ -152,7 +154,7 @@ const ArchivedGroupsSheet = ({
                         ) : (
                           <ArchiveRestore />
                         )}
-                        Restore
+                        {say("Restore")}
                       </Button>
                     )}
                   </div>

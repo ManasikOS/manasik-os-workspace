@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import React from "react";
 import {
   Archive,
@@ -68,6 +69,7 @@ export function GroupActionMenuItems({
   actions,
   slots,
 }: GroupActionMenuItemsProps) {
+  const say = useDataLabel();
   const { MenuItem, MenuSeparator } = slots;
   const intake = bookingIntake(group);
 
@@ -79,11 +81,11 @@ export function GroupActionMenuItems({
         {group.groupCode}
       </div>
       <MenuItem onClick={() => actions.onOpen(group)}>
-        <Eye /> Open Group
+        <Eye />{" "}{say("Open Group")}
       </MenuItem>
       {can.editGroupDetails && (
         <MenuItem onClick={() => actions.onEdit(group)}>
-          <Pencil /> Edit Group Details
+          <Pencil />{" "}{say("Edit Group Details")}
         </MenuItem>
       )}
       {can.addBookings && (
@@ -91,12 +93,12 @@ export function GroupActionMenuItems({
           disabled={intake.kind === "closed"}
           onClick={() => actions.onAddBooking(group)}
         >
-          <Plus /> {intake.label}
+          <Plus /> {say(intake.label)}
         </MenuItem>
       )}
       <MenuSeparator />
       <MenuItem onClick={() => actions.onCompareTemplate(group)}>
-        <GitCompare /> Compare With Package Template
+        <GitCompare />{" "}{say("Compare With Package Template")}
       </MenuItem>
       {can.editGroupDetails &&
         group.salesStatus !== "SALES_CLOSED" &&
@@ -104,7 +106,7 @@ export function GroupActionMenuItems({
           <>
             <MenuSeparator />
             <MenuItem onClick={() => actions.onCloseSales(group)}>
-              <Lock /> Close Sales
+              <Lock />{" "}{say("Close Sales")}
             </MenuItem>
           </>
         )}
@@ -116,11 +118,11 @@ export function GroupActionMenuItems({
               variant="destructive"
               onClick={() => actions.onCancel(group)}
             >
-              <Ban /> Cancel Group
+              <Ban />{" "}{say("Cancel Group")}
             </MenuItem>
           )}
           <MenuItem onClick={() => actions.onArchive(group)}>
-            <Archive /> Archive Group
+            <Archive />{" "}{say("Archive Group")}
           </MenuItem>
         </>
       )}

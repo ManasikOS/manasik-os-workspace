@@ -490,17 +490,23 @@ export function formatDate(iso: string | null): string {
   return Number.isNaN(value) ? "—" : DATE_FORMAT.format(value);
 }
 
-export function formatShortDate(iso: string | null): string {
-  if (!iso) return "—";
-  const value = parseInstant(iso);
-  return Number.isNaN(value) ? "—" : SHORT_DATE_FORMAT.format(value);
-}
-
-export function formatDateTime(iso: string | null): string {
+export function formatShortDate(iso: string | null, locale = "en"): string {
   if (!iso) return "—";
   const value = parseInstant(iso);
   if (Number.isNaN(value)) return "—";
-  return `${DATE_FORMAT.format(value)} · ${TIME_FORMAT.format(value)}`;
+  if (locale !== "ar") return SHORT_DATE_FORMAT.format(value);
+  return new Intl.DateTimeFormat("ar-u-nu-latn", { day: "2-digit", month: "short", timeZone: COLOMBO_TZ }).format(value);
+}
+
+export function formatDateTime(iso: string | null, locale = "en"): string {
+  if (!iso) return "—";
+  const value = parseInstant(iso);
+  if (Number.isNaN(value)) return "—";
+  const date =
+    locale === "ar"
+      ? new Intl.DateTimeFormat("ar-u-nu-latn", { day: "2-digit", month: "short", year: "numeric", timeZone: COLOMBO_TZ })
+      : DATE_FORMAT;
+  return `${date.format(value)} · ${TIME_FORMAT.format(value)}`;
 }
 
 export function formatTime(iso: string | null): string {
@@ -977,9 +983,9 @@ export function departureMonthKey(group: DepartureGroupListItem): string {
   return group.departureDate.slice(0, 7);
 }
 
-export function departureMonthLabel(key: string): string {
+export function departureMonthLabel(key: string, locale = "en"): string {
   const [year, month] = key.split("-");
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : "en-GB", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
