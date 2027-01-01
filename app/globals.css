@@ -372,3 +372,27 @@ html[lang="ar"] * {
 html[lang="ar"] .font-playfair {
   font-family: var(--font-arabic), sans-serif;
 }
+
+/* An invalid field in an InputGroup shakes its head once, as on a phone. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="input-group"] [aria-invalid="true"] {
+    animation: input-shake 0.45s ease-in-out;
+  }
+}
+
+@keyframes input-shake {
+  15%,
+  45% {
+    translate: -8px 0;
+  }
+  30%,
+  60% {
+    translate: 8px 0;
+  }
+  75% {
+    translate: -4px 0;
+  }
+  90% {
+    translate: 2px 0;
+  }
+}
