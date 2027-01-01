@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { UI_ICON, UI_ROW } from "@/design-tokens";
+import { UI_ICON } from "@/design-tokens";
 
 interface LeadEditorFooterProps {
   isWorking: boolean;
@@ -26,8 +26,9 @@ const HINT_ID = "lead-editor-hint";
  * The editor's actions, at the foot of the stepper card and kept in view.
  *
  * One row on wide screens: Cancel, the hint, then Back and the main action.
- * On a phone: the hint, then the main action (full width), then Cancel. The
- * same elements are re-ordered with CSS, not duplicated.
+ * On a phone: the hint, then "Create and add another" on its own line when
+ * there is one, then Cancel, Back and the main action filling the rest of one
+ * row. The same elements are re-ordered with CSS, not duplicated.
  */
 export function LeadEditorFooter({
   isWorking,
@@ -44,9 +45,9 @@ export function LeadEditorFooter({
   return (
     <div
       className={cn(
-        "sticky bottom-0 z-20 flex flex-col gap-2 rounded-br-md px-3 py-3 @max-3xl:rounded-bl-md",
+        "sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-br-md px-3 py-3 @max-3xl:rounded-bl-md",
         "border-t border-border/50 bg-card/90 backdrop-blur-md",
-        "sm:flex-row sm:items-center sm:gap-3 sm:px-5",
+        "sm:flex-nowrap sm:gap-3 sm:px-5",
       )}
     >
       {hint ? (
@@ -54,7 +55,7 @@ export function LeadEditorFooter({
           id={HINT_ID}
           role={hint.tone === "error" ? "alert" : "status"}
           className={cn(
-            "order-1 flex min-w-0 items-center gap-1.5 text-xs font-medium sm:order-2 sm:flex-1",
+            "order-1 flex min-w-0 basis-full items-center gap-1.5 text-xs font-medium sm:order-2 sm:flex-1 sm:basis-0",
             hint.tone === "error"
               ? "text-destructive"
               : "text-muted-foreground",
@@ -67,13 +68,15 @@ export function LeadEditorFooter({
         <span className="hidden sm:order-2 sm:block sm:flex-1" />
       )}
 
-      <div className={`${UI_ROW.actions} order-2 sm:order-3 sm:flex-nowrap`}>
+      {/* On a phone the buttons join the footer's own row, so Cancel can sit beside them. */}
+      <div className="contents sm:order-3 sm:flex sm:items-center sm:gap-2">
         {!isFirstStep ? (
           <Button
             type="button"
             variant="ghost"
             onClick={onBack}
             disabled={isWorking}
+            className="order-4 sm:order-none"
           >
             {say("Back")}
           </Button>
@@ -84,7 +87,7 @@ export function LeadEditorFooter({
             type="button"
             onClick={onContinue}
             aria-describedby={hint ? HINT_ID : undefined}
-            className="flex-1 sm:flex-none"
+            className="order-5 flex-1 sm:order-none sm:flex-none"
           >
             {say("Continue")}
           </Button>
@@ -95,7 +98,7 @@ export function LeadEditorFooter({
               variant="outline_without_border"
               disabled={isWorking}
               onClick={onCreateAndAddAnother}
-              className="flex-1 sm:flex-none"
+              className="order-2 basis-full sm:order-none sm:basis-auto"
             >
               {say("Create and add another")}
             </Button>
@@ -103,7 +106,7 @@ export function LeadEditorFooter({
               type="button"
               disabled={isWorking}
               onClick={onCreate}
-              className="flex-1 sm:flex-none"
+              className="order-5 flex-1 sm:order-none sm:flex-none"
             >
               {isWorking ? say("Creating…") : say("Create lead")}
             </Button>
@@ -115,7 +118,7 @@ export function LeadEditorFooter({
         type="button"
         variant="ghost"
         onClick={onCancel}
-        className="order-3 self-start sm:order-1 sm:self-auto"
+        className="order-3 sm:order-1"
       >
         {say("Cancel")}
       </Button>
