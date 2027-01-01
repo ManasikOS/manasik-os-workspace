@@ -72,7 +72,7 @@ export function VerticalStepperCard({
           />
         </div>
 
-        <aside className="hidden w-60 shrink-0 rounded-l-md border-r border-border/50 bg-muted/30 @3xl:block">
+        <aside className="hidden w-60 shrink-0 rounded-s-md border-e border-border/50 bg-muted/30 @3xl:block">
           {/* Stays in view while a long step scrolls. */}
           <nav aria-label="Progress" className="sticky top-0 p-3">
             <ol className="flex flex-col">
@@ -148,7 +148,7 @@ function VerticalStepperItem({
       disabled={isLocked}
       aria-current={isActive ? "step" : undefined}
       className={cn(
-        "group flex w-full items-center gap-3 rounded-sm px-3 py-2 text-left outline-none transition-colors",
+        "group flex w-full items-center gap-3 rounded-sm px-3 py-2 text-start outline-none transition-colors",
         "focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-100",
         isActive ? "bg-primary/6" : "hover:bg-muted/60",
         isLocked && "pointer-events-none opacity-50",
@@ -215,7 +215,7 @@ function VerticalStepperItem({
         <span
           aria-hidden
           className={cn(
-            "absolute -bottom-1 left-7 top-12 w-px transition-colors",
+            "absolute -bottom-1 start-7 top-12 w-px transition-colors",
             isBeforeActive || isCompleted ? "bg-primary/40" : "bg-border",
           )}
         />

@@ -427,7 +427,7 @@ function StepConnector({ isComplete }: StepConnectorProps) {
   return (
     <div className="relative mx-1 sm:mx-2 h-0.5 min-w-4 flex-1 overflow-hidden rounded bg-border">
       <motion.div
-        className="absolute left-0 top-0 h-full bg-primary"
+        className="absolute start-0 top-0 h-full bg-primary"
         initial={false}
         animate={{ width: isComplete ? "100%" : "0%" }}
         transition={{ duration: 0.3 }}

@@ -37,12 +37,15 @@ import {
   UsersRound,
   Wallet,
   ChevronsUpDown,
+  Languages,
   Loader2Icon,
   LogOut,
 } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useTranslations } from "next-intl";
+import { LanguageMenuItems } from "@/components/app-shell/language-switcher";
 import { useState, useTransition, type ComponentProps } from "react";
 import { forgetEverything } from "@/lib/session-memory";
 import { signOutAction } from "@/app/(auth)/actions";
@@ -107,6 +110,7 @@ export function AppSidebar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
   const { theme, setTheme } = useTheme();
+  const tLanguage = useTranslations("language");
   // The phone's slide-over closes once something in it is chosen; desktop's sidebar does not use this.
   const { setOpenMobile } = useSidebar();
   const [signingOut, startSignOut] = useTransition();
@@ -362,6 +366,15 @@ export function AppSidebar({
                 <DropdownMenuItem selected={theme === "system"} onClick={() => setTheme("system")}>
                   <Sun size={10} /> System
                 </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Languages size={10} /> {tLanguage("label")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <LanguageMenuItems />
               </DropdownMenuSubContent>
             </DropdownMenuSub>
 

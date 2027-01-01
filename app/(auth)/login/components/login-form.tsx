@@ -17,6 +17,8 @@ import {
 } from "@/lib/validations/auth";
 import { Eye, EyeOff, Loader2Icon } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useAuthMessage } from "@/lib/i18n/use-auth-message";
 import React, { useActionState, useState, useTransition } from "react";
 import { sendMagicLinkAction, signInAction } from "../../actions";
 import ForgotPasswordDialog from "./forgot-password-dialog";
@@ -36,10 +38,10 @@ interface LoginFormProps {
   signupOpen?: boolean;
 }
 
-const NOTICES: Record<string, string> = {
-  link_expired: "That link has expired or was already used. Request a new one.",
-  link_invalid: "That link was invalid. Request a new one.",
-};
+const NOTICE_KEYS = {
+  link_expired: "linkExpiredNotice",
+  link_invalid: "linkInvalidNotice",
+} as const;
 
 const LoginForm = ({
   resetMode = false,
@@ -49,6 +51,8 @@ const LoginForm = ({
   signupOpen = false,
 }: LoginFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
+  const t = useTranslations("login");
+  const authMessage = useAuthMessage();
 
   const [secureDialogOpen, setSecureDialogOpen] = useState(false);
   const [forgotDialogOpen, setForgotDialogOpen] = useState(false);
@@ -116,7 +120,8 @@ const LoginForm = ({
       : magicState.status === "error"
         ? magicState.message
         : null;
-  const noticeMessage = notice ? NOTICES[notice] : null;
+  const noticeKey = NOTICE_KEYS[notice as keyof typeof NOTICE_KEYS];
+  const noticeMessage = noticeKey ? t(noticeKey) : null;
   const isBusy = isSigningIn || isSendingLink;
 
   return (
@@ -140,10 +145,10 @@ const LoginForm = ({
       <div className="w-full h-full items-center flex justify-center px-20">
         <Card className="py-5 px-5 text-center w-full gap-0 bg-card/40! backdrop-blur-lg">
           <h2 className="text-3xl font-semibold tracking-tight">
-            Welcome back
+            {t("welcome")}
           </h2>
           <p className="text-md mt-1">
-            Sign in to access your agency workspace.
+            {t("intro")}
           </p>
           {noticeMessage && (
             <p className="text-xs text-destructive mt-3">{noticeMessage}</p>
@@ -152,11 +157,11 @@ const LoginForm = ({
             <input type="hidden" name="next" value={redirectTo ?? ""} />
             <InputGroup>
               <InputGroupAddon align={"block-start"}>
-                <InputGroupText>Work email</InputGroupText>
+                <InputGroupText>{t("workEmail")}</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 id="email"
-                aria-label="Work email"
+                aria-label={t("workEmail")}
                 name="email"
                 type="email"
                 autoComplete="email"
@@ -173,23 +178,24 @@ const LoginForm = ({
               />
             </InputGroup>
             {emailError && (
-              <p className="text-xs text-destructive text-left">{emailError}</p>
+              <p className="text-xs text-destructive text-start">{authMessage(emailError)}</p>
             )}
             <InputGroup className="">
               <InputGroupInput
                 id="password"
-                aria-label="Password"
+                aria-label={t("password")}
                 name="password"
                 type={showPassword ? "text" : "password"}
                 required
                 autoComplete="current-password"
-                placeholder="Enter your password"
+                placeholder={t("passwordPlaceholder")}
                 aria-invalid={!!passwordError}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="mt-2 absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-foreground transition-colors rounded-md hover:bg-sidebar-accent/50"
+                aria-label={t(showPassword ? "hidePassword" : "showPassword")}
+                className="mt-2 absolute end-3 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-foreground transition-colors rounded-md hover:bg-sidebar-accent/50"
               >
                 {showPassword ? (
                   <EyeOff className="w-5 h-5" />
@@ -198,15 +204,12 @@ const LoginForm = ({
                 )}
               </button>
               <InputGroupAddon align="block-start">
-                <InputGroupText className="text-xs font-normal">
-                  Password
-                </InputGroupText>
+                <InputGroupText className="text-xs font-normal">{t("password")}</InputGroupText>
               </InputGroupAddon>
             </InputGroup>
             {passwordError && (
-              <p className="text-xs text-destructive text-left">
-                {passwordError}
-              </p>
+              <p className="text-xs text-destructive text-start">
+                {authMessage(passwordError)}</p>
             )}
 
             <div className="flex justify-between w-full">
@@ -215,31 +218,31 @@ const LoginForm = ({
                   checked={remember}
                   onCheckedChange={(checked) => setRemember(checked)}
                 />
-                Keep me signed in on this device{" "}
+                {t("remember")}
               </div>
               <Button type="button" variant={"link"} onClick={openForgotDialog}>
-                Forgot Password ?
+                {t("forgot")}
               </Button>
             </div>
 
             {formError && (
-              <p className="text-xs text-destructive text-left">{formError}</p>
+              <p className="text-xs text-destructive text-start">{authMessage(formError)}</p>
             )}
 
             <Button type="submit" className={"w-full mt-1"} disabled={isBusy}>
               {isSigningIn ? (
                 <>
                   <Loader2Icon className="animate-spin" />
-                  Signing in
+                  {t("signingIn")}
                 </>
               ) : (
-                "Sign in"
+                t("signIn")
               )}
             </Button>
           </form>
           <div className="flex justify-center items-center gap-3 mt-3">
             <div className="h-px w-full bg-foreground/5" />
-            <p className="text-muted-foreground">or</p>
+            <p className="text-muted-foreground">{t("or")}</p>
             <div className="h-px w-full bg-foreground/5" />
           </div>
           <Button
@@ -252,24 +255,24 @@ const LoginForm = ({
             {isSendingLink ? (
               <>
                 <Loader2Icon className="animate-spin" />
-                Sending secure link
+                {t("sendingLink")}
               </>
             ) : (
-              "Continue with a secure email link "
+              t("magicLink")
             )}
           </Button>
 
           <p className="mt-3 text-muted-foreground">
-            Need access? Contact your agency administrator.
+            {t("needAccess")}
           </p>
           {signupOpen && (
             <p className="mt-1 text-muted-foreground">
-              New here?{" "}
+              {t("newHere")}{" "}
               <Link
                 href="/signup"
                 className="font-medium text-foreground underline underline-offset-2"
               >
-                Create your agency workspace
+                {t("createWorkspace")}
               </Link>
             </p>
           )}

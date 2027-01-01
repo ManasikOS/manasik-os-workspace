@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/input-group";
 import { emailSchema } from "@/lib/validations/auth";
 import { Loader2Icon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useAuthMessage } from "@/lib/i18n/use-auth-message";
 import React, { useState, useTransition } from "react";
 import { z } from "zod";
 import { sendPasswordResetAction } from "../../actions";
@@ -32,6 +34,9 @@ const ForgotPasswordDialog = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const t = useTranslations("forgotPassword");
+  const tLogin = useTranslations("login");
+  const authMessage = useAuthMessage();
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -63,40 +68,37 @@ const ForgotPasswordDialog = ({
         {sentTo ? (
           <>
             <h2 className="text-3xl tracking-tighter font-medium">
-              Check your inbox
+              {t("checkInbox")}
             </h2>
             <p className="mt-2">
-              If an account exists for
-              <br />
-              <span className="text-primary">{sentTo}</span>
-              <br />
-              we&apos;ve sent a link to reset your password.
+              {t.rich("sent", {
+                email: () => (
+                  <span dir="ltr" className="block text-primary">
+                    {sentTo}
+                  </span>
+                ),
+              })}
             </p>
             <Button
               variant={"outline_without_border"}
               className={"mt-5"}
               onClick={() => setOpen(false)}
             >
-              Back to sign in
+              {t("back")}
             </Button>
           </>
         ) : (
           <>
-            <h2 className="text-3xl tracking-tighter font-medium">
-              Reset your password
-            </h2>
-            <p className="mt-2 text-muted-foreground">
-              Enter your work email and we&apos;ll send you a secure link to set
-              a new password.
-            </p>
+            <h2 className="text-3xl tracking-tighter font-medium">{t("title")}</h2>
+            <p className="mt-2 text-muted-foreground">{t("intro")}</p>
 
             <form
               onSubmit={handleSubmit}
-              className="flex flex-col gap-3 mt-5 text-left"
+              className="flex flex-col gap-3 mt-5 text-start"
             >
               <InputGroup>
                 <InputGroupAddon align={"block-start"}>
-                  <InputGroupText>Work email</InputGroupText>
+                  <InputGroupText>{tLogin("workEmail")}</InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
                   id="reset-email"
@@ -111,10 +113,10 @@ const ForgotPasswordDialog = ({
                 />
               </InputGroup>
               {fieldError && (
-                <p className="text-xs text-destructive">{fieldError}</p>
+                <p className="text-xs text-destructive">{authMessage(fieldError)}</p>
               )}
               {formError && (
-                <p className="text-xs text-destructive">{formError}</p>
+                <p className="text-xs text-destructive">{authMessage(formError)}</p>
               )}
 
               <Button
@@ -126,10 +128,10 @@ const ForgotPasswordDialog = ({
                 {isPending ? (
                   <>
                     <Loader2Icon className="animate-spin" />
-                    Sending link
+                    {t("sending")}
                   </>
                 ) : (
-                  "Send reset link"
+                  t("send")
                 )}
               </Button>
             </form>

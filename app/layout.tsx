@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Noto_Kufi_Arabic, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
+import { DirectionProvider } from "@base-ui/react/direction-provider";
+import { directionOf, toLocale } from "@/lib/i18n/config";
 import { ThemeProvider } from "@/components/app-shell/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toast";
@@ -35,14 +39,18 @@ export const metadata: Metadata = {
     "Hajj & Umrah agency operations — leads, departure groups, documents, visa, finance and reporting in one workspace.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = toLocale(await getLocale());
+  const dir = directionOf(locale);
+
   return (
     <html
-      lang="en"
+      lang={locale}
+      dir={dir}
       suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${arabic.variable} h-full antialiased`}
     >
@@ -54,9 +62,13 @@ export default function RootLayout({
           // Needed by the "System" theme choice in the account menu; the default stays light.
           enableSystem
         >
-          <EnvironmentBanner />
-          <TooltipProvider>{children}</TooltipProvider>
-          <Toaster />
+          <NextIntlClientProvider>
+            <DirectionProvider direction={dir}>
+              <EnvironmentBanner />
+              <TooltipProvider>{children}</TooltipProvider>
+              <Toaster />
+            </DirectionProvider>
+          </NextIntlClientProvider>
           <SpeedInsights />
           <Analytics />
         </ThemeProvider>

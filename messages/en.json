@@ -1,0 +1,77 @@
+{
+  "language": {
+    "label": "Language"
+  },
+  "login": {
+    "headline": "Manage every pilgrim journey, in one secure place.",
+    "subheadline": "From inquiry to return, keep your agency, pilgrims, documents, and payments connected.",
+    "logoAlt": "Manasik OS",
+    "welcome": "Welcome back",
+    "intro": "Sign in to access your agency workspace.",
+    "workEmail": "Work email",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "remember": "Keep me signed in on this device",
+    "forgot": "Forgot password?",
+    "signIn": "Sign in",
+    "signingIn": "Signing in",
+    "or": "or",
+    "magicLink": "Continue with a secure email link",
+    "sendingLink": "Sending secure link",
+    "needAccess": "Need access? Contact your agency administrator.",
+    "newHere": "New here?",
+    "createWorkspace": "Create your agency workspace",
+    "linkExpiredNotice": "That link has expired or was already used. Request a new one.",
+    "linkInvalidNotice": "That link was invalid. Request a new one."
+  },
+  "forgotPassword": {
+    "title": "Reset your password",
+    "intro": "Enter your work email and we'll send you a secure link to set a new password.",
+    "send": "Send reset link",
+    "sending": "Sending link",
+    "checkInbox": "Check your inbox",
+    "sent": "If an account exists for <email></email> we've sent a link to reset your password.",
+    "back": "Back to sign in"
+  },
+  "secureEmail": {
+    "title": "Check your inbox",
+    "sent": "We've sent a secure sign-in link to <email></email>"
+  },
+  "newPassword": {
+    "setTitle": "Set your password",
+    "resetTitle": "Set a new password",
+    "setIntro": "Choose a password to finish setting up your account.",
+    "resetIntro": "Choose a password you don't use anywhere else.",
+    "password": "New password",
+    "placeholder": "At least 8 characters",
+    "confirm": "Confirm password",
+    "confirmPlaceholder": "Re-enter your new password",
+    "create": "Create password",
+    "creating": "Creating password",
+    "update": "Update password",
+    "updating": "Updating password"
+  },
+  "authMessages": {
+    "emailRequired": "Work email is required.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordRequired": "Password is required.",
+    "passwordMin": "Use at least 8 characters.",
+    "passwordMax": "Use 72 characters or fewer.",
+    "passwordLetter": "Include at least one letter.",
+    "passwordNumber": "Include at least one number.",
+    "confirmRequired": "Confirm your new password.",
+    "passwordMismatch": "Passwords do not match.",
+    "badCredentials": "Incorrect email or password.",
+    "notConfirmed": "Confirm your email address before signing in.",
+    "suspended": "This account has been suspended. Contact your agency administrator.",
+    "rateLimited": "Too many attempts. Wait a minute and try again.",
+    "otpExpired": "That link has expired. Request a new one.",
+    "samePassword": "Choose a password you have not used before.",
+    "weakPassword": "That password is too weak. Try a longer one.",
+    "sessionExpired": "Your session expired. Request a new link and try again.",
+    "linkExpired": "Your link expired. Request a new one.",
+    "generic": "Something went wrong. Please try again."
+  }
+}

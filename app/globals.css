@@ -360,3 +360,15 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Arabic: the theme's font utilities read --font-plusJakartaSans, so point it at the Arabic face. Letter spacing
+   is reset because any tracking breaks the joins between Arabic letters. Unlayered, so it beats the utilities. */
+html[lang="ar"] {
+  --font-plusJakartaSans: var(--font-arabic);
+}
+html[lang="ar"] * {
+  letter-spacing: normal;
+}
+html[lang="ar"] .font-playfair {
+  font-family: var(--font-arabic), serif;
+}

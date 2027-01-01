@@ -11,31 +11,34 @@ import LoginForm from "./components/login-form";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
 import Logo from "@/public/logos/manasik-os-logo-light.png";
 import Image from "next/image";
+import { getTranslations } from "next-intl/server";
+import { LanguageSwitcher } from "@/components/app-shell/language-switcher";
 type LoginPageProps = {
   searchParams: Promise<{ mode?: string; error?: string; next?: string }>;
 };
 
 const LoginPage = async ({ searchParams }: LoginPageProps) => {
   const { mode, error, next } = await searchParams;
+  const t = await getTranslations("login");
 
   return (
     <div className="flex relative gap-10 overflow-hidden h-screen justify-center">
-      <div className="absolute right-5 top-4">
+      <div className="absolute end-5 top-4 z-10 flex items-center gap-2">
+        <LanguageSwitcher />
         <ThemeSwitch />
       </div>
       <div className="flex-5 hidden relative px-5 xl:flex flex-col items-start justify-start">
         <div className="relative items-start text-start h-full flex flex-col py-5">
           <div>
-            <Image src={Logo} alt="Logo" width={300} height={300} />
+            <Image src={Logo} alt={t("logoAlt")} width={300} height={300} />
 
             {/* <p className="text-lg">Hajj & Umrah Operations</p> */}
           </div>
           <h1 className="font-playfair text-8xl tracking-tighter mt-5">
-            Manage every pilgrim journey, in one secure place.
+            {t("headline")}
           </h1>
           <h3 className="mt-7 tracking-tighter text-muted-foreground text-3xl">
-            From inquiry to return, keep your agency, pilgrims, documents, and
-            payments connected.
+            {t("subheadline")}
           </h3>
 
           {/* <div className="mt-3 justify-end flex flex-col">
@@ -51,10 +54,10 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
         <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-size-[40px_40px] mask-[radial-gradient(ellipse_80%_80%_at_50%_50%,#000_10%,transparent_100%)] h-full w-full"></div>
       </div>
 
-      <div className="flex-4 flex justify-center h-full items-center flex-col border-l bg-linear-to-br from-primary/10 via-primary/5 to-background overflow-y-auto">
+      <div className="flex-4 flex justify-center h-full items-center flex-col border-s bg-linear-to-br from-primary/10 via-primary/5 to-background overflow-y-auto">
         <Image
           src={Logo}
-          alt="Logo"
+          alt={t("logoAlt")}
           width={300}
           height={300}
           className="block xl:hidden mt-10 w-40 h-auto sm:w-52"
@@ -67,11 +70,10 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
             desktop-only flourish). */}
         <div className="flex xl:hidden flex-col items-center text-center gap-2 px-6 pt-4 pb-2 max-w-md">
           <h1 className="font-playfair text-2xl sm:text-3xl tracking-tight text-foreground">
-            Manage every pilgrim journey, in one secure place.
+            {t("headline")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            From inquiry to return, keep your agency, pilgrims, documents, and
-            payments connected.
+            {t("subheadline")}
           </p>
         </div>
 
