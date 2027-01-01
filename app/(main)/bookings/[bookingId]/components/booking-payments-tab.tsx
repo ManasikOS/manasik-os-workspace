@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import Link from "next/link";
 
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
@@ -19,43 +21,45 @@ export default function BookingPaymentsTab({
   booking: DepartureGroupBooking;
   currency: string;
 }) {
+  const locale = useLocale();
+  const say = useDataLabel();
   return (
     <div className={UI_STACK.page}>
       <KpiRow columns={3}>
-        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Paid" value={formatExactCurrency(booking.amountPaid, currency)} />
+        <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title={say("Paid")} value={formatExactCurrency(booking.amountPaid, currency)} />
         <KpiCard
           icon={<Wallet className={UI_ICON.mdMuted} />}
-          title="Outstanding"
+          title={say("Outstanding")}
           value={formatExactCurrency(booking.outstandingBalance, currency)}
           desc={
             booking.outstandingBalance > 0 ? (
-              <span className={TONE_TEXT.warning}>Payment due</span>
+              <span className={TONE_TEXT.warning}>{say("Payment due")}</span>
             ) : (
-              <span className={TONE_TEXT.success}>Settled in full</span>
+              <span className={TONE_TEXT.success}>{say("Settled in full")}</span>
             )
           }
         />
         <KpiCard
           icon={<CalendarClock className={UI_ICON.mdMuted} />}
-          title="Next due"
-          value={booking.nextDueAt ? formatDate(booking.nextDueAt) : "Not set"}
+          title={say("Next due")}
+          value={booking.nextDueAt ? formatDate(booking.nextDueAt, locale) : say("Not set")}
         />
       </KpiRow>
 
       <DetailSection
-        title="Transaction History"
+        title={say("Transaction History")}
         act={
           <Button
             size="sm"
             variant="outline_without_border"
             render={<Link href="/finance?view=receivables&subview=balances" />}
           >
-            Open Finance
+            {say("Open Finance")}
           </Button>
         }
       >
         <p className={UI_TEXT.bodyMuted}>
-          Transactions, invoices and refunds for this booking are kept in Finance.
+          {say("Transactions, invoices and refunds for this booking are kept in Finance.")}
         </p>
       </DetailSection>
     </div>

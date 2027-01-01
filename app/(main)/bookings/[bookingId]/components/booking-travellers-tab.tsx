@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import Link from "next/link";
 import { DetailSection, Row, RowList } from "@/components/shared/detail-field";
 import { EmptyState } from "@/components/ui/tone-badge";
@@ -69,6 +71,8 @@ export default function BookingTravellersTab({
   can: DepartureGroupCapabilities;
   onChanged: () => void;
 }) {
+  const td = useTranslations("bookings");
+  const say = useDataLabel();
   const [relationshipOpen, setRelationshipOpen] = useState(false);
   const [relFrom, setRelFrom] = useState("");
   const [relTo, setRelTo] = useState("");
@@ -90,7 +94,7 @@ export default function BookingTravellersTab({
 
   const submitRelationship = async () => {
     if (!relFrom || !relTo) {
-      setRelationshipError("Choose both travellers.");
+      setRelationshipError(say("Choose both travellers."));
       return;
     }
     setSavingRelationship(true);
@@ -107,7 +111,7 @@ export default function BookingTravellersTab({
       setRelationshipError(result.error);
       return;
     }
-    toast.add({ title: "Relationship recorded" });
+    toast.add({ title: say("Relationship recorded") });
     onChanged();
     setRelationshipOpen(false);
   };
@@ -119,7 +123,7 @@ export default function BookingTravellersTab({
       departureGroupId: group.id,
     });
     if (!result.ok) {
-      toast.add({ title: result.error ?? "Could not remove the relationship" });
+      toast.add({ title: result.error ?? say("Could not remove the relationship") });
       return;
     }
     onChanged();
@@ -127,7 +131,7 @@ export default function BookingTravellersTab({
 
   return (
     <div className={UI_STACK.page}>
-      <DetailSection title="Travellers">
+      <DetailSection title={say("Travellers")}>
         <RowList>
           {travellers.map((traveller) => (
             <Row
@@ -140,31 +144,31 @@ export default function BookingTravellersTab({
                   {traveller.fullName}
                 </Link>
               }
-              meta={`Passport ${traveller.passportNumber ?? "not recorded"}`}
+              meta={traveller.passportNumber ? td("passport", { number: traveller.passportNumber }) : td("passportMissing")}
               aside={
                 <Button
                   size="sm"
                   variant="outline_without_border"
-                  aria-label={`Open ${traveller.fullName}`}
+                  aria-label={td("openName", { name: traveller.fullName })}
                   render={
                     <Link href={`/departure-groups/${group.id}/pilgrim/${traveller.pilgrimId}`} />
                   }
                 >
-                  Open
+                  {say("Open")}
                 </Button>
               }
             >
               <div className={`${UI_ROW.actions} mt-1`}>
                 <span className={UI_ROW.icon}>
-                  <span className={UI_TEXT.meta}>Seat</span>
+                  <span className={UI_TEXT.meta}>{say("Seat")}</span>
                   <span><SeatStatusBadge value={traveller.seatStatus} /></span>
                 </span>
                 <span className={UI_ROW.icon}>
-                  <span className={UI_TEXT.meta}>Visa</span>
+                  <span className={UI_TEXT.meta}>{say("Visa")}</span>
                   <span><VisaStatusBadge value={traveller.visaStatus} /></span>
                 </span>
                 <span className={UI_ROW.icon}>
-                  <span className={UI_TEXT.meta}>Payment</span>
+                  <span className={UI_TEXT.meta}>{say("Payment")}</span>
                   <span><PaymentStatusBadge value={traveller.paymentStatus} /></span>
                 </span>
               </div>
@@ -174,34 +178,34 @@ export default function BookingTravellersTab({
       </DetailSection>
 
       <DetailSection
-        title="Relationships"
+        title={say("Relationships")}
         act={
           can.addBookings &&
           travellers.length >= 2 && (
             <Button size="sm" variant="outline_without_border" onClick={openRelationshipDialog}>
-              <Plus /> Add
+              <Plus />{" "}{say("Add")}
             </Button>
           )
         }
       >
         {travellerRelationships.length === 0 ? (
           <EmptyState
-            title="No relationships recorded"
-            description="Mahram, spouse and family links between travellers on this booking."
+            title={say("No relationships recorded")}
+            description={say("Mahram, spouse and family links between travellers on this booking.")}
           />
         ) : (
           <RowList>
             {travellerRelationships.map((r) => (
               <Row
                 key={r.id}
-                title={`${r.fromName} is ${RELATIONSHIP_LABELS[r.relationship]} of ${r.toName}`}
-                meta={r.isMahram ? "Satisfies a mahram requirement" : undefined}
+                title={td("relation", { from: r.fromName, relation: say(RELATIONSHIP_LABELS[r.relationship]), to: r.toName })}
+                meta={r.isMahram ? say("Satisfies a mahram requirement") : undefined}
                 aside={
                   can.addBookings && (
                     <Button
                       size="icon"
                       variant="ghost"
-                      aria-label="Remove relationship"
+                      aria-label={say("Remove relationship")}
                       onClick={() => removeRelationship(r.id)}
                     >
                       <X className={UI_ICON.sm} />
@@ -218,22 +222,22 @@ export default function BookingTravellersTab({
         <Dialog open={relationshipOpen} onOpenChange={setRelationshipOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add Traveller Relationship</DialogTitle>
+              <DialogTitle>{say("Add Traveller Relationship")}</DialogTitle>
               <DialogDescription>
-                Both travellers must already be on this booking.
+                {say("Both travellers must already be on this booking.")}
               </DialogDescription>
             </DialogHeader>
             <div className={UI_STACK.md}>
               <div className={UI_STACK.field}>
                 <label className={UI_TEXT.labelMuted}>
-                  Traveller
+                  {say("Traveller")}
                 </label>
                 <Select
                   value={relFrom}
                   onValueChange={(v) => setRelFrom(v ?? "")}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Choose a traveller">
+                    <SelectValue placeholder={say("Choose a traveller")}>
                       {travellers.find((t) => t.id === relFrom)?.fullName}
                     </SelectValue>
                   </SelectTrigger>
@@ -248,7 +252,7 @@ export default function BookingTravellersTab({
               </div>
               <div className={UI_STACK.field}>
                 <label className={UI_TEXT.labelMuted}>
-                  Relationship
+                  {say("Relationship")}
                 </label>
                 <Select
                   value={relType}
@@ -257,7 +261,7 @@ export default function BookingTravellersTab({
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue>{RELATIONSHIP_LABELS[relType]}</SelectValue>
+                    <SelectValue>{say(RELATIONSHIP_LABELS[relType])}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {(
@@ -266,7 +270,7 @@ export default function BookingTravellersTab({
                       ) as TravellerRelationshipType[]
                     ).map((type) => (
                       <SelectItem key={type} value={type}>
-                        {RELATIONSHIP_LABELS[type]}
+                        {say(RELATIONSHIP_LABELS[type])}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -274,11 +278,11 @@ export default function BookingTravellersTab({
               </div>
               <div className={UI_STACK.field}>
                 <label className={UI_TEXT.labelMuted}>
-                  of
+                  {say("of")}
                 </label>
                 <Select value={relTo} onValueChange={(v) => setRelTo(v ?? "")}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Choose a traveller">
+                    <SelectValue placeholder={say("Choose a traveller")}>
                       {travellers.find((t) => t.id === relTo)?.fullName}
                     </SelectValue>
                   </SelectTrigger>
@@ -298,10 +302,10 @@ export default function BookingTravellersTab({
                   checked={relIsMahram}
                   onCheckedChange={(v) => setRelIsMahram(Boolean(v))}
                 />
-                Satisfies a mahram requirement
+                {say("Satisfies a mahram requirement")}
               </label>
               {relationshipError && (
-                <p className={UI_TEXT.error}>{relationshipError}</p>
+                <p className={UI_TEXT.error}>{say(relationshipError)}</p>
               )}
             </div>
             <DialogFooter>
@@ -309,13 +313,13 @@ export default function BookingTravellersTab({
                 variant="outline_without_border"
                 onClick={() => setRelationshipOpen(false)}
               >
-                Cancel
+                {say("Cancel")}
               </Button>
               <Button
                 disabled={savingRelationship}
                 onClick={submitRelationship}
               >
-                {savingRelationship ? "Saving…" : "Add relationship"}
+                {savingRelationship ? say("Saving…") : say("Add relationship")}
               </Button>
             </DialogFooter>
           </DialogContent>

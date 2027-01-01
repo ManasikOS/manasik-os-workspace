@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { DetailSection, Field, FieldGrid } from "@/components/shared/detail-field";
 import { useState } from "react";
 
@@ -61,6 +64,9 @@ export default function BookingOverviewTab({
   can: DepartureGroupCapabilities;
   onChanged: () => void;
 }) {
+  const locale = useLocale();
+  const td = useTranslations("bookings");
+  const say = useDataLabel();
   const isHold = booking.bookingStatus === "HELD";
   const [campaignId, setCampaignId] = useState(
     campaignAttribution.campaignId ?? "NONE",
@@ -84,10 +90,10 @@ export default function BookingOverviewTab({
     });
     setSavingPayer(false);
     if (!result.ok) {
-      toast.add({ title: result.error ?? "Could not update the payer" });
+      toast.add({ title: result.error ?? say("Could not update the payer") });
       return;
     }
-    toast.add({ title: "Payer updated" });
+    toast.add({ title: say("Payer updated") });
     onChanged();
   };
 
@@ -104,7 +110,7 @@ export default function BookingOverviewTab({
     });
     setSavingAttribution(false);
     if (!result.ok) {
-      toast.add({ title: result.error ?? "Could not update attribution" });
+      toast.add({ title: result.error ?? say("Could not update attribution") });
       return;
     }
     onChanged();
@@ -116,43 +122,43 @@ export default function BookingOverviewTab({
         <KpiRow columns={3}>
           <KpiCard
             icon={<DollarSign className={UI_ICON.mdMuted} />}
-            title="Total booking value"
+            title={say("Total booking value")}
             value={formatExactCurrency(booking.totalBookingValue, currency)}
-            desc={`${formatExactCurrency(booking.packagePricePerPerson, currency)} per traveller`}
+            desc={td("perTraveller", { amount: formatExactCurrency(booking.packagePricePerPerson, currency) })}
           />
-          <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title="Paid" value={formatExactCurrency(booking.amountPaid, currency)} />
+          <KpiCard icon={<CircleCheck className={UI_ICON.mdMuted} />} title={say("Paid")} value={formatExactCurrency(booking.amountPaid, currency)} />
           <KpiCard
             icon={<Wallet className={UI_ICON.mdMuted} />}
-            title="Outstanding"
+            title={say("Outstanding")}
             value={formatExactCurrency(booking.outstandingBalance, currency)}
             desc={
               booking.outstandingBalance <= 0 ? (
-                <span className={TONE_TEXT.success}>Settled in full</span>
+                <span className={TONE_TEXT.success}>{say("Settled in full")}</span>
               ) : booking.nextDueAt ? (
-                <span className={TONE_TEXT.warning}>Next due {formatDate(booking.nextDueAt)}</span>
+                <span className={TONE_TEXT.warning}>{td("nextDue", { date: formatDate(booking.nextDueAt, locale) })}</span>
               ) : (
-                "No due date set"
+                say("No due date set")
               )
             }
           />
         </KpiRow>
       )}
 
-      <DetailSection title="Booking Information">
+      <DetailSection title={say("Booking Information")}>
         <FieldGrid>
-          <Field label="Departure Group" value={group.groupName} />
-          <Field label="Travellers" value={booking.travellerCount} />
-          <Field label="Room Occupancy" value={ROOM_TYPE_LABELS[booking.roomOccupancyPreference]} />
-          <Field label="Booked" value={formatDate(booking.bookedAt)} />
-          <Field label="Created" value={formatDate(booking.createdAt)} />
+          <Field label={say("Departure Group")} value={group.groupName} />
+          <Field label={say("Travellers")} value={booking.travellerCount} />
+          <Field label={say("Room Occupancy")} value={say(ROOM_TYPE_LABELS[booking.roomOccupancyPreference])} />
+          <Field label={say("Booked")} value={formatDate(booking.bookedAt, locale)} />
+          <Field label={say("Created")} value={formatDate(booking.createdAt, locale)} />
           {isHold && (
-            <Field label="Seat Hold Expires" value={formatDateTime(booking.seatHoldExpiresAt)} />
+            <Field label={say("Seat Hold Expires")} value={formatDateTime(booking.seatHoldExpiresAt, locale)} />
           )}
         </FieldGrid>
       </DetailSection>
 
       <DetailSection
-        title="Payer"
+        title={say("Payer")}
         act={
           can.addBookings && (
             <Button
@@ -165,18 +171,18 @@ export default function BookingOverviewTab({
               }
               onClick={savePayer}
             >
-              {savingPayer ? "Saving…" : "Save payer"}
+              {savingPayer ? say("Saving…") : say("Save payer")}
             </Button>
           )
         }
       >
         <p className={UI_TEXT.bodyMuted}>
-          Who is settling this booking, if different from the primary contact.
+          {say("Who is settling this booking, if different from the primary contact.")}
         </p>
         {can.addBookings ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <InputGroup>
-              <InputGroupAddon align="block-start">Name</InputGroupAddon>
+              <InputGroupAddon align="block-start">{say("Name")}</InputGroupAddon>
               <InputGroupInput
                 value={payerName}
                 onChange={(e) => setPayerName(e.target.value)}
@@ -184,7 +190,7 @@ export default function BookingOverviewTab({
               />
             </InputGroup>
             <InputGroup>
-              <InputGroupAddon align="block-start">Email</InputGroupAddon>
+              <InputGroupAddon align="block-start">{say("Email")}</InputGroupAddon>
               <InputGroupInput
                 type="email"
                 value={payerEmail}
@@ -195,17 +201,17 @@ export default function BookingOverviewTab({
           </div>
         ) : (
           <FieldGrid>
-            <Field label="Name" value={booking.payerName ?? "Same as primary contact"} />
-            <Field label="Email" value={booking.payerEmail} />
+            <Field label={say("Name")} value={booking.payerName ?? "Same as primary contact"} />
+            <Field label={say("Email")} value={booking.payerEmail} />
           </FieldGrid>
         )}
       </DetailSection>
 
-      <DetailSection title="Campaign Attribution">
+      <DetailSection title={say("Campaign Attribution")}>
         {can.editGroupDetails ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className={UI_STACK.field}>
-              <span className={UI_TEXT.caption}>Campaign</span>
+              <span className={UI_TEXT.caption}>{say("Campaign")}</span>
               <Select
                 value={campaignId}
                 onValueChange={(v) => {
@@ -215,13 +221,13 @@ export default function BookingOverviewTab({
                 }}
                 disabled={savingAttribution}
               >
-                <SelectTrigger className="w-full" aria-label="Campaign">
+                <SelectTrigger className="w-full" aria-label={say("Campaign")}>
                   <SelectValue>
-                    {campaignOptions.find((c) => c.id === campaignId)?.name ?? "No campaign"}
+                    {campaignOptions.find((c) => c.id === campaignId)?.name ?? say("No campaign")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="NONE">No campaign</SelectItem>
+                  <SelectItem value="NONE">{say("No campaign")}</SelectItem>
                   {campaignOptions.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
@@ -232,7 +238,7 @@ export default function BookingOverviewTab({
             </div>
             {campaignId !== "NONE" && (
               <div className={UI_STACK.field}>
-                <span className={UI_TEXT.caption}>Attribution</span>
+                <span className={UI_TEXT.caption}>{say("Attribution")}</span>
                 <Select
                   value={attributionType}
                   onValueChange={(v) => {
@@ -242,13 +248,13 @@ export default function BookingOverviewTab({
                   }}
                   disabled={savingAttribution}
                 >
-                  <SelectTrigger className="w-full" aria-label="Attribution">
-                    <SelectValue>{ATTRIBUTION_LABELS[attributionType]}</SelectValue>
+                  <SelectTrigger className="w-full" aria-label={say("Attribution")}>
+                    <SelectValue>{say(ATTRIBUTION_LABELS[attributionType])}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(ATTRIBUTION_LABELS).map(([value, label]) => (
                       <SelectItem key={value} value={value}>
-                        {label}
+                        {say(label)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -259,7 +265,7 @@ export default function BookingOverviewTab({
         ) : (
           <FieldGrid>
             <Field
-              label="Campaign"
+              label={say("Campaign")}
               value={
                 campaignOptions.find((c) => c.id === campaignAttribution.campaignId)?.name ??
                 "No campaign attributed"

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { KpiCard, KpiRow } from "@/components/data-table/kpi-card";
 import { DetailSection, Row, RowList } from "@/components/shared/detail-field";
 import { TONE_TEXT } from "@/lib/ui/tone";
@@ -32,6 +34,8 @@ export default function BookingChargesTab({
   currency: string;
   descriptionContext: ChargeDescriptionContext;
 }) {
+  const td = useTranslations("bookings");
+  const say = useDataLabel();
   const liveCharges = travellers.flatMap((t) =>
     t.charges.filter((c) => c.voidedAt === null),
   );
@@ -55,17 +59,17 @@ export default function BookingChargesTab({
   return (
     <div className={UI_STACK.page}>
       <KpiRow columns={3}>
-        <KpiCard icon={<DollarSign className={UI_ICON.mdMuted} />} title="Base fare" value={formatExactCurrency(baseFareTotal, currency)} />
-        <KpiCard icon={<SlidersHorizontal className={UI_ICON.mdMuted} />} title="Customisations" value={formatExactCurrency(customisationsTotal, currency)} />
+        <KpiCard icon={<DollarSign className={UI_ICON.mdMuted} />} title={say("Base fare")} value={formatExactCurrency(baseFareTotal, currency)} />
+        <KpiCard icon={<SlidersHorizontal className={UI_ICON.mdMuted} />} title={say("Customisations")} value={formatExactCurrency(customisationsTotal, currency)} />
         <KpiCard
           icon={<Clock className={UI_ICON.mdMuted} />}
-          title="Pending approval"
+          title={say("Pending approval")}
           value={formatExactCurrency(pendingTotal, currency)}
           desc={
             pendingTotal !== 0 ? (
-              <span className={TONE_TEXT.warning}>Not yet billed</span>
+              <span className={TONE_TEXT.warning}>{say("Not yet billed")}</span>
             ) : (
-              "Nothing waiting"
+              say("Nothing waiting")
             )
           }
         />
@@ -109,7 +113,7 @@ export default function BookingChargesTab({
                     }
                   >
                     {charge.requiresApproval && !charge.approvedAt && (
-                      <p className={cn("text-xs", TONE_TEXT.warning)}>Awaiting approval</p>
+                      <p className={cn("text-xs", TONE_TEXT.warning)}>{say("Awaiting approval")}</p>
                     )}
                   </Row>
                 );
@@ -118,7 +122,7 @@ export default function BookingChargesTab({
             {voided.length > 0 && (
               <details className={UI_TEXT.caption}>
                 <summary className="cursor-pointer">
-                  {voided.length} voided line{voided.length === 1 ? "" : "s"}
+                  {td("voidedLines", { count: voided.length })}
                 </summary>
                 <div className={`${UI_STACK.xs} mt-1`}>
                   {voided.map((c) => (

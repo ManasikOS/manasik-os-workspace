@@ -1,5 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useMemo, useState } from "react";
 
 import { useProgressRouter as useRouter } from "@/hooks/use-progress-router";
@@ -31,6 +34,9 @@ export default function NewBookingDialog({
   onOpenChange: (open: boolean) => void;
   groupOptions: GroupPickerOption[];
 }) {
+  const locale = useLocale();
+  const td = useTranslations("bookings");
+  const say = useDataLabel();
   const router = useRouter();
   const [groupSearch, setGroupSearch] = useState("");
 
@@ -46,13 +52,13 @@ export default function NewBookingDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New Booking</DialogTitle>
-          <DialogDescription>Pick the departure group this booking belongs to.</DialogDescription>
+          <DialogTitle>{say("New Booking")}</DialogTitle>
+          <DialogDescription>{say("Pick the departure group this booking belongs to.")}</DialogDescription>
         </DialogHeader>
-        <SearchInput value={groupSearch} onChange={setGroupSearch} placeholder="Search groups…" />
+        <SearchInput value={groupSearch} onChange={setGroupSearch} placeholder={say("Search groups…")} />
         <div className={`${UI_STACK.xs} max-h-80 overflow-y-auto no-scrollbar`}>
           {filteredGroups.length === 0 ? (
-            <p className={`${UI_TEXT.bodyMuted} py-8 text-center`}>No open departure groups match.</p>
+            <p className={`${UI_TEXT.bodyMuted} py-8 text-center`}>{say("No open departure groups match.")}</p>
           ) : (
             filteredGroups.map((g) => (
               <button
@@ -64,10 +70,10 @@ export default function NewBookingDialog({
                 <div className="min-w-0">
                   <p className={`${UI_TEXT.body} truncate`}>{g.groupName}</p>
                   <p className={`${UI_TEXT.caption} tabular-nums`}>
-                    {g.groupCode} · Departs {formatDate(g.departureDate)}
+                    {g.groupCode} · {td("departs", { date: formatDate(g.departureDate, locale) })}
                   </p>
                 </div>
-                <Badge variant="secondary">{g.groupStatus}</Badge>
+                <Badge variant="secondary">{say(g.groupStatus)}</Badge>
               </button>
             ))
           )}

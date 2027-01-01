@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { DetailSection, Row, RowList } from "@/components/shared/detail-field";
 import { useMemo, useState, useTransition } from "react";
 import { Loader2, Sparkles } from "lucide-react";
@@ -43,6 +44,7 @@ export default function BookingAiAnalysisTab({
   departureDate,
   travellers,
 }: BookingAiAnalysisTabProps) {
+  const say = useDataLabel();
   const [pending, startTransition] = useTransition();
   const [inconsistencies, setInconsistencies] = useState<BookingInconsistency[] | null>(null);
   const [narration, setNarration] = useState<{ resolutionSequence: string; inconsistencyNotes: string } | null>(null);
@@ -62,7 +64,7 @@ export default function BookingAiAnalysisTab({
     startTransition(async () => {
       const result = await analyzeBookingAction({ bookingId });
       if (!result.ok) {
-        setError(result.error ?? "Could not generate an explanation.");
+        setError(result.error ?? say("Could not generate an explanation."));
         setInconsistencies(result.inconsistencies ?? null);
         return;
       }
@@ -74,35 +76,35 @@ export default function BookingAiAnalysisTab({
   return (
     <div className={UI_STACK.page}>
       <DetailSection
-        title="Blockers"
+        title={say("Blockers")}
         act={
           <Button size="sm" variant="outline_without_border" onClick={analyze} disabled={pending}>
             {pending ? <Loader2 className="animate-spin" /> : <Sparkles />}
-            Ask Manasik Copilot
+            {say("Ask Manasik Copilot")}
           </Button>
         }
       >
         {blockers.length === 0 ? (
-          <EmptyState title="No blockers found" description="Nothing here needs attention right now." />
+          <EmptyState title={say("No blockers found")} description={say("Nothing here needs attention right now.")} />
         ) : (
           <RowList>
             {blockers.map((b) => (
               <Row
                 key={b.id}
                 title={b.message}
-                aside={<ToneBadge tone={SEVERITY_TONE[b.severity]} label={b.severity} />}
+                aside={<ToneBadge tone={SEVERITY_TONE[b.severity]} label={say(b.severity)} />}
               />
             ))}
           </RowList>
         )}
-        {error && <p className={UI_TEXT.error}>{error}</p>}
+        {error && <p className={UI_TEXT.error}>{say(error)}</p>}
         {narration && <p className={UI_TEXT.body}>{narration.resolutionSequence}</p>}
       </DetailSection>
 
       {inconsistencies !== null && (
-        <DetailSection title="Inconsistencies">
+        <DetailSection title={say("Inconsistencies")}>
           {inconsistencies.length === 0 ? (
-            <EmptyState title="Nothing inconsistent" description="Quote, booking and invoice totals all agree." />
+            <EmptyState title={say("Nothing inconsistent")} description={say("Quote, booking and invoice totals all agree.")} />
           ) : (
             <RowList>
               {inconsistencies.map((i) => (
