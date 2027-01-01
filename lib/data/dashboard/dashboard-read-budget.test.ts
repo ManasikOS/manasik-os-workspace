@@ -35,6 +35,7 @@ const loaders = {
   visaQueue: vi.fn(),
   documentQueue: vi.fn(),
   supplierDirectory: vi.fn(),
+  payroll: vi.fn(),
 };
 
 vi.mock("@/lib/data/operations/operations-repository", () => ({ buildOperationsSnapshot: (...a: unknown[]) => loaders.snapshot(...a) }));
@@ -63,6 +64,7 @@ vi.mock("@/lib/data/reports/reports-repository", () => ({
 vi.mock("@/lib/data/visa/visa-repository", () => ({ loadVisaQueue: (...a: unknown[]) => loaders.visaQueue(...a) }));
 vi.mock("@/lib/data/documents/documents-repository", () => ({ loadDocumentQueue: (...a: unknown[]) => loaders.documentQueue(...a) }));
 vi.mock("@/lib/data/suppliers/suppliers-repository", () => ({ loadSupplierDirectory: (...a: unknown[]) => loaders.supplierDirectory(...a) }));
+vi.mock("@/lib/data/payroll/payroll-repository", () => ({ loadDashboardPayroll: (...a: unknown[]) => loaders.payroll(...a) }));
 
 import { baseDashboardCapabilities, visibleBlocks } from "@/lib/access/dashboard-access";
 import { STAFF_ROLES } from "@/lib/access/departure-groups-access";
@@ -101,6 +103,7 @@ function seedLoaders() {
   loaders.visaQueue.mockResolvedValue([]);
   loaders.documentQueue.mockResolvedValue([]);
   loaders.supplierDirectory.mockResolvedValue([]);
+  loaders.payroll.mockResolvedValue({ currency: "LKR", runs: [], staff: [], fees: [] });
 }
 
 beforeEach(seedLoaders);
@@ -134,7 +137,8 @@ const READS_PER_RENDER: Record<Role, number> = {
   MARKETING: 5,
   OPERATIONS: 7,
   VISA: 5,
-  GUIDE: 3,
+  GUIDE: 4,
+  HR: 3,
 };
 
 describe("Dashboard read budget", () => {

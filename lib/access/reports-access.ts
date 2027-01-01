@@ -151,6 +151,7 @@ const CAPABILITIES: Record<StaffRole, ReportsCapabilities> = {
     ownGroupsOnly: true,
     exportPdf: true,
   },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForReports(role: StaffRole): ReportsCapabilities {

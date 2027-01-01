@@ -44,7 +44,7 @@ export const KNOWN_MODULES = [
 
 export type PermissionModule = (typeof KNOWN_MODULES)[number];
 
-export const BASE_ROLES = ["ADMIN", "CEO", "FINANCE", "MARKETING", "OPERATIONS", "VISA", "GUIDE"] as const;
+export const BASE_ROLES = ["ADMIN", "CEO", "FINANCE", "MARKETING", "OPERATIONS", "VISA", "GUIDE", "HR"] as const;
 export type BaseRole = (typeof BASE_ROLES)[number];
 
 export interface StaffRoleRow {

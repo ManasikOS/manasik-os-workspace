@@ -40,6 +40,7 @@ import {
   Languages,
   Loader2Icon,
   LogOut,
+  Banknote,
 } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
@@ -58,6 +59,7 @@ import type { StaffRole } from "@/lib/access/departure-groups-access";
 import { capabilitiesFor } from "@/lib/access/departure-groups-access";
 import { capabilitiesForDocuments } from "@/lib/access/documents-access";
 import { capabilitiesForFinance } from "@/lib/access/finance-access";
+import { capabilitiesForPayroll } from "@/lib/access/payroll-access";
 import { capabilitiesForAiAgent } from "@/lib/access/ai-agent-access";
 import { capabilitiesForLeads } from "@/lib/access/leads-access";
 import { capabilitiesForOperations } from "@/lib/access/operations-access";
@@ -237,6 +239,13 @@ export function AppSidebar({
       icon: Wallet,
       url: "/finance",
       visible: capabilitiesForFinance(role).viewModule,
+      desc: "Manage",
+    },
+    {
+      title: "Payroll",
+      icon: Banknote,
+      url: "/payroll",
+      visible: capabilitiesForPayroll(role).viewModule,
       desc: "Manage",
     },
   ];

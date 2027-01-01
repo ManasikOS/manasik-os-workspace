@@ -6,7 +6,7 @@ import { z } from "zod";
  * branches, templates and integrations, which have their own CRUD.
  */
 
-const ROLES = ["ADMIN", "CEO", "FINANCE", "MARKETING", "OPERATIONS", "VISA", "GUIDE"] as const;
+const ROLES = ["ADMIN", "CEO", "FINANCE", "MARKETING", "OPERATIONS", "VISA", "GUIDE", "HR"] as const;
 const BRANCH_STATUSES = ["ACTIVE", "INACTIVE", "ARCHIVED"] as const;
 const PAYMENT_METHODS = ["CASH", "BANK_TRANSFER", "CARD", "ONLINE", "CHEQUE", "OTHER"] as const;
 const TEMPLATE_CATEGORIES = [

@@ -165,6 +165,7 @@ const CAPABILITIES: Record<StaffRole, PilgrimCapabilities> = {
     sendCommunications: true,
     assignedGroupOnly: true,
   },
+  HR: { ...NONE },
 };
 
 export function capabilitiesForPilgrims(role: StaffRole): PilgrimCapabilities {

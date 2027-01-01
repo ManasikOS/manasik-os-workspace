@@ -97,6 +97,8 @@ const CAPABILITIES: Record<StaffRole, TeamCapabilities> = {
   MARKETING: { ...NONE },
   VISA: { ...NONE },
   GUIDE: { ...NONE },
+  // Reads the directory to set pay; changes nothing about accounts.
+  HR: { ...NONE, viewModule: true, viewFullDirectory: true, viewOwnProfileOnly: false },
 };
 
 export function capabilitiesForTeam(role: StaffRole): TeamCapabilities {

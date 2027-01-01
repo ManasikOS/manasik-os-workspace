@@ -24,6 +24,7 @@ export const STAFF_ROLES = [
   "OPERATIONS",
   "VISA",
   "GUIDE",
+  "HR",
 ] as const;
 
 export type StaffRole = (typeof STAFF_ROLES)[number];
@@ -227,6 +228,7 @@ const CAPABILITIES: Record<StaffRole, DepartureGroupCapabilities> = {
     manageTasks: true,
     restrictedToAssignedGroups: true,
   },
+  HR: { ...NONE },
 };
 
 export function capabilitiesFor(role: StaffRole): DepartureGroupCapabilities {
@@ -319,4 +321,5 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
   OPERATIONS: "Operations",
   VISA: "Visa",
   GUIDE: "Guide",
+  HR: "HR",
 };

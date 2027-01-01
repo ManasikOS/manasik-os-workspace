@@ -41,6 +41,8 @@ export interface DashboardFetchPlan {
   quotes: boolean;
   /** The signed-in person's own tasks — My Day and the My Open Tasks tile. */
   myTasks: boolean;
+  /** Pay runs, salaries and trip fees — the HR blocks and the guide's Earnings. */
+  payroll: boolean;
 }
 
 export function planDashboardFetch(
@@ -73,5 +75,8 @@ export function planDashboardFetch(
       (has("supplier-payables") || kpi("supplier-payments-due")),
     quotes: caps.quotes.viewModule && (has("quotes-expiring") || kpi("open-quotes") || kpi("quote-booking-rate")),
     myTasks: who.staffId !== null && (has("my-day") || kpi("my-open-tasks")),
+    payroll:
+      (caps.payroll.viewModule && (has("payroll-cost") || has("pay-runs") || kpi("pay-awaiting") || kpi("salary-bill"))) ||
+      (caps.payroll.viewOwnEarnings && has("earnings")),
   };
 }
