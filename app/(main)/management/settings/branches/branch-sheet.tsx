@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -149,7 +150,7 @@ export function BranchSheet({
             />
           </Field>
           <Field label="Branch Phone">
-            <InputGroupInput
+            <PhoneInput
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />

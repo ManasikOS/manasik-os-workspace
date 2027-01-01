@@ -2,6 +2,7 @@
 
 import { PermissionDenied } from "@/app/(main)/departure-groups/components/status-badges";
 import { useDataLabel } from "@/lib/i18n/use-data-label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   DetailSection,
@@ -36,12 +37,13 @@ function InputField({
   disabled?: boolean;
   type?: string;
 }) {
+  const Control = type === "tel" ? PhoneInput : InputGroupInput;
   return (
     <InputGroup>
         <InputGroupAddon align={"block-start"}>
           <InputGroupText>{label}</InputGroupText>
         </InputGroupAddon>
-        <InputGroupInput
+        <Control
           aria-label={label}
           type={type}
           value={value}
@@ -172,11 +174,13 @@ export default function PersonalTab({
             label={say("WhatsApp number *")}
             value={form.whatsappNumber}
             onChange={set("whatsappNumber")}
+            type="tel"
           />
           <InputField
             label={say("Mobile number")}
             value={form.mobileNumber}
             onChange={set("mobileNumber")}
+            type="tel"
           />
           <InputField label={say("Email")} value={form.email} onChange={set("email")} />
         </div>
@@ -217,11 +221,13 @@ export default function PersonalTab({
               label={say("WhatsApp / phone *")}
               value={form.emergencyContactPhone}
               onChange={set("emergencyContactPhone")}
+              type="tel"
             />
             <InputField
               label={say("Alternate number")}
               value={form.emergencyContactAltPhone}
               onChange={set("emergencyContactAltPhone")}
+              type="tel"
             />
           </div>
         </DetailSection>

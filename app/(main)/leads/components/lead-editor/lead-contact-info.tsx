@@ -1,8 +1,8 @@
 "use client";
 
 import { useDataLabel } from "@/lib/i18n/use-data-label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, SelectMenu } from "@/components/shared/form-field";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { InputGroupInput } from "@/components/ui/input-group";
 
 import type { LeadContactChannel } from "../../types";
@@ -84,27 +84,19 @@ export default function LeadContactInfo({
       </Field>
 
       <Field label={say("WhatsApp / mobile number")} required error={errors.mobile}>
-        <ButtonGroup className="w-full">
-          <InputGroupInput
-            value="+94"
-            readOnly
-            tabIndex={-1}
-            aria-label={say("Country code")}
-            className="flex-1"
-          />
-          <InputGroupInput
-            id="lead-mobile"
-            aria-label={say("WhatsApp or mobile number")}
-            aria-invalid={errors.mobile ? true : undefined}
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            placeholder="77 123 4567"
-            value={mobile}
-            onChange={(event) => onMobileChange(event.target.value)}
-            className="flex-6 tabular-nums"
-          />
-        </ButtonGroup>
+        <PhoneInput
+          countryCode="+94"
+          countryCodeLabel={say("Country code")}
+          id="lead-mobile"
+          aria-label={say("WhatsApp or mobile number")}
+          aria-invalid={errors.mobile ? true : undefined}
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          placeholder="77 123 4567"
+          value={mobile}
+          onChange={(event) => onMobileChange(event.target.value)}
+        />
       </Field>
 
       <Field label={say("Email address")} error={errors.email}>

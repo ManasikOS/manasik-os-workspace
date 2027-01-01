@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useDataLabel } from "@/lib/i18n/use-data-label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -144,7 +145,7 @@ const EditBookingDialog = ({
                 <InputGroupAddon align={"block-start"}>
                   <InputGroupText>{say("Primary contact phone")}</InputGroupText>
                 </InputGroupAddon>
-                <InputGroupInput
+                <PhoneInput
                   value={primaryContactPhone}
                   onChange={(event) => {
                     setPrimaryContactPhone(event.target.value);

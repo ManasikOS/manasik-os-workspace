@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useDataLabel } from "@/lib/i18n/use-data-label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
@@ -543,24 +544,18 @@ const AddBookingSheet = ({
               required
               error={fieldError("primaryContactPhone")}
             >
-              <ButtonGroup orientation={"horizontal"} className="w-full">
-                <InputGroupInput
-                  value={form.primaryContactPhoneCode}
-                  onChange={(e) =>
-                    setField("primaryContactPhoneCode", e.target.value)
-                  }
-                  placeholder="+94"
-                  className="flex-1"
-                />
-                <InputGroupInput
-                  value={form.primaryContactPhoneNumber}
-                  onChange={(e) =>
-                    setField("primaryContactPhoneNumber", e.target.value)
-                  }
-                  placeholder="77 123 4567"
-                  className="flex-4"
-                />
-              </ButtonGroup>
+              <PhoneInput
+                countryCode={form.primaryContactPhoneCode}
+                onCountryCodeChange={(code) =>
+                  setField("primaryContactPhoneCode", code)
+                }
+                countryCodeLabel={say("Country code")}
+                value={form.primaryContactPhoneNumber}
+                onChange={(e) =>
+                  setField("primaryContactPhoneNumber", e.target.value)
+                }
+                placeholder="77 123 4567"
+              />
             </Field>
 
             <Field label={say("Passport Number")}>
@@ -740,7 +735,7 @@ const AddBookingSheet = ({
                         />
                       </Field>
                       <Field label={say("Phone")}>
-                        <InputGroupInput
+                        <PhoneInput
                           value={row.phone}
                           onChange={(e) =>
                             updateTraveller(index, "phone", e.target.value)

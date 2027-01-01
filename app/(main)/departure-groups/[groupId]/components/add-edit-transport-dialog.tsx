@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { useDiscardGuard } from "@/components/shared/discard-guard";
 import {
@@ -311,28 +312,31 @@ const AddEditTransportSheet = ({
     label: string,
     props: React.ComponentProps<"input"> = {},
     required = false,
-  ) => (
-    <Field name={name} error={errors[name]}>
-      <InputGroup>
-        <InputGroupAddon align="block-start">
-          <InputGroupText>
-            {label}
-            {required && <span className="text-destructive">*</span>}
-          </InputGroupText>
-        </InputGroupAddon>
-        <InputGroupInput
-          aria-label={label}
-          aria-required={required || undefined}
-          aria-invalid={errors[name] ? true : undefined}
-          value={values[name as keyof TransportFormValues] as string}
-          onChange={(e) =>
-            set(name as keyof TransportFormValues, e.target.value)
-          }
-          {...props}
-        />
-      </InputGroup>
-    </Field>
-  );
+  ) => {
+    const Control = props.type === "tel" ? PhoneInput : InputGroupInput;
+    return (
+      <Field name={name} error={errors[name]}>
+        <InputGroup>
+          <InputGroupAddon align="block-start">
+            <InputGroupText>
+              {label}
+              {required && <span className="text-destructive">*</span>}
+            </InputGroupText>
+          </InputGroupAddon>
+          <Control
+            aria-label={label}
+            aria-required={required || undefined}
+            aria-invalid={errors[name] ? true : undefined}
+            value={values[name as keyof TransportFormValues] as string}
+            onChange={(e) =>
+              set(name as keyof TransportFormValues, e.target.value)
+            }
+            {...props}
+          />
+        </InputGroup>
+      </Field>
+    );
+  };
 
   const pickupPlaceholder = /airport/i.test(values.origin)
     ? "Arrivals hall, Terminal 1"

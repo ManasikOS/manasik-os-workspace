@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { CalendarIcon, ChevronDown, Loader2 } from "lucide-react";
 import React, { useState } from "react";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -219,7 +220,7 @@ export default function InviteTeamMemberDialog({
           </Field>
 
           <Field label="WhatsApp / Mobile">
-            <InputGroupInput
+            <PhoneInput
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               placeholder="+94 77 123 4567"

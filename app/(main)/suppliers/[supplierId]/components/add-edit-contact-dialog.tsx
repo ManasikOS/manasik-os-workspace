@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -97,10 +98,10 @@ export default function AddEditContactDialog({ supplierId, open, existing, onClo
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="WhatsApp">
-              <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+966 ..." />
+              <PhoneInput plain value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+966 ..." />
             </Field>
             <Field label="Phone">
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+966 ..." />
+              <PhoneInput plain value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+966 ..." />
             </Field>
           </div>
           <Field label="Email">

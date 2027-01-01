@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { plural } from "@/lib/copilot/sales/format";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
 import {
@@ -827,7 +828,7 @@ const EditGroupDetailsSheet = ({
               <InputGroupAddon align="block-start">
                 <InputGroupText>{say("Coordinator phone")}</InputGroupText>
               </InputGroupAddon>
-              <InputGroupInput
+              <PhoneInput
                 value={localCoordinatorPhone}
                 onChange={(event) =>
                   setLocalCoordinatorPhone(event.target.value)

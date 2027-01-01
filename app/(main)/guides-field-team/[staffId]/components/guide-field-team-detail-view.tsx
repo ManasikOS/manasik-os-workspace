@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import PageHeader from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -317,7 +318,7 @@ function ProfileTab({
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-medium text-muted-foreground">Emergency contact phone</label>
-          <Input value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} disabled={!canManage} />
+          <PhoneInput plain value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} disabled={!canManage} />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">

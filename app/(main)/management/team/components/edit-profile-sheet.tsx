@@ -3,6 +3,7 @@
 import { ChevronDown, Loader2, UserRoundCog } from "lucide-react";
 import React, { useState } from "react";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import { DatePicker } from "@/components/shared/date-time-picker";
 import { Button } from "@/components/ui/button";
 import {
@@ -158,7 +159,7 @@ export default function EditProfileSheet({
           </Field>
 
           <Field label="WhatsApp / Mobile">
-            <InputGroupInput
+            <PhoneInput
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               placeholder="+94 77 123 4567"

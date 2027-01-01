@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useDataLabel } from "@/lib/i18n/use-data-label";
 import { useResetOnOpen } from "@/hooks/use-reset-on-open";
 import { useDepartureCapabilities } from "@/app/(main)/departure-groups/capabilities-context";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -414,7 +415,7 @@ const PilgrimDocumentsDrawer = ({
                       <InputGroupAddon align={"block-start"}>
                         <InputGroupText>{say("Contact Phone")}</InputGroupText>
                       </InputGroupAddon>
-                      <InputGroupInput
+                      <PhoneInput
                         aria-label={say("Contact Phone")}
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}

@@ -1,10 +1,10 @@
 "use client";
 
 import { useDataLabel } from "@/lib/i18n/use-data-label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, SelectMenu } from "@/components/shared/form-field";
-import { InputGroupInput } from "@/components/ui/input-group";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 
 import type { DuplicateLeadSummary } from "@/lib/data/leads/leads-repository";
@@ -16,7 +16,6 @@ import {
   TONE_TEXT,
 } from "@/lib/ui/tone";
 import { cn } from "@/lib/utils";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { UI_ICON, UI_ROW, UI_STACK, UI_TEXT } from "@/design-tokens";
 
 interface DuplicateCheckSectionProps {
@@ -71,27 +70,19 @@ export default function DuplicateCheckSection({
         <Field label={say("WhatsApp / mobile number")} required className="w-full max-w-md">
           {/* `type="tel"`, not `type="number"`: a number input rejects spaces,
               eats leading zeros and changes value on scroll. */}
-          <ButtonGroup className="w-full">
-            <InputGroupInput
-              value="+94"
-              className="flex-1"
-              readOnly
-              tabIndex={-1}
-              aria-label={say("Country code")}
-            />
-            <InputGroupInput
-              id="duplicate-mobile"
-              aria-label={say("WhatsApp or mobile number")}
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              placeholder="77 123 4567"
-              aria-describedby="duplicate-mobile-status"
-              value={mobile}
-              onChange={(event) => onMobileChange(event.target.value)}
-              className="flex-6 tabular-nums"
-            />
-          </ButtonGroup>
+          <PhoneInput
+            countryCode="+94"
+            countryCodeLabel={say("Country code")}
+            id="duplicate-mobile"
+            aria-label={say("WhatsApp or mobile number")}
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="77 123 4567"
+            aria-describedby="duplicate-mobile-status"
+            value={mobile}
+            onChange={(event) => onMobileChange(event.target.value)}
+          />
         </Field>
 
         <p

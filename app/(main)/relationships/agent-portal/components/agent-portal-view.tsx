@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import PageHeader from "@/components/shared/page-header";
 import {
   Tabs,
@@ -859,7 +860,7 @@ function AddAgentDialog({
             <label className="text-xs font-medium text-muted-foreground">
               Name
             </label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
+            <PhoneInput plain value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-muted-foreground">

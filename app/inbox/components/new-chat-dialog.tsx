@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { MessageSquarePlus } from "lucide-react";
 
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -185,7 +186,7 @@ export default function NewChatDialog({
                     WhatsApp number, with country code
                   </InputGroupText>
                 </InputGroupAddon>
-                <InputGroupInput
+                <PhoneInput
                   id="new-chat-phone"
                   value={phoneNumber}
                   onChange={(event) => setPhoneNumber(event.target.value)}

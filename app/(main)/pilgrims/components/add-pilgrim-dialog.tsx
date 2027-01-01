@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useDataLabel } from "@/lib/i18n/use-data-label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -100,7 +101,7 @@ export default function AddPilgrimDialog({
             <InputGroupAddon align={"block-start"}>
               <InputGroupText>{say("WhatsApp / mobile")}</InputGroupText>
             </InputGroupAddon>
-            <InputGroupInput
+            <PhoneInput
               aria-label={say("WhatsApp / mobile")}
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
