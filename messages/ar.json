@@ -417,6 +417,12 @@
     }
   },
   "labels": {
+    "Payment waiting for verification": "دفعة في انتظار التحقق",
+    "Reference number": "رقم المرجع",
+    "Receipt, bank or cheque number": "رقم الإيصال أو التحويل أو الشيك",
+    "Without a reference number, Finance must verify this payment before the balance changes": "بدون رقم مرجعي، يجب على قسم المالية التحقق من هذه الدفعة قبل أن يتغير الرصيد",
+    "Any context for Finance…": "أي تفاصيل لقسم المالية…",
+    "Balance once verified": "الرصيد بعد التحقق",
     "Pick date": "اختر التاريخ",
     "Key figures": "الأرقام الرئيسية",
     "Booked and collected": "الحجوزات والتحصيلات",

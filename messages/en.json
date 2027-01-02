@@ -417,6 +417,12 @@
     }
   },
   "labels": {
+    "Payment waiting for verification": "Payment waiting for verification",
+    "Reference number": "Reference number",
+    "Receipt, bank or cheque number": "Receipt, bank or cheque number",
+    "Without a reference number, Finance must verify this payment before the balance changes": "Without a reference number, Finance must verify this payment before the balance changes",
+    "Any context for Finance…": "Any context for Finance…",
+    "Balance once verified": "Balance once verified",
     "Pick date": "Pick date",
     "Key figures": "Key figures",
     "Booked and collected": "Booked and collected",

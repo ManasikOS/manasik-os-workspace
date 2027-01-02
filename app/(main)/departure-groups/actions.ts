@@ -54,7 +54,6 @@ import {
   markGroupVisasUnderReview,
   moveBookingToGroup,
   promoteGroupWaitlistBooking,
-  recordBookingPayment,
   recordGroupFlightTicketing,
   rejectGroupPilgrimDocument,
   rejectGroupPilgrimVisa,
@@ -88,6 +87,7 @@ import {
   upsertGroupTransport,
 } from "@/lib/data/departure-groups/departure-groups";
 import { requireUser } from "@/lib/dal";
+import { recordScreenPayment } from "@/lib/data/finance/screen-payments";
 import { confirmLinkedCommitmentBestEffort, syncCommitmentForLinkedEntity } from "@/lib/data/suppliers/suppliers-repository";
 import { flagSeasonalGuidesForReview, resolveStaffIdByName } from "@/lib/data/team/team-repository";
 import { getAgencySettings } from "@/lib/data/settings/settings-repository";
@@ -835,16 +835,17 @@ export type RecordPaymentResult =
   | {
       ok: true;
       bookingReference: string;
-      amountPaid: number;
       outstandingBalance: number;
       paidInFull: boolean;
+      /** Held for verification: the balance has not moved yet. */
+      pendingVerification: boolean;
     }
   | { ok: false; error: string; fieldErrors?: DepartureGroupFieldErrors };
 
 export async function recordBookingPaymentAction(
   input: unknown,
 ): Promise<RecordPaymentResult> {
-  await requireUser();
+  const user = await requireUser();
 
   if (!(await getCurrentDepartureCapabilities()).recordPayments) {
     return { ok: false, error: "Your role cannot record payments." };
@@ -860,15 +861,9 @@ export async function recordBookingPaymentAction(
   }
 
   const data = parsed.data;
-  const outcome = await recordBookingPayment(
-    {
-      bookingId: data.bookingId,
-      departureGroupId: data.departureGroupId,
-      amount: data.amount,
-      method: data.method,
-      note: data.note,
-    }
-  );
+  // The same ledger command Finance uses, so the payment shows there, moves the instalments and can be reversed.
+  const { name } = await getCurrentStaffRole();
+  const outcome = await recordScreenPayment(createClient(await cookies()), data, { id: user.id, name: name ?? "Staff" });
 
   if (!outcome.ok) {
     return {
@@ -880,12 +875,13 @@ export async function recordBookingPaymentAction(
 
   revalidatePath("/departure-groups");
   revalidatePath(`/departure-groups/${data.departureGroupId}`);
+  revalidatePath("/finance/payments");
   return {
     ok: true,
-    bookingReference: outcome.result.bookingReference,
-    amountPaid: outcome.result.amountPaid,
-    outstandingBalance: outcome.result.outstandingBalance,
-    paidInFull: outcome.result.paidInFull,
+    bookingReference: outcome.bookingReference,
+    outstandingBalance: outcome.outstandingBalance,
+    paidInFull: outcome.status === "COMPLETED" && outcome.outstandingBalance <= 0,
+    pendingVerification: outcome.status === "PENDING_VERIFICATION",
   };
 }
 
@@ -2706,7 +2702,13 @@ export async function releaseExpiredHoldsAction(
   }
 
   const data = parsed.data;
-  const outcome = await releaseGroupExpiredSeatHolds(data.departureGroupId);
+  let outcome;
+  try {
+    outcome = await releaseGroupExpiredSeatHolds(data.departureGroupId);
+  } catch (error) {
+    console.error("[departure] releasing seat holds failed:", error);
+    return { ok: false, error: "Could not release holds. Refresh and try again." };
+  }
 
   revalidatePath("/departure-groups");
   revalidatePath(`/departure-groups/${data.departureGroupId}`);

@@ -13,7 +13,6 @@ import {
   markGroupApplicationsSubmitted,
   markGroupVisasUnderReview,
   rejectGroupPilgrimVisa,
-  recordBookingPayment,
 } from "@/lib/data/departure-groups/departure-groups";
 import {
   addSupportCaseAttachmentInStore,
@@ -52,6 +51,8 @@ import {
   updatePersonalDetailsSchema,
 } from "@/lib/validations/pilgrims";
 import { createClient } from "@/lib/supabase/server";
+import { recordScreenPayment } from "@/lib/data/finance/screen-payments";
+import { recordPaymentSchema } from "@/lib/validations/departure-groups";
 
 async function db() {
   return createClient(await cookies());
@@ -594,33 +595,34 @@ export async function recordPilgrimPaymentAction(input: {
   departureGroupId: string;
   bookingId: string;
   amount: number;
+  method?: string;
+  referenceNumber?: string;
   note?: string;
-}): Promise<MutationOutcome> {
-  await requireUser();
-  const { role } = await getCurrentStaffRole();
+}): Promise<{ ok: true; pendingVerification: boolean } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const { role, name } = await getCurrentStaffRole();
   const can = capabilitiesForPilgrims(role);
   if (!can.recordPayments) return { ok: false, error: "Your role cannot record payments." };
-  if (!Number.isFinite(input.amount) || input.amount <= 0) {
-    return { ok: false, error: "Enter a payment amount greater than zero." };
-  }
 
-  const bookingResult = await recordBookingPayment({
-    bookingId: input.bookingId,
-    departureGroupId: input.departureGroupId,
-    amount: input.amount,
-    note: input.note,
-  });
-  if (!bookingResult.ok) return bookingResult;
+  const parsed = recordPaymentSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "That payment is not valid." };
 
-  // `recordBookingPayment` already allocates the money to the traveller milestones; only the timeline line is added here.
+  const outcome = await recordScreenPayment(createClient(await cookies()), parsed.data, { id: user.id, name: name ?? "Staff" });
+  if (!outcome.ok) return outcome;
+
+  // The ledger command already moved the traveller instalments; only the timeline line is added here.
+  const pendingVerification = outcome.status === "PENDING_VERIFICATION";
   await logJourneyEvent(
     input.pilgrimId,
     input.departureGroupId,
     "PAYMENT",
-    `Payment of LKR ${input.amount.toLocaleString("en-US")} recorded.${input.note?.trim() ? ` ${input.note.trim()}` : ""}`,
+    `Payment of ${outcome.currency} ${parsed.data.amount.toLocaleString("en-US")} recorded${
+      pendingVerification ? ", waiting for verification" : ""
+    }.${parsed.data.note ? ` ${parsed.data.note}` : ""}`,
   );
   revalidatePilgrims(input.pilgrimId);
-  return { ok: true };
+  revalidatePath("/finance/payments");
+  return { ok: true, pendingVerification };
 }
 
 export async function sendPaymentReminderAction(input: {

@@ -613,7 +613,16 @@ async function logFinanceEvent(
 /* ── Record payment — the flow §3.4 of the plan hangs on ─────────────────── */
 
 export type RecordPaymentOutcome =
-  | { ok: true; paymentId: string; paymentReference: string; outstandingBalance: number }
+  | {
+      ok: true;
+      paymentId: string;
+      paymentReference: string;
+      outstandingBalance: number;
+      /** `PENDING_VERIFICATION` means the booking's balance has not moved yet. */
+      status: "COMPLETED" | "PENDING_VERIFICATION";
+      currency: string;
+      bookingReference: string;
+    }
   | { ok: false; error: string; duplicate?: boolean };
 
 /** Allocates an opening balance across a booking's open milestones, oldest-due-first. */
@@ -682,7 +691,39 @@ async function syncTravellerChecklists(departureGroupId: string): Promise<void> 
 }
 
 /**
- * Records a payment against a booking.
+ * The departure group's own activity trail. The amount goes in `after_value`, which is withheld from roles without finance access,
+ * and never in the message, which every role that can open the group reads.
+ */
+async function logGroupPayment(
+  db: Db,
+  entry: {
+    departureGroupId: string;
+    agencyId: string | null;
+    bookingId: string;
+    amount: number;
+    currency: string;
+    actor: FinanceActor;
+    message: string;
+  },
+): Promise<void> {
+  await afterCommit("group activity", () =>
+    db.from("departure_group_activity_logs").insert({
+      departure_group_id: entry.departureGroupId,
+      ...(entry.agencyId ? { agency_id: entry.agencyId } : {}),
+      actor_id: entry.actor.id,
+      actor_name_snapshot: entry.actor.name,
+      action_type: "PAYMENT_RECORDED",
+      entity_type: "PAYMENT",
+      entity_id: entry.bookingId,
+      after_value: { amount: entry.amount, currency: entry.currency },
+      message: entry.message,
+      is_high_impact: true,
+    }),
+  );
+}
+
+/**
+ * Records a payment against a booking. Every screen that takes money goes through here.
  *
  * A payment with neither a reference number nor proof lands as
  * `PENDING_VERIFICATION` rather than being refused — the queue, not the
@@ -711,13 +752,27 @@ export async function recordPayment(
     return { ok: false, error: "The amounts applied to instalments are more than the payment received." };
   }
 
-  const { data: bookingCurrency, error: currencyError } = await db
+  const { data: target, error: targetError } = await db
     .from("departure_group_bookings")
-    .select("currency")
+    .select("currency, departure_group_id, agency_id, booking_reference, booking_status, outstanding_balance")
     .eq("id", input.bookingId)
     .maybeSingle();
-  if (currencyError) throw new FinancePersistenceError("departure_group_bookings", "select", currencyError);
-  const currency = (bookingCurrency?.currency as string | null) ?? "LKR";
+  if (targetError) throw new FinancePersistenceError("departure_group_bookings", "select", targetError);
+  const currency = (target?.currency as string | null) ?? "LKR";
+  const bookingReference = (target?.booking_reference as string | null) ?? "";
+
+  // The database function refuses these for an evidenced payment; a pending entry is a plain insert, so they are checked here for both.
+  if (target?.departure_group_id && target.departure_group_id !== input.departureGroupId) {
+    return { ok: false, error: "That booking is not in the selected departure group." };
+  }
+  if (target?.booking_status === "CANCELLED") return { ok: false, error: "This booking has been cancelled." };
+  if (target?.outstanding_balance != null && amount > Number(target.outstanding_balance)) {
+    return {
+      ok: false,
+      error: `Payment exceeds the outstanding balance of ${currency} ${Number(target.outstanding_balance).toLocaleString("en-US")}.`,
+    };
+  }
+  const agencyId = (target?.agency_id as string | null) ?? null;
 
   const normalizedReference = input.referenceNumber?.trim() || null;
   if (normalizedReference) {
@@ -779,6 +834,15 @@ export async function recordPayment(
     );
     await afterCommit("next due date", () => db.rpc("refresh_booking_payment_projection", { p_booking_id: input.bookingId }));
     await syncTravellerChecklists(input.departureGroupId);
+    await logGroupPayment(db, {
+      departureGroupId: input.departureGroupId,
+      agencyId,
+      bookingId: input.bookingId,
+      amount,
+      currency,
+      actor,
+      message: `Payment recorded for booking ${bookingReference}.`,
+    });
     await afterCommit("receipt number", async () => {
       const receiptNumber = await nextReferenceNumber(db, "payments", "receipt_number", prefixes.receipt);
       const { error: receiptError } = await db
@@ -802,6 +866,9 @@ export async function recordPayment(
       paymentId: result.payment_id,
       paymentReference,
       outstandingBalance: Number(result.outstanding_balance ?? 0),
+      status,
+      currency,
+      bookingReference,
     };
   }
 
@@ -859,8 +926,17 @@ export async function recordPayment(
     note: "Pending verification.",
     isHighImpact: true,
   });
+  await logGroupPayment(db, {
+    departureGroupId: input.departureGroupId,
+    agencyId,
+    bookingId: input.bookingId,
+    amount,
+    currency,
+    actor,
+    message: `Payment for booking ${bookingReference} is waiting for verification.`,
+  });
 
-  return { ok: true, paymentId, paymentReference, outstandingBalance };
+  return { ok: true, paymentId, paymentReference, outstandingBalance, status, currency, bookingReference };
 }
 
 /* ── Verify ───────────────────────────────────────────────────────────────── */
@@ -890,9 +966,23 @@ export async function verifyPayment(db: Db, input: VerifyPaymentInput, actor: Fi
   if (!result.ok) return result;
 
   await afterCommit("traveller checklist lookup", async () => {
-    const { data, error } = await db.from("payments").select("departure_group_id").eq("id", input.paymentId).maybeSingle();
+    const { data, error } = await db
+      .from("payments")
+      .select("departure_group_id, booking_id, agency_id, amount, currency")
+      .eq("id", input.paymentId)
+      .maybeSingle();
     if (error) throw error;
-    if (data) await syncTravellerChecklists(data.departure_group_id as string);
+    if (!data) return;
+    await syncTravellerChecklists(data.departure_group_id as string);
+    await logGroupPayment(db, {
+      departureGroupId: data.departure_group_id as string,
+      agencyId: data.agency_id as string | null,
+      bookingId: data.booking_id as string,
+      amount: Number(data.amount),
+      currency: data.currency as string,
+      actor,
+      message: "A payment was verified.",
+    });
   });
   return { ok: true };
 }

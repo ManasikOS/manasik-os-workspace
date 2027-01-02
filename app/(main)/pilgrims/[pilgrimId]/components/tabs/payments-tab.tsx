@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SelectMenu } from "@/components/shared/form-field";
 import {
   EmptyState,
   ToneBadge,
@@ -38,6 +39,14 @@ import {
 import { formatExactLKR } from "../../../utils";
 import { CircleCheck, DollarSign, Wallet } from "lucide-react";
 
+const PAYMENT_METHODS = [
+  ["CASH", "Cash"],
+  ["BANK_TRANSFER", "Bank Transfer"],
+  ["CARD", "Card"],
+  ["CHEQUE", "Cheque"],
+  ["ONLINE", "Online"],
+] as const;
+
 export default function PaymentsTab({
   profile,
   can,
@@ -52,6 +61,8 @@ export default function PaymentsTab({
   const journey = profile.activeJourneyRaw;
   const [recordOpen, setRecordOpen] = useState(false);
   const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState("CASH");
+  const [referenceNumber, setReferenceNumber] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -75,6 +86,8 @@ export default function PaymentsTab({
       departureGroupId: journey.departure_group_id,
       bookingId: journey.booking_id,
       amount: value,
+      method,
+      referenceNumber,
       note,
     });
     setBusy(false);
@@ -83,9 +96,11 @@ export default function PaymentsTab({
         title: say("Could not record payment"),
         description: result.error,
       });
-    toast.add({ title: say("Payment recorded") });
+    toast.add({ title: result.pendingVerification ? say("Payment waiting for verification") : say("Payment recorded") });
     setRecordOpen(false);
     setAmount("");
+    setMethod("CASH");
+    setReferenceNumber("");
     setNote("");
     refresh();
   };
@@ -200,6 +215,24 @@ export default function PaymentsTab({
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
+            <SelectMenu
+              label={say("Payment method")}
+              value={method}
+              options={PAYMENT_METHODS.map(([value, label]) => ({ value, label: say(label) }))}
+              onChange={setMethod}
+            />
+            <Input
+              aria-label={say("Reference number")}
+              placeholder={say("Reference number")}
+              maxLength={120}
+              value={referenceNumber}
+              onChange={(e) => setReferenceNumber(e.target.value)}
+            />
+            {!referenceNumber.trim() && (
+              <p className={UI_TEXT.meta}>
+                {say("Without a reference number, Finance must verify this payment before the balance changes")}
+              </p>
+            )}
             <Input
               aria-label={say("Note (optional)")}
               placeholder={say("Note (optional)")}
