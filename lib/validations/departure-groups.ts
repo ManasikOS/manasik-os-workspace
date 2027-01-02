@@ -660,6 +660,8 @@ export const recordPaymentSchema = z.object({
   method: z
     .enum(["CASH", "BANK_TRANSFER", "CARD", "CHEQUE", "ONLINE"])
     .optional(),
+  /** Without one, Finance holds the payment for verification before it counts. */
+  referenceNumber: z.string().trim().max(120).optional(),
   note: z.string().trim().max(500).optional(),
 });
 

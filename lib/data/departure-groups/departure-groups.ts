@@ -66,10 +66,8 @@ import {
   isTravellingPilgrim,
   moveBookingToGroupInStore,
   promoteWaitlistBookingInStore,
-  recordBookingPaymentInStore,
   releaseExpiredSeatHoldsInStore,
   removeTravellerRelationshipInStore,
-  reverseBookingPaymentInStore,
   sendBookingReminderInStore,
   setBookingPayerInStore,
   updateBookingContactInStore,
@@ -88,12 +86,8 @@ import {
   type EditBookingOutcome,
   type MoveBookingInput,
   type MoveBookingOutcome,
-  type RecordPaymentInput,
-  type RecordPaymentOutcome,
   type RemoveTravellerRelationshipInput,
   type RemoveTravellerRelationshipOutcome,
-  type ReverseBookingPaymentInput,
-  type ReverseBookingPaymentOutcome,
   type SendBookingReminderInput,
   type SendBookingReminderOutcome,
   type SetBookingPayerInput,
@@ -307,6 +301,7 @@ import type {
   RoomType,
   TaskStatus,
 } from "@/lib/types/departure-groups";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type {
   CreateDepartureGroupInput,
@@ -3394,111 +3389,6 @@ export async function repairPilgrimPaymentMilestonesForBooking(
   await seedPilgrimPaymentMilestones(supabase, bookingId, departureGroupId);
 }
 
-/**
- * Applies (or, for a reversal, undoes) a payment against a booking's
- * per-traveller `pilgrim_payment_milestones` — the schedule the Pilgrims
- * module's own Payments tab reads. `recordBookingPaymentInStore` /
- * `reverseBookingPaymentInStore` only own the booking's own totals and
- * `booking_payment_milestones` (Finance's schedule); without this, the two
- * schedules only ever agree on the day a booking is created, because nothing
- * updates the Pilgrims-tab one again after that first seed.
- *
- * Same best-effort posture as `seedPilgrimPaymentMilestones`: this is a
- * projection of money that already moved, so a failure here must not roll
- * back a booking mutation that already succeeded — it is reported instead.
- */
-async function reconcilePilgrimPaymentMilestones(
-  supabase: Db,
-  bookingId: string,
-  signedAmount: number,
-  recordedByName: string,
-): Promise<void> {
-  if (signedAmount === 0) return;
-  try {
-    const { allocatePaymentToMilestonesInStore, deallocatePaymentFromMilestonesInStore } = await import(
-      "@/lib/data/pilgrims/pilgrims"
-    );
-    const { data: rows, error } = await supabase
-      .from("pilgrim_payment_milestones")
-      .select("*")
-      .eq("booking_id", bookingId);
-    if (error) throw error;
-    if (!rows || rows.length === 0) return;
-
-    const store: import("@/lib/data/pilgrims/pilgrims-repository").PilgrimStore = {
-      pilgrims: [],
-      medical: [],
-      support: [],
-      caseEvents: [],
-      caseAttachments: [],
-      activity: [],
-      paymentMilestones: rows as import("@/lib/types/pilgrims").PilgrimPaymentMilestoneRow[],
-    };
-    const now = new Date().toISOString();
-    const input = { bookingId, amount: Math.abs(signedAmount), recordedByName };
-    const paidBefore = new Map(store.paymentMilestones.map((row) => [row.id, row.paid_amount]));
-
-    if (signedAmount > 0) {
-      allocatePaymentToMilestonesInStore(store, input, now);
-    } else {
-      deallocatePaymentFromMilestonesInStore(store, input, now);
-    }
-
-    // Allocation only ever changes a row by moving money on it, so the rest need no write.
-    await Promise.all(
-      store.paymentMilestones
-        .filter((row) => row.paid_amount !== paidBefore.get(row.id))
-        .map(async (row) => {
-          const { error } = await supabase
-            .from("pilgrim_payment_milestones")
-            .update({ paid_amount: row.paid_amount, paid_at: row.paid_at, note: row.note, recorded_by_name: row.recorded_by_name })
-            .eq("id", row.id);
-          if (error) throw error;
-        }),
-    );
-  } catch (error) {
-    console.error(
-      `[departure-groups] reconcilePilgrimPaymentMilestones failed for booking ${bookingId}:`,
-      error,
-    );
-  }
-}
-
-/** Records a payment against a booking. */
-export async function recordBookingPayment(
-  input: RecordPaymentInput,
-): Promise<RecordPaymentOutcome> {
-  const supabase = await db();
-  const outcome = await mutate([input.departureGroupId], (data, actor) =>
-    recordBookingPaymentInStore(data, input, actor),
-  );
-  if (outcome.ok) {
-    const { name } = await currentActor();
-    await reconcilePilgrimPaymentMilestones(supabase, input.bookingId, input.amount, name);
-  }
-  return outcome;
-}
-
-/**
- * Reverses part or all of a booking's recorded payments. Called from
- * `lib/data/finance/finance-repository.ts` when a Finance payment record is
- * reversed — the payment ledger row is never deleted, this only brings the
- * booking's own totals back in step with it (plan §3.4).
- */
-export async function reverseBookingPayment(
-  input: ReverseBookingPaymentInput,
-): Promise<ReverseBookingPaymentOutcome> {
-  const supabase = await db();
-  const outcome = await mutate([input.departureGroupId], (data, actor) =>
-    reverseBookingPaymentInStore(data, input, actor),
-  );
-  if (outcome.ok) {
-    const { name } = await currentActor();
-    await reconcilePilgrimPaymentMilestones(supabase, input.bookingId, -input.amount, name);
-  }
-  return outcome;
-}
-
 /** Moves a booking to a different room occupancy tier. */
 export function changeBookingRoomPreference(
   input: ChangeRoomPreferenceInput,
@@ -4428,21 +4318,48 @@ export async function listGroupIdsWithExpiredSeatHolds(
 }
 
 /**
+ * Held bookings on this group that have a payment waiting for verification.
+ *
+ * Always read with the service-role client: only some roles may read `payments`, and for the others row-level security returns no
+ * rows rather than an error, which would release a paid hold. Only booking ids come back. A failed read throws, so nothing is released.
+ */
+async function loadBookingIdsAwaitingVerification(departureGroupId: string): Promise<Set<string>> {
+  const admin = createAdminClient();
+  const { data: held, error: heldError } = await admin
+    .from("departure_group_bookings")
+    .select("id")
+    .eq("departure_group_id", departureGroupId)
+    .eq("booking_status", "HELD");
+  if (heldError) throw heldError;
+  if (!held || held.length === 0) return new Set();
+
+  // By booking, not by the payment's group: a moved booking keeps its earlier payments under the old group.
+  const { data, error } = await admin
+    .from("payments")
+    .select("booking_id")
+    .in("booking_id", held.map((row) => row.id as string))
+    .eq("status", "PENDING_VERIFICATION");
+  if (error) throw error;
+  return new Set((data ?? []).map((row) => row.booking_id as string));
+}
+
+/**
  * Sweeps expired seat holds for one group.
  *
  * Exposed as its own mutation so it can be driven by a schedule
  * (`app/api/cron/release-seat-holds/route.ts`) as well as by the group
  * screen's own action.
  */
-export function releaseGroupExpiredSeatHolds(
+export async function releaseGroupExpiredSeatHolds(
   departureGroupId: string,
   options?: { client?: Db; actor?: GroupActor },
 ): Promise<{ ok: true; result: ReleaseExpiredHoldsResult }> {
+  const awaitingVerification = await loadBookingIdsAwaitingVerification(departureGroupId);
   return mutate(
     [departureGroupId],
     (data) => ({
       ok: true as const,
-      result: releaseExpiredSeatHoldsInStore(data, departureGroupId),
+      result: releaseExpiredSeatHoldsInStore(data, departureGroupId, undefined, awaitingVerification),
     }),
     options,
   );

@@ -74,6 +74,7 @@ const RecordPaymentDialog = ({
   // currency input — parsing it back out of a string truncated the cents.
   const [amount, setAmount] = useState<number | "">("");
   const [method, setMethod] = useState<PaymentMethod>("CASH");
+  const [referenceNumber, setReferenceNumber] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -82,12 +83,13 @@ const RecordPaymentDialog = ({
   useResetOnOpen(open, booking?.id ?? "", () => {
     setAmount("");
     setMethod("CASH");
+    setReferenceNumber("");
     setNote("");
     setError(null);
   });
 
   const outstanding = booking?.outstandingBalance ?? 0;
-  const parsedAmount = Math.max(0, Math.round(Number(amount) || 0));
+  const parsedAmount = Math.max(0, Math.round((Number(amount) || 0) * 100) / 100);
   const balanceAfter = Math.max(outstanding - parsedAmount, 0);
   const overpaying = parsedAmount > outstanding;
 
@@ -112,6 +114,7 @@ const RecordPaymentDialog = ({
       departureGroupId: booking.departureGroupId,
       amount: parsedAmount,
       method,
+      referenceNumber: referenceNumber.trim() || undefined,
       note: note.trim() || undefined,
     };
 
@@ -129,7 +132,9 @@ const RecordPaymentDialog = ({
       }
 
       toast.add({
-        title: result.paidInFull ? say("Booking paid in full") : say("Payment recorded"),
+        title: result.pendingVerification
+          ? say("Payment waiting for verification")
+          : result.paidInFull ? say("Booking paid in full") : say("Payment recorded"),
         description: td("recordedFor", { amount: formatExactCurrency(parsedAmount, currency), reference: result.bookingReference, outstanding: formatExactCurrency(result.outstandingBalance, currency) }),
       });
       onClose();
@@ -226,6 +231,26 @@ const RecordPaymentDialog = ({
               </div>
             </div>
 
+            <div className={UI_STACK.field}>
+              <InputGroup>
+                <InputGroupAddon align={"block-start"}>
+                  <InputGroupText>{say("Reference number")}</InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  aria-label={say("Reference number")}
+                  value={referenceNumber}
+                  onChange={(e) => setReferenceNumber(e.target.value)}
+                  placeholder={say("Receipt, bank or cheque number")}
+                  maxLength={120}
+                />
+              </InputGroup>
+              {!referenceNumber.trim() && (
+                <p className={UI_TEXT.meta}>
+                  {say("Without a reference number, Finance must verify this payment before the balance changes")}
+                </p>
+              )}
+            </div>
+
             <InputGroup className="overflow-hidden">
               <InputGroupAddon align={"block-start"}>
                 <InputGroupText>{" "}{say("Note (optional)")}</InputGroupText>
@@ -233,7 +258,7 @@ const RecordPaymentDialog = ({
               <InputGroupTextarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder={say("Receipt number, reference, or context…")}
+                placeholder={say("Any context for Finance…")}
                 rows={2}
                 className="max-h-24 overflow-y-auto break-all"
               />
@@ -241,7 +266,7 @@ const RecordPaymentDialog = ({
 
             <div className={`${UI_PANEL.summary} ${UI_ROW.split}`}>
               <span className={UI_TEXT.bodyMuted}>
-                {say("Balance after this payment")}
+                {referenceNumber.trim() ? say("Balance after this payment") : say("Balance once verified")}
               </span>
               <span className={`${UI_TEXT.emphasis} tabular-nums`}>
                 {formatExactCurrency(balanceAfter, currency)}

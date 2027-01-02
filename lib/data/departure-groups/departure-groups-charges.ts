@@ -87,7 +87,7 @@ export function recomputeBookingTotalsInStore(
 
   /**
    * A charge added to a booking that was already paid in full reopens a
-   * balance with no due date — `recordBookingPaymentInStore` nulls
+   * balance with no due date — recording a payment nulls
    * `next_due_at` on paid-in-full, and nothing here used to put it back. That
    * left the new balance permanently invisible to `buildPaymentSummary`'s
    * overdue filter (which requires `next_due_at !== null`) and to reminders,

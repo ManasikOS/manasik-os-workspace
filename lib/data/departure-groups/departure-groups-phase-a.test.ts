@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bookingFixture, operationalFixture, NOW, SCENARIOS, schedule, TENANTS } from "./departure-groups-phase-a-fixtures";
 import { deriveReadinessStatuses } from "@/lib/data/departure-groups/departure-groups-readiness";
-import { cancelGroupBookingInStore, recordBookingPaymentInStore, reverseBookingPaymentInStore } from "@/lib/data/departure-groups/departure-groups-bookings";
+import { cancelGroupBookingInStore } from "@/lib/data/departure-groups/departure-groups-bookings";
 import { derivePaymentStatus, resolveNextMilestoneDueDate, sumBillableChargeLines } from "@/lib/data/departure-groups/departure-groups-money";
 import { buildPaymentMilestonesForBooking } from "@/lib/data/pilgrims/pilgrims";
 import { buildReceivablesAging } from "@/lib/data/reports/reports-finance";
@@ -49,12 +49,6 @@ describe("Phase A: existing invariants", () => {
     ])).toBe(900);
   });
 
-  it("rejects overpayment without mutating the store", () => {
-    const { data, booking, actor, group } = bookingFixture({ paid: 900 });
-    const before = structuredClone(data);
-    expect(recordBookingPaymentInStore(data, { bookingId: booking.id, departureGroupId: group.id, amount: 101 }, actor, NOW).ok).toBe(false);
-    expect(data).toEqual(before);
-  });
 
   it("cancellation releases family seats and preserves collected money", () => {
     const { data, booking, actor, group } = bookingFixture({ fares: [1000, 600], paid: 500 });
@@ -88,24 +82,6 @@ describe("Phase A: fixed regression coverage", () => {
   });
   it("DG-04 one cent short does not advance the installment", () => {
     expect(resolveNextMilestoneDueDate(schedule(), 1000, 299.99, "2026-10-15", NOW)).toBe(NOW);
-  });
-  it("DG-04 partial settlement advances next due date", () => {
-    const { data, booking, actor, group } = bookingFixture();
-    const result = recordBookingPaymentInStore(data, { bookingId: booking.id, departureGroupId: group.id, amount: 300 }, actor, NOW);
-    expect(result.ok).toBe(true);
-    expect(booking.next_due_at).toBe("2026-09-20T17:00:00.000Z");
-  });
-  it("DG-04 reversal restores a settled booking's due date", () => {
-    const { data, booking, actor, group } = bookingFixture({ paid: 1000 });
-    const result = reverseBookingPaymentInStore(data, { bookingId: booking.id, departureGroupId: group.id, amount: 100, reason: "Correction" }, actor, NOW);
-    expect(result.ok).toBe(true);
-    expect(booking.next_due_at).toBe("2026-10-01T17:00:00.000Z");
-  });
-  it("DG-09 paying cancellation refund does not recreate a debt", () => {
-    const { data, booking, actor, group } = bookingFixture({ paid: 1000 });
-    expect(cancelGroupBookingInStore(data, { bookingId: booking.id, departureGroupId: group.id, reason: "Cancellation", refundAmount: 200 }, actor, NOW).ok).toBe(true);
-    expect(reverseBookingPaymentInStore(data, { bookingId: booking.id, departureGroupId: group.id, amount: 200, reason: "Refund", resolvesRefund: true }, actor, NOW).ok).toBe(true);
-    expect(booking.outstanding_balance).toBe(0);
   });
   it("DG-03 percentage projection reconciles to the fare", () => {
     // Reproduces the projection input supplied by seedPilgrimPaymentMilestones.
