@@ -680,6 +680,8 @@ export async function mutate<T extends { ok: boolean }>(
     actor?: GroupActor;
     /** Uses the tenant-checked Postgres diff RPC for all-or-nothing writes. */
     atomic?: boolean;
+    /** False for task changes, which roles with no other write access make: recomputing readiness would save rows the database refuses them. */
+    derive?: boolean;
   },
 ): Promise<T> {
   const supabase = await db(options?.client);
@@ -714,7 +716,7 @@ export async function mutate<T extends { ok: boolean }>(
   // The score is derived from the checklist on every read; writing it here as
   // well keeps the stored column — and the indexes and AI queries that filter
   // on it — agreeing with what the Readiness tab shows.
-  syncDerivedColumns(store);
+  if (options?.derive !== false) syncDerivedColumns(store);
 
   try {
     if (options?.atomic) {
@@ -4776,7 +4778,7 @@ export function createGroupTask(
   input: CreateGroupTaskInput,
 ): Promise<CreateGroupTaskOutcome> {
   return mutate([input.departureGroupId], (data, actor) =>
-    createGroupTaskInStore(data, input, actor),
+    createGroupTaskInStore(data, input, actor), { derive: false },
   );
 }
 
@@ -4785,7 +4787,7 @@ export function updateGroupTaskStatus(
   input: Parameters<typeof updateGroupTaskStatusInStore>[1],
 ): Promise<UpdateGroupTaskStatusOutcome> {
   return mutate([input.departureGroupId], (data, actor) =>
-    updateGroupTaskStatusInStore(data, input, actor),
+    updateGroupTaskStatusInStore(data, input, actor), { derive: false },
   );
 }
 
@@ -4794,7 +4796,7 @@ export function reassignGroupTask(
   input: ReassignGroupTaskInput,
 ): Promise<ReassignGroupTaskOutcome> {
   return mutate([input.departureGroupId], (data, actor) =>
-    reassignGroupTaskInStore(data, input, actor),
+    reassignGroupTaskInStore(data, input, actor), { derive: false },
   );
 }
 
@@ -4805,7 +4807,7 @@ export function bulkUpdateGroupTasks(
 ): Promise<BulkUpdateGroupTasksOutcome> {
   const groupIds = [...new Set(input.taskRefs.map((r) => r.departureGroupId))];
   return mutate(groupIds, (data, actor) =>
-    bulkUpdateGroupTasksInStore(data, input, actor),
+    bulkUpdateGroupTasksInStore(data, input, actor), { derive: false },
   );
 }
 
